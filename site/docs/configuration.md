@@ -1,4 +1,4 @@
-# Configuration Files
+# Configuration files
 
 > Find the settings that control your workspace, search roots, provider connections and team checkout.
 

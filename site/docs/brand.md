@@ -1,4 +1,4 @@
-# Brand & Visual Identity
+# Brand and visual identity
 
 > Pure monochrome marks pairing classical serif typography with sharp editorial geometry.
 

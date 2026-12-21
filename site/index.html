@@ -35,8 +35,8 @@
         <a href="index.html#how">How it works</a>
         <a href="index.html#demos">Examples</a>
         <a href="index.html#quickstart">Get started</a>
-        <a href="docs.html#start-with-ai">Docs</a>
-        <a href="index.html#privacy">Privacy</a>
+        <a href="docs.html">Docs</a>
+        <a href="index.html#privacy">Site privacy</a>
         <a href="enterprise.html">For companies</a>
         <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
       </nav>
@@ -55,7 +55,7 @@
           <a class="primary" href="#quickstart">Get started <span aria-hidden="true">→</span></a>
           <a href="#demos">See examples ↓</a>
         </div>
-        <p class="byline"><a href="docs.html#cli-reference">0.17.1 · Private methods and product guards</a><br>No account. No usage reports. <a href="#privacy">Privacy</a></p>
+        <p class="byline"><a href="docs/cli-reference.html">0.17.1 · Apache 2.0 open source</a><br>No account. No usage reports. <a href="#privacy">Site privacy</a></p>
       </div>
       <img src="assets/trail.webp" width="1536" height="1024" alt="" fetchpriority="high">
     </section>
@@ -64,9 +64,10 @@
       <div class="wrap">
         <div>
           <h2>How it works</h2>
-          <p>Tell your assistant what you’re working on, in your own language. Wayslate gives it instructions for keeping a short record of what changed and what comes next.</p>
-          <p>When you repeat a task, the assistant can suggest saving the steps as a skill. You decide which rules and skills to keep.</p>
-          <p>To continue, ask any local or cloud assistant that can read your files to follow <code>AI_BOOTSTRAP.md</code>. You can start a fresh chat without copying the old conversation.</p>
+          <p><strong>Day 1 is the foundation, not a finished assistant.</strong> At first your AI does not know your habits yet. Every time you correct it or repeat a task, Wayslate helps save what worked so you explain less next time and more runs smoothly on its own.</p>
+          <p>Your folder holds three everyday pieces: <strong>Context</strong> (where you left off), <strong>Rules</strong> (preferences checked in every chat), and <strong>Skills</strong> (step-by-step checklists pulled out only when a recurring job comes up).</p>
+          <p><strong>Automatic vs. always-ask:</strong> inside your chats (never as a hidden background daemon), your assistant updates Context after real progress and drafts short proposals. It never edits your standing Rules or Skills without your explicit yes.</p>
+          <p><a class="inline-link" href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide →</a></p>
         </div>
         <div id="demos">
           <h2>What carries over?</h2>
@@ -108,11 +109,11 @@
           <div class="setup-prompt">
             <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub ↗</a>
           </div>
-          <a href="docs.html#start-with-ai">Chat setup guide →</a>
+          <a href="docs/start-with-ai.html">Get started in a chat →</a>
         </article>
         <article id="local-setup">
           <h3>In a terminal</h3>
-          <p>Use the same files to search offline, see where an answer came from and check for outdated sources. You can also connect an assistant through MCP.</p>
+          <p>Use the same core rules to search offline, see where an answer came from and check for outdated sources. You can also connect an assistant through MCP, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
           <div class="code-block local-code">
             <div class="code-head">
               <div class="installers" role="group" aria-label="Wayslate runtime mode">
@@ -126,7 +127,7 @@
             <pre><code id="installCommand">pipx install wayslate
 wayslate start ~/my-project</code></pre>
           </div>
-          <a href="docs.html#quickstart">CLI and MCP guide →</a>
+          <a href="docs/quickstart.html">CLI quickstart →</a>
         </article>
       </div>
     </section>
@@ -156,15 +157,16 @@ wayslate start ~/my-project</code></pre>
     <section class="wrap chapter reference">
       <div>
         <h2>Documentation</h2>
-        <p>Use a local folder, a Git repository or a cloud drive your assistant can access. The guides explain how to connect storage and share work with a team.</p>
-        <a href="docs.html#about">Open the manual →</a>
+        <p>Start with the plain-language beginner guide, or jump straight to storage connectors, local search, and team setups.</p>
+        <a href="docs.html">Open the manual →</a>
       </div>
       <nav aria-label="Guides">
-        <a href="docs.html#storage-overview">Storage connectors</a>
-        <a href="docs.html#execution-modes">Execution modes and privacy</a>
-        <a href="docs.html#proactive-loop">Context updates and skill proposals</a>
+        <a href="docs/new-to-wayslate.html">New to AI? Start here</a>
+        <a href="docs/storage-overview.html">Storage overview</a>
+        <a href="docs/execution-modes.html">Execution modes and privacy</a>
+        <a href="docs/proactive-loop.html">Context updates and auto-skills</a>
         <a href="enterprise.html">For companies and organizations</a>
-        <a href="docs.html#cli-reference">CLI and MCP reference</a>
+        <a href="docs/cli-reference.html">CLI command reference</a>
       </nav>
     </section>
 
@@ -200,21 +202,28 @@ wayslate start ~/my-project</code></pre>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="docs.html#brand" aria-label="Wayslate identity">
+      <a href="index.html" aria-label="Wayslate home">
         <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
         <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
       </a>
-      <div>
-        <p>Support independent development</p>
-        <nav aria-label="Support and source">
-          <a href="docs.html#start-with-ai">Docs</a>
-          <a href="index.html#privacy">Privacy</a>
-          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          <a href="enterprise.html">For companies</a>
-          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-        </nav>
+      <div class="footer-groups">
+        <div>
+          <p>Site</p>
+          <nav aria-label="Site">
+            <a href="docs.html">Docs</a>
+            <a href="index.html#privacy">Site privacy</a>
+            <a href="enterprise.html">For companies</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+          </nav>
+        </div>
+        <div>
+          <p>Support development</p>
+          <nav aria-label="Support">
+            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          </nav>
+        </div>
       </div>
     </div>
   </footer>

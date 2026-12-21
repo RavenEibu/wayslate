@@ -1,4 +1,4 @@
-# How Skills Work
+# How skills work
 
 > Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.
 

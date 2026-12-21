@@ -1,6 +1,6 @@
-# Execution Modes & Privacy Presets
+# Execution modes and privacy
 
-> Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local LLMs under one consistent model.
+> Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
 
 HTML page: `execution-modes.html`
 

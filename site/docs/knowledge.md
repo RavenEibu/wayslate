@@ -1,4 +1,4 @@
-# Cited Retrieval (wayslate ask)
+# Local search and citations
 
 > Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
 

@@ -1,4 +1,4 @@
-# Core Rules vs. User Rules
+# Core rules vs. personal rules
 
 > A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
 

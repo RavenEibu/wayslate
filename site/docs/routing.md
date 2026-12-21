@@ -1,4 +1,4 @@
-# Deterministic Routing
+# Project and task routing
 
 > Resolve projects, storage mounts, and task files offline before an AI starts searching.
 

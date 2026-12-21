@@ -1,4 +1,4 @@
-# Per-Turn Loop & Auto-Skills
+# Context updates and auto-skills
 
 > Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.
 

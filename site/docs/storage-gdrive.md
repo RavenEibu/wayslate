@@ -1,4 +1,4 @@
-# Google Drive (Finance & Docs)
+# Google Drive
 
 > Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.
 

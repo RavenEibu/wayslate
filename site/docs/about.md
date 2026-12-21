@@ -1,4 +1,4 @@
-# About & Origin
+# About Wayslate
 
 > Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends.
 

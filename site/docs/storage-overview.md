@@ -1,6 +1,6 @@
-# BYO-Storage Overview
+# Storage overview
 
-> Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector.
+> Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access.
 
 HTML page: `storage-overview.html`
 

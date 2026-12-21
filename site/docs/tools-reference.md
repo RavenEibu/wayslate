@@ -1,6 +1,6 @@
-# Deterministic Tools & Guards
+# Tools and safety guards
 
-> Complete catalog of all 36 deterministic Python engines in tools/ and 10 cooperative Git guards in modules/team/tools/.
+> Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
 
 HTML page: `tools-reference.html`
 
