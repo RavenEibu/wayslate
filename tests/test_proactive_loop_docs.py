@@ -77,7 +77,13 @@ class ProactiveLoopDocsTests(unittest.TestCase):
             self.assertNotIn("&mdash;", text, f"Unexpected &mdash; in {path}")
 
     def test_action_time_rules_card_stays_bounded_and_mapped_to_core_rules(self) -> None:
-        template = (ROOT / "core" / "AI_BOOTSTRAP.template.md").read_text(encoding="utf-8")
+        template_path = ROOT / "core" / "AI_BOOTSTRAP.template.md"
+        template = template_path.read_text(encoding="utf-8")
+        self.assertLessEqual(
+            len(template.encode("utf-8")),
+            7600,
+            "AI_BOOTSTRAP.template.md must leave headroom under the 8000-byte ROOT_BOOTSTRAP_BUDGET",
+        )
         core_rules = (ROOT / "core" / "CORE_RULES.md").read_text(encoding="utf-8")
         core_nums = set(re.findall(r"^## (\d+)\.", core_rules, re.M))
         match = re.search(r"## Action-time rules card.*?\n\n.*?\n\n((?:\d+\..*\n)+)", template)
