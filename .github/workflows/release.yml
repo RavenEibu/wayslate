@@ -1,10 +1,12 @@
 name: Publish to PyPI
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
+    inputs:
+      confirm_tag:
+        description: "Manually approve PyPI publication by entering the exact selected tag"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -21,6 +23,18 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Require matching release tag, confirmation and package version
+        env:
+          CONFIRM_TAG: ${{ inputs.confirm_tag }}
+        run: |
+          python - <<'PYTHON'
+          import os, tomllib
+          with open("pyproject.toml", "rb") as source:
+              tag = "v" + tomllib.load(source)["project"]["version"]
+          if os.environ["GITHUB_REF"] != "refs/tags/" + tag or os.environ["CONFIRM_TAG"] != tag:
+              raise SystemExit("Select and confirm the exact package release tag")
+          PYTHON
 
       - name: Install build and test tools
         run: python -m pip install --upgrade pip build twine ".[dev]"
@@ -61,7 +75,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist
-          path: dist/
+          path: |
+            dist/wayslate-*.whl
+            dist/wayslate-*.tar.gz
+          if-no-files-found: error
 
   publish-pypi:
     name: Publish to PyPI (Trusted Publishing)
