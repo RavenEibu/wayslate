@@ -45,3 +45,24 @@ class Gate(unittest.TestCase):
             (root / "file").write_text("changed")
             subprocess.run(["git", "-C", folder, "add", "file"], check=True)
             self.assertNotEqual(intent(root, "commit", []), before)
+
+    def test_exactly_one_concurrent_claim(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder)
+            request = ["root", "branch", "head", "edit", ["file"]]
+            receipt(state, request).write_text(json.dumps(dict(request=request, expires=time.time()+60)))
+            barrier = Barrier(2)
+
+            def claim():
+                barrier.wait(timeout=5)
+                try:
+                    consume(state, request)
+                    return True
+                except FileNotFoundError:
+                    return False
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = [pool.submit(claim) for _ in range(2)]
+                self.assertCountEqual([f.result() for f in results], [True, False])

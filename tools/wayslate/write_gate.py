@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -87,8 +88,9 @@ def run(args):
         ) != args.operation:
             raise ValueError("Approval cancelled")
         file = receipt(state, request)
-        with file.open("w", encoding="utf-8") as stream:
+        with tempfile.NamedTemporaryFile(mode="w", dir=state, delete=False, encoding="utf-8") as stream:
             json.dump({"request": request, "expires": time.time() + 300}, stream)
+        Path(stream.name).replace(file)
     else:
         consume(state, request)
     return 0
