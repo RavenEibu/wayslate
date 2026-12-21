@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1
+
+- Detect decorated and linked attribution footers (emoji, quote or list markers, links, "Generated with/by", "Assisted by") in `wayslate gate message`.
+- Widen the closed private-method catalog (tone, length, detail level, step order, clarifying questions, language) and let a project declare its own closed-list methods.
+- Add `wayslate gate guard`, an optional tool-call guard that keeps approval state, Git hooks and workspace settings read-only for agents, and refuse `gate approve` inside an agent session.
+- Resolve embedded kit paths during consumer updates so managed hashes and the lock stay in step.
+
 ## 0.17.0
 
 - Establish Wayslate as the primary framework and keep predecessor history for provenance.
