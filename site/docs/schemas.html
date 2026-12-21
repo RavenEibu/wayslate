@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON Schemas &amp; Contracts (24): Wayslate Docs</title>
+  <meta name="description" content="All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/schemas.html">
+  <link rel="alternate" type="text/markdown" href="schemas.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="schemas" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas" class="active" aria-current="page">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">REFERENCE</div>
+      <h1 tabindex="-1">JSON Schemas &amp; Contracts (24)</h1>
+      <p class="doc-lead">All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="schemas.md">Read as Markdown (.md)</a></p>
+<h2 id="sec-validating-contracts-locally">Validating contracts locally</h2>
+      <p>The first command checks JSON syntax only. The second runs bundled regression cases. To validate your own connector against Wayslate’s rules, run <code>wayslate doctor examples/personal-gdrive</code> from the checkout, then substitute the folder containing your storage-connector.json.</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>python3 -m json.tool contracts/storage-connector.schema.json &gt; /dev/null
+wayslate replay --json</code></pre>
+      </div>
+
+      <h2 id="sec-1-core-workspace-storage-deployment-8-schemas">1. Core Workspace, Storage &amp; Deployment (8 schemas)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>work-context.schema.json</code></td><td>Canonical project/task <code>WorkContext</code> state, semantic epoch, freshness policy, capabilities, and active handoffs.</td></tr>
+            <tr><td><code>deployment-v2.schema.json</code></td><td>Deployment topology (<code>INDIVIDUAL_WORK</code> or <code>GIT_REVIEWED_TEAM</code>), repositories, <code>project_language</code>, and per-user <code>language</code>.</td></tr>
+            <tr><td><code>storage-connector.schema.json</code></td><td>Pluggable BYO-Storage backend mounts, approval/write policy, capabilities, auth references, and <code>storage_boundary</code>.</td></tr>
+            <tr><td><code>durable-delta.schema.json</code></td><td>Checkpoint delta records (<code>MATERIAL</code> or <code>NOOP</code>) with CAS base version and authority/freshness metadata.</td></tr>
+            <tr><td><code>environment.schema.json</code></td><td>Execution environment records (<code>LOCAL_DEVICE</code>, <code>CLOUD_WORKSPACE</code>, <code>REMOTE_RUNTIME</code>, <code>OTHER</code>) and declared capabilities.</td></tr>
+            <tr><td><code>hosts.schema.json</code></td><td>Optional user-configured host/environment awareness (<code>hosts.toml</code> or JSON): local probes and peers.</td></tr>
+            <tr><td><code>task-thread.schema.json</code></td><td>Project-bound task thread ledger state (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>).</td></tr>
+            <tr><td><code>ephemeral-workspace.schema.json</code></td><td>Explicit ownership ledger for temporary scratch files cleaned by <code>wayslate clean</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sec-2-execution-handoffs-evaluation-replay-6-schemas">2. Execution, Handoffs, Evaluation &amp; Replay (6 schemas)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>execution-policy.schema.json</code></td><td>User-scoped execution policy: preferred backends, cost/scarcity classes, explicit fallback rules, and fan-out bounds.</td></tr>
+            <tr><td><code>blocker-packet.schema.json</code></td><td>Structured blocker packet separating query-shape narrowing, execution handoffs, human requests, and terminal safety stops.</td></tr>
+            <tr><td><code>execution-handoff.schema.json</code></td><td>Four-part execution handoff manifest (metadata, verbatim payload files, copy-ready runner prompt, expected return contract).</td></tr>
+            <tr><td><code>replay-case.schema.json</code></td><td>Sanitized canonical behavioral regression fixtures evaluating structural invariants and fail-closed gates.</td></tr>
+            <tr><td><code>benchmark-evaluation.schema.json</code></td><td>Controller-side benchmark evaluation bundle checked against an independent holdout pin.</td></tr>
+            <tr><td><code>user-receipt.schema.json</code></td><td>Deterministic per-user team continuity receipt (monotonic <code>epoch</code>, content digest, optional learning pointers).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sec-3-governance-learning-evolution-profiles-9-1-optional">3. Governance, Learning, Evolution &amp; Profiles (9 + 1 optional)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>learning-candidate.schema.json</code></td><td>Governed learning proposals staged in <code>learning/inbox/</code> or <code>candidates/</code> before review.</td></tr>
+            <tr><td><code>steward-decision.schema.json</code></td><td>Signed human steward accept/reject receipts bound to a patch digest.</td></tr>
+            <tr><td><code>evolution.schema.json</code></td><td>Framework evolution channel metadata, pinned surface blob SHAs, and compatibility class.</td></tr>
+            <tr><td><code>upstream-lock.schema.json</code></td><td>Pinned upstream Wayslate version and surface digests inside a consumer repository.</td></tr>
+            <tr><td><code>adoption-registry.schema.json</code></td><td>Allowlist registry of consumer repositories managed by <code>wayslate rollout</code>.</td></tr>
+            <tr><td><code>work-profile.schema.json</code></td><td>Project/domain work profile metadata.</td></tr>
+            <tr><td><code>ai-collaboration-profile.schema.json</code></td><td>Human-AI collaboration preferences and autonomy boundaries.</td></tr>
+            <tr><td><code>methodology-profile.schema.json</code></td><td>Declared engineering or domain methodology constraints.</td></tr>
+            <tr><td><code>expert-profile.schema.json</code></td><td>Specialist persona/domain profile metadata.</td></tr>
+            <tr><td><code>modules/private-state/seat-context.schema.json</code></td><td><em>Optional adapter:</em> per-user private <code>SeatContext</code> snapshot (not required by the core kit).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="configuration.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Configuration Files</span></a>
+        <a class="pager-card next" href="brand.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Brand &amp; Visual Identity</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-validating-contracts-locally" class="" data-toc="sec-validating-contracts-locally">Validating contracts locally</a></li>
+        <li><a href="#sec-1-core-workspace-storage-deployment-8-schemas" class="" data-toc="sec-1-core-workspace-storage-deployment-8-schemas">1. Core Workspace, Storage &amp; Deployment (8 schemas)</a></li>
+        <li><a href="#sec-2-execution-handoffs-evaluation-replay-6-schemas" class="" data-toc="sec-2-execution-handoffs-evaluation-replay-6-schemas">2. Execution, Handoffs, Evaluation &amp; Replay (6 schemas)</a></li>
+        <li><a href="#sec-3-governance-learning-evolution-profiles-9-1-optional" class="" data-toc="sec-3-governance-learning-evolution-profiles-9-1-optional">3. Governance, Learning, Evolution &amp; Profiles (9 + 1 optional)</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

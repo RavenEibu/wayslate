@@ -1,0 +1,44 @@
+<h2>When to use Git</h2>
+      <p>Use the <code>git</code> backend for software repositories, infrastructure-as-code, technical specs, and multi-user team documentation where line-by-line diffs, branches, hooks, and pull requests fit naturally.</p>
+
+      <h2>Companion vs. Inline layout</h2>
+      <p>When you run <code>wayslate start ~/my-repo</code> on a code repository (detected via <code>src/</code>, <code>package.json</code>, <code>pyproject.toml</code>, <code>Cargo.toml</code>, <code>go.mod</code>, etc.), Wayslate offers two layouts:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Layout</th><th>Structure</th><th>Best for</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Companion (default for code)</strong></td><td>Separate <code>&lt;project&gt;-context</code> repository linked via <code>[[sources]]</code> in <code>CONTEXT.toml</code>.</td><td>Keeping application Git history clean while evolving decisions, tasks, and notes freely.</td></tr>
+            <tr><td><strong>Inline (default for non-code)</strong></td><td><code>AI_BOOTSTRAP.md</code>, thin adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>CONTEXT.toml</code>, and <code>context.md</code> inside the same repo.</td><td>Personal repos, docs-only repos, or teams that want context versioned atomically with code.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Example connector manifest</h2>
+      <div class="code-block">
+        <div class="code-head"><span>JSON // storage-connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>{
+  "schema_version": "wayslate-storage-connector/v1",
+  "connector_id": "core-git",
+  "backend_type": "git",
+  "domain": "software",
+  "root_locator": "git@example.org:team/project.git",
+  "approval_mode": "git_pr",
+  "write_policy": "propose_only",
+  "freshness_token_kind": "git_commit_sha",
+  "capabilities": {
+    "versioning": true,
+    "atomic_cas": true,
+    "offline_cache": true,
+    "branch_review": true,
+    "binary_attachments": false
+  },
+  "auth": { "mode": "ssh_agent" }
+}</code></pre>
+      </div>
+
+      <h2>Git safety &amp; team workflow</h2>
+      <ul>
+        <li><strong>Thin provider adapters:</strong> <code>AGENTS.md</code>, <code>CLAUDE.md</code>, and <code>GEMINI.md</code> each contain one line pointing to <code>AI_BOOTSTRAP.md</code> so rules never duplicate or drift across providers.</li>
+        <li><strong>Revision-bound citations:</strong> Committed files cite <code>repo:path:L4-L6@&lt;commit&gt;</code>; dirty or untracked files cite <code>@worktree-&lt;sha256&gt;</code> so stale reads fail closed.</li>
+        <li><strong>Cooperative branches:</strong> In team mode, each contributor works on <code>user/&lt;login&gt;</code> guarded by <code>modules/team/tools/cooperative_branch_guard.py</code> and clone-local hooks. See <a class="inline-link" href="#team-mode">Team Cooperative Mode</a>.</li>
+      </ul>

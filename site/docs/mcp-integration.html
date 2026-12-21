@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP Server &amp; AI Clients: Wayslate Docs</title>
+  <meta name="description" content="Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate&#x27;s 13 deterministic MCP tools and canonical resources.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/mcp-integration.html">
+  <link rel="alternate" type="text/markdown" href="mcp-integration.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="mcp-integration" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration" class="active" aria-current="page">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">REFERENCE</div>
+      <h1 tabindex="-1">MCP Server &amp; AI Clients</h1>
+      <p class="doc-lead">Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate&#x27;s 13 deterministic MCP tools and canonical resources.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="mcp-integration.md">Read as Markdown (.md)</a></p>
+<h2 id="sec-connect-a-desktop-client">Connect a desktop client</h2>
+      <p>Start with local stdio. The client launches the process and sends requests on standard input. Running <code>wayslate mcp</code> by itself can look idle because it is waiting for those requests.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Preview a VS Code workspace configuration</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate mcp --install vscode --dry-run</code></pre>
+      </div>
+      <p>Review the destination and entry before writing. The preview may display other settings, so keep its output private. Run <code>wayslate mcp --install vscode</code> in the intended project to write <code>.vscode/mcp.json</code>. Restart the client, then ask it to list active skills and read <code>diagnose</code>. Expect the procedure text. To undo the entry, preview <code>wayslate mcp --uninstall vscode --dry-run</code>, then repeat without the preview flag.</p>
+      <p>Other supported install targets are <code>copilot</code> (same as vscode), <code>claude-desktop</code>, <code>claude-code</code>, <code>cursor</code>, <code>windsurf</code>, <code>codex</code>, <code>opencode</code> and <code>zed</code>. Use <code>--command</code> with the absolute executable path if the client cannot find Wayslate. Use the same <code>--config-path</code> override for install and removal.</p>
+      <h2 id="sec-starting-the-mcp-server">Starting the MCP server</h2>
+      <p>For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.</p>
+      <div class="code-block">
+        <div class="code-head"><span>HTTP transport with WAYSLATE_MCP_TOKEN already set</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN</code></pre>
+      </div>
+      <p>Point the client at <code>http://127.0.0.1:8765/mcp</code>. A successful <code>GET /health</code> only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and <code>Content-Type: application/json</code> on 415.</p>
+      <p>For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in <code>WAYSLATE_MCP_ALLOWED_ROOTS</code>. Start the server in a narrowly scoped directory. The shared search filter does not limit direct file reads.</p>
+      <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
+
+      <h2 id="sec-all-13-mcp-tools-exposed">All 13 MCP tools exposed</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>MCP tool</th><th>Usage and example arguments</th></tr></thead>
+          <tbody>
+            <tr id="sec-wayslate_ask" data-entry="wayslate_ask"><td><code>wayslate_ask</code></td><td>Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Read CURRENT passages and their citations. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
+            <tr id="sec-wayslate_ask_check" data-entry="wayslate_ask_check"><td><code>wayslate_ask_check</code></td><td>Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>.<br><code>{"draft_path": "answer.md", "shared": true}</code></td></tr>
+            <tr id="sec-wayslate_slice" data-entry="wayslate_slice"><td><code>wayslate_slice</code></td><td>Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br><code>{"path": "context.md", "outline": true}</code></td></tr>
+            <tr id="sec-wayslate_route" data-entry="wayslate_route"><td><code>wayslate_route</code></td><td>Resolve a query or project ID deterministically against <code>CONTEXT.toml</code>. After validation, replace check with a query or project ID to see the selected files.<br><code>{"root": ".", "check": true}</code></td></tr>
+            <tr id="sec-wayslate_check" data-entry="wayslate_check"><td><code>wayslate_check</code></td><td>Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything.<br><code>{"repo": "."}</code></td></tr>
+            <tr id="sec-wayslate_doctor" data-entry="wayslate_doctor"><td><code>wayslate_doctor</code></td><td>Run semantic diagnostics across a repository and optionally <code>$WAYSLATE_HOME</code>. Review project findings alongside provider links and home settings.<br><code>{"repo": ".", "home": true}</code></td></tr>
+            <tr id="sec-wayslate_skills_list" data-entry="wayslate_skills_list"><td><code>wayslate_skills_list</code></td><td>List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths.<br><code>{"include_catalog": true}</code></td></tr>
+            <tr id="sec-wayslate_skill_read" data-entry="wayslate_skill_read"><td><code>wayslate_skill_read</code></td><td>Read the full <code>SKILL.md</code> body of a specific skill on demand. Use an active name. Catalog entries need activation first.<br><code>{"name": "diagnose"}</code></td></tr>
+            <tr id="sec-wayslate_learn" data-entry="wayslate_learn"><td><code>wayslate_learn</code></td><td>Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op.<br><code>{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}</code></td></tr>
+            <tr id="sec-wayslate_replay" data-entry="wayslate_replay"><td><code>wayslate_replay</code></td><td>Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br><code>{}</code></td></tr>
+            <tr id="sec-wayslate_where" data-entry="wayslate_where"><td><code>wayslate_where</code></td><td>Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br><code>{}</code></td></tr>
+            <tr id="sec-wayslate_fleet" data-entry="wayslate_fleet"><td><code>wayslate_fleet</code></td><td>Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br><code>{}</code></td></tr>
+            <tr id="sec-wayslate_team_status" data-entry="wayslate_team_status"><td><code>wayslate_team_status</code></td><td>Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch.<br><code>{"repo": ".", "include_remote": true}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Try the read-only resources <code>wayslate://START_WITH_AI.md</code>, <code>wayslate://core/CORE_RULES.md</code> and <code>wayslate://skills/diagnose</code>. Use the client’s resource list to see the available names.</p>
+
+      <h2 id="sec-client-configuration-example-json">Client configuration example (JSON)</h2>
+      <div class="code-block">
+        <div class="code-head"><span>Claude Desktop, Cursor or Windsurf</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>{
+  "mcpServers": {
+    "wayslate": {
+      "command": "wayslate",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+      </div>
+
+      <h2 id="sec-optional-terminal-client-genx-clients-genx">Optional Terminal Client: GenX (<code>clients/genx/</code>)</h2>
+      <p><code>clients/genx</code> is an optional terminal client implementing the Generation 10 <code>PreDisplayController</code>. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.</p>
+      <div class="code-block">
+        <div class="code-head"><span>GenX basic commands</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code># Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
+clients/genx/genx init --scope sandbox-demo
+clients/genx/genx ask "What is recorded for this scope?"
+clients/genx/genx chat
+clients/genx/genx grant work off     # revoke write grant while preserving stored context
+clients/genx/genx reconcile          # complete partial write after restoring grant</code></pre>
+      </div>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="cli-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">CLI Command Reference (35)</span></a>
+        <a class="pager-card next" href="tools-reference.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Deterministic Tools &amp; Guards</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-connect-a-desktop-client" class="" data-toc="sec-connect-a-desktop-client">Connect a desktop client</a></li>
+        <li><a href="#sec-starting-the-mcp-server" class="" data-toc="sec-starting-the-mcp-server">Starting the MCP server</a></li>
+        <li><a href="#sec-all-13-mcp-tools-exposed" class="" data-toc="sec-all-13-mcp-tools-exposed">All 13 MCP tools exposed</a></li>
+        <li><a href="#sec-client-configuration-example-json" class="" data-toc="sec-client-configuration-example-json">Client configuration example (JSON)</a></li>
+        <li><a href="#sec-optional-terminal-client-genx-clients-genx" class="" data-toc="sec-optional-terminal-client-genx-clients-genx">Optional Terminal Client: GenX (clients/genx/)</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

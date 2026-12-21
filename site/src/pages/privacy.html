@@ -1,0 +1,24 @@
+<h2>1. Optional private-state adapter (<code>modules/private-state/</code>)</h2>
+      <p>Default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes do not require a private-state server. When you want isolated per-user working state (personal agenda pointers, local host references, private promotion candidates), <code>modules/private-state/</code> provides three optional building blocks:</p>
+      <ul>
+        <li><code>seat-context.schema.json</code>: JSON Schema (Draft 2020-12) for a user's private <code>SeatContext</code> snapshot.</li>
+        <li><code>reconcile.py</code> (<code>F-021</code>): Optimistic multi-writer reconciliation (<code>STALE_BASE</code> -&gt; disjoint auto-reconcile or explicit <code>STALE_BASE_CONFLICT</code>).</li>
+        <li><code>acl_gateway.py</code> (<code>F-022</code>): Provider-neutral Identity/ACL/Gateway interface enforcing <code>CROSS_USER_PRIVATE_ISOLATION</code>.</li>
+      </ul>
+      <p>Every material transition in private seat state follows a strict write-ahead log (WAL) order under <code>seat/wal/</code>: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. Unavailability of private state never blocks reading shared project context.</p>
+
+      <h2>2. Provenance-preserving privacy projection (<code>wayslate privacy-check</code>)</h2>
+      <p>When exporting evidence from private environments to shared or public repositories, blind redaction destroys auditability. <code>wayslate privacy-check</code> (powered by <code>tools/privacy_project.py</code>) keeps immutable commit SHAs and content digests intact while aliasing private hostnames, local paths, and credentials:</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas</code></pre>
+      </div>
+
+      <p>Prepare <code>evidence.json</code> with a record such as <code>{"evidence_id":"demo-1","path":"notes.md","text":"draft"}</code>. Use a JSON array of protected strings such as <code>["internal-only"]</code> for the registry. Keep the private, nonempty salt file outside shared storage. You can repeat <code>--registry</code> to combine lists.</p>
+      <p>Inspect the output before sharing. Expect the original ID, a path starting with <code>loc-</code>, and <code>[REDACTED]</code> for the text. Unknown fields cause rejection. A summary still needs human review.</p>
+      <h2>3. Shared retrieval &amp; commit-time secret scanning</h2>
+      <ul>
+        <li><strong><code>wayslate ask --shared</code>:</strong> Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.</li>
+        <li><strong><code>wayslate learn</code>:</strong> Scans stdin for API keys, tokens, and private markers; fails closed with exit code <code>3</code> and line numbers.</li>
+        <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans the entire repository tree for secrets or private markers before every commit.</li>
+      </ul>

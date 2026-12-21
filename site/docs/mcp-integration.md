@@ -1,0 +1,77 @@
+# MCP Server & AI Clients
+
+> Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 deterministic MCP tools and canonical resources.
+
+HTML page: `mcp-integration.html`
+
+## Connect a desktop client
+
+Start with local stdio. The client launches the process and sends requests on standard input. Running `wayslate mcp` by itself can look idle because it is waiting for those requests.
+
+```text
+wayslate mcp --install vscode --dry-run
+```
+
+Review the destination and entry before writing. The preview may display other settings, so keep its output private. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
+
+Other supported install targets are `copilot` (same as vscode), `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `codex`, `opencode` and `zed`. Use `--command` with the absolute executable path if the client cannot find Wayslate. Use the same `--config-path` override for install and removal.
+
+## Starting the MCP server
+
+For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.
+
+```text
+wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
+```
+
+Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and `Content-Type: application/json` on 415.
+
+For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. Start the server in a narrowly scoped directory. The shared search filter does not limit direct file reads.
+
+Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.
+
+## All 13 MCP tools exposed
+
+| MCP tool | Usage and example arguments |
+| --- | --- |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. `{"draft_path": "answer.md", "shared": true}` |
+| `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5. `{"path": "context.md", "outline": true}` |
+| `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files. `{"root": ".", "check": true}` |
+| `wayslate_check` | Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything. `{"repo": "."}` |
+| `wayslate_doctor` | Run semantic diagnostics across a repository and optionally `$WAYSLATE_HOME`. Review project findings alongside provider links and home settings. `{"repo": ".", "home": true}` |
+| `wayslate_skills_list` | List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths. `{"include_catalog": true}` |
+| `wayslate_skill_read` | Read the full `SKILL.md` body of a specific skill on demand. Use an active name. Catalog entries need activation first. `{"name": "diagnose"}` |
+| `wayslate_learn` | Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op. `{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}` |
+| `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails. `{}` |
+| `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output. `{}` |
+| `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry. `{}` |
+| `wayslate_team_status` | Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch. `{"repo": ".", "include_remote": true}` |
+
+Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE_RULES.md` and `wayslate://skills/diagnose`. Use the client’s resource list to see the available names.
+
+## Client configuration example (JSON)
+
+```text
+{
+  "mcpServers": {
+    "wayslate": {
+      "command": "wayslate",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## Optional Terminal Client: GenX (`clients/genx/`)
+
+`clients/genx` is an optional terminal client implementing the Generation 10 `PreDisplayController`. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.
+
+```text
+# Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
+clients/genx/genx init --scope sandbox-demo
+clients/genx/genx ask "What is recorded for this scope?"
+clients/genx/genx chat
+clients/genx/genx grant work off     # revoke write grant while preserving stored context
+clients/genx/genx reconcile          # complete partial write after restoring grant
+```

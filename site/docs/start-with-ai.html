@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started in a chat: Wayslate Docs</title>
+  <meta name="description" content="Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/start-with-ai.html">
+  <link rel="alternate" type="text/markdown" href="start-with-ai.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="start-with-ai" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai" class="active" aria-current="page">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">GETTING STARTED</div>
+      <h1 tabindex="-1">Get started in a chat</h1>
+      <p class="doc-lead">Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="start-with-ai.md">Read as Markdown (.md)</a></p>
+<p>Already have a workspace? <a href="first-answer.html">Verify an answer</a>, <a href="skills-active.html">find a skill</a>, <a href="mcp-integration.html">connect an editor</a> or <a href="troubleshooting.html">troubleshoot a problem</a>.</p>
+      <h2 id="sec-step-1-paste-the-general-purpose-5-url-prompt-in-your-language" data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
+      <p>Choose a chat that can open the five public links below. They point to Wayslate’s instructions and list of skills. You can start without installing anything.</p>
+      <div class="setup-prompt"></div>
+      <p>If your assistant cannot open a link, download the files in the prompt and attach them. Ask it to list which ones it actually read before it proposes changes. A chat with file uploads alone can draft edits. You still need to save them in your folder.</p>
+
+      <h2 id="sec-step-2-full-framework-read-minimal-questions" data-slug="step-2-full-framework-read-minimal-questions">2. Choose where to save your work</h2>
+      <p>Tell the assistant your project’s name and where to keep the files. Give it access to that folder or share the files manually. If it can’t write to the folder, save the suggested changes yourself.</p>
+
+      <h2 id="sec-step-3-the-ai-creates-5-populated-native-items-no-empty-stubs" data-slug="step-3-the-ai-creates-5-populated-native-items-no-empty-stubs">3. Check your workspace</h2>
+      <p>Look for these five items in your folder. Depending on your storage, they may be files, pages or folders.</p>
+      <ul>
+        <li><code>AI_BOOTSTRAP</code> tells the next assistant where to begin.</li>
+        <li><code>RULES</code> holds the preferences you’ve approved.</li>
+        <li><code>CONTEXT</code> records decisions, open questions and next steps.</li>
+        <li><code>SKILLS</code> describes how to repeat a task.</li>
+        <li><code>PROPOSALS</code> keeps suggested changes for your review.</li>
+      </ul>
+
+      <h2 id="sec-step-4-continue-from-any-chat-or-ai-later" data-slug="step-4-continue-from-any-chat-or-ai-later">4. Resume in a new chat</h2>
+      <p>Share the same workspace with the assistant you choose. Try asking it to pick up the project.</p>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>Resume work</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <pre><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. What did we decide last time, and what should we do next?</code></pre>
+      </div>
+
+      <h2 id="sec-test-a-handoff-without-sharing-your-chat">Test a handoff without sharing your chat</h2>
+      <p>Try this with an empty rehearsal folder. The first assistant should put the date and open task in <code>CONTEXT</code>. They belong to this project only.</p>
+      <div class="code-block">
+        <div class="code-head"><span>First chat</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>We chose Friday for the lanternfish rehearsal. We still need a room. Record both facts in CONTEXT. Show me the saved text or give me the exact edit to save.</code></pre>
+      </div>
+      <p>Open the saved item yourself. Then start a fresh chat with access to the folder and use the resume prompt above. Expect “Friday” and “choose a room”. If it invents a venue, ask it to quote the supporting line. If it cannot find Friday, check the folder and revision before copying more conversation.</p>
+      <p>For a reproducible test with local files, try <a href="first-answer.html">the same handoff with citations</a>. To choose a procedure, browse the <a href="skills-active.html">skill examples</a>.</p>
+
+      <h2 id="sec-growing-to-multiple-tasks-and-teammates">Growing to multiple tasks and teammates</h2>
+      <ul>
+        <li>Keep separate notes for each task and link the active ones from <code>CONTEXT</code>.</li>
+        <li>Keep personal notes separate from shared files. Ask your team to review changes to shared rules before adopting them. See the <a href="team-mode.html">team guide</a>.</li>
+      </ul>
+
+      <h2 id="sec-when-you-want-more-optional" data-slug="when-you-want-more-optional">Optional tools</h2>
+      <p>For offline search and checks, use the <a href="quickstart.html">command-line tools</a>, the portable <code>wayslate.pyz</code> file or an MCP client with the same workspace.</p>
+      <ul>
+        <li><strong>Level 2 (CLI):</strong> Run <code>wayslate start</code> to add local offline search (<code>wayslate ask</code>), secret scanning on lessons (<code>wayslate learn</code>), and 35 active skills + 99 catalog skills.</li>
+        <li><strong>Level 3 (Power &amp; Teams):</strong> Enable deterministic <code>CONTEXT.toml</code> routing, cooperative Git branches, privacy projection, and 8 replay invariants.</li>
+      </ul>
+
+      <nav class="pager" aria-label="Page navigation">
+        <div></div>
+        <a class="pager-card next" href="first-answer.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Verify your first answer</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-step-1-paste-the-general-purpose-5-url-prompt-in-your-language" class="" data-toc="sec-step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</a></li>
+        <li><a href="#sec-step-2-full-framework-read-minimal-questions" class="" data-toc="sec-step-2-full-framework-read-minimal-questions">2. Choose where to save your work</a></li>
+        <li><a href="#sec-step-3-the-ai-creates-5-populated-native-items-no-empty-stubs" class="" data-toc="sec-step-3-the-ai-creates-5-populated-native-items-no-empty-stubs">3. Check your workspace</a></li>
+        <li><a href="#sec-step-4-continue-from-any-chat-or-ai-later" class="" data-toc="sec-step-4-continue-from-any-chat-or-ai-later">4. Resume in a new chat</a></li>
+        <li><a href="#sec-test-a-handoff-without-sharing-your-chat" class="" data-toc="sec-test-a-handoff-without-sharing-your-chat">Test a handoff without sharing your chat</a></li>
+        <li><a href="#sec-growing-to-multiple-tasks-and-teammates" class="" data-toc="sec-growing-to-multiple-tasks-and-teammates">Growing to multiple tasks and teammates</a></li>
+        <li><a href="#sec-when-you-want-more-optional" class="" data-toc="sec-when-you-want-more-optional">Optional tools</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

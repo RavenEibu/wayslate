@@ -1,0 +1,45 @@
+<h2>1. Create an isolated workspace</h2>
+      <p>Use a fresh Bash or Zsh terminal with <a href="#quickstart">Wayslate installed</a>, Python 3.11+ and Git. Run all steps in that terminal. This example uses temporary files, leaves client directories alone and disables optional embedding requests for this shell.</p>
+      <div class="code-block" data-example="demo">
+        <div class="code-head"><span>Create the demo folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>demo=$(mktemp -d) &amp;&amp; printf '%s\n' "$demo"</code></pre>
+      </div>
+      <p>Continue only if you see a new directory path. Keep it for cleanup. The next command puts your personal settings in <code>home</code> and the project files in <code>atlas</code>.</p>
+      <div class="code-block" data-example="setup">
+        <div class="code-head"><span>Set up Atlas</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>export WAYSLATE_HOME="$demo/home"
+unset WAYSLATE_EMBED_URL
+wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal</code></pre>
+      </div>
+      <p>Look for <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>atlas/AI_BOOTSTRAP.md</code>. The minimal layout skips deployment metadata and templates. The wizard registers Atlas as a shared search root. Use only the sample data here.</p>
+      <h2>2. Find one decision</h2>
+      <div class="code-block" data-example="query">
+        <div class="code-head"><span>Write a source and retrieve it</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Friday.' &gt; "$demo/atlas/schedule.md"
+wayslate index update
+wayslate ask lanternfish --shared --json</code></pre>
+      </div>
+      <p>Look inside <code>chunks</code> for <code>schedule.md</code>, status <code>CURRENT</code> and the sentence about Friday. <code>ask</code> returns source passages. You or your assistant write the answer. The file is outside Git, so its citation identifies the file bytes.</p>
+      <h2>3. Check the answer</h2>
+      <p>Each claim ends with a bracketed citation before the period. The example uses the unique <code>short_ref</code> for the exact line above, including its final newline. If yours differs, use the full <code>citation</code> from your result. Keep <code>answer.md</code> outside the indexed folder so it cannot become its own evidence.</p>
+      <div class="code-block" data-example="check">
+        <div class="code-head"><span>Validate against the last shared result</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The rehearsal is on Friday [atlas:schedule.md:L1-L1@wt-c8acaf31].' &gt; "$demo/answer.md"
+wayslate ask --shared --check "$demo/answer.md"</code></pre>
+      </div>
+      <p>Expect <code>"citations_valid": true</code> and <code>"semantic_support": "NOT_EVALUATED"</code>. Try substituting “Sunday” in the answer while keeping the reference. The check can still pass. Compare every claim with the actual passage before relying on it.</p>
+      <h2>4. Invalidate the evidence</h2>
+      <div class="code-block" data-example="stale">
+        <div class="code-head"><span>Expected failure after an edit</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Monday.' &gt; "$demo/atlas/schedule.md"
+wayslate ask --shared --check "$demo/answer.md"</code></pre>
+      </div>
+      <p>Expect <code>citations_valid</code> to be false and exit code 1. The checker reads the source again even before an index update. Refresh, then ask again.</p>
+      <div class="code-block" data-example="recover">
+        <div class="code-head"><span>Recover the new evidence</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate index update
+wayslate ask lanternfish --shared --json</code></pre>
+      </div>
+      <p>Replace Friday with Monday and replace the bracketed value with the new citation. Run <code>wayslate ask --shared --check "$demo/answer.md"</code> again. Both the new date and a passing check matter.</p>
+      <h2>Finish the exercise</h2>
+      <p>Close this terminal to restore your usual environment. The demo files remain in the temporary directory you printed. Remove just that directory when you finish. Next, <a href="#knowledge">register your own sources</a> or <a href="#troubleshooting">diagnose missing results</a>.</p>

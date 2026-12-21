@@ -1,0 +1,54 @@
+# How Skills Work
+
+> Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.
+
+HTML page: `skills-overview.html`
+
+## What is a Wayslate skill?
+
+A skill is a directory containing a `SKILL.md` file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.
+
+Wayslate ships with two tiers:
+
+- **Active Skills (35):** Core portable skills under `modules/skills-learning/skills/` and `modules/team/skills/`. Linked into your AI providers via `wayslate sync`. See the [Active Skills Guide (35)](skills-active.md).
+- **Inactive MIT Catalog (99):** Vendored third-party skills under `modules/skills-learning/catalog/` (`mattpocock/` and `pstack/`). They consume **zero context tokens** until you explicitly activate one. See the [Inactive MIT Catalog (99)](skills-catalog.md).
+
+## How skills load across environments
+
+| Mode | How skills are discovered & loaded |
+| --- | --- |
+| **CLI (`pipx` / `uv`)** | `wayslate init-home` seeds skills into `$WAYSLATE_HOME/skills/`. `wayslate sync` symlinks them into Claude Code, Codex, and Gemini/Antigravity skill directories. |
+| **MCP Server (`wayslate mcp`)** | Any MCP client calls `wayslate_skills_list` to discover skills and `wayslate_skill_read` to load the exact `SKILL.md` on demand. |
+| **Portable Zipapp (`wayslate.pyz`)** | Initialize a home with `python3 wayslate.pyz init-home`, then run `python3 wayslate.pyz skills list`. |
+| **Web Chat (No CLI)** | Paste the 5-URL setup prompt (which includes `SKILLS_INDEX.md`). When a task needs a specific skill, paste its direct `raw.githubusercontent.com` URL from `SKILLS_INDEX.md`. |
+
+## Managing skills from the CLI
+
+```text
+# List all active skills (add --catalog to include the 99 inactive skills)
+wayslate skills list
+wayslate skills list --catalog
+
+# Audit which skills were actually used in recent Claude/Codex sessions
+wayslate skills usage --days 30
+
+# Propose activating a catalog skill (writes a reviewable patch to learning/proposals/)
+wayslate skills activate mattpocock/engineering/code-review --name review-checklist
+```
+
+Find `Apply with:` in the output. Review the file in `learning/proposals/` first, including scripts it adds. The command printed there uses your actual patch filename. Run it in an interactive terminal. Answering “no” leaves the proposal pending.
+
+Applying needs a clean Git worktree rooted at the Wayslate home. It commits the change, archives the proposal and refreshes provider links. Check `wayslate skills list` for `review-checklist`, then ask your assistant to read it. Usage estimates come from recent session logs and can miss invocations.
+
+## Import, disconnect or retire?
+
+- `wayslate skills install ./my-checks --name project-checks` proposes importing a local folder containing `SKILL.md`. Review third-party code before use. Links and suspected secrets in text are rejected.
+- `wayslate sync --only codex --dry-run` previews links. If symlinks are unavailable, sync can install managed copies. Preview removal with `wayslate sync --only codex --unsync --dry-run`. Drop the dry-run flag to disconnect that provider while keeping the home skill.
+- `wayslate skills retire review-checklist` proposes moving the active skill to `catalog/retired/`. Apply the reviewed patch to finish. To bring it back, propose `wayslate skills activate retired/review-checklist` and review again.
+
+## Creating your own skills (`skill-forge` & Auto-Skills)
+
+You do not have to write skills from scratch. Under the [Proactive Loop](proactive-loop.md), whenever your AI notices a repeatable workflow (such as reconciling monthly invoices, auditing CAD layers, or running a release checklist), it proposes forging a new skill using `skill-forge`:
+
+- **Solo mode:** Approve the proposed procedure and verify its contents in `SKILLS`. Save the text yourself if the chat lacks write access.
+- **Team mode:** Ask the AI to stage the skill in `PROPOSALS` / `learning/proposals/` for human review before promotion.

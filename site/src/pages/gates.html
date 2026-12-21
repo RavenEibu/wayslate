@@ -1,0 +1,33 @@
+<h2>Invariants enforced in code</h2>
+      <div class="code-block">
+        <div class="code-head"><span>INVARIANTS</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>MODEL_MEMORY != PROJECT_MEMORY
+CHAT_HISTORY != CURRENT_WORK_STATE
+CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH
+CANDIDATE != ACCEPTED
+PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
+      </div>
+
+      <h2>Freshness gate &amp; freshness classes</h2>
+      <p>Before applying a change or declaring current state, Wayslate compares the expected revision token (<code>git_commit_sha</code>, <code>drive_revision_id</code>, <code>http_etag</code>, <code>s3_version_id</code>, or <code>content_sha256</code>) against live storage. Any mismatch returns <code>STALE_EXTERNAL_AUTHORITY</code> and blocks the write. Durable facts are tagged into four freshness classes:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Class</th><th>Examples</th><th>Verification Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>STABLE</code></td><td>Standing rules, architecture contracts, JSON schemas</td><td>Valid until explicitly superseded.</td></tr>
+            <tr><td><code>REVISION_BOUND</code></td><td>Code behavior, docs, index chunks</td><td>Bound to exact commit SHA or <code>@worktree-&lt;sha256&gt;</code>.</td></tr>
+            <tr><td><code>RUNTIME_SNAPSHOT</code></td><td>Process state, deployment version, service health</td><td>Valid only for the observed timestamp and host.</td></tr>
+            <tr><td><code>VOLATILE</code></td><td>Mutable queues, live balances, external APIs</td><td>Fails closed without a current identity-bound observation.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Evidence claim gate &amp; factual domain separation</h2>
+      <p>Wayslate enforces strict separation across six factual domains: <code>REQUIREMENT != SOURCE != GIT_BRANCH != DEPLOYMENT != ACTIVE_RUNTIME != OBSERVED_EFFECT</code>. It blocks promoting a weaker claim (such as an administrative deployment report) to a stronger claim (such as active runtime verification) until direct readback evidence exists. Missing evidence layers are listed explicitly. See <a class="inline-link" href="#threads-handoffs">Threads, Handoffs &amp; Replay</a> for all 8 replay invariants.</p>
+
+      <h2>Behavioral replay harness</h2>
+      <p><code>wayslate replay</code> executes 8 canonical adversarial cases: authority separation, stale external freshness, evidence claim gate, privacy boundary compaction, terminal safety stop handoff, silent expensive fallback block, optimistic reconcile conflict, and cross-user ACL isolation.</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate replay --json</code></pre>
+      </div>

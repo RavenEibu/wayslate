@@ -1,0 +1,48 @@
+<div class="callout invariant">
+        <div class="callout-title">ARCHITECTURAL PRINCIPLE // BYO-STORAGE</div>
+        <p>Git is Wayslate&rsquo;s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.</p>
+      </div>
+
+      <h2>What works with the included drivers?</h2>
+      <p>The Python <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
+      <p>A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
+      <h2>Six connector primitives</h2>
+      <p>Every storage backend is declared with <code>contracts/storage-connector.schema.json</code> (<code>wayslate-storage-connector/v1</code>) and maps six deterministic operations:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Primitive</th><th>Responsibility</th><th>Guarantee</th></tr></thead>
+          <tbody>
+            <tr><td><code>list(root, filter)</code></td><td>Enumerate declared surfaces within explicit bounds.</td><td>No unbounded whole-drive scans.</td></tr>
+            <tr><td><code>read(locator)</code></td><td>Read Markdown or structured exports (CSV/Sheet view) with exact locator.</td><td>Citations include locator and revision token.</td></tr>
+            <tr><td><code>stat_revision(locator)</code></td><td>Return backend revision token (<code>SHA</code>, <code>revisionId</code>, <code>ETag</code>, <code>sha256</code>).</td><td>Freshness gate blocks stale writes.</td></tr>
+            <tr><td><code>stage_proposal(proposal)</code></td><td>Write candidate edits or lessons into a staging surface.</td><td>Live files stay untouched until approved.</td></tr>
+            <tr><td><code>commit_approved(id, rev)</code></td><td>Apply a human-approved change with expected revision check and readback.</td><td><code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</td></tr>
+            <tr><td><code>sync_cache(dir)</code></td><td>Mirror read-only exports into <code>.wayslate-state/</code> for local FTS5 search.</td><td>Derived index stays rebuildable.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>MCP convergence and storage analogues</h2>
+      <p>Many modern AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) support the <strong>Model Context Protocol (MCP)</strong> alongside local filesystem tools (exact transport and authentication depend on the client and connector). Wayslate uses those existing connectors instead of bundling custom cloud SDKs. Any storage works as long as it maps these workspace roles:</p>
+
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Wayslate Surface</th><th>Git (Reference)</th><th>Cloud Drives (Drive / Dropbox / SharePoint)</th><th>Wikis (Notion / Confluence)</th><th>Tables (Airtable)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Entry</strong></td><td><code>AI_BOOTSTRAP.md</code></td><td><code>AI_BOOTSTRAP.md</code> / pinned Doc</td><td>Pinned root page</td><td><code>meta</code> table</td></tr>
+            <tr><td><strong>Router</strong></td><td><code>CONTEXT.toml</code></td><td>Folder index / <code>CONTEXT.toml</code></td><td>Root database / page tree</td><td>Registry table</td></tr>
+            <tr><td><strong>Freshness</strong></td><td><code>git_commit_sha</code></td><td><code>drive_revision_id</code> / <code>ETag</code></td><td><code>wiki_page_version</code></td><td><code>record_modified_time</code></td></tr>
+            <tr><td><strong>Staging</strong></td><td>Branch + PR / <code>proposals/</code></td><td><code>proposals/</code> folder or draft copy</td><td>Draft page (<code>Candidate</code>)</td><td><code>proposals</code> table</td></tr>
+            <tr><td><strong>Human apply</strong></td><td>Merge PR / <code>wayslate apply</code></td><td>Accept or move into live file</td><td>Flip <code>Candidate &rarr; Canonical</code></td><td>Approve row to live table</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Standard connector bindings</h2>
+      <ul>
+        <li><code>git</code>: Native <code>git</code> CLI and GitHub/GitLab MCP across any client.</li>
+        <li><code>google_drive</code>: Official Drive MCP (<code>drivemcp.googleapis.com/mcp/v1</code>) or hosted/stdio Drive connectors.</li>
+        <li><code>dropbox</code> and <code>sharepoint_onedrive</code>: Vendor MCP/app connectors (<code>mcp.dropbox.com/mcp</code>, SharePoint connector).</li>
+        <li><code>notion</code>, <code>confluence</code>, and <code>airtable</code>: Vendor Streamable HTTP MCP endpoints (<code>mcp.notion.com/mcp</code>, <code>mcp.atlassian.com</code>, <code>mcp.airtable.com/mcp</code>).</li>
+        <li><code>local_fs</code>, <code>obsidian_vault</code>, <code>nextcloud_webdav</code>, <code>s3_compatible</code>: Local filesystem tools or stdio MCP servers with SHA-256, ETag, or VersionId checks.</li>
+      </ul>

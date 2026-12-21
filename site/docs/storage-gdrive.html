@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Google Drive (Finance &amp; Docs): Wayslate Docs</title>
+  <meta name="description" content="Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/storage-gdrive.html">
+  <link rel="alternate" type="text/markdown" href="storage-gdrive.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="storage-gdrive" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive" class="active" aria-current="page">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">STORAGE CONNECTORS</div>
+      <h1 tabindex="-1">Google Drive (Finance &amp; Docs)</h1>
+      <p class="doc-lead">Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="storage-gdrive.md">Read as Markdown (.md)</a></p>
+<h2 id="sec-personal-finance-on-google-drive">Personal finance on Google Drive</h2>
+      <p>Monthly budgets, expense sheets, bank CSV exports, tax PDFs, and spending rules usually live in Google Drive so you can edit them from phone or desktop. Use a client with an authorized Drive connector. Check that it can read the intended folder and expose revisions. If it cannot, upload a dated export and review changes manually.</p>
+
+      <h2 id="sec-example-finance-connector-manifest">Example finance connector manifest</h2>
+      <div class="code-block">
+        <div class="code-head"><span>JSON // finance-gdrive.connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>{
+  "schema_version": "wayslate-storage-connector/v1",
+  "connector_id": "finance-gdrive",
+  "backend_type": "google_drive",
+  "display_name": "Personal Finance (Google Drive)",
+  "domain": "finance",
+  "root_locator": "gdrive://folder/personal-finance-root",
+  "local_cache_dir": "~/.wayslate/.wayslate-state/cache/finance-gdrive",
+  "connector_driver": "mcp:google-drive",
+  "provider_bindings": {
+    "opencode": "mcp:google-drive",
+    "copilot": "mcp:google-drive",
+    "generic_mcp": "https://drivemcp.googleapis.com/mcp/v1"
+  },
+  "approval_mode": "proposal_folder",
+  "write_policy": "propose_only",
+  "freshness_token_kind": "drive_revision_id",
+  "capabilities": {
+    "versioning": true,
+    "atomic_cas": false,
+    "offline_cache": true,
+    "branch_review": false,
+    "binary_attachments": true,
+    "change_feed": true
+  },
+  "auth": {
+    "mode": "oauth_external_connector",
+    "credential_ref": "keyring:wayslate/finance-gdrive"
+  },
+  "mounts": [
+    { "surface": "bootstrap",      "path": "AI_BOOTSTRAP.md" },
+    { "surface": "data_artifacts", "path": "ledgers/", "read_only": true },
+    { "surface": "proposals",      "path": "proposals/" }
+  ]
+}</code></pre>
+      </div>
+
+      <h2 id="sec-safety-without-git-branches">Safety without Git branches</h2>
+      <ul>
+        <li>OAuth tokens stay inside the external Drive MCP runtime or OS keyring (<code>oauth_external_connector</code>). Inline tokens fail schema validation and <code>wayslate doctor</code>.</li>
+        <li>Before citing or staging an update, ask the connector for the current revision. Treat an unavailable revision as unverified.</li>
+        <li>Agents write suggested budget changes, category rules, or lessons into <code>proposals/</code> (or <code>PROPOSALS.md</code>) instead of mutating live spreadsheets directly.</li>
+        <li>For local search, keep reviewed exports in a separate folder and <a href="knowledge.html">register it as a root</a>. Include <code>*.csv</code> explicitly for plain text CSV files. Local citations identify the exported bytes. Check the live revision in Drive before acting.</li>
+      </ul>
+
+      <h2 id="sec-runnable-synthetic-example">Runnable synthetic example</h2>
+      <p>Inspect <code>examples/personal-gdrive/</code> for a complete non-Git workspace with the 5 starter files, a self-contained <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>:</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate doctor examples/personal-gdrive
+wayslate slice examples/personal-gdrive/CONTEXT.md --outline</code></pre>
+      </div>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="storage-git.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Git Backend (Reference)</span></a>
+        <a class="pager-card next" href="storage-local.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Local Folders, NAS &amp; S3</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-personal-finance-on-google-drive" class="" data-toc="sec-personal-finance-on-google-drive">Personal finance on Google Drive</a></li>
+        <li><a href="#sec-example-finance-connector-manifest" class="" data-toc="sec-example-finance-connector-manifest">Example finance connector manifest</a></li>
+        <li><a href="#sec-safety-without-git-branches" class="" data-toc="sec-safety-without-git-branches">Safety without Git branches</a></li>
+        <li><a href="#sec-runnable-synthetic-example" class="" data-toc="sec-runnable-synthetic-example">Runnable synthetic example</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

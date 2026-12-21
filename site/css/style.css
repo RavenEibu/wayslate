@@ -1223,9 +1223,46 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
     transform: translateX(0);
     box-shadow: 16px 0 40px rgba(0, 0, 0, 0.35);
   }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: calc(var(--header-h) + var(--guide-h)) 0 0 0;
+    background: rgba(0, 0, 0, 0.52);
+    z-index: 75;
+  }
   .doc-main { padding: 28px 20px 64px; }
   .brand-grid,
   .pager { grid-template-columns: 1fr; }
+}
+
+.side-version {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding: 0 0 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.doc-alt-link {
+  margin: -10px 0 24px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+}
+
+.docs-index-group {
+  margin: 28px 0;
+}
+
+.docs-index-group ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.docs-index-group li {
+  margin: 8px 0;
 }
 
 @media (max-width: 640px) {

@@ -1,0 +1,47 @@
+<p>Already have a workspace? <a href="#first-answer">Verify an answer</a>, <a href="#skills-active">find a skill</a>, <a href="#mcp-integration">connect an editor</a> or <a href="#troubleshooting">troubleshoot a problem</a>.</p>
+      <h2 data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
+      <p>Choose a chat that can open the five public links below. They point to Wayslate’s instructions and list of skills. You can start without installing anything.</p>
+      <div class="setup-prompt"></div>
+      <p>If your assistant cannot open a link, download the files in the prompt and attach them. Ask it to list which ones it actually read before it proposes changes. A chat with file uploads alone can draft edits. You still need to save them in your folder.</p>
+
+      <h2 data-slug="step-2-full-framework-read-minimal-questions">2. Choose where to save your work</h2>
+      <p>Tell the assistant your project’s name and where to keep the files. Give it access to that folder or share the files manually. If it can’t write to the folder, save the suggested changes yourself.</p>
+
+      <h2 data-slug="step-3-the-ai-creates-5-populated-native-items-no-empty-stubs">3. Check your workspace</h2>
+      <p>Look for these five items in your folder. Depending on your storage, they may be files, pages or folders.</p>
+      <ul>
+        <li><code>AI_BOOTSTRAP</code> tells the next assistant where to begin.</li>
+        <li><code>RULES</code> holds the preferences you’ve approved.</li>
+        <li><code>CONTEXT</code> records decisions, open questions and next steps.</li>
+        <li><code>SKILLS</code> describes how to repeat a task.</li>
+        <li><code>PROPOSALS</code> keeps suggested changes for your review.</li>
+      </ul>
+
+      <h2 data-slug="step-4-continue-from-any-chat-or-ai-later">4. Resume in a new chat</h2>
+      <p>Share the same workspace with the assistant you choose. Try asking it to pick up the project.</p>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>Resume work</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <pre><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. What did we decide last time, and what should we do next?</code></pre>
+      </div>
+
+      <h2>Test a handoff without sharing your chat</h2>
+      <p>Try this with an empty rehearsal folder. The first assistant should put the date and open task in <code>CONTEXT</code>. They belong to this project only.</p>
+      <div class="code-block">
+        <div class="code-head"><span>First chat</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>We chose Friday for the lanternfish rehearsal. We still need a room. Record both facts in CONTEXT. Show me the saved text or give me the exact edit to save.</code></pre>
+      </div>
+      <p>Open the saved item yourself. Then start a fresh chat with access to the folder and use the resume prompt above. Expect “Friday” and “choose a room”. If it invents a venue, ask it to quote the supporting line. If it cannot find Friday, check the folder and revision before copying more conversation.</p>
+      <p>For a reproducible test with local files, try <a href="#first-answer">the same handoff with citations</a>. To choose a procedure, browse the <a href="#skills-active">skill examples</a>.</p>
+
+      <h2>Growing to multiple tasks and teammates</h2>
+      <ul>
+        <li>Keep separate notes for each task and link the active ones from <code>CONTEXT</code>.</li>
+        <li>Keep personal notes separate from shared files. Ask your team to review changes to shared rules before adopting them. See the <a href="#team-mode">team guide</a>.</li>
+      </ul>
+
+      <h2 data-slug="when-you-want-more-optional">Optional tools</h2>
+      <p>For offline search and checks, use the <a href="#quickstart">command-line tools</a>, the portable <code>wayslate.pyz</code> file or an MCP client with the same workspace.</p>
+      <ul>
+        <li><strong>Level 2 (CLI):</strong> Run <code>wayslate start</code> to add local offline search (<code>wayslate ask</code>), secret scanning on lessons (<code>wayslate learn</code>), and 35 active skills + 99 catalog skills.</li>
+        <li><strong>Level 3 (Power &amp; Teams):</strong> Enable deterministic <code>CONTEXT.toml</code> routing, cooperative Git branches, privacy projection, and 8 replay invariants.</li>
+      </ul>

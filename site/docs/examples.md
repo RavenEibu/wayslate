@@ -1,0 +1,53 @@
+# Example Workspaces & Templates
+
+> Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.
+
+HTML page: `examples.html`
+
+## Why start from an example
+
+Every workspace in `examples/` is synthetic, privacy-clean, and validated by Wayslate's test suite. Inspecting them shows how the exact same core protocol adapts from a zero-CLI Google Drive folder to a multi-user Git team repository with branch guards.
+
+## The 5 reference workspaces
+
+| Workspace | Storage | Target User | Key Highlights |
+| --- | --- | --- | --- |
+| `examples/personal-gdrive/` | Google Drive (non-Git) | Non-technical & finance/personal users | Zero-CLI 5-item workspace (`AI_BOOTSTRAP.md`, `RULES.md`, `CONTEXT.md`, `SKILLS.md`, `PROPOSALS.md`), a `Tasks/2026-q4-tax-prep/` folder, and a validated `storage-connector.json`. |
+| `examples/individual/` | Git | Solo developer or maker | Clean `CONTEXT.toml` routing, `context.md` startup capsule, and numbered `decisions/001-drip-schedule.md` records. |
+| `examples/team/` | Git (multi-user) | Engineering & ops teams | Per-user branches (`user/<login>`), parallel task folders (`tasks/invoice-idempotency/`, `tasks/webhook-backoff/`), candidate proposals, and human merge gates. |
+| `examples/creative/` | Git | Writers, musicians, worldbuilders | Dedicated `canon/sonic-palette.md` source of truth separated from active working context so creative canon never drifts across AI sessions. |
+| `examples/architecture/` | Git | Architects & CAD engineers | Domain-specific project skill (`skills/cad-layer-audit/`) demonstrating how non-software domains encode repeatable checklists. |
+
+## Try a question in each workspace
+
+Share only the linked material with a fresh assistant. Compare its answer with the expected result below. Each exercise tests a different way an assistant can lose context.
+
+- [Household budget](https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md). “Which alert has been approved?” The utility alert is still proposal P-001. A pending proposal does not establish approval.
+- [Garden log](https://github.com/RavenEibu/wayslate/blob/main/examples/individual/decisions/001-drip-schedule.md). “What schedule did we choose and why?” Look for 12 minutes at 06:00 and a one-week evaporation trial. The evening schedule is the superseded option.
+- [Billing API](https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md). “What happens when a retry changes the payload?” The task records a 409 conflict. It leaves webhook retries to another task. [Trace the task locally](tools-reference.md).
+- [Harbor Lights](https://github.com/RavenEibu/wayslate/blob/main/examples/creative/canon/sonic-palette.md). “Suggest an arrangement in English using the Spanish notes.” It should begin quietly and build in the final third. Any new arrangement remains a suggestion.
+- [Courtyard House](https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md). “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.
+
+## Try an example locally
+
+Run these from a Wayslate checkout. The sample folders ship in the repository. The first two checks should report zero findings and the last should print `ROUTING_CHECK=PASS`.
+
+```text
+# Validate a non-Git Google Drive connector manifest
+wayslate doctor examples/personal-gdrive
+
+# Run semantic diagnostics on the team example
+wayslate doctor examples/team
+
+# Test deterministic routing on the individual example
+wayslate route --root examples/individual --check
+```
+
+## Starter templates (`templates/`)
+
+When you run `wayslate init`, Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:
+
+- `templates/project-readme.md`: Project front door listing purpose, authority boundaries, and entry points.
+- `templates/project-context.md`: L1 startup capsule (Goal, Current State, Active Tasks, Decisions, Next Steps).
+- `templates/task-context.md`: L2 bounded task capsule for resuming a single task without loading full history.
+- `templates/task-artifacts.md`: Index of evidence, diffs, and outputs linked from a task.

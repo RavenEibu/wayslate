@@ -9,6 +9,7 @@ include modules/team/*.py
 include modules/private-state/reconcile.py modules/private-state/acl_gateway.py modules/private-state/seat_state.py
 recursive-include tests/replay_fixtures *
 recursive-include tools *.py
+prune tools/site
 global-exclude __pycache__ *.py[cod] .DS_Store
 
 recursive-include modules/product-guard *

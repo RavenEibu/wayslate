@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify your first answer: Wayslate Docs</title>
+  <meta name="description" content="Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/first-answer.html">
+  <link rel="alternate" type="text/markdown" href="first-answer.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="first-answer" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer" class="active" aria-current="page">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">GETTING STARTED</div>
+      <h1 tabindex="-1">Verify your first answer</h1>
+      <p class="doc-lead">Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="first-answer.md">Read as Markdown (.md)</a></p>
+<h2 id="sec-1-create-an-isolated-workspace">1. Create an isolated workspace</h2>
+      <p>Use a fresh Bash or Zsh terminal with <a href="quickstart.html">Wayslate installed</a>, Python 3.11+ and Git. Run all steps in that terminal. This example uses temporary files, leaves client directories alone and disables optional embedding requests for this shell.</p>
+      <div class="code-block" data-example="demo">
+        <div class="code-head"><span>Create the demo folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>demo=$(mktemp -d) &amp;&amp; printf '%s\n' "$demo"</code></pre>
+      </div>
+      <p>Continue only if you see a new directory path. Keep it for cleanup. The next command puts your personal settings in <code>home</code> and the project files in <code>atlas</code>.</p>
+      <div class="code-block" data-example="setup">
+        <div class="code-head"><span>Set up Atlas</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>export WAYSLATE_HOME="$demo/home"
+unset WAYSLATE_EMBED_URL
+wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal</code></pre>
+      </div>
+      <p>Look for <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>atlas/AI_BOOTSTRAP.md</code>. The minimal layout skips deployment metadata and templates. The wizard registers Atlas as a shared search root. Use only the sample data here.</p>
+      <h2 id="sec-2-find-one-decision">2. Find one decision</h2>
+      <div class="code-block" data-example="query">
+        <div class="code-head"><span>Write a source and retrieve it</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Friday.' &gt; "$demo/atlas/schedule.md"
+wayslate index update
+wayslate ask lanternfish --shared --json</code></pre>
+      </div>
+      <p>Look inside <code>chunks</code> for <code>schedule.md</code>, status <code>CURRENT</code> and the sentence about Friday. <code>ask</code> returns source passages. You or your assistant write the answer. The file is outside Git, so its citation identifies the file bytes.</p>
+      <h2 id="sec-3-check-the-answer">3. Check the answer</h2>
+      <p>Each claim ends with a bracketed citation before the period. The example uses the unique <code>short_ref</code> for the exact line above, including its final newline. If yours differs, use the full <code>citation</code> from your result. Keep <code>answer.md</code> outside the indexed folder so it cannot become its own evidence.</p>
+      <div class="code-block" data-example="check">
+        <div class="code-head"><span>Validate against the last shared result</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The rehearsal is on Friday [atlas:schedule.md:L1-L1@wt-c8acaf31].' &gt; "$demo/answer.md"
+wayslate ask --shared --check "$demo/answer.md"</code></pre>
+      </div>
+      <p>Expect <code>"citations_valid": true</code> and <code>"semantic_support": "NOT_EVALUATED"</code>. Try substituting “Sunday” in the answer while keeping the reference. The check can still pass. Compare every claim with the actual passage before relying on it.</p>
+      <h2 id="sec-4-invalidate-the-evidence">4. Invalidate the evidence</h2>
+      <div class="code-block" data-example="stale">
+        <div class="code-head"><span>Expected failure after an edit</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Monday.' &gt; "$demo/atlas/schedule.md"
+wayslate ask --shared --check "$demo/answer.md"</code></pre>
+      </div>
+      <p>Expect <code>citations_valid</code> to be false and exit code 1. The checker reads the source again even before an index update. Refresh, then ask again.</p>
+      <div class="code-block" data-example="recover">
+        <div class="code-head"><span>Recover the new evidence</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate index update
+wayslate ask lanternfish --shared --json</code></pre>
+      </div>
+      <p>Replace Friday with Monday and replace the bracketed value with the new citation. Run <code>wayslate ask --shared --check "$demo/answer.md"</code> again. Both the new date and a passing check matter.</p>
+      <h2 id="sec-finish-the-exercise">Finish the exercise</h2>
+      <p>Close this terminal to restore your usual environment. The demo files remain in the temporary directory you printed. Remove just that directory when you finish. Next, <a href="knowledge.html">register your own sources</a> or <a href="troubleshooting.html">diagnose missing results</a>.</p>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="start-with-ai.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Get started in a chat</span></a>
+        <a class="pager-card next" href="quickstart.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">CLI quickstart</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-1-create-an-isolated-workspace" class="" data-toc="sec-1-create-an-isolated-workspace">1. Create an isolated workspace</a></li>
+        <li><a href="#sec-2-find-one-decision" class="" data-toc="sec-2-find-one-decision">2. Find one decision</a></li>
+        <li><a href="#sec-3-check-the-answer" class="" data-toc="sec-3-check-the-answer">3. Check the answer</a></li>
+        <li><a href="#sec-4-invalidate-the-evidence" class="" data-toc="sec-4-invalidate-the-evidence">4. Invalidate the evidence</a></li>
+        <li><a href="#sec-finish-the-exercise" class="" data-toc="sec-finish-the-exercise">Finish the exercise</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

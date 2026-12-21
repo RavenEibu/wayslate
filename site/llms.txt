@@ -1,0 +1,59 @@
+# Wayslate
+
+> Wayslate 0.17.1 (Apache-2.0): portable knowledge, rules, and learning system for any AI assistant and any storage.
+
+## Start Here
+
+- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/main/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
+- [Full compact manual overview (llms-full.txt)](llms-full.txt): Bounded overview sized for local 27B models.
+
+## Getting Started
+
+- [Get started in a chat](docs/start-with-ai.md): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying...
+- [Verify your first answer](docs/first-answer.md): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise withou...
+- [CLI quickstart](docs/quickstart.md): One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
+- [Installation & Home Layout](docs/installation.md): Where Wayslate stores rules, active skills, the inactive catalog, lessons, and rebuildable caches.
+- [Example Workspaces & Templates](docs/examples.md): Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering persona...
+- [Troubleshooting](docs/troubleshooting.md): Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produc...
+- [About & Origin](docs/about.md): Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system inste...
+
+## Core Concepts
+
+- [Per-Turn Loop & Auto-Skills](docs/proactive-loop.md): Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and...
+- [Execution Modes & Privacy](docs/execution-modes.md): Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local LLMs under one consistent model.
+- [Core Rules vs. User Rules](docs/core-rules.md): A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
+- [Deterministic Routing](docs/routing.md): Resolve projects, storage mounts, and task files offline before an AI starts searching.
+- [Authority, Evidence & Gates](docs/gates.md): Deterministic checks that block stale writes, ungrounded claims, and silent cost escalation.
+- [Self-Learning & Promotion](docs/learning.md): Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in promotion gates for advanced users...
+
+## Skills System
+
+- [How Skills Work](docs/skills-overview.md): Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with...
+- [Active Skills Guide (35)](docs/skills-active.md): Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
+- [Inactive MIT Catalog (99)](docs/skills-catalog.md): Find an optional procedure by the job you need to do. The 99 third-party skills are separate from your active set.
+
+## Storage Connectors
+
+- [BYO-Storage Overview](docs/storage-overview.md): Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector.
+- [Git Backend (Reference)](docs/storage-git.md): Git storage with commit SHA provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR...
+- [Google Drive (Finance & Docs)](docs/storage-gdrive.md): Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.
+- [Local Folders, NAS & S3](docs/storage-local.md): Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git.
+
+## Modules & Architecture
+
+- [Cited Retrieval (wayslate ask)](docs/knowledge.md): Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
+- [Gen11 Compiler & Slicing](docs/gen11-compiler.md): Pure, non-authorizing adaptive context compiler (tools/context_compiler.py), Context Epochs, and deterministic Markdown slicing...
+- [Team Cooperative Mode](docs/team-mode.md): Multi-user, multi-task coordination without central seat servers: separated authority surfaces, one persistent branch per human...
+- [Private State & Privacy](docs/privacy.md): Keep personal state isolated from shared roots, enforce OS-login ACLs, record append-only WAL receipts, and redact sensitive lo...
+- [Threads, Handoffs & Replay](docs/threads-handoffs.md): Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and the 8 behavioral r...
+- [Host Awareness, Fleet & Rollout](docs/fleet-rollout.md): Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrad...
+- [Multi-Language (i18n)](docs/i18n.md): Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages.
+
+## Reference
+
+- [CLI Command Reference (35)](docs/cli-reference.md): All 35 top-level CLI commands and the built-in MCP server.
+- [MCP Server & AI Clients](docs/mcp-integration.md): Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 determinis...
+- [Deterministic Tools & Guards](docs/tools-reference.md): Complete catalog of all 36 deterministic Python engines in tools/ and 10 cooperative Git guards in modules/team/tools/.
+- [Configuration Files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
+- [JSON Schemas & Contracts (24)](docs/schemas.md): All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
+- [Brand & Visual Identity](docs/brand.md): Pure monochrome marks pairing classical serif typography with sharp editorial geometry.

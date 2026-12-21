@@ -1,0 +1,57 @@
+<h2>Where configuration lives</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Location</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>CONTEXT.toml</code></td><td>Project root</td><td>Machine-readable project identity, aliases, entry files, registered routes, and linked <code>[[sources]]</code>.</td></tr>
+            <tr><td><code>storage-connector.json</code></td><td>Project root</td><td>BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
+            <tr><td><code>deployment.json</code></td><td>Project root</td><td>Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
+            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, and <code>shared</code>/<code>private</code> visibility.</td></tr>
+            <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Per-user language preferences (<code>auto</code> or BCP 47 tag).</td></tr>
+            <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Per-provider skill symlink directories and session log paths.</td></tr>
+            <tr><td><code>projects.toml</code></td><td>Current directory or <code>$WAYSLATE_HOME/config/</code></td><td>Git repositories for <code>wayslate fleet</code>. An explicit <code>--registry</code> takes precedence.</td></tr>
+            <tr><td><code>config/hosts.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional user-defined local host probes and peer definitions for <code>wayslate where</code>.</td></tr>
+            <tr><td><code>.git/wayslate-team.toml</code></td><td>Git clone-local</td><td>Cooperative team hooks, contributor branch prefix, and single-checkout guard state.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>1. <code>CONTEXT.toml</code> (project routing)</h2>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>version = 1
+project = "Atlas"
+owner = "Sam"
+language = "auto"
+
+[[projects]]
+id = "atlas"
+label = "Atlas"
+aliases = ["rehearsal"]
+readme = "README.md"
+context = "context.md"</code></pre>
+      </div>
+
+      <p>Use this as a complete example in a folder with both named files. In an existing registry, edit the relevant <code>[[projects]]</code> entry. From that folder, run <code>wayslate route --root . --check</code> and then <code>wayslate route --root . --project atlas --json</code>. Confirm the result points to Atlas before adding more aliases.</p>
+      <h2>2. <code>providers.toml</code> (AI client skill mounts)</h2>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code># Built-in defaults (override or disable any entry with enabled = false)
+[providers.claude]
+skills_dir = "~/.claude/skills"
+session_log_dirs = ["~/.claude/projects"]
+
+[providers.codex]
+skills_dir = "~/.codex/skills"
+session_log_dirs = ["~/.codex/sessions"]
+
+[providers.gemini]
+skills_dir = "~/.gemini/antigravity-cli/skills"
+
+# Add any other client (OpenCode, Copilot, local MCP host)
+[providers.opencode]
+skills_dir = "~/.config/opencode/skills"</code></pre>
+      </div>
+
+      <h2>3. <code>knowledge.toml</code> &amp; <code>humans.toml</code></h2>
+      <p>See <a class="inline-link" href="#knowledge">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="#i18n">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules.</p>

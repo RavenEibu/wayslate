@@ -1,0 +1,40 @@
+<h2>Supported execution modes</h2>
+      <p>Every person has a different hardware setup, technical background, and privacy boundary. Wayslate separates durable context from execution backends (<code>core/EXECUTION_TOPOLOGY.md</code>) so the same rules run across all six modes:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Mode</th><th>How it runs</th><th>Best fit</th></tr></thead>
+          <tbody>
+            <tr><td><code>CHAT_ONLY</code></td><td>Web or app chat with connectors or file upload, zero terminal.</td><td>Everyday personal work, budgets, study notes, Google Docs, Notion.</td></tr>
+            <tr><td><code>CLOUD_ONLY</code></td><td>Hosted cloud models or routers (OpenRouter, web chats, IDE agents).</td><td>Fast cloud reasoning with no local GPU required.</td></tr>
+            <tr><td><code>CLI_AND_IDE</code></td><td>Local agent CLIs or IDE extensions (OpenCode, Copilot, custom CLIs).</td><td>Code, scripts, and local repository verification.</td></tr>
+            <tr><td><code>LOCAL_EXECUTOR</code></td><td>Local deterministic scripts and sandboxes paired with local or cloud reasoning.</td><td>Verified tests, private network checks, and strict execution bounds.</td></tr>
+            <tr><td><code>LOCAL_ONLY</code></td><td>Local runtimes (<code>llama.cpp</code>, Ollama, vLLM) tested down to a 27B quantized floor.</td><td>Offline, air-gapped, or zero-cloud-retention environments.</td></tr>
+            <tr><td><code>HYBRID</code></td><td>Mix local scripts, small local triage, specialist cloud reasoning, and cross-review.</td><td>Cost-controlled engineering and multi-domain teams.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Privacy and cost presets</h2>
+      <ul>
+        <li><code>PRIVACY_FIRST</code>: Zero cloud exposure for sensitive scopes; forces local or air-gapped execution.</li>
+        <li><code>LOCAL_FIRST</code>: Prefers local scripts and local models; cloud fallback requires explicit approval.</li>
+        <li><code>COST_FIRST</code>: Maximizes deterministic code, local models, and flat-rate tools while capping metered API spend.</li>
+        <li><code>BALANCED</code>: Fast/local models for classification and extraction (<code>L2</code>), larger models for complex synthesis (<code>L3</code>).</li>
+        <li><code>QUALITY_FIRST</code>: Routes complex <code>L3</code> reasoning to top-tier models regardless of cost plane.</li>
+        <li><code>CLOUD_FIRST</code>: Offloads inference completely when local compute is unavailable.</li>
+      </ul>
+
+      <h2>Five execution layers</h2>
+      <p>Wayslate applies <code>LOWEST_SUFFICIENT_LAYER_WINS</code> so deterministic checks run before invoking larger models:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Executor</th><th>Examples</th></tr></thead>
+          <tbody>
+            <tr><td><strong>L0</strong></td><td>Deterministic code</td><td>Schema checks, hashing, Git, linters, arithmetic, privacy projection.</td></tr>
+            <tr><td><strong>L1</strong></td><td>Deterministic scaffold</td><td>Templates, <code>CONTEXT.toml</code> routing, structured generators.</td></tr>
+            <tr><td><strong>L2</strong></td><td>Bounded semantics</td><td>Small/local models handling triage, extraction, or scoped edits.</td></tr>
+            <tr><td><strong>L3</strong></td><td>Semantic specialist</td><td>Larger reasoning models handling design, synthesis, or hard debugging.</td></tr>
+            <tr><td><strong>L4</strong></td><td>Human authority</td><td><code>HUMAN_GATE</code> approvals, rule promotions, canonical merges, releases.</td></tr>
+          </tbody>
+        </table>
+      </div>

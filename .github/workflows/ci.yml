@@ -66,6 +66,7 @@ jobs:
         shell: bash
         run: |
           python tools/manifest_check.py
+          python tools/site/build.py --check
           PYTHONPATH=tools python -m wayslate check .
           PYTHONPATH=tools python -m wayslate doctor .
           PYTHONPATH=tools python -m wayslate doctor examples/personal-gdrive

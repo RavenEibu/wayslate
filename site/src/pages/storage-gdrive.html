@@ -1,0 +1,58 @@
+<h2>Personal finance on Google Drive</h2>
+      <p>Monthly budgets, expense sheets, bank CSV exports, tax PDFs, and spending rules usually live in Google Drive so you can edit them from phone or desktop. Use a client with an authorized Drive connector. Check that it can read the intended folder and expose revisions. If it cannot, upload a dated export and review changes manually.</p>
+
+      <h2>Example finance connector manifest</h2>
+      <div class="code-block">
+        <div class="code-head"><span>JSON // finance-gdrive.connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>{
+  "schema_version": "wayslate-storage-connector/v1",
+  "connector_id": "finance-gdrive",
+  "backend_type": "google_drive",
+  "display_name": "Personal Finance (Google Drive)",
+  "domain": "finance",
+  "root_locator": "gdrive://folder/personal-finance-root",
+  "local_cache_dir": "~/.wayslate/.wayslate-state/cache/finance-gdrive",
+  "connector_driver": "mcp:google-drive",
+  "provider_bindings": {
+    "opencode": "mcp:google-drive",
+    "copilot": "mcp:google-drive",
+    "generic_mcp": "https://drivemcp.googleapis.com/mcp/v1"
+  },
+  "approval_mode": "proposal_folder",
+  "write_policy": "propose_only",
+  "freshness_token_kind": "drive_revision_id",
+  "capabilities": {
+    "versioning": true,
+    "atomic_cas": false,
+    "offline_cache": true,
+    "branch_review": false,
+    "binary_attachments": true,
+    "change_feed": true
+  },
+  "auth": {
+    "mode": "oauth_external_connector",
+    "credential_ref": "keyring:wayslate/finance-gdrive"
+  },
+  "mounts": [
+    { "surface": "bootstrap",      "path": "AI_BOOTSTRAP.md" },
+    { "surface": "data_artifacts", "path": "ledgers/", "read_only": true },
+    { "surface": "proposals",      "path": "proposals/" }
+  ]
+}</code></pre>
+      </div>
+
+      <h2>Safety without Git branches</h2>
+      <ul>
+        <li>OAuth tokens stay inside the external Drive MCP runtime or OS keyring (<code>oauth_external_connector</code>). Inline tokens fail schema validation and <code>wayslate doctor</code>.</li>
+        <li>Before citing or staging an update, ask the connector for the current revision. Treat an unavailable revision as unverified.</li>
+        <li>Agents write suggested budget changes, category rules, or lessons into <code>proposals/</code> (or <code>PROPOSALS.md</code>) instead of mutating live spreadsheets directly.</li>
+        <li>For local search, keep reviewed exports in a separate folder and <a href="#knowledge">register it as a root</a>. Include <code>*.csv</code> explicitly for plain text CSV files. Local citations identify the exported bytes. Check the live revision in Drive before acting.</li>
+      </ul>
+
+      <h2>Runnable synthetic example</h2>
+      <p>Inspect <code>examples/personal-gdrive/</code> for a complete non-Git workspace with the 5 starter files, a self-contained <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>:</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate doctor examples/personal-gdrive
+wayslate slice examples/personal-gdrive/CONTEXT.md --outline</code></pre>
+      </div>

@@ -1,0 +1,43 @@
+<h2>Choosing a non-Git storage backend</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Backend Type</th><th>Freshness Token</th><th>Approval Mode</th><th>Best For</th></tr></thead>
+          <tbody>
+            <tr><td><code>local_fs</code> / <code>obsidian_vault</code></td><td><code>mtime_and_sha256</code></td><td><code>human_diff_review</code></td><td>Local writing folders, Obsidian vaults, CAD/architecture studios, air-gapped hosts.</td></tr>
+            <tr><td><code>nextcloud_webdav</code></td><td><code>http_etag</code></td><td><code>versioned_snapshot</code></td><td>Self-hosted NAS or family/team Nextcloud servers.</td></tr>
+            <tr><td><code>s3_compatible</code></td><td><code>s3_version_id</code></td><td><code>proposal_folder</code></td><td>AWS S3, MinIO, or Cloudflare R2 buckets with object versioning enabled.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Example: Local folder or Obsidian vault</h2>
+      <p>Single-user folders and Obsidian vaults need zero authentication (<code>auth.mode: "none"</code>). Wayslate hashes file bytes with SHA-256 so stale reads are still detected without Git:</p>
+      <div class="code-block">
+        <div class="code-head"><span>JSON // studio-local.connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>{
+  "schema_version": "wayslate-storage-connector/v1",
+  "connector_id": "studio-local",
+  "backend_type": "local_fs",
+  "domain": "architecture",
+  "root_locator": "~/Documents/studio-context",
+  "approval_mode": "human_diff_review",
+  "write_policy": "propose_only",
+  "freshness_token_kind": "mtime_and_sha256",
+  "capabilities": {
+    "versioning": false,
+    "atomic_cas": false,
+    "offline_cache": true,
+    "branch_review": false,
+    "binary_attachments": true
+  },
+  "auth": { "mode": "none" }
+}</code></pre>
+      </div>
+
+      <h2>Validating any connector manifest</h2>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code># Save the JSON above as storage-connector.json in the studio-context folder
+wayslate doctor ~/Documents/studio-context</code></pre>
+      </div>
+      <p><strong>Security note:</strong> Never embed passwords, WebDAV tokens, or S3 secret keys inside <code>storage-connector.json</code>. Reference an OS keyring entry or environment variable via <code>auth.credential_ref</code>; inline secrets fail <code>wayslate doctor</code> automatically.</p>

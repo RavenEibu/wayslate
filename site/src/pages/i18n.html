@@ -1,0 +1,38 @@
+<h2>1. Three-layer language separation</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Language Rule</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Framework Core</strong></td><td>Always English (<code>core/</code>, <code>contracts/</code>, <code>skills/</code>, CLI messages)</td><td>Updates, skills, and schemas remain 100% portable across people, teams, and AI models.</td></tr>
+            <tr><td><strong>Human Conversation</strong></td><td>Defaults to <code>auto</code> (reply in whatever language the human writes)</td><td>Zero configuration required; works in Spanish, English, Chinese, Japanese, French, Portuguese, German, etc.</td></tr>
+            <tr><td><strong>Project Files</strong></td><td>Project's own language (declared in <code>CONTEXT.toml</code> / <code>deployment.json</code>)</td><td>Wayslate never forces a repository to translate its documentation or notes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Configuring per-user preferences (<code>humans.toml</code>)</h2>
+      <p>Set any BCP 47 tag (such as <code>en-US</code>, <code>es-AR</code>, <code>zh-CN</code>, <code>ja</code>) or keep <code>auto</code> in <code>$WAYSLATE_HOME/config/humans.toml</code>:</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/humans.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[default]
+language = "auto"
+
+[humans.sam]
+name = "Sam"
+language = "es-AR"</code></pre>
+      </div>
+
+      <h2>3. CLI resolution precedence (<code>wayslate lang</code>)</h2>
+      <p><code>wayslate lang [--human LOGIN] [--json]</code> resolves the active human in strict order:</p>
+      <ol>
+        <li>Explicit <code>--human LOGIN</code> flag</li>
+        <li><code>WAYSLATE_HUMAN</code> environment variable</li>
+        <li><code>AGENT_HUMAN</code> environment variable</li>
+        <li>Current OS login</li>
+        <li>Fallback to <code>[default].language</code> in <code>humans.toml</code>, and finally <code>auto</code></li>
+      </ol>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate lang
+wayslate lang --human sam --json</code></pre>
+      </div>

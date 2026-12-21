@@ -143,5 +143,61 @@ class ReleaseLinks(unittest.TestCase):
             self.assertIn(version, body)
             if name.endswith(".html"):
                 for target in re.findall(r'(?:href|src)="([^"#?]+)', body):
-                    if ":" not in target and not target.startswith("/"):
+                    self.assertFalse(target.startswith("/"), f"Root-absolute target {target} breaks /wayslate/ Pages")
+                    if ":" not in target:
                         self.assertTrue((source.parent / target).exists(), target)
+
+    def test_prerendered_site_build_redirects_budgets_and_packaging(self):
+        res = subprocess.run([sys.executable, "tools/site/build.py", "--check"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+        llms = (ROOT / "site/llms.txt").read_text(encoding="utf-8")
+        llms_full = (ROOT / "site/llms-full.txt").read_text(encoding="utf-8")
+        sitemap = (ROOT / "site/sitemap.xml").read_text(encoding="utf-8")
+        self.assertLessEqual(len(llms), 8000)
+        self.assertLessEqual(len(llms_full), 50000)
+        self.assertNotIn("<lastmod>", sitemap)
+        self.assertIn("https://raveneibu.github.io/wayslate/docs.html", sitemap)
+
+        docs_dir = ROOT / "site/docs"
+        html_files = sorted(docs_dir.glob("*.html"))
+        self.assertGreaterEqual(len(html_files), 33)
+        for page_html in html_files:
+            body = page_html.read_text(encoding="utf-8")
+            md_path = page_html.with_suffix(".md")
+            self.assertTrue(md_path.is_file(), f"Missing Markdown alternate for {page_html.name}")
+            self.assertIn(f'type="text/markdown" href="{md_path.name}"', body)
+            self.assertIn('aria-current="page"', body)
+            self.assertNotIn("\u2014", body)
+            self.assertNotIn("&mdash;", body)
+            self.assertNotIn("\u2014", md_path.read_text(encoding="utf-8"))
+            for target in re.findall(r'(?:href|src)="([^"#?]+)', body):
+                self.assertFalse(target.startswith("/"), f"Root-absolute target {target} in {page_html.name}")
+                if ":" not in target:
+                    self.assertTrue((page_html.parent / target).exists(), f"{page_html.name} -> {target}")
+
+        if shutil.which("node"):
+            script = "global.window = {}; require('./site/js/docs-data.js'); console.log(JSON.stringify(window.WAYSLATE_LEGACY_REDIRECTS));"
+            redirects = json.loads(subprocess.check_output(["node", "-e", script], cwd=ROOT))
+            self.assertGreater(len(redirects), 100)
+            for key, dest in redirects.items():
+                file_part, _, anchor = dest.partition("#")
+                target_file = docs_dir / file_part
+                self.assertTrue(target_file.is_file(), f"Broken legacy redirect {key} -> {dest}")
+                if anchor:
+                    self.assertIn(f'id="{anchor}"', target_file.read_text(encoding="utf-8"), f"Missing anchor {key} -> {dest}")
+
+        # Verify site generator never leaks into setup.py wheel data files or zipapp
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("wayslate_setup_check", ROOT / "setup.py")
+        # Inspect setup.py's collect_data_files logic without invoking setuptools.setup()
+        setup_src = (ROOT / "setup.py").read_text(encoding="utf-8")
+        self.assertIn('glob("*.py")', setup_src)
+        self.assertIn("prune tools/site", (ROOT / "MANIFEST.in").read_text(encoding="utf-8"))
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pyz = Path(tmp) / "wayslate.pyz"
+            subprocess.run([sys.executable, "tools/build_zipapp.py", "--output", str(pyz)], cwd=ROOT, check=True, capture_output=True)
+            with zipfile.ZipFile(pyz) as zf:
+                leaked = [n for n in zf.namelist() if "tools/site" in n or "build_site" in n]
+                self.assertEqual(leaked, [], f"Site builder leaked into zipapp: {leaked}")
