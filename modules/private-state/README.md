@@ -62,7 +62,24 @@ summary_position = ["first", "last"]
 report_style = ["bullets", "paragraphs"]
 planning = ["outline", "checklist"]
 shortcut = ["show-plan", "show-summary"]
+report_tone = ["neutral", "friendly"]      # neutral | friendly | formal
+report_length = ["brief", "standard"]      # brief | standard | detailed
+detail_level = ["standard"]                # minimal | standard | thorough
+step_order = ["plan-first"]                # plan-first | result-first
+clarify_when = ["ambiguous"]               # ambiguous | blocked (questions only, never approvals)
+language = ["en", "es", "pt-BR"]           # language codes such as en or pt-BR
+
+[personal_methods.custom]
+review-depth = ["quick", "full"]           # project-defined, closed list
 ```
+
+Built-in methods come from a closed catalog. A project may also declare up to
+16 custom methods of up to 8 choices each. Names and choices are lowercase
+identifiers (letters, digits, hyphens) and are rejected when they contain
+words that suggest authority, such as allow, write, gate, approve, security,
+skip or override, or when they shadow a built-in method. Their meaning is
+documented by the project; Wayslate only checks that a private choice is one the
+project listed. A method never grants permissions or changes gates.
 
 In the authenticated owner's private store only, create optional rules/personal.toml:
 
