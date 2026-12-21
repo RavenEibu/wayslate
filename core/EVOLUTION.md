@@ -113,3 +113,10 @@ PUBLISHED_GENERATION != ALL_CONSUMERS_ADOPTED
 SEMANTIC_RELEASE != PRODUCTION_ACTIVATION
 HUMAN_OPERATIONAL_ACCEPTANCE != INDEPENDENT_SECURITY_CERTIFICATION
 ```
+
+## Current upstream
+
+Observe `https://github.com/RavenEibu/wayslate.git` at `framework-evolution`
+using `framework/evolution.json`. Keep observations from the predecessor as
+historical evidence only. Do not compare generation numbers across channels.
+A new channel starts with adopted generation zero until a tested import.

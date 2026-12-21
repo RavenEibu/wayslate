@@ -360,3 +360,17 @@ class TestRolloutUpgrade(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestrictedScopeTests(unittest.TestCase):
+    def test_work_requires_separate_internal_import(self):
+        for scope in ("work", "work-team", "work-private-seat", "corporate"):
+            self.assertFalse(rollout_upgrade.evaluate_eligibility(
+                {"scope": scope, "status": "active", "excluded": False}, {})[0])
+
+    def test_remove_retired_development_pointer(self):
+        old = {"framework": "wayslate", "development_repository": "RavenEibu/ai-context"}
+        new = rollout_upgrade._update_lock_data(old, target=dict(
+            version="1.0.0", ref="v1.0.0", commit="a"*40, license=""), today="2026-01-01")
+        self.assertNotIn("development_repository", new)
+        self.assertEqual(new["upstream_repository"], "RavenEibu/wayslate")
