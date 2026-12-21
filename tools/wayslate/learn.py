@@ -11,15 +11,27 @@ from modules.knowledge.secrets import SECRET, has_secret
 
 
 def register(commands):
-    parser = commands.add_parser("learn", help="save a lesson from standard input")
+    parser = commands.add_parser("learn", help="save a lesson from standard input or --message")
     parser.add_argument("slug")
+    parser.add_argument("-m", "--message", help="inline lesson text (normalized with a trailing newline; prefer stdin/heredoc for multi-line or sensitive prose)")
     parser.add_argument("--provider", default="unknown")
     parser.add_argument("--task", default="general")
     parser.set_defaults(run=run)
 
 
 def run(args):
-    return capture(args, sys.stdin.read())
+    message = getattr(args, "message", None)
+    if message is not None:
+        if not message.strip():
+            raise ValueError("provide a nonempty lesson with --message or standard input")
+        if not sys.stdin.isatty():
+            piped = sys.stdin.read()
+            if piped.strip():
+                raise ValueError("pass lesson text either with --message or on standard input, not both")
+        body = message.strip() + "\n"
+    else:
+        body = sys.stdin.read()
+    return capture(args, body)
 
 
 def capture(args, body):
