@@ -1,6 +1,6 @@
 /* ============================================================================
    WAYSLATE DOCUMENTATION CORPUS
-   Grounded in Wayslate 0.16.1 (CLI, MCP server, wayslate.pyz) + BYO-Storage Connectors.
+   Grounded in Wayslate 0.17.0 (CLI, MCP server, wayslate.pyz) + BYO-Storage Connectors.
    ============================================================================ */
 
 window.WAYSLATE_DOCS_NAV = [
@@ -59,7 +59,7 @@ window.WAYSLATE_DOCS_NAV = [
   {
     group: "REFERENCE",
     items: [
-      { id: "cli-reference", title: "CLI Command Reference (33)" },
+      { id: "cli-reference", title: "CLI Command Reference (35)" },
       { id: "mcp-integration", title: "MCP Server & AI Clients" },
       { id: "tools-reference", title: "Deterministic Tools & Guards" },
       { id: "configuration", title: "Configuration Files" },
@@ -243,8 +243,13 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
         <li><strong>Software, infrastructure &amp; teams:</strong> Deterministic routing, cooperative branches, privacy projection, local executors, and verified readback.</li>
       </ul>
 
+      <h2>Team safeguards in 0.17.0</h2>
+      <p>Wayslate is the primary generic framework. Its predecessor ai-context is historical. Work deployments may import reviewed releases internally. No work content, metadata or lessons flow back.</p>
+      <p>Use <a href="#cli-reference">wayslate rules explain</a> to check private methods such as report order. The project must permit each choice. Project rules always win. Keep warnings private and require human review before promoting a method.</p>
+      <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
+
       <h2>Status and licensing</h2>
-      <p>Wayslate is at <strong><code>0.16.1</code> (CLI with companion <code>&lt;project&gt;-context</code> layout for code repos, workstation-path privacy lint, passive update detection, <code>wayslate rollout</code>, hardened MCP <code>2025-03-26</code> server, executable BYO-Storage drivers, and portable <code>wayslate.pyz</code>)</strong>, published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>
+      <p>Wayslate is at <strong><code>0.17.0</code> (CLI with companion <code>&lt;project&gt;-context</code> layout for code repos, workstation-path privacy lint, passive update detection, <code>wayslate rollout</code>, hardened MCP <code>2025-03-26</code> server, executable BYO-Storage drivers, and portable <code>wayslate.pyz</code>)</strong>, published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>
 
       <h2>Support and enterprise contact</h2>
       <ul>
@@ -1091,8 +1096,8 @@ wayslate lang --human sam --json</code></pre>
 
   "cli-reference": {
     group: "REFERENCE",
-    title: "CLI & MCP Reference (33 Commands)",
-    lead: "All 33 top-level CLI commands (8 Everyday, 14 Setup & Team, 10 Governance under gov, plus gov itself) and the built-in MCP server.",
+    title: "CLI & MCP Reference (35 Commands)",
+    lead: "All 35 top-level CLI commands and the built-in MCP server.",
     html: `
       <p>These are independent examples. Substitute your own paths, project IDs and configuration files. Run project checks from the context folder. Append <code>--help</code> at any level to see accepted options, for example <code>wayslate skills install --help</code>. For working examples start with <a href="#first-answer">retrieval</a>, <a href="#threads-handoffs">task threads</a> or <a href="#mcp-integration">client setup</a>.</p>
       <h2>Daily &amp; MCP commands</h2>

@@ -8,6 +8,7 @@ ASSET_TREES = (
     "contracts",
     "templates",
     "modules/skills-learning",
+    "modules/product-guard",
     "modules/team/skills",
     "tests/replay_fixtures",
 )
@@ -18,6 +19,7 @@ EXTRA_FILES = (
     "START_WITH_AI.md",
     "SKILLS_INDEX.md",
     "modules/private-state/reconcile.py",
+    "modules/private-state/README.md",
     "modules/private-state/acl_gateway.py",
     "modules/private-state/seat_state.py",
 )
