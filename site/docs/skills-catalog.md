@@ -1,6 +1,6 @@
-# Inactive MIT Catalog (99)
+# Optional skill catalog (99)
 
-> Find an optional procedure by the job you need to do. The 99 third-party skills are separate from your active set.
+> Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.
 
 HTML page: `skills-catalog.html`
 

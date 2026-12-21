@@ -1,6 +1,6 @@
-# Gen11 Compiler & Slicing
+# Context slicing for long files
 
-> Pure, non-authorizing adaptive context compiler (tools/context_compiler.py), Context Epochs, and deterministic Markdown slicing (wayslate slice) built for 27B local models up to cloud models.
+> Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models.
 
 HTML page: `gen11-compiler.html`
 

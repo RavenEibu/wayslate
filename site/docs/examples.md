@@ -1,4 +1,4 @@
-# Example Workspaces & Templates
+# Example workspaces and templates
 
 > Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.
 

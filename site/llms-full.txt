@@ -4,7 +4,7 @@ License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 35 CLI commands, 35 active skills, 99 inactive catalog skills.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
-## GETTING STARTED
+## Getting started
 
 ### New to AI? How Wayslate grows with you (`docs/new-to-wayslate.md`)
 Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI.
@@ -22,11 +22,11 @@ Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the an
 One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
 Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Non-interactive setup; The four daily commands
 
-### Installation & Home Layout (`docs/installation.md`)
-Where Wayslate stores rules, active skills, the inactive catalog, lessons, and rebuildable caches.
+### Installation and home layout (`docs/installation.md`)
+Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 Sections: Setting WAYSLATE_HOME; Home directory structure
 
-### Example Workspaces & Templates (`docs/examples.md`)
+### Example workspaces and templates (`docs/examples.md`)
 Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.
 Sections: Why start from an example; The 5 reference workspaces; Try a question in each workspace; Try an example locally; Starter templates (templates/)
 
@@ -34,121 +34,121 @@ Sections: Why start from an example; The 5 reference workspaces; Try a question 
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
 Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; A skill is missing or a patch failed; What to include in a bug report
 
-### About & Origin (`docs/about.md`)
+### About Wayslate (`docs/about.md`)
 Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends.
 Sections: The original problem Wayslate solved; One framework across every domain; Team safeguards in 0.17.0; Status and licensing; Support and enterprise contact
 
-## CORE CONCEPTS
+## Core concepts
 
-### Per-Turn Loop & Auto-Skills (`docs/proactive-loop.md`)
+### Context updates and auto-skills (`docs/proactive-loop.md`)
 Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.
 Sections: Automatic vs. always-ask boundary; How every turn works; Real user cases; Proactive auto-skills
 
-### Execution Modes & Privacy Presets (`docs/execution-modes.md`)
-Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local LLMs under one consistent model.
+### Execution modes and privacy (`docs/execution-modes.md`)
+Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
 Sections: Supported execution modes; Privacy and cost presets; Five execution layers
 
-### Core Rules vs. User Rules (`docs/core-rules.md`)
+### Core rules vs. personal rules (`docs/core-rules.md`)
 A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
 Sections: Three-tier rule precedence; The 9 universal core rules
 
-### Deterministic Routing (`docs/routing.md`)
+### Project and task routing (`docs/routing.md`)
 Resolve projects, storage mounts, and task files offline before an AI starts searching.
 Sections: CONTEXT.toml as an offline router; Fail-closed exit codes; Multiple tasks inside one project; Bounded discovery; The 5-level discovery ladder
 
-### Evidence & Freshness Gates (`docs/gates.md`)
-Deterministic checks that block stale writes, ungrounded claims, and silent cost escalation.
+### Evidence and safety checks (`docs/gates.md`)
+Checks that block stale writes, ungrounded claims, and silent cost escalation.
 Sections: Invariants enforced in code; Freshness gate & freshness classes; Evidence claim gate & factual domain separation; Behavioral replay harness
 
-### Self-Learning & Promotion (`docs/learning.md`)
-Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in promotion gates for advanced users and teams.
+### Self-learning and review (`docs/learning.md`)
+Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users and teams.
 Sections: Easy default vs. advanced promotion; The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
 
-## SKILLS SYSTEM
+## Skills
 
-### How Skills Work (`docs/skills-overview.md`)
+### How skills work (`docs/skills-overview.md`)
 Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.
 Sections: What is a Wayslate skill?; How skills load across environments; Managing skills from the CLI; Import, disconnect or retire?; Creating your own skills (skill-forge & Auto-Skills)
 
-### Active Skills Guide (35) (`docs/skills-active.md`)
+### Active skills (35) (`docs/skills-active.md`)
 Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 Sections: Which skill should I try first?; 1. Planning, Design & Requirements (6 skills); 2. Engineering, Debugging & Verification (8 skills); 3. Research, Explanation & Prose Quality (6 skills); 4. Continuity, Handoffs, Privacy & Teams (8 skills); 5. Self-Learning, Governance & Orchestration (7 skills)
 
-### Inactive MIT Catalog (99) (`docs/skills-catalog.md`)
-Find an optional procedure by the job you need to do. The 99 third-party skills are separate from your active set.
+### Optional skill catalog (99) (`docs/skills-catalog.md`)
+Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.
 Sections: How the catalog works; Catalog sources; How to activate or retire a catalog skill; Matt Pocock; Pstack
 
-## STORAGE CONNECTORS
+## Storage
 
-### BYO-Storage Overview (`docs/storage-overview.md`)
-Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector.
+### Storage overview (`docs/storage-overview.md`)
+Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access.
 Sections: What works with the included drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
 
-### Git Backend (Reference) (`docs/storage-git.md`)
-Git storage with commit SHA provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
+### Git repositories (`docs/storage-git.md`)
+Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
 Sections: When to use Git; Companion vs. Inline layout; Example connector manifest; Git safety & team workflow
 
-### Google Drive (Finance & Docs) (`docs/storage-gdrive.md`)
+### Google Drive (`docs/storage-gdrive.md`)
 Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.
 Sections: Personal finance on Google Drive; Example finance connector manifest; Safety without Git branches; Runnable synthetic example
 
-### Local Folders, NAS & S3 (`docs/storage-local.md`)
+### Local folders, NAS and S3 (`docs/storage-local.md`)
 Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git.
 Sections: Choosing a non-Git storage backend; Example: Local folder or Obsidian vault; Validating any connector manifest
 
-## MODULES & ARCHITECTURE
+## Team and advanced features
 
-### Cited Retrieval (wayslate ask) (`docs/knowledge.md`)
+### Local search and citations (`docs/knowledge.md`)
 Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
 Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
 
-### Gen11 Compiler & Slicing (`docs/gen11-compiler.md`)
-Pure, non-authorizing adaptive context compiler (tools/context_compiler.py), Context Epochs, and deterministic Markdown slicing (wayslate slice) built for 27B local models up to cloud models.
+### Context slicing for long files (`docs/gen11-compiler.md`)
+Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models.
 Sections: 1. Gen11 Adaptive Context Compiler (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context Epochs (tools/context_epoch.py)
 
-### Team Cooperative Mode (`docs/team-mode.md`)
-Multi-user, multi-task coordination without central seat servers: separated authority surfaces, one persistent branch per human, self-contained task capsules, and human-approved merges.
+### Working with a team (`docs/team-mode.md`)
+Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.
 Sections: Four separated authority surfaces; Prepare a team checkout; Cooperative workflow; Hand off a draft for review; Verify real cross-user isolation; Steward review, diagnostics, and handoffs
 
-### Private State & Privacy Projection (`docs/privacy.md`)
-Keep personal state isolated from shared roots, enforce OS-login ACLs, record append-only WAL receipts, and redact sensitive locators while preserving cryptographic hashes.
+### Personal data and privacy (`docs/privacy.md`)
+Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
 Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval & commit-time secret scanning
 
-### Threads, Handoffs & Replay (`docs/threads-handoffs.md`)
-Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and the 8 behavioral replay invariants.
+### Task threads, handoffs and replay (`docs/threads-handoffs.md`)
+Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.
 Sections: 1. Task Threads (wayslate thread); 2. Active Blocker Protocol & Handoff Preflight (wayslate handoff-check); 3. Verifiable Goals & Stop Hooks (wayslate goal); 4. Behavioral Replay Harness (wayslate replay)
 
-### Host Awareness, Fleet & Rollout (`docs/fleet-rollout.md`)
+### Machines, fleets and upgrades (`docs/fleet-rollout.md`)
 Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.
 Sections: 1. Host & Environment Awareness (wayslate where); 2. Full-Environment Diagnostics (wayslate doctor & check); 3. Multi-Repo Fleet & Team Status (wayslate fleet, team-status); 4. Release Rollouts & Upgrades (wayslate rollout, upgrade); 5. Onboarding & Ephemeral Cleanup (onboard, preflight, clean)
 
-### Multi-Language (Auto-Detect) (`docs/i18n.md`)
+### Languages (`docs/i18n.md`)
 Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages.
 Sections: 1. Three-layer language separation; 2. Configuring per-user preferences (humans.toml); 3. CLI resolution precedence (wayslate lang)
 
-## REFERENCE
+## Reference
 
-### CLI & MCP Reference (35 Commands) (`docs/cli-reference.md`)
+### CLI command reference (35) (`docs/cli-reference.md`)
 All 35 top-level CLI commands and the built-in MCP server.
 Sections: Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
-### MCP Server & AI Clients (`docs/mcp-integration.md`)
-Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 deterministic MCP tools and canonical resources.
+### MCP server and AI clients (`docs/mcp-integration.md`)
+Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources.
 Sections: Connect a desktop client; Starting the MCP server; All 13 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
-### Deterministic Tools & Guards (`docs/tools-reference.md`)
-Complete catalog of all 36 deterministic Python engines in tools/ and 10 cooperative Git guards in modules/team/tools/.
+### Tools and safety guards (`docs/tools-reference.md`)
+Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
 Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, Discovery & Context Compilation (tools/); 2. Authority, Evidence, Freshness & Privacy Gates (tools/); 3. Diagnostics, Hygiene, Packaging & Lifecycle (tools/); 4. Cooperative Team Guards (modules/team/tools/)
 
-### Configuration Files (`docs/configuration.md`)
+### Configuration files (`docs/configuration.md`)
 Find the settings that control your workspace, search roots, provider connections and team checkout.
 Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml & humans.toml
 
-### JSON Schemas & Contracts (24) (`docs/schemas.md`)
+### JSON schemas and contracts (`docs/schemas.md`)
 All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
 Sections: Validating contracts locally; 1. Core Workspace, Storage & Deployment (8 schemas); 2. Execution, Handoffs, Evaluation & Replay (6 schemas); 3. Governance, Learning, Evolution & Profiles (9 + 1 optional)
 
-### Brand & Visual Identity (`docs/brand.md`)
+### Brand and visual identity (`docs/brand.md`)
 Pure monochrome marks pairing classical serif typography with sharp editorial geometry.
 Sections: Name and motto; Two-mark system; Usage
 

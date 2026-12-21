@@ -1,6 +1,6 @@
-# Team Cooperative Mode
+# Working with a team
 
-> Multi-user, multi-task coordination without central seat servers: separated authority surfaces, one persistent branch per human, self-contained task capsules, and human-approved merges.
+> Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.
 
 HTML page: `team-mode.html`
 

@@ -1,6 +1,6 @@
-# MCP Server & AI Clients
+# MCP server and AI clients
 
-> Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 deterministic MCP tools and canonical resources.
+> Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources.
 
 HTML page: `mcp-integration.html`
 

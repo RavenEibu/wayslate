@@ -1,269 +1,269 @@
 {
   "groups": [
     {
-      "group": "GETTING STARTED",
+      "group": "Getting started",
       "items": [
         {
           "id": "new-to-wayslate",
           "title": "New to AI? Start here",
           "pageTitle": "New to AI? How Wayslate grows with you",
-          "group": "GETTING STARTED",
+          "group": "Getting started",
           "lead": "Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI."
         },
         {
           "id": "start-with-ai",
           "title": "Get started in a chat",
           "pageTitle": "Get started in a chat",
-          "group": "GETTING STARTED",
+          "group": "Getting started",
           "lead": "Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation."
         },
         {
           "id": "first-answer",
           "title": "Verify your first answer",
           "pageTitle": "Verify your first answer",
-          "group": "GETTING STARTED",
+          "group": "Getting started",
           "lead": "Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account."
         },
         {
           "id": "quickstart",
           "title": "CLI quickstart",
           "pageTitle": "CLI quickstart",
-          "group": "GETTING STARTED",
+          "group": "Getting started",
           "lead": "One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters."
         },
         {
           "id": "installation",
-          "title": "Installation & Home Layout",
-          "pageTitle": "Installation & Home Layout",
-          "group": "GETTING STARTED",
-          "lead": "Where Wayslate stores rules, active skills, the inactive catalog, lessons, and rebuildable caches."
+          "title": "Installation and home layout",
+          "pageTitle": "Installation and home layout",
+          "group": "Getting started",
+          "lead": "Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches."
         },
         {
           "id": "examples",
-          "title": "Example Workspaces & Templates",
-          "pageTitle": "Example Workspaces & Templates",
-          "group": "GETTING STARTED",
+          "title": "Example workspaces and templates",
+          "pageTitle": "Example workspaces and templates",
+          "group": "Getting started",
           "lead": "Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows."
         },
         {
           "id": "troubleshooting",
           "title": "Troubleshooting",
           "pageTitle": "Troubleshooting",
-          "group": "GETTING STARTED",
+          "group": "Getting started",
           "lead": "Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it."
         },
         {
           "id": "about",
-          "title": "About & Origin",
-          "pageTitle": "About & Origin",
-          "group": "GETTING STARTED",
+          "title": "About Wayslate",
+          "pageTitle": "About Wayslate",
+          "group": "Getting started",
           "lead": "Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends."
         }
       ]
     },
     {
-      "group": "CORE CONCEPTS",
+      "group": "Core concepts",
       "items": [
         {
           "id": "proactive-loop",
-          "title": "Per-Turn Loop & Auto-Skills",
-          "pageTitle": "Per-Turn Loop & Auto-Skills",
-          "group": "CORE CONCEPTS",
+          "title": "Context updates and auto-skills",
+          "pageTitle": "Context updates and auto-skills",
+          "group": "Core concepts",
           "lead": "Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default."
         },
         {
           "id": "execution-modes",
-          "title": "Execution Modes & Privacy",
-          "pageTitle": "Execution Modes & Privacy Presets",
-          "group": "CORE CONCEPTS",
-          "lead": "Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local LLMs under one consistent model."
+          "title": "Execution modes and privacy",
+          "pageTitle": "Execution modes and privacy",
+          "group": "Core concepts",
+          "lead": "Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup."
         },
         {
           "id": "core-rules",
-          "title": "Core Rules vs. User Rules",
-          "pageTitle": "Core Rules vs. User Rules",
-          "group": "CORE CONCEPTS",
+          "title": "Core rules vs. personal rules",
+          "pageTitle": "Core rules vs. personal rules",
+          "group": "Core concepts",
           "lead": "A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons."
         },
         {
           "id": "routing",
-          "title": "Deterministic Routing",
-          "pageTitle": "Deterministic Routing",
-          "group": "CORE CONCEPTS",
+          "title": "Project and task routing",
+          "pageTitle": "Project and task routing",
+          "group": "Core concepts",
           "lead": "Resolve projects, storage mounts, and task files offline before an AI starts searching."
         },
         {
           "id": "gates",
-          "title": "Authority, Evidence & Gates",
-          "pageTitle": "Evidence & Freshness Gates",
-          "group": "CORE CONCEPTS",
-          "lead": "Deterministic checks that block stale writes, ungrounded claims, and silent cost escalation."
+          "title": "Evidence and safety checks",
+          "pageTitle": "Evidence and safety checks",
+          "group": "Core concepts",
+          "lead": "Checks that block stale writes, ungrounded claims, and silent cost escalation."
         },
         {
           "id": "learning",
-          "title": "Self-Learning & Promotion",
-          "pageTitle": "Self-Learning & Promotion",
-          "group": "CORE CONCEPTS",
-          "lead": "Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in promotion gates for advanced users and teams."
+          "title": "Self-learning and review",
+          "pageTitle": "Self-learning and review",
+          "group": "Core concepts",
+          "lead": "Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users and teams."
         }
       ]
     },
     {
-      "group": "SKILLS SYSTEM",
+      "group": "Skills",
       "items": [
         {
           "id": "skills-overview",
-          "title": "How Skills Work",
-          "pageTitle": "How Skills Work",
-          "group": "SKILLS SYSTEM",
+          "title": "How skills work",
+          "pageTitle": "How skills work",
+          "group": "Skills",
           "lead": "Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor."
         },
         {
           "id": "skills-active",
-          "title": "Active Skills Guide (35)",
-          "pageTitle": "Active Skills Guide (35)",
-          "group": "SKILLS SYSTEM",
+          "title": "Active skills ({{ACTIVE_SKILLS_COUNT}})",
+          "pageTitle": "Active skills ({{ACTIVE_SKILLS_COUNT}})",
+          "group": "Skills",
           "lead": "Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill."
         },
         {
           "id": "skills-catalog",
-          "title": "Inactive MIT Catalog (99)",
-          "pageTitle": "Inactive MIT Catalog (99)",
-          "group": "SKILLS SYSTEM",
-          "lead": "Find an optional procedure by the job you need to do. The 99 third-party skills are separate from your active set."
+          "title": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
+          "pageTitle": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
+          "group": "Skills",
+          "lead": "Find an optional procedure by the job you need to do. The {{CATALOG_SKILLS_COUNT}} third-party MIT skills stay inactive until you activate one."
         }
       ]
     },
     {
-      "group": "STORAGE CONNECTORS",
+      "group": "Storage",
       "items": [
         {
           "id": "storage-overview",
-          "title": "BYO-Storage Overview",
-          "pageTitle": "BYO-Storage Overview",
-          "group": "STORAGE CONNECTORS",
-          "lead": "Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector."
+          "title": "Storage overview",
+          "pageTitle": "Storage overview",
+          "group": "Storage",
+          "lead": "Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access."
         },
         {
           "id": "storage-git",
-          "title": "Git Backend (Reference)",
-          "pageTitle": "Git Backend (Reference)",
-          "group": "STORAGE CONNECTORS",
-          "lead": "Git storage with commit SHA provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges."
+          "title": "Git repositories",
+          "pageTitle": "Git repositories",
+          "group": "Storage",
+          "lead": "Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges."
         },
         {
           "id": "storage-gdrive",
-          "title": "Google Drive (Finance & Docs)",
-          "pageTitle": "Google Drive (Finance & Docs)",
-          "group": "STORAGE CONNECTORS",
+          "title": "Google Drive",
+          "pageTitle": "Google Drive",
+          "group": "Storage",
           "lead": "Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git."
         },
         {
           "id": "storage-local",
-          "title": "Local Folders, NAS & S3",
-          "pageTitle": "Local Folders, NAS & S3",
-          "group": "STORAGE CONNECTORS",
+          "title": "Local folders, NAS and S3",
+          "pageTitle": "Local folders, NAS and S3",
+          "group": "Storage",
           "lead": "Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git."
         }
       ]
     },
     {
-      "group": "MODULES & ARCHITECTURE",
+      "group": "Team and advanced features",
       "items": [
         {
           "id": "knowledge",
-          "title": "Cited Retrieval (wayslate ask)",
-          "pageTitle": "Cited Retrieval (wayslate ask)",
-          "group": "MODULES & ARCHITECTURE",
+          "title": "Local search and citations",
+          "pageTitle": "Local search and citations",
+          "group": "Team and advanced features",
           "lead": "Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret."
         },
         {
           "id": "gen11-compiler",
-          "title": "Gen11 Compiler & Slicing",
-          "pageTitle": "Gen11 Compiler & Slicing",
-          "group": "MODULES & ARCHITECTURE",
-          "lead": "Pure, non-authorizing adaptive context compiler (tools/context_compiler.py), Context Epochs, and deterministic Markdown slicing (wayslate slice) built for 27B local models up to cloud models."
+          "title": "Context slicing for long files",
+          "pageTitle": "Context slicing for long files",
+          "group": "Team and advanced features",
+          "lead": "Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models."
         },
         {
           "id": "team-mode",
-          "title": "Team Cooperative Mode",
-          "pageTitle": "Team Cooperative Mode",
-          "group": "MODULES & ARCHITECTURE",
-          "lead": "Multi-user, multi-task coordination without central seat servers: separated authority surfaces, one persistent branch per human, self-contained task capsules, and human-approved merges."
+          "title": "Working with a team",
+          "pageTitle": "Working with a team",
+          "group": "Team and advanced features",
+          "lead": "Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges."
         },
         {
           "id": "privacy",
-          "title": "Private State & Privacy",
-          "pageTitle": "Private State & Privacy Projection",
-          "group": "MODULES & ARCHITECTURE",
-          "lead": "Keep personal state isolated from shared roots, enforce OS-login ACLs, record append-only WAL receipts, and redact sensitive locators while preserving cryptographic hashes."
+          "title": "Personal data and privacy",
+          "pageTitle": "Personal data and privacy",
+          "group": "Team and advanced features",
+          "lead": "Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes."
         },
         {
           "id": "threads-handoffs",
-          "title": "Threads, Handoffs & Replay",
-          "pageTitle": "Threads, Handoffs & Replay",
-          "group": "MODULES & ARCHITECTURE",
-          "lead": "Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and the 8 behavioral replay invariants."
+          "title": "Task threads, handoffs and replay",
+          "pageTitle": "Task threads, handoffs and replay",
+          "group": "Team and advanced features",
+          "lead": "Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks."
         },
         {
           "id": "fleet-rollout",
-          "title": "Host Awareness, Fleet & Rollout",
-          "pageTitle": "Host Awareness, Fleet & Rollout",
-          "group": "MODULES & ARCHITECTURE",
+          "title": "Machines, fleets and upgrades",
+          "pageTitle": "Machines, fleets and upgrades",
+          "group": "Team and advanced features",
           "lead": "Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely."
         },
         {
           "id": "i18n",
-          "title": "Multi-Language (i18n)",
-          "pageTitle": "Multi-Language (Auto-Detect)",
-          "group": "MODULES & ARCHITECTURE",
+          "title": "Languages",
+          "pageTitle": "Languages",
+          "group": "Team and advanced features",
           "lead": "Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages."
         }
       ]
     },
     {
-      "group": "REFERENCE",
+      "group": "Reference",
       "items": [
         {
           "id": "cli-reference",
-          "title": "CLI Command Reference (35)",
-          "pageTitle": "CLI & MCP Reference (35 Commands)",
-          "group": "REFERENCE",
-          "lead": "All 35 top-level CLI commands and the built-in MCP server."
+          "title": "CLI command reference ({{CLI_COUNT}})",
+          "pageTitle": "CLI command reference ({{CLI_COUNT}})",
+          "group": "Reference",
+          "lead": "All {{CLI_COUNT}} top-level CLI commands and the built-in MCP server."
         },
         {
           "id": "mcp-integration",
-          "title": "MCP Server & AI Clients",
-          "pageTitle": "MCP Server & AI Clients",
-          "group": "REFERENCE",
-          "lead": "Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 deterministic MCP tools and canonical resources."
+          "title": "MCP server and AI clients",
+          "pageTitle": "MCP server and AI clients",
+          "group": "Reference",
+          "lead": "Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources."
         },
         {
           "id": "tools-reference",
-          "title": "Deterministic Tools & Guards",
-          "pageTitle": "Deterministic Tools & Guards",
-          "group": "REFERENCE",
-          "lead": "Complete catalog of all 36 deterministic Python engines in tools/ and 10 cooperative Git guards in modules/team/tools/."
+          "title": "Tools and safety guards",
+          "pageTitle": "Tools and safety guards",
+          "group": "Reference",
+          "lead": "Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/."
         },
         {
           "id": "configuration",
-          "title": "Configuration Files",
-          "pageTitle": "Configuration Files",
-          "group": "REFERENCE",
+          "title": "Configuration files",
+          "pageTitle": "Configuration files",
+          "group": "Reference",
           "lead": "Find the settings that control your workspace, search roots, provider connections and team checkout."
         },
         {
           "id": "schemas",
-          "title": "JSON Schemas & Contracts (24)",
-          "pageTitle": "JSON Schemas & Contracts (24)",
-          "group": "REFERENCE",
+          "title": "JSON schemas and contracts",
+          "pageTitle": "JSON schemas and contracts",
+          "group": "Reference",
           "lead": "All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema."
         },
         {
           "id": "brand",
-          "title": "Brand & Visual Identity",
-          "pageTitle": "Brand & Visual Identity",
-          "group": "REFERENCE",
+          "title": "Brand and visual identity",
+          "pageTitle": "Brand and visual identity",
+          "group": "Reference",
           "lead": "Pure monochrome marks pairing classical serif typography with sharp editorial geometry."
         }
       ]

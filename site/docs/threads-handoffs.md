@@ -1,6 +1,6 @@
-# Threads, Handoffs & Replay
+# Task threads, handoffs and replay
 
-> Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and the 8 behavioral replay invariants.
+> Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.
 
 HTML page: `threads-handoffs.html`
 

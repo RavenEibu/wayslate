@@ -1,4 +1,4 @@
-# JSON Schemas & Contracts (24)
+# JSON schemas and contracts
 
 > All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
 

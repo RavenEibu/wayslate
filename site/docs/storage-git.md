@@ -1,6 +1,6 @@
-# Git Backend (Reference)
+# Git repositories
 
-> Git storage with commit SHA provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
+> Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
 
 HTML page: `storage-git.html`
 

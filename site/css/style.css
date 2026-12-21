@@ -1265,6 +1265,12 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   margin: 8px 0;
 }
 
+.footer-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+}
+
 @media (max-width: 640px) {
   .doc-main h1, .doc-main h2 { text-wrap: balance; }
   .doc-main h2 { line-height: 1.3; }

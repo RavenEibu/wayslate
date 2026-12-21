@@ -1,6 +1,6 @@
-# Installation & Home Layout
+# Installation and home layout
 
-> Where Wayslate stores rules, active skills, the inactive catalog, lessons, and rebuildable caches.
+> Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 
 HTML page: `installation.html`
 

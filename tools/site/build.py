@@ -379,7 +379,7 @@ def render_masthead(prefix: str) -> str:
         <a href="{prefix}index.html#demos">Examples</a>
         <a href="{prefix}index.html#quickstart">Get started</a>
         <a href="{prefix}docs.html" aria-current="page">Docs</a>
-        <a href="{prefix}index.html#privacy">Privacy</a>
+        <a href="{prefix}index.html#privacy">Site privacy</a>
         <a href="{prefix}enterprise.html">For companies</a>
         <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
       </nav>
@@ -398,17 +398,24 @@ def render_footer(prefix: str) -> str:
         <img class="logo-light" src="{prefix}assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
         <img class="logo-dark" src="{prefix}assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
       </a>
-      <div>
-        <p>Support independent development</p>
-        <nav aria-label="Support and source">
-          <a href="{prefix}docs.html">Docs</a>
-          <a href="{prefix}index.html#privacy">Privacy</a>
-          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          <a href="{prefix}enterprise.html">For companies</a>
-          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-        </nav>
+      <div class="footer-groups">
+        <div>
+          <p>Site</p>
+          <nav aria-label="Site">
+            <a href="{prefix}docs.html">Docs</a>
+            <a href="{prefix}index.html#privacy">Site privacy</a>
+            <a href="{prefix}enterprise.html">For companies</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+          </nav>
+        </div>
+        <div>
+          <p>Support development</p>
+          <nav aria-label="Support">
+            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          </nav>
+        </div>
       </div>
     </div>
   </footer>"""

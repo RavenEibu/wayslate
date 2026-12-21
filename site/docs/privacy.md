@@ -1,6 +1,6 @@
-# Private State & Privacy Projection
+# Personal data and privacy
 
-> Keep personal state isolated from shared roots, enforce OS-login ACLs, record append-only WAL receipts, and redact sensitive locators while preserving cryptographic hashes.
+> Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
 
 HTML page: `privacy.html`
 

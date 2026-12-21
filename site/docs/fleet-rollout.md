@@ -1,4 +1,4 @@
-# Host Awareness, Fleet & Rollout
+# Machines, fleets and upgrades
 
 > Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.
 

@@ -1,4 +1,4 @@
-# Active Skills Guide (35)
+# Active skills (35)
 
 > Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 

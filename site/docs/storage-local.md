@@ -1,4 +1,4 @@
-# Local Folders, NAS & S3
+# Local folders, NAS and S3
 
 > Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git.
 

@@ -1,4 +1,4 @@
-# CLI & MCP Reference (35 Commands)
+# CLI command reference (35)
 
 > All 35 top-level CLI commands and the built-in MCP server.
 

@@ -1,6 +1,6 @@
-# Self-Learning & Promotion
+# Self-learning and review
 
-> Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in promotion gates for advanced users and teams.
+> Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users and teams.
 
 HTML page: `learning.html`
 

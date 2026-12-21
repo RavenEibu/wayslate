@@ -1,6 +1,6 @@
-# Evidence & Freshness Gates
+# Evidence and safety checks
 
-> Deterministic checks that block stale writes, ungrounded claims, and silent cost escalation.
+> Checks that block stale writes, ungrounded claims, and silent cost escalation.
 
 HTML page: `gates.html`
 
