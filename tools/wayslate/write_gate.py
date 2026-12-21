@@ -8,6 +8,9 @@ import sys
 import tempfile
 import time
 
+from . import agent_guard
+from .agent_guard import in_agent_session
+
 
 def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args])
@@ -69,9 +72,13 @@ def check_message(message):
 
 
 def run(args):
+    if args.action == "guard":
+        return agent_guard.run(args)
     if args.action == "message":
         check_message(args.message.read_text(encoding="utf-8"))
         return 0
+    if args.action == "approve" and in_agent_session():
+        raise ValueError("Approval is refused inside an agent session")
     root, state = args.root.resolve(), args.state.resolve(strict=True)
     if state.is_relative_to(root):
         raise ValueError("Keep broker state outside the product")
@@ -116,5 +123,6 @@ def register(commands):
         child.add_argument("files", nargs="*")
         child.add_argument("--destination")
         child.add_argument("--updates", type=Path)
+    agent_guard.add_arguments(actions.add_parser("guard", help="deny agent tool calls on the gate surface"))
     actions.add_parser("message").add_argument("message", type=Path)
     parser.set_defaults(run=run)

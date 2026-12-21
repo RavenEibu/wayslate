@@ -230,3 +230,6 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
   `gate approve` in the operator terminal and `gate consume` from the trusted
   [hook adapter](../modules/product-guard/README.md). Never grant the agent
   access to broker state or the approval terminal.
+- `wayslate gate guard --root ROOT --state STATE` is an optional pre-tool hook that
+  denies agent edits to broker state, Git hooks and workspace settings; `gate approve`
+  refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).

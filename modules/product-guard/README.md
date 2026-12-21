@@ -29,3 +29,29 @@ and push approvals. Do not consume them again at the tool layer.
 Receipts expire after five minutes. Each is scoped to root, branch, HEAD,
 operation and payload. Failure after consumption requires a new approval.
 Detached and unborn branches fail closed. Keep spent receipts private.
+
+## Agent tool guard (optional)
+
+`wayslate gate guard --root ROOT --state STATE [--protect PATH]` reads one tool
+call as JSON on stdin (`tool_name`, `tool_input`, optional `cwd`) and exits 2
+with a short message when the call would change the gate's own surface; it
+exits 0 otherwise. Register it as a pre-tool hook of the agent client, using the
+client's own hook configuration. It denies, for any tool other than plain
+reads:
+
+- writes to the approval state directory, the repository's `.git` directory
+  (including hooks), agent and editor settings folders (`.claude`, `.codex`,
+  `.gemini`, `.cursor`, `.vscode`), `.mcp.json` and any `--protect` path, with
+  `..` and symbolic links resolved;
+- shell commands that mention those locations, run `gate approve`, set
+  `core.hooksPath` or pass `--no-verify`;
+- malformed tool calls.
+
+`gate approve` also refuses to run when the environment shows an agent session
+(`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, or
+`WAYSLATE_AGENT_SESSION`). `consume` is unaffected so hooks keep working.
+
+This is a convenience layer, not a boundary: an agent can edit a shell command
+in ways a text check misses or clear its own environment. Keep the hook
+configuration in a location the agent cannot write (for example a managed
+settings file) and keep the OS permissions described above as the real control.
