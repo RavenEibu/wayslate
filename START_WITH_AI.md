@@ -1,5 +1,8 @@
 # Start Wayslate with Any AI (No Terminal Required)
 
+<!-- Human note: AI skip -->
+> **New to Wayslate? Read this before pasting:** Day 1 gives your assistant structure and safety rules, not your personal habits yet. As you correct it or repeat tasks, it drafts short `RULES` (always/never boundaries) and `SKILLS` (step-by-step checklists) for your yes/no approval, while updating `CONTEXT` (where you left off) during your chats. Just talk naturally (e.g. *"Save this as a rule"*, *"Turn this into a skill"*); see the [beginner guide](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) for everyday examples.
+
 Paste this **general-purpose 5-URL starter prompt** into **any AI assistant or model** (Gemini web, ChatGPT, Claude web, OpenCode, GitHub Copilot, OpenRouter client, IDE agent, or a local model) and write in **whatever language you use**:
 
 ```text
@@ -149,6 +152,8 @@ After creating the items:
 2. Summarize the created structure in the user's language (exact names + purpose of each file).
 3. Tell the user how to continue tomorrow in **any other AI or chat**:
    - Point the new chat to `AI_BOOTSTRAP` in that folder (or share its link/content).
+   - Offer an **optional 1-minute Day-1 quick profile** (at most 3 short questions: how brief or detailed they like answers, anything the assistant must never edit without asking, and one task they repeat often). In solo workspaces save confirmed answers directly to `RULES` and `SKILLS`; in shared team workspaces keep personal style preferences in the person's private space rather than shared rules.
+   - When multiple small lessons appear in a busy session, bundle them into one compact `save / tweak / skip` list at task close instead of interrupting repeatedly.
    - If they ever want offline cited search (`wayslate ask`), bounded slicing (`wayslate slice`), diagnostics (`wayslate doctor --home`), or Git team guards later, they can install the CLI (`pipx install wayslate`) and run `wayslate start` on the same workspace without changing how they work.
 
 ---

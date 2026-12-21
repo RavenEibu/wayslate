@@ -60,6 +60,7 @@
       <div class="side-group">
         <div class="side-group-title">GETTING STARTED</div>
         <ul class="side-list">
+          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
           <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
           <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
           <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
@@ -128,8 +129,21 @@
       <p class="doc-lead">Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.</p>
       <p class="doc-alt-link"><a class="inline-link" href="proactive-loop.md">Read as Markdown (.md)</a></p>
 <div class="callout invariant">
-        <div class="callout-title">What a saved update looks like</div>
-        <p>After a decision, ask the assistant to read back the changed lines in <code>CONTEXT</code>. The instructions guide an assistant with access to your files. If the chat is read-only, save the proposed edit yourself. Installing the CLI alone does not run a background recorder.</p>
+        <div class="callout-title">Proactive inside your chats, never a hidden daemon</div>
+        <p>Wayslate guides your assistant during active sessions. It does not run a background recorder while your computer is closed, and it never changes standing rules without your explicit &ldquo;yes&rdquo;. After a decision, ask the assistant to read back the changed lines in <code>CONTEXT</code> (or save the proposed edit yourself if the chat is read-only).</p>
+      </div>
+
+      <h2 id="sec-automatic-vs-always-ask-boundary">Automatic vs. always-ask boundary</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Runs automatically in your session</th><th>Always waits for your explicit approval</th></tr></thead>
+          <tbody>
+            <tr><td>Reads <code>AI_BOOTSTRAP</code>, <code>RULES</code>, and active <code>CONTEXT</code> on startup.</td><td>Adding, editing, or removing standing <code>RULES</code>.</td></tr>
+            <tr><td>Detects your language (<code>auto</code>) and explains in plain everyday words.</td><td>Creating, updating, activating, or retiring <code>SKILLS</code>.</td></tr>
+            <tr><td>Updates <code>CONTEXT</code> on material turns (no-op on simple Q&amp;A).</td><td>Modifying live work files, spreadsheets, or source code.</td></tr>
+            <tr><td>Spots corrections and repeated routines (2+ times) and drafts one-tap proposals (batched at task close).</td><td>Merging branches or promoting lessons into shared team rules.</td></tr>
+          </tbody>
+        </table>
       </div>
 
       <h2 id="sec-how-every-turn-works">How every turn works</h2>
@@ -175,6 +189,7 @@
     <nav class="toc" aria-label="On this page">
       <div class="toc-title">ON THIS PAGE</div>
       <ul class="toc-list" id="docToc">
+        <li><a href="#sec-automatic-vs-always-ask-boundary" class="" data-toc="sec-automatic-vs-always-ask-boundary">Automatic vs. always-ask boundary</a></li>
         <li><a href="#sec-how-every-turn-works" class="" data-toc="sec-how-every-turn-works">How every turn works</a></li>
         <li><a href="#sec-real-user-cases" class="" data-toc="sec-real-user-cases">Real user cases</a></li>
         <li><a href="#sec-proactive-auto-skills" class="" data-toc="sec-proactive-auto-skills">Proactive auto-skills</a></li>

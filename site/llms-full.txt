@@ -6,6 +6,10 @@ This file is a bounded overview sized for local 27B models. Follow each docs/<sl
 
 ## GETTING STARTED
 
+### New to AI? How Wayslate grows with you (`docs/new-to-wayslate.md`)
+Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI.
+Sections: What to expect: Day 1 is the foundation, not the finished assistant; The four building blocks in plain language; What runs on its own vs. what always waits for you; How to talk to your assistant (everyday phrases); Fast learning without tedium
+
 ### Get started in a chat (`docs/start-with-ai.md`)
 Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
 Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check your workspace; 4. Resume in a new chat; Test a handoff without sharing your chat; Growing to multiple tasks and teammates; Optional tools
@@ -38,7 +42,7 @@ Sections: The original problem Wayslate solved; One framework across every domai
 
 ### Per-Turn Loop & Auto-Skills (`docs/proactive-loop.md`)
 Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.
-Sections: How every turn works; Real user cases; Proactive auto-skills
+Sections: Automatic vs. always-ask boundary; How every turn works; Real user cases; Proactive auto-skills
 
 ### Execution Modes & Privacy Presets (`docs/execution-modes.md`)
 Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local LLMs under one consistent model.
@@ -58,7 +62,7 @@ Sections: Invariants enforced in code; Freshness gate & freshness classes; Evide
 
 ### Self-Learning & Promotion (`docs/learning.md`)
 Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in promotion gates for advanced users and teams.
-Sections: Easy default vs. advanced promotion; The CLI promotion lifecycle (Advanced); Capture and review a lesson; Secret scanning on lesson capture
+Sections: Easy default vs. advanced promotion; The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
 
 ## SKILLS SYSTEM
 

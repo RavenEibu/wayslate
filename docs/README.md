@@ -2,12 +2,13 @@
 
 Choose the path that matches how you use Wayslate. Every level builds on the same files and rules.
 
-## 1. Getting Started
+## 1. Getting Started (By Experience Level)
 
-| Goal | Read first |
+| Experience level & goal | Read first |
 |---|---|
-| Start with any AI chat (Google Drive, Notion, Dropbox, local folder; no terminal) | [`START_WITH_AI.md`](../START_WITH_AI.md) and [`examples/personal-gdrive/`](../examples/personal-gdrive/README.md) |
-| Install the CLI (`pipx` / `uv tool` / `pip`) and run `wayslate start` | [`docs/cli.md`](cli.md) |
+| **Level 0 (New to AI):** plain-language overview of Day 1 vs. Month 1, Rules vs. Skills, automatic vs. always-ask, and everyday prompts | [New to AI? Start here (`site/docs/new-to-wayslate.md`)](../site/docs/new-to-wayslate.md) |
+| **Level 1 (Everyday chat, no terminal):** start in Google Drive, Notion, Dropbox, or a local folder | [`START_WITH_AI.md`](../START_WITH_AI.md) and [`examples/personal-gdrive/`](../examples/personal-gdrive/README.md) |
+| **Level 2 (CLI, MCP & teams):** install the CLI (`pipx` / `uv` / `pip`), connect MCP, or enable team guards | [`docs/cli.md`](cli.md) and [`modules/team/README.md`](../modules/team/README.md) |
 | Browse synthetic reference workspaces (personal, team, creative, CAD) | [`examples/README.md`](../examples/README.md) |
 
 ## 2. Core Model & Architecture
@@ -33,7 +34,8 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 
 ## 4. Reference & Traceability
 
-- **[CLI Reference (`docs/cli.md`)](cli.md):** All 33 commands including `wayslate mcp`, `wayslate doctor --home`, and `wayslate slice`.
+- **[CLI Reference (`docs/cli.md`)](cli.md):** All 35 commands including `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, and `wayslate slice`.
+- **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
 - **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Full traceability from `F-001` to `F-038`, program issues `#12` to `#46`, and PR #4 adoption surfaces to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.

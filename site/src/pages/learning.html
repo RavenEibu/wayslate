@@ -1,4 +1,9 @@
-<h2>Easy default vs. advanced promotion</h2>
+<div class="callout">
+        <div class="callout-title">In plain words: how Wayslate learns without feeling tedious</div>
+        <p>Day 1 gives you structure, not personal habits. As you work, every correction or repeated task becomes a short draft right in chat so you can reply <em>save</em>, <em>tweak</em>, or <em>skip</em>. Minor observations are bundled at the end of a session instead of interrupting you mid-task (batching delays only the draft, never your approval). <strong>Chat-only users</strong> never need CLI commands; <strong>CLI and team users</strong> can add reviewable patches and approval gates below.</p>
+      </div>
+
+      <h2>Easy default vs. advanced promotion</h2>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Mode</th><th>How learning applies</th><th>Who uses it</th></tr></thead>
@@ -19,8 +24,8 @@
      &rarr; wayslate skills usage &rarr; retire unused skills to catalog/retired/</code></pre>
       </div>
 
-      <h2>Capture and review a lesson</h2>
-      <p>A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit.</p>
+      <h2>Capture and review a lesson (CLI / Team mode)</h2>
+      <p>A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit. For a short non-sensitive one-liner you can also pass <code>wayslate learn schedule-check -m &quot;Refresh the index and verify citations after schedule edits.&quot;</code> (use stdin or a heredoc for multi-line or sensitive prose so it stays out of shell history), and run <code>wayslate review list --inbox</code> to see both nominated candidates and pending inbox lessons.</p>
       <div class="code-block">
         <div class="code-head"><span>Capture a reusable check</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>printf '%s\n' 'After a schedule edit, refresh the index and verify the new citation.' | wayslate learn schedule-check</code></pre>
