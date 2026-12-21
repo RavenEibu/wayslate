@@ -48,7 +48,7 @@ def save_manifest(root: Path, version: str, entries: dict[str, str]) -> None:
     atomic_write(root / STAMP_FILE, (json.dumps(payload, indent=2) + "\n").encode("utf-8"))
 
 
-def record_seed_manifest(root: Path, version: str = "0.17.0") -> bool:
+def record_seed_manifest(root: Path, version: str = "0.17.1") -> bool:
     """Record checksums of seeded kit files so future upgrades preserve user edits."""
     kit = kit_root()
     manifest = load_manifest(root)
@@ -85,7 +85,7 @@ def register(commands):
     p.set_defaults(run=run)
 
 
-def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_version: str = "0.17.0") -> dict:
+def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_version: str = "0.17.1") -> dict:
     kit = kit_root()
     manifest = load_manifest(root)
     recorded: dict[str, str] = dict(manifest.get("entries", {}))

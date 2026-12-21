@@ -1,6 +1,6 @@
 /* ============================================================================
    WAYSLATE DOCUMENTATION CORPUS
-   Grounded in Wayslate 0.17.0 (CLI, MCP server, wayslate.pyz) + BYO-Storage Connectors.
+   Grounded in Wayslate 0.17.1 (CLI, MCP server, wayslate.pyz) + BYO-Storage Connectors.
    ============================================================================ */
 
 window.WAYSLATE_DOCS_NAV = [
@@ -245,11 +245,11 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
 
       <h2>Team safeguards in 0.17.0</h2>
       <p>Wayslate is the primary generic framework. Its predecessor ai-context is historical. Work deployments may import reviewed releases internally. No work content, metadata or lessons flow back.</p>
-      <p>Use <a href="#cli-reference">wayslate rules explain</a> to check private methods such as report order. The project must permit each choice. Project rules always win. Keep warnings private and require human review before promoting a method.</p>
-      <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
+      <p>Use <a href="#cli-reference">wayslate rules explain</a> to check private methods such as report order. The project must permit each choice. The catalog covers report tone, length, detail level, step order, clarifying questions and language, and a project may declare its own closed-list methods. Project rules always win. Keep warnings private and require human review before promoting a method.</p>
+      <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <code>wayslate gate guard</code> is an optional pre-tool hook that denies agent edits to approval state, Git hooks and workspace settings, and <code>gate approve</code> refuses to run inside an agent session. Commit footers such as "Generated with" are blocked even after an emoji or link. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
 
       <h2>Status and licensing</h2>
-      <p>Wayslate is at <strong><code>0.17.0</code> (CLI with companion <code>&lt;project&gt;-context</code> layout for code repos, workstation-path privacy lint, passive update detection, <code>wayslate rollout</code>, hardened MCP <code>2025-03-26</code> server, executable BYO-Storage drivers, and portable <code>wayslate.pyz</code>)</strong>, published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>
+      <p>Wayslate is at <strong><code>0.17.1</code> (CLI with companion <code>&lt;project&gt;-context</code> layout for code repos, workstation-path privacy lint, passive update detection, <code>wayslate rollout</code>, hardened MCP <code>2025-03-26</code> server, executable BYO-Storage drivers, and portable <code>wayslate.pyz</code>)</strong>, published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>
 
       <h2>Support and enterprise contact</h2>
       <ul>
@@ -1159,7 +1159,7 @@ wayslate lang --human sam --json</code></pre>
               <td><code>wayslate sync</code></td>
               <td>Symlink active skills into configured AI providers (supports <code>--dry-run</code>). Check destinations and conflicts before linking.<br><code class="cli-example">wayslate sync --only codex --dry-run</code></td>
             </tr>
-            <tr data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
+            <tr data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately, or guard agent tool calls with <code>gate guard</code>.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
             <tr data-entry="apply">
               <td><code>wayslate apply</code></td>
               <td>Verify and apply a reviewed proposal. Non-interactive runs require <code>--yes</code>. Review the diff before confirming a home commit.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
