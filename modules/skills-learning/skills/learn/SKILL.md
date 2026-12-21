@@ -5,7 +5,9 @@ description: Record reusable lessons from daily work so every agent (Claude, Cod
 
 # Learn
 
-Your Wayslate home lives in `$WAYSLATE_HOME`. This skill is the cheap capture channel: writing a lesson takes seconds. Distilling lessons into skill changes is done by the user with `/improve`.
+This skill captures reusable lessons with minimal friction. In **solo/chat mode**, draft the exact one-line rule or short skill right in chat (`save / tweak / skip`) and bundle multiple minor items at task close instead of interrupting mid-task. In **CLI/team mode**, your Wayslate home lives in `$WAYSLATE_HOME`, `wayslate learn` captures to `learning/inbox/`, `wayslate review list --inbox` shows pending items, and `/improve` distills proposals into `rules/user.md`, `skills/`, or `library.md`.
+
+Before closing with `/learn`, re-read the workspace's action-time rules card first. Before proposing a new rule, search existing rules and bootstrap files: if the rule already exists and was missed, fix discoverability (rules card) or add a mechanical check instead of duplicating prose.
 
 ## When to record
 
@@ -28,6 +30,14 @@ Typical triggers: your own mistake and its cause; the user corrected the approac
 ## How
 
 Write the lesson in English, whatever language you use with the human.
+
+For a short one-line CLI capture (avoid `-m` if the text contains shell metacharacters or sensitive prose):
+
+```bash
+wayslate learn <short-slug> --provider <claude|codex|agy> --task <type> -m "One concise actionable finding with evidence."
+```
+
+For multi-line lessons (preferred for structured evidence):
 
 ```bash
 wayslate learn <short-slug> --provider <claude|codex|agy> --task <type> <<'EOF'
