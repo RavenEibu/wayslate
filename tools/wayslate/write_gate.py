@@ -63,9 +63,21 @@ def consume(state, request):
         raise ValueError("Invalid or expired approval")
 
 
+_TRAILER = re.compile(
+    r"^(?:co-authored-by|generated-by|assisted-by|ai-[\w-]+)\s*:"
+    r"|^(?:generated|assisted|co-authored)\s+(?:with|by)\b"
+    r"|^(?:authored|written|created|made)\s+with\b",
+    re.IGNORECASE,
+)
+_SIGNATURE = re.compile(r"noreply@anthropic\.com|claude\.com/claude-code", re.IGNORECASE)
+
+
 def check_message(message):
-    if re.search(r"(?im)^\s*(?:co-authored-by|generated-by|assisted-by|ai-[\w-]+)\s*:|^\s*generated with\b", message):
-        raise ValueError("Attribution footer prohibited")
+    for line in message.splitlines():
+        # Ignore decoration before the text: emoji, quote and list markers, brackets.
+        text = re.sub(r"^[\W_]+", "", line)
+        if _TRAILER.search(text) or _SIGNATURE.search(line):
+            raise ValueError("Attribution footer prohibited")
 
 
 def run(args):
