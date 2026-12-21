@@ -374,3 +374,30 @@ class RestrictedScopeTests(unittest.TestCase):
             version="1.0.0", ref="v1.0.0", commit="a"*40, license=""), today="2026-01-01")
         self.assertNotIn("development_repository", new)
         self.assertEqual(new["upstream_repository"], "RavenEibu/wayslate")
+
+
+class EmbeddedKitPaths(unittest.TestCase):
+    def test_preview_and_apply_use_the_distributed_kit_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            kit, repo = root / "kit", root / "consumer"
+            paths = {"core/AUTHORITY.md": "core/AUTHORITY.md",
+                     "templates/task-context.md": "templates/task-context.md",
+                     "SKILLS_INDEX.md": "SKILLS_INDEX.md",
+                     "skills/example/SKILL.md": "modules/team/skills/example/SKILL.md"}
+            blobs = []
+            for name, src in paths.items():
+                rel = "framework/" + name
+                for file, content in ((kit / src, b"new"), (repo / rel, b"old")):
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_bytes(content)
+                blobs.append({"path": rel, "sha256": hashlib.sha256(b"old").hexdigest()})
+            for preview in (True, False):
+                updates, conflicts = rollout_upgrade._check_managed_surfaces(
+                    repo, {"blobs": blobs}, kit, dry_run=preview)
+                self.assertEqual(conflicts, [])
+                self.assertCountEqual(updates, [item["path"] for item in blobs])
+                for item in blobs:
+                    data = (repo / item["path"]).read_bytes()
+                    self.assertEqual(data, b"old" if preview else b"new")
+                    self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
