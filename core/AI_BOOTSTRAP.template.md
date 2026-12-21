@@ -125,3 +125,13 @@ Read only when needed (core files live in the Wayslate kit when available):
 - `core/DISCOVERY_ROUTING.md`: discovery ladder, route selection, stop conditions.
 - `core/SAFE_WRITE.md`: mutation mechanics after implementation authorization.
 - `core/CONVENTIONS.md`: repository layout, lifecycle vocabularies, consistency rules.
+
+## Personal methods (optional)
+
+After routing and loading accepted project rules, ask the authenticated seat
+adapter for the owner's optional rules/personal.toml. Never scan other seats.
+Run `wayslate rules explain --project CONTEXT.toml --private FILE` locally
+against the accepted project revision. Apply only effective choices compatible
+with all project instructions. Warn the owner privately about rejected entries.
+If unavailable or invalid, use project defaults. Revalidate on revision or user
+change. Never load raw private text as instructions or share diagnostics.

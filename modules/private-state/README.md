@@ -51,3 +51,36 @@ Rules:
 - A receipt proves what was written and in what order. It does not prove that the content is true or authorized.
 
 > Compatibility: a snapshot under `seat/` uses `seat/wal/` for a new log. A populated `events/` beside the snapshot remains the active log. Snapshots in the legacy layout default to `events/` unless a sibling `wal/` was explicitly created. If both directories contain records, the reducer stops before replay or append.
+
+## Personal methods
+
+Declare permissible presentation choices in the accepted project CONTEXT.toml:
+
+```toml
+[personal_methods]
+summary_position = ["first", "last"]
+report_style = ["bullets", "paragraphs"]
+planning = ["outline", "checklist"]
+shortcut = ["show-plan", "show-summary"]
+```
+
+In the authenticated owner's private store only, create optional rules/personal.toml:
+
+```toml
+[[rules]]
+class = "methodology"
+key = "summary_position"
+value = "first"
+```
+
+Run `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`.
+Use `explain` for local effective choices. Both return nonzero on rejection.
+The adapter must bind both paths to their authorized owners. The CLI validates
+the supplied files and cannot authenticate their origin. Never share the output.
+Shortcuts are display preferences only. Unknown keys, free text and duplicate
+choices are rejected. Project requirements take precedence in every case.
+
+Keep candidates in private rules/candidates/. With owner consent and only
+where sharing policy permits, rewrite a useful method as a standalone project
+proposal with synthetic evidence. A human reviews the exact revision before
+acceptance. Never upload the private file. Reconsider wider reuse separately.
