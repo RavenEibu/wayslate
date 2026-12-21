@@ -18,6 +18,20 @@ Read only the smallest sufficient context for the active request:
 {{entry_files}}
 ```
 
+## Action-time rules card (re-check before acting)
+
+Re-read these lines right before any write, commit, push, PR, external message, or closing step (rules loaded only at session start decay in long threads):
+
+1. Language: match the human's language in plain words (`CORE_RULES` #1).
+2. Route first: load only the active scope; search docs before declaring a blocker (`CORE_RULES` #2).
+3. Evidence != authorization: start in `MODE = AUDIT`; mutate only after bounded approval (`CORE_RULES` #3).
+4. Plan and bundle: verify facts, group human confirmations, never run blind destructive steps (`CORE_RULES` #4).
+5. Continuity: update `context.md` on material turns only; zero commits on Q&A (`CORE_RULES` #5).
+6. Learning: draft concise proposals (`save / tweak / skip`); check existing rules first (`CORE_RULES` #6).
+7. Privacy: scan outgoing diffs for secrets, credentials, or forbidden markers (`CORE_RULES` #7).
+8. Verify: run deterministic checks and read back real outputs before claiming done (`CORE_RULES` #8).
+9. Routing: pick the lowest sufficient model tier; ask before escalating (`CORE_RULES` #9).
+
 ## 1. Route before loading
 
 Normal work is **not** a repository-wide audit.
@@ -26,7 +40,7 @@ Normal work is **not** a repository-wide audit.
 2. If routing is uncertain, read `CONTEXT.toml` or run `wayslate route`.
 3. Resolve by explicit project ID/name, exact source, then aliases; if tied, clarify instead of guessing.
 4. Read only the active project's startup files (`README.md`, `context.md`) and, when active, its single task file.
-5. Use registered routes (`quickref`, `sources`, `architecture`, `commands`, `docs`, `data`) before broad search.
+5. Use registered routes (`quickref`, `sources`, `architecture`, `commands`, `docs`, `data`) and any workspace capability map (`need -> documented route -> constraint`) before broad search or declaring a blocker.
 6. Load decisions, indexes, live source, or runtime evidence only when needed, and stop once grounded.
 
 ```text

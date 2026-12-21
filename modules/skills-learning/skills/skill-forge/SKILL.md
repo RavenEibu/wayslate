@@ -11,7 +11,7 @@ A skill is a procedure the agent loads only when it applies. Your Wayslate home 
 
 Do not wait for the user to remember skill commands. Watch during normal work and propose the smallest helpful action in the user's detected language:
 
-- **Default (Easy / Solo):** Ask in plain language (*"We have done this twice; want me to save it as a reusable skill?"* or *"Want me to update this skill with the fix we just found?"*). Once the user says yes, write or update the skill immediately.
+- **Default (Easy / Solo):** Show a compact draft directly in chat and ask for a one-tap decision (*"We have done this twice. Want me to save this short skill? (save / tweak / skip)"*). When multiple small skill tweaks appear in one session, bundle them into one compact summary at task close instead of interrupting mid-task (batching delays only the draft, never approval). Once the user says yes, write or update the skill immediately.
 - **Advanced / Team:** Stage every activation, edit, creation, or retirement as a proposal in `learning/proposals/` (or branch/PR); apply only after explicit human approval (`wayslate apply` + `wayslate sync`).
 
 ## The cycle

@@ -76,6 +76,17 @@ class ProactiveLoopDocsTests(unittest.TestCase):
             self.assertNotIn("—", text, f"Unexpected em dash in {path}")
             self.assertNotIn("&mdash;", text, f"Unexpected &mdash; in {path}")
 
+    def test_action_time_rules_card_stays_bounded_and_mapped_to_core_rules(self) -> None:
+        template = (ROOT / "core" / "AI_BOOTSTRAP.template.md").read_text(encoding="utf-8")
+        core_rules = (ROOT / "core" / "CORE_RULES.md").read_text(encoding="utf-8")
+        core_nums = set(re.findall(r"^## (\d+)\.", core_rules, re.M))
+        match = re.search(r"## Action-time rules card.*?\n\n.*?\n\n((?:\d+\..*\n)+)", template)
+        self.assertIsNotNone(match, "Action-time rules card missing from AI_BOOTSTRAP.template.md")
+        items = [line for line in match.group(1).strip().splitlines() if line.strip()]
+        self.assertLessEqual(len(items), 10, "Action-time rules card must stay <= 10 lines")
+        card_refs = set(re.findall(r"`CORE_RULES` #(\d+)", match.group(1)))
+        self.assertEqual(card_refs, core_nums, "Action-time rules card must map 1:1 to CORE_RULES.md headings")
+
 
 if __name__ == "__main__":
     unittest.main()

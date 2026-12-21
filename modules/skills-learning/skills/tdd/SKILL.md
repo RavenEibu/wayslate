@@ -20,4 +20,11 @@ A `red → green → refactor` loop in vertical slices (tracer bullets), never w
 3. **Minimal vertical slice.** Write only the code needed for that test to pass, run again, and repeat with the next case.
 4. **Refactor outside the loop.** Clean up duplication or names only when the tests are green (or in review), without breaking behavior.
 
+## Traps
+
+- A mock must return what the real API returns (for example an async `writeText` resolves `undefined`); assert the captured value and visible result, not only that it did not throw.
+- Test every documented validation command with both a valid fixture and a deliberately invalid copy, requiring a meaningful diagnostic; an exit-code-only smoke test passes on a file that never validated anything.
+- A single-use claim or atomic rename under contention needs two checks on every supported OS: successful readback and exactly one winner.
+- When emulating logic whose runtime engine is unavailable locally, read thresholds, filters and column lists from the source text, assert invariants plus ground-truth edge cases, and state explicitly what the emulation does not prove.
+
 Adapted from `tdd` (mattpocock/skills, MIT) and `tdd` / `test-behavior-not-implementation` (cursor/plugins, pstack, MIT).

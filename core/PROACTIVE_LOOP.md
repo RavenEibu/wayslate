@@ -12,14 +12,20 @@ Every turn follows the same five-step loop:
                or CONTEXT.toml [framework]) behind the latest release, emit a one-line
                non-blocking update notice in plain language (silent when offline).
 2. LANGUAGE    Match the user's language automatically (default: auto); keep global rules in English
-3. WORK        Answer, plan, or execute with cited evidence from live storage
+3. WORK        Answer, plan, or execute with cited evidence from live storage.
+               Before any write, commit, external message, or closing step, re-check
+               the short action-time rules card (in pure web chats without file access,
+               verify active rules in context before replying). Search workspace docs
+               or capability maps before declaring a route blocked.
 4. TURN DELTA  If anything material changed (decision, status, blocker, file, next step),
                verify CONTEXT freshness and update status/blockers/next-step in place before
                closing. If storage is read-only or write tools are absent (CHAT_ONLY), emit a
                copy-ready CONTEXT delta block and report TASK_CHECKPOINT_BLOCKED (never claim
                persistence). If read-only Q&A, write nothing (NO-OP).
 5. PROACTIVE   If a reusable lesson, preference, or recurring workflow appeared,
-   IMPROVE     propose saving it (RULES or SKILLS) in plain natural language.
+   IMPROVE     draft the exact 1-line rule or short skill and propose saving it
+               (save / tweak / skip) in plain natural language. Bundle multiple minor
+               observations at task close instead of interrupting repeatedly.
 ```
 
 ### What counts as a material turn vs. no-op
@@ -45,14 +51,25 @@ The loop works identically whether the user relies on one AI or switches across 
 
 ## 4. Self-Learning and Improvement by Default (Easy vs. Advanced Promotion)
 
-Self-learning is **active by default**. Users never have to remember `/learn` or `/improve` for everyday work:
+Self-learning is **active by default** during your sessions (Wayslate does not run a hidden background daemon). Users never have to remember `/learn` or `/improve` for everyday work:
+
+| What runs automatically (inside your session) | What always waits for your explicit "yes" |
+|---|---|
+| Reads `AI_BOOTSTRAP`, `RULES`, and `CONTEXT` at session start | Adding, editing, or deleting standing `RULES` |
+| Matches your language and plain-language default (`auto`) | Creating, editing, activating, or retiring `SKILLS` |
+| Updates `CONTEXT` after material decisions or progress (no-op on Q&A) | Modifying live work documents, spreadsheets, or code (`MODE = IMPLEMENT`) |
+| Detects corrections, repeated workflows (2+ times), and unused skills; drafts concise proposals | Merging branches or promoting lessons into shared team rules |
 
 | Governance level | Who it is for | How rules and lessons improve |
 |---|---|---|
-| **Default (Easy / Solo)** | Everyday users, chat-only, personal workspaces | The agent proactively notices corrections, preferences, and lessons during work and asks in plain conversation (*"Should I save this rule for next time?"*). When the user confirms, the agent updates `RULES` (or saves the note in `PROPOSALS` if live writes require staging) immediately. |
-| **Advanced / Team (Promotion Gates)** | Power users, shared repositories, regulated or multi-user teams | Candidates are captured into `learning/inbox/` (`wayslate learn`), triaged with `wayslate review` into `learning/decisions/`, distilled into reviewable patches (`learning/proposals/*.patch`), applied via `wayslate apply` or PR merge, and optionally promoted from a project workspace into shared team or upstream frameworks. |
+| **Default (Easy / Solo)** | Everyday users, chat-only, personal workspaces | The agent proactively notices corrections, preferences, and lessons during work, checks existing rules first to avoid duplicates, and drafts a one-tap proposal (*save / tweak / skip*). Multiple minor observations are bundled into one compact list at task close so learning never feels tedious. When you confirm, the agent updates `RULES` (or prints a copy-ready edit in read-only chats). |
+| **Advanced / Team (Promotion Gates)** | Power users, shared repositories, regulated or multi-user teams | Candidates are captured into `learning/inbox/` (`wayslate learn`), inspected with `wayslate review list --inbox`, triaged into `learning/decisions/`, distilled into reviewable patches (`learning/proposals/*.patch` for `rules/user.md`, `skills/`, or `library.md`), applied via `wayslate apply` or PR merge, and optionally promoted from a project workspace into shared team or upstream frameworks. |
 
-In both levels, **nothing modifies standing rules silently without human confirmation** (`CANDIDATE != ACCEPTED`, `SHADOW != HIDDEN`).
+In both levels, **nothing modifies standing rules silently without human confirmation** (`CANDIDATE != ACCEPTED`, `SHADOW != HIDDEN`). Batching only delays presenting the draft until task close; it never skips approval.
+
+### Optional Day-1 Quick Profile (Skip the Blank-Slate Lag)
+
+On Day 1, a workspace has universal safety guardrails but does not yet know your habits. After initial setup, the assistant may offer an optional 3-question quick profile (*preferred answer detail, anything never to touch without asking, and one task you repeat often*). In solo workspaces the confirmed answers seed `RULES` and a starter skill immediately; in multi-user team workspaces personal presentation choices go into private state (`modules/private-state`), never into shared project rules.
 
 ## 5. Proactive Auto-Skills
 

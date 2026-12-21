@@ -9,7 +9,7 @@ You improve the agent's **environment**, not the project's code. Rules are the l
 
 ## Steps
 
-1. **Sources.** Read the rules files each agent loads (the project's and the global ones in `~/.claude`, `~/.codex`, `~/.gemini`, `~/.junie`, `~/.pi`) and, if a specific session is named, its log. Measure the size of what gets loaded in every thread.
+1. **Sources.** Read the rules files each agent loads (the project's and the global client directories, such as `~/.claude`, `~/.codex`, `~/.gemini`, or IDE rule folders) and, if a specific session is named, its log. Measure the size of what gets loaded in every thread.
 2. **Classify each rule** and propose the fix at the highest possible level:
    | Kind | Resolved with |
    |---|---|
@@ -29,5 +29,7 @@ You improve the agent's **environment**, not the project's code. Rules are the l
 5. **Present** the candidates by severity: what to change, in which file, what enforces it and what is lost if removed. Do not apply without the user's agreement; back up before editing.
 
 Writing rules for agents: one source of truth, imperative, with the reason when it is not obvious, no filler, and always the exact path of the document they point to.
+
+A rule that must bind every agent belongs in the shared bootstrap and, where possible, in a mechanical check; a private note protects one agent only. Sensitive specifics (such as forbidden-term lists) belong in a private file outside the repository that a shared check reads at run time. Before adding a rule, search the shared bootstrap and policies for it: if it already exists, fix discoverability (a short action-time rules card at the top that links to the existing rules) and enforcement instead of duplicating prose.
 
 Adapted from `retro` and `writing-for-agents` (mattpocock/skills, MIT) and `correct` (cursor/plugins, pstack, MIT).
