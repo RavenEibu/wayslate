@@ -1,0 +1,51 @@
+<p>New to citations? <a href="#first-answer">Try a complete example</a>. If you used <code>start</code>, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace <code>seat-a</code> with the private owner’s OS login.</p>
+      <h2>1. Configure source roots (<code>knowledge.toml</code>)</h2>
+      <p>Run <code>wayslate init-home</code> and edit <code>$WAYSLATE_HOME/config/knowledge.toml</code>. Give each repository a stable name for citations and declare its visibility policy (<code>shared</code> vs. <code>private</code>):</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[roots.manual]
+path = "../manual"
+visibility = "shared"
+include = ["*.md", "specs/*.txt"]
+exclude = ["drafts/*"]
+
+[roots.notes]
+path = "../notes"
+visibility = "private"
+owner = "seat-a"</code></pre>
+      </div>
+      <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>skills/</code>, <code>learning/applied/</code>, and <code>library.md</code> under <code>$WAYSLATE_HOME</code>.</p>
+
+      <h2>2. Build, query, and check answers</h2>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL // Complete retrieval workflow</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code># Build or incrementally refresh the disposable SQLite FTS5 index
+wayslate index build
+wayslate index stats
+wayslate index update
+
+# Assemble a byte-budgeted context pack (text or JSON, local by default)
+wayslate ask "How are references checked?" --budget 4096
+wayslate ask "How are references checked?" --shared --json &gt; pack.json
+
+# Verify that an answer's citations match the latest pack receipt and are not STALE
+wayslate ask --shared --check answer.txt
+
+# Record a retrieval miss into the secret-filtered learning inbox
+wayslate ask --feedback miss "Where are the reference rules?"</code></pre>
+      </div>
+
+      <p>Before checking, write <code>answer.txt</code> from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add <code>--record-gap</code> to the check to save the original question on failure, or use <code>--feedback miss</code> for an explicit miss.</p>
+      <h2>What leaves your computer?</h2>
+      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
+      <p>Use <code>--shared</code> for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.</p>
+      <h2>3. How chunking, ranking, and 1-hop expansion work</h2>
+      <ul>
+        <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically.</li>
+        <li><strong>Chunking rules:</strong> Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.</li>
+        <li><strong>Ranker &amp; 1-hop graph expansion:</strong> Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (<code>relation: EXPLICIT</code>).</li>
+        <li><strong>Byte budget:</strong> Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>
+      </ul>
+
+      <h2>4. Citations, staleness, and answer checking</h2>
+      <p>Committed files produce citations like <code>manual:guide.md:L4-L6@&lt;commit&gt;</code>. Dirty, untracked, or non-Git files use <code>@worktree-&lt;sha256&gt;</code>. If a file changes on disk or its base commit becomes unreachable, the chunk is marked <code>STALE</code>. When checking an answer with <code>--check</code>, write one claim per sentence with its exact citation in square brackets before the period, or <code>UNKNOWN</code> alone when evidence is insufficient.</p>

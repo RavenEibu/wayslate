@@ -71,7 +71,12 @@ class ProactiveLoopDocsTests(unittest.TestCase):
         self.assertIn("core/STORAGE_CONNECTORS.md", raw_paths)
 
     def test_public_docs_and_site_have_clean_prose_without_em_dashes(self) -> None:
-        for path in KEY_DOCS:
+        extra = [ROOT / "docs" / "site-navigation-plan.md", ROOT / "site" / "llms.txt", ROOT / "site" / "llms-full.txt"]
+        docs_dir = ROOT / "site" / "docs"
+        if docs_dir.is_dir():
+            extra.extend(sorted(docs_dir.glob("*.html")))
+            extra.extend(sorted(docs_dir.glob("*.md")))
+        for path in [*KEY_DOCS, *extra]:
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("—", text, f"Unexpected em dash in {path}")
             self.assertNotIn("&mdash;", text, f"Unexpected &mdash; in {path}")

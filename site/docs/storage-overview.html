@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYO-Storage Overview: Wayslate Docs</title>
+  <meta name="description" content="Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/storage-overview.html">
+  <link rel="alternate" type="text/markdown" href="storage-overview.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="storage-overview" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.17.1</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.17.1</div>
+      <div class="side-group">
+        <div class="side-group-title">GETTING STARTED</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation &amp; Home Layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example Workspaces &amp; Templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About &amp; Origin</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">CORE CONCEPTS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Per-Turn Loop &amp; Auto-Skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution Modes &amp; Privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core Rules vs. User Rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Deterministic Routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Authority, Evidence &amp; Gates</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-Learning &amp; Promotion</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">SKILLS SYSTEM</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How Skills Work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active Skills Guide (35)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Inactive MIT Catalog (99)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">STORAGE CONNECTORS</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview" class="active" aria-current="page">BYO-Storage Overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git Backend (Reference)</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive (Finance &amp; Docs)</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local Folders, NAS &amp; S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">MODULES &amp; ARCHITECTURE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Cited Retrieval (wayslate ask)</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Gen11 Compiler &amp; Slicing</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Team Cooperative Mode</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Private State &amp; Privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Threads, Handoffs &amp; Replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Host Awareness, Fleet &amp; Rollout</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Multi-Language (i18n)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">REFERENCE</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI Command Reference (35)</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP Server &amp; AI Clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Deterministic Tools &amp; Guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration Files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON Schemas &amp; Contracts (24)</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand &amp; Visual Identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">STORAGE CONNECTORS</div>
+      <h1 tabindex="-1">BYO-Storage Overview</h1>
+      <p class="doc-lead">Store Wayslate context, documents, spreadsheets, and rules in any backend supported by a storage connector.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="storage-overview.md">Read as Markdown (.md)</a></p>
+<div class="callout invariant">
+        <div class="callout-title">ARCHITECTURAL PRINCIPLE // BYO-STORAGE</div>
+        <p>Git is Wayslate&rsquo;s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.</p>
+      </div>
+
+      <h2 id="sec-what-works-with-the-included-drivers">What works with the included drivers?</h2>
+      <p>The Python <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
+      <p>A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
+      <h2 id="sec-six-connector-primitives">Six connector primitives</h2>
+      <p>Every storage backend is declared with <code>contracts/storage-connector.schema.json</code> (<code>wayslate-storage-connector/v1</code>) and maps six deterministic operations:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Primitive</th><th>Responsibility</th><th>Guarantee</th></tr></thead>
+          <tbody>
+            <tr><td><code>list(root, filter)</code></td><td>Enumerate declared surfaces within explicit bounds.</td><td>No unbounded whole-drive scans.</td></tr>
+            <tr><td><code>read(locator)</code></td><td>Read Markdown or structured exports (CSV/Sheet view) with exact locator.</td><td>Citations include locator and revision token.</td></tr>
+            <tr><td><code>stat_revision(locator)</code></td><td>Return backend revision token (<code>SHA</code>, <code>revisionId</code>, <code>ETag</code>, <code>sha256</code>).</td><td>Freshness gate blocks stale writes.</td></tr>
+            <tr><td><code>stage_proposal(proposal)</code></td><td>Write candidate edits or lessons into a staging surface.</td><td>Live files stay untouched until approved.</td></tr>
+            <tr><td><code>commit_approved(id, rev)</code></td><td>Apply a human-approved change with expected revision check and readback.</td><td><code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</td></tr>
+            <tr><td><code>sync_cache(dir)</code></td><td>Mirror read-only exports into <code>.wayslate-state/</code> for local FTS5 search.</td><td>Derived index stays rebuildable.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sec-mcp-convergence-and-storage-analogues">MCP convergence and storage analogues</h2>
+      <p>Many modern AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) support the <strong>Model Context Protocol (MCP)</strong> alongside local filesystem tools (exact transport and authentication depend on the client and connector). Wayslate uses those existing connectors instead of bundling custom cloud SDKs. Any storage works as long as it maps these workspace roles:</p>
+
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Wayslate Surface</th><th>Git (Reference)</th><th>Cloud Drives (Drive / Dropbox / SharePoint)</th><th>Wikis (Notion / Confluence)</th><th>Tables (Airtable)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Entry</strong></td><td><code>AI_BOOTSTRAP.md</code></td><td><code>AI_BOOTSTRAP.md</code> / pinned Doc</td><td>Pinned root page</td><td><code>meta</code> table</td></tr>
+            <tr><td><strong>Router</strong></td><td><code>CONTEXT.toml</code></td><td>Folder index / <code>CONTEXT.toml</code></td><td>Root database / page tree</td><td>Registry table</td></tr>
+            <tr><td><strong>Freshness</strong></td><td><code>git_commit_sha</code></td><td><code>drive_revision_id</code> / <code>ETag</code></td><td><code>wiki_page_version</code></td><td><code>record_modified_time</code></td></tr>
+            <tr><td><strong>Staging</strong></td><td>Branch + PR / <code>proposals/</code></td><td><code>proposals/</code> folder or draft copy</td><td>Draft page (<code>Candidate</code>)</td><td><code>proposals</code> table</td></tr>
+            <tr><td><strong>Human apply</strong></td><td>Merge PR / <code>wayslate apply</code></td><td>Accept or move into live file</td><td>Flip <code>Candidate &rarr; Canonical</code></td><td>Approve row to live table</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sec-standard-connector-bindings">Standard connector bindings</h2>
+      <ul>
+        <li><code>git</code>: Native <code>git</code> CLI and GitHub/GitLab MCP across any client.</li>
+        <li><code>google_drive</code>: Official Drive MCP (<code>drivemcp.googleapis.com/mcp/v1</code>) or hosted/stdio Drive connectors.</li>
+        <li><code>dropbox</code> and <code>sharepoint_onedrive</code>: Vendor MCP/app connectors (<code>mcp.dropbox.com/mcp</code>, SharePoint connector).</li>
+        <li><code>notion</code>, <code>confluence</code>, and <code>airtable</code>: Vendor Streamable HTTP MCP endpoints (<code>mcp.notion.com/mcp</code>, <code>mcp.atlassian.com</code>, <code>mcp.airtable.com/mcp</code>).</li>
+        <li><code>local_fs</code>, <code>obsidian_vault</code>, <code>nextcloud_webdav</code>, <code>s3_compatible</code>: Local filesystem tools or stdio MCP servers with SHA-256, ETag, or VersionId checks.</li>
+      </ul>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="skills-catalog.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Inactive MIT Catalog (99)</span></a>
+        <a class="pager-card next" href="storage-git.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Git Backend (Reference)</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-what-works-with-the-included-drivers" class="" data-toc="sec-what-works-with-the-included-drivers">What works with the included drivers?</a></li>
+        <li><a href="#sec-six-connector-primitives" class="" data-toc="sec-six-connector-primitives">Six connector primitives</a></li>
+        <li><a href="#sec-mcp-convergence-and-storage-analogues" class="" data-toc="sec-mcp-convergence-and-storage-analogues">MCP convergence and storage analogues</a></li>
+        <li><a href="#sec-standard-connector-bindings" class="" data-toc="sec-standard-connector-bindings">Standard connector bindings</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div>
+        <p>Support independent development</p>
+        <nav aria-label="Support and source">
+          <a href="../docs.html">Docs</a>
+          <a href="../index.html#privacy">Privacy</a>
+          <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+          <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          <a href="../enterprise.html">For companies</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+          <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<h2>Easy default vs. advanced promotion</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Mode</th><th>How learning applies</th><th>Who uses it</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Default (Easy / Solo)</strong></td><td>Proactive in natural conversation (<code>SHADOW != HIDDEN</code>). The agent spots a lesson, preference, or repeated task and asks in plain language; saying &ldquo;yes&rdquo; saves it to <code>RULES</code> or <code>SKILLS</code>.</td><td>Everyday users, chat-only setups, solo workspaces.</td></tr>
+            <tr><td><strong>Advanced / Team (Promotion)</strong></td><td><code>wayslate learn</code> writes to <code>learning/inbox/</code>, <code>wayslate review</code> triages inbox lessons into <code>learning/decisions/</code>, distilled patches enter <code>learning/proposals/*.patch</code>, humans apply via <code>wayslate apply</code> or PR merge, and steward review promotes reusable findings upward.</td><td>Power users, multi-user teams, shared repositories.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>The CLI promotion lifecycle (Advanced)</h2>
+      <div class="code-block">
+        <div class="code-head"><span>FLOW</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>Work &rarr; wayslate learn &rarr; learning/inbox/
+     &rarr; review / distill &rarr; learning/proposals/*.patch
+     &rarr; human approval &rarr; wayslate apply &rarr; rules/user.md or skills/
+     &rarr; optional promotion &rarr; shared team repo or upstream framework
+     &rarr; wayslate skills usage &rarr; retire unused skills to catalog/retired/</code></pre>
+      </div>
+
+      <h2>Capture and review a lesson</h2>
+      <p>A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Capture a reusable check</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>printf '%s\n' 'After a schedule edit, refresh the index and verify the new citation.' | wayslate learn schedule-check</code></pre>
+      </div>
+      <p>Copy just the filename from the printed inbox path, including <code>.md</code>. Identical content returns <code>NOOP</code>. The inbox holds raw lessons, while <code>review list</code> shows nominated candidates.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Nominate for project review</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>lesson="REPLACE_WITH_INBOX_FILENAME.md"
+wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PROJECT --severity LOW
+wayslate review list</code></pre>
+      </div>
+      <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"</code>, then <code>wayslate apply PATCH --candidate ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
+      <p>For a worked example of proposing and applying a skill, see <a href="#skills-overview">skill management</a>.</p>
+
+      <h2>Secret scanning on lesson capture</h2>
+      <p><code>wayslate learn</code> scans stdin before writing to <code>learning/inbox/</code>. Suspected tokens, API keys, or private keys fail closed with exit code <code>3</code> and line numbers.</p>

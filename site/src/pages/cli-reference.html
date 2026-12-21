@@ -1,0 +1,161 @@
+<p>These are independent examples. Substitute your own paths, project IDs and configuration files. Run project checks from the context folder. Append <code>--help</code> at any level to see accepted options, for example <code>wayslate skills install --help</code>. For working examples start with <a href="#first-answer">retrieval</a>, <a href="#threads-handoffs">task threads</a> or <a href="#mcp-integration">client setup</a>.</p>
+      <h2>Daily &amp; MCP commands</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr data-entry="start">
+              <td><code>wayslate start</code></td>
+              <td>Guided one-command setup for a new user and project or folder. Creates a home and project. Follow the printed entry point.<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
+            </tr>
+            <tr data-entry="rules"><td><code>wayslate rules</code></td><td>Validate personal methodology against accepted project choices. Keep the explanation private. Project restrictions always win.<br><code class="cli-example">wayslate rules explain --project CONTEXT.toml --private ../seat/rules/personal.toml</code></td></tr>
+            <tr data-entry="ask">
+              <td><code>wayslate ask</code></td>
+              <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>). Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
+            </tr>
+            <tr data-entry="learn">
+              <td><code>wayslate learn</code></td>
+              <td>Save a verified Markdown lesson from stdin (secret-checked). Supply the lesson on stdin. Check the printed inbox path or duplicate notice.<br><code class="cli-example">wayslate learn schedule-check</code></td>
+            </tr>
+            <tr data-entry="check">
+              <td><code>wayslate check</code></td>
+              <td>Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code.<br><code class="cli-example">wayslate check . --json</code></td>
+            </tr>
+            <tr data-entry="mcp">
+              <td><code>wayslate mcp</code></td>
+              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Home, skills, and rule governance</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr data-entry="init-home">
+              <td><code>wayslate init-home</code></td>
+              <td>Create <code>$WAYSLATE_HOME</code> layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit.<br><code class="cli-example">wayslate init-home</code></td>
+            </tr>
+            <tr data-entry="init">
+              <td><code>wayslate init</code></td>
+              <td>Attach <code>AI_BOOTSTRAP.md</code>, provider adapters, and <code>CONTEXT.toml</code> to a project. Adds project files without registering a search root.<br><code class="cli-example">wayslate init ./atlas --name Atlas --owner Sam</code></td>
+            </tr>
+            <tr data-entry="upgrade">
+              <td><code>wayslate upgrade</code></td>
+              <td>Refresh managed content. Preview changes with <code>--dry-run</code>. Review changes to your home before updating.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
+            </tr>
+            <tr data-entry="rollout">
+              <td><code>wayslate rollout</code></td>
+              <td>Propagate a Wayslate release across allowlisted consumer repositories (<code>--registry</code>, <code>--dry-run</code>, <code>--update-registry</code>). Inspect one workspace without propagating changes.<br><code class="cli-example">wayslate rollout --check-update .</code></td>
+            </tr>
+            <tr data-entry="gov">
+              <td><code>wayslate gov</code></td>
+              <td>Run a governance command such as <code>gov replay</code>. The grouped and direct forms run the same fixtures.<br><code class="cli-example">wayslate gov replay --json</code></td>
+            </tr>
+            <tr data-entry="sync">
+              <td><code>wayslate sync</code></td>
+              <td>Symlink active skills into configured AI providers (supports <code>--dry-run</code>). Check destinations and conflicts before linking.<br><code class="cli-example">wayslate sync --only codex --dry-run</code></td>
+            </tr>
+            <tr data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately, or guard agent tool calls with <code>gate guard</code>.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
+            <tr data-entry="apply">
+              <td><code>wayslate apply</code></td>
+              <td>Verify and apply a reviewed proposal. Non-interactive runs require <code>--yes</code>. Review the diff before confirming a home commit.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
+            </tr>
+            <tr data-entry="skills">
+              <td><code>wayslate skills</code></td>
+              <td><code>list</code>, <code>usage</code>, <code>activate</code>, <code>install</code> from a local folder and <code>retire</code>. <a href="#skills-overview">Review proposals</a> before applying them. Compare active names with optional paths.<br><code class="cli-example">wayslate skills list --catalog</code></td>
+            </tr>
+            <tr data-entry="lang">
+              <td><code>wayslate lang</code></td>
+              <td>Resolve active human&rsquo;s language preference from <code>config/humans.toml</code>. Check the selected login and language.<br><code class="cli-example">wayslate lang --human sam --json</code></td>
+            </tr>
+            <tr data-entry="goal">
+              <td><code>wayslate goal</code></td>
+              <td><code>set</code>, <code>check</code>, <code>status</code>, <code>clear</code>, and <code>stop-hook</code> for verified task completion. Inspect the last result without executing the check.<br><code class="cli-example">wayslate goal status</code></td>
+            </tr>
+            <tr data-entry="route-log">
+              <td><code>wayslate route-log</code></td>
+              <td><code>log</code> and <code>summary</code> to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br><code class="cli-example">wayslate route-log summary --days 14</code></td>
+            </tr>
+            <tr data-entry="index">
+              <td><code>wayslate index</code></td>
+              <td><code>build</code> recreates the index, <code>update</code> refreshes changed files and <code>stats</code> reports the backend and visible chunk and file counts. Use after building an index.<br><code class="cli-example">wayslate index stats</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Diagnostics, routing, onboarding, and lifecycle</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr data-entry="onboard">
+              <td><code>wayslate onboard</code></td>
+              <td>Resumable multi-stage onboarding emitting <code>deployment-v2</code> and L0&ndash;L4 blueprints. Writes onboarding state. Resume in the same folder.<br><code class="cli-example">wayslate onboard ./atlas --stop-at WORK_PROFILE_PENDING</code></td>
+            </tr>
+            <tr data-entry="preflight">
+              <td><code>wayslate preflight</code></td>
+              <td>Topology-aware readiness check (<code>INDIVIDUAL_WORK</code> / <code>GIT_REVIEWED_TEAM</code>). Use a deployment file from the target project.<br><code class="cli-example">wayslate preflight deployment.json</code></td>
+            </tr>
+            <tr data-entry="route">
+              <td><code>wayslate route</code></td>
+              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
+            </tr>
+            <tr data-entry="where">
+              <td><code>wayslate where</code></td>
+              <td>Read-only host/environment awareness using optional user-configured <code>hosts.toml</code> probes (no hardcoded hosts or shell commands). Skip peer probes and inspect the local observations.<br><code class="cli-example">wayslate where --no-network --json</code></td>
+            </tr>
+            <tr data-entry="fleet">
+              <td><code>wayslate fleet</code></td>
+              <td>Read-only multi-repo dashboard, disk coverage <code>--check</code>, and drift status (<code>FETCH != PULL</code>). Look for repositories missing from your inventory.<br><code class="cli-example">wayslate fleet --registry projects.toml --check</code></td>
+            </tr>
+            <tr data-entry="team-status">
+              <td><code>wayslate team-status</code></td>
+              <td>Compare local <code>user/*</code> branches against <code>main</code> and verify monotonic per-user receipts (supports <code>{user}</code> placeholder). Uses your local remote-tracking refs.<br><code class="cli-example">wayslate team-status --include-remote --remote origin</code></td>
+            </tr>
+            <tr data-entry="slice">
+              <td><code>wayslate slice</code></td>
+              <td>Deterministic Markdown outline and exact literal section/line extraction with fail-closed <code>--max-bytes</code>. Use --outline first if the section name is unknown.<br><code class="cli-example">wayslate slice context.md --section NEXT</code></td>
+            </tr>
+            <tr data-entry="doctor">
+              <td><code>wayslate doctor</code></td>
+              <td>Read-only semantic doctor (links, duplicates, storage connectors, team state, <code>--home</code> health, UTF-8/LF). Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . --home</code></td>
+            </tr>
+            <tr data-entry="discover">
+              <td><code>wayslate discover</code></td>
+              <td>Bounded approved-root discovery emitting enrollment candidates only. Run only in a folder you intend to scan.<br><code class="cli-example">wayslate discover --root . --max-depth 2 --max-files 100</code></td>
+            </tr>
+            <tr data-entry="privacy-check">
+              <td><code>wayslate privacy-check</code></td>
+              <td>Provenance-preserving privacy projection and redaction check. Review the projected JSON before sharing.<br><code class="cli-example">wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas</code></td>
+            </tr>
+            <tr data-entry="plan">
+              <td><code>wayslate plan</code></td>
+              <td>Lowest-sufficient execution plan and worker provenance without mandatory SeatContext. Check the selected execution layer and any errors.<br><code class="cli-example">wayslate plan --policy policy.json --env env.json --task task.json --json</code></td>
+            </tr>
+            <tr data-entry="handoff-check">
+              <td><code>wayslate handoff-check</code></td>
+              <td>Four-part active blocker handoff preflight verification. Review missing inputs before transferring the task.<br><code class="cli-example">wayslate handoff-check handoff.json --json</code></td>
+            </tr>
+            <tr data-entry="review">
+              <td><code>wayslate review</code></td>
+              <td>Steward review triage (<code>list</code>, <code>nominate</code>, <code>decide</code>, <code>history</code>). Shows nominated candidates. Raw notes stay in the inbox.<br><code class="cli-example">wayslate review list</code></td>
+            </tr>
+            <tr data-entry="thread">
+              <td><code>wayslate thread</code></td>
+              <td>Project-bound task thread lifecycle (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). Use the exact pair from thread creation.<br><code class="cli-example">wayslate thread list --project atlas --work-context rehearsal</code></td>
+            </tr>
+            <tr data-entry="clean">
+              <td><code>wayslate clean</code></td>
+              <td>Explicit exact-file ephemeral workspace cleanup (<code>--plan</code> / <code>--apply</code>). Inspect the proposed file list before considering deletion.<br><code class="cli-example">wayslate clean --plan</code></td>
+            </tr>
+            <tr data-entry="replay">
+              <td><code>wayslate replay</code></td>
+              <td>Behavioral replay harness across all 8 canonical safety invariants. Inspect failed cases and their observed results.<br><code class="cli-example">wayslate replay --json</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>

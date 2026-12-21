@@ -1,0 +1,64 @@
+# Cited Retrieval (wayslate ask)
+
+> Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
+
+HTML page: `knowledge.html`
+
+New to citations? [Try a complete example](first-answer.md). If you used `start`, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace `seat-a` with the private owner’s OS login.
+
+## 1. Configure source roots (`knowledge.toml`)
+
+Run `wayslate init-home` and edit `$WAYSLATE_HOME/config/knowledge.toml`. Give each repository a stable name for citations and declare its visibility policy (`shared` vs. `private`):
+
+```text
+[roots.manual]
+path = "../manual"
+visibility = "shared"
+include = ["*.md", "specs/*.txt"]
+exclude = ["drafts/*"]
+
+[roots.notes]
+path = "../notes"
+visibility = "private"
+owner = "seat-a"
+```
+
+Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes `skills/`, `learning/applied/`, and `library.md` under `$WAYSLATE_HOME`.
+
+## 2. Build, query, and check answers
+
+```text
+# Build or incrementally refresh the disposable SQLite FTS5 index
+wayslate index build
+wayslate index stats
+wayslate index update
+
+# Assemble a byte-budgeted context pack (text or JSON, local by default)
+wayslate ask "How are references checked?" --budget 4096
+wayslate ask "How are references checked?" --shared --json > pack.json
+
+# Verify that an answer's citations match the latest pack receipt and are not STALE
+wayslate ask --shared --check answer.txt
+
+# Record a retrieval miss into the secret-filtered learning inbox
+wayslate ask --feedback miss "Where are the reference rules?"
+```
+
+Before checking, write `answer.txt` from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add `--record-gap` to the check to save the original question on failure, or use `--feedback miss` for an explicit miss.
+
+## What leaves your computer?
+
+With `WAYSLATE_EMBED_URL` unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. Review the destination before enabling it. A failed embedding request can fall back to lexical results.
+
+Use `--shared` for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.
+
+## 3. How chunking, ranking, and 1-hop expansion work
+
+- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically.
+- **Chunking rules:** Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.
+- **Ranker & 1-hop graph expansion:** Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (`relation: EXPLICIT`).
+- **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. `--tokens N` overrides `--budget` with an estimate of four bytes per token.
+
+## 4. Citations, staleness, and answer checking
+
+Committed files produce citations like `manual:guide.md:L4-L6@<commit>`. Dirty, untracked, or non-Git files use `@worktree-<sha256>`. If a file changes on disk or its base commit becomes unreachable, the chunk is marked `STALE`. When checking an answer with `--check`, write one claim per sentence with its exact citation in square brackets before the period, or `UNKNOWN` alone when evidence is insufficient.

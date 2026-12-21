@@ -1,0 +1,56 @@
+<h2>Prerequisites</h2>
+      <ul>
+        <li><strong>Python 3.11+:</strong> The CLI, governance tools, and retrieval index use only the Python standard library.</li>
+        <li><strong>Git:</strong> Optional for local-only or Google Drive workflows; required for applying patches and PR-reviewed team mode.</li>
+      </ul>
+
+      <h2>1. Install the CLI</h2>
+      <p>Install directly from PyPI with zero runtime dependencies (no cloning required):</p>
+      <div class="code-block">
+        <div class="code-head"><span>PIPX (RECOMMENDED)</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>pipx install wayslate</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>UV TOOL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>uv tool install wayslate</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>EDITABLE / DIRECT FROM CHECKOUT</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>pip install -e .
+./tools/bin/wayslate --help</code></pre>
+      </div>
+
+      <h2>2. Run the guided wizard</h2>
+      <p>For a trial without provider changes, use the <a href="#first-answer">isolated exercise</a>. For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder with <code>visibility = "shared"</code> in the local index. This makes its Markdown eligible for shared packs. Review the contents before exporting one.</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate start ~/my-project</code></pre>
+      </div>
+      <p>The wizard asks up to five questions: your name, your preferred language (<code>auto</code> replies in the language you write), your project name, solo or team mode, and (when a new code workspace is detected) whether to keep context in a separate <code>&lt;project&gt;-context</code> folder or inline. In one pass it performs four steps:</p>
+      <ol>
+        <li>Creates <code>~/.wayslate</code> with universal <code>rules/core.md</code>, your personal <code>rules/user.md</code>, 35 active skills, and a 99-skill MIT catalog.</li>
+        <li>Symlinks active skills into your configured AI clients (customizable in <code>config/providers.toml</code>).</li>
+        <li>Writes <code>AI_BOOTSTRAP.md</code>, provider adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>CONTEXT.toml</code>, <code>context.md</code>, and <code>deployment.json</code> into the target context workspace (a separate sibling <code>&lt;project&gt;-context</code> folder for code repositories, or inline for personal/non-code folders).</li>
+        <li>Builds the local SQLite FTS5 knowledge index and verifies the layout with <code>wayslate check</code>.</li>
+      </ol>
+
+      <p>Open the printed project entry point. Use <code>--layout inline</code> to keep the files together or <code>--context-repo PATH</code> for a separate folder outside the source tree. Add <code>--no-sync</code> to defer provider changes or <code>--minimal</code> to omit templates and deployment metadata.</p>
+      <h2>Non-interactive setup</h2>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo</code></pre>
+      </div>
+
+      <h2>The four daily commands</h2>
+      <p>Open your preferred AI client or local model in your project folder after setup. Day-to-day work uses four commands:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>wayslate start [DIR]</code></td><td>Initialize your personal home and attach Wayslate to a project or folder.</td></tr>
+            <tr><td><code>wayslate ask "question"</code></td><td>Build a cited, freshness-checked context pack from your storage.</td></tr>
+            <tr><td><code>wayslate learn slug &lt; note.md</code></td><td>Save a verified lesson into <code>learning/inbox/</code> without auto-applying it.</td></tr>
+            <tr><td><code>wayslate check [DIR]</code></td><td>Run read-only manifest, routing, lint, and semantic doctor checks.</td></tr>
+          </tbody>
+        </table>
+      </div>

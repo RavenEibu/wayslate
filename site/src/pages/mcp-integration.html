@@ -1,0 +1,65 @@
+<h2>Connect a desktop client</h2>
+      <p>Start with local stdio. The client launches the process and sends requests on standard input. Running <code>wayslate mcp</code> by itself can look idle because it is waiting for those requests.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Preview a VS Code workspace configuration</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate mcp --install vscode --dry-run</code></pre>
+      </div>
+      <p>Review the destination and entry before writing. The preview may display other settings, so keep its output private. Run <code>wayslate mcp --install vscode</code> in the intended project to write <code>.vscode/mcp.json</code>. Restart the client, then ask it to list active skills and read <code>diagnose</code>. Expect the procedure text. To undo the entry, preview <code>wayslate mcp --uninstall vscode --dry-run</code>, then repeat without the preview flag.</p>
+      <p>Other supported install targets are <code>copilot</code> (same as vscode), <code>claude-desktop</code>, <code>claude-code</code>, <code>cursor</code>, <code>windsurf</code>, <code>codex</code>, <code>opencode</code> and <code>zed</code>. Use <code>--command</code> with the absolute executable path if the client cannot find Wayslate. Use the same <code>--config-path</code> override for install and removal.</p>
+      <h2>Starting the MCP server</h2>
+      <p>For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.</p>
+      <div class="code-block">
+        <div class="code-head"><span>HTTP transport with WAYSLATE_MCP_TOKEN already set</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN</code></pre>
+      </div>
+      <p>Point the client at <code>http://127.0.0.1:8765/mcp</code>. A successful <code>GET /health</code> only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and <code>Content-Type: application/json</code> on 415.</p>
+      <p>For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in <code>WAYSLATE_MCP_ALLOWED_ROOTS</code>. Start the server in a narrowly scoped directory. The shared search filter does not limit direct file reads.</p>
+      <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
+
+      <h2>All 13 MCP tools exposed</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>MCP tool</th><th>Usage and example arguments</th></tr></thead>
+          <tbody>
+            <tr data-entry="wayslate_ask"><td><code>wayslate_ask</code></td><td>Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Read CURRENT passages and their citations. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
+            <tr data-entry="wayslate_ask_check"><td><code>wayslate_ask_check</code></td><td>Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>.<br><code>{"draft_path": "answer.md", "shared": true}</code></td></tr>
+            <tr data-entry="wayslate_slice"><td><code>wayslate_slice</code></td><td>Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br><code>{"path": "context.md", "outline": true}</code></td></tr>
+            <tr data-entry="wayslate_route"><td><code>wayslate_route</code></td><td>Resolve a query or project ID deterministically against <code>CONTEXT.toml</code>. After validation, replace check with a query or project ID to see the selected files.<br><code>{"root": ".", "check": true}</code></td></tr>
+            <tr data-entry="wayslate_check"><td><code>wayslate_check</code></td><td>Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything.<br><code>{"repo": "."}</code></td></tr>
+            <tr data-entry="wayslate_doctor"><td><code>wayslate_doctor</code></td><td>Run semantic diagnostics across a repository and optionally <code>$WAYSLATE_HOME</code>. Review project findings alongside provider links and home settings.<br><code>{"repo": ".", "home": true}</code></td></tr>
+            <tr data-entry="wayslate_skills_list"><td><code>wayslate_skills_list</code></td><td>List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths.<br><code>{"include_catalog": true}</code></td></tr>
+            <tr data-entry="wayslate_skill_read"><td><code>wayslate_skill_read</code></td><td>Read the full <code>SKILL.md</code> body of a specific skill on demand. Use an active name. Catalog entries need activation first.<br><code>{"name": "diagnose"}</code></td></tr>
+            <tr data-entry="wayslate_learn"><td><code>wayslate_learn</code></td><td>Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op.<br><code>{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}</code></td></tr>
+            <tr data-entry="wayslate_replay"><td><code>wayslate_replay</code></td><td>Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br><code>{}</code></td></tr>
+            <tr data-entry="wayslate_where"><td><code>wayslate_where</code></td><td>Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br><code>{}</code></td></tr>
+            <tr data-entry="wayslate_fleet"><td><code>wayslate_fleet</code></td><td>Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br><code>{}</code></td></tr>
+            <tr data-entry="wayslate_team_status"><td><code>wayslate_team_status</code></td><td>Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch.<br><code>{"repo": ".", "include_remote": true}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Try the read-only resources <code>wayslate://START_WITH_AI.md</code>, <code>wayslate://core/CORE_RULES.md</code> and <code>wayslate://skills/diagnose</code>. Use the client’s resource list to see the available names.</p>
+
+      <h2>Client configuration example (JSON)</h2>
+      <div class="code-block">
+        <div class="code-head"><span>Claude Desktop, Cursor or Windsurf</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>{
+  "mcpServers": {
+    "wayslate": {
+      "command": "wayslate",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+      </div>
+
+      <h2>Optional Terminal Client: GenX (<code>clients/genx/</code>)</h2>
+      <p><code>clients/genx</code> is an optional terminal client implementing the Generation 10 <code>PreDisplayController</code>. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.</p>
+      <div class="code-block">
+        <div class="code-head"><span>GenX basic commands</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code># Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
+clients/genx/genx init --scope sandbox-demo
+clients/genx/genx ask "What is recorded for this scope?"
+clients/genx/genx chat
+clients/genx/genx grant work off     # revoke write grant while preserving stored context
+clients/genx/genx reconcile          # complete partial write after restoring grant</code></pre>
+      </div>

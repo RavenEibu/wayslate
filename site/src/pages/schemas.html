@@ -1,0 +1,58 @@
+<h2>Validating contracts locally</h2>
+      <p>The first command checks JSON syntax only. The second runs bundled regression cases. To validate your own connector against Wayslate’s rules, run <code>wayslate doctor examples/personal-gdrive</code> from the checkout, then substitute the folder containing your storage-connector.json.</p>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>python3 -m json.tool contracts/storage-connector.schema.json &gt; /dev/null
+wayslate replay --json</code></pre>
+      </div>
+
+      <h2>1. Core Workspace, Storage &amp; Deployment (8 schemas)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>work-context.schema.json</code></td><td>Canonical project/task <code>WorkContext</code> state, semantic epoch, freshness policy, capabilities, and active handoffs.</td></tr>
+            <tr><td><code>deployment-v2.schema.json</code></td><td>Deployment topology (<code>INDIVIDUAL_WORK</code> or <code>GIT_REVIEWED_TEAM</code>), repositories, <code>project_language</code>, and per-user <code>language</code>.</td></tr>
+            <tr><td><code>storage-connector.schema.json</code></td><td>Pluggable BYO-Storage backend mounts, approval/write policy, capabilities, auth references, and <code>storage_boundary</code>.</td></tr>
+            <tr><td><code>durable-delta.schema.json</code></td><td>Checkpoint delta records (<code>MATERIAL</code> or <code>NOOP</code>) with CAS base version and authority/freshness metadata.</td></tr>
+            <tr><td><code>environment.schema.json</code></td><td>Execution environment records (<code>LOCAL_DEVICE</code>, <code>CLOUD_WORKSPACE</code>, <code>REMOTE_RUNTIME</code>, <code>OTHER</code>) and declared capabilities.</td></tr>
+            <tr><td><code>hosts.schema.json</code></td><td>Optional user-configured host/environment awareness (<code>hosts.toml</code> or JSON): local probes and peers.</td></tr>
+            <tr><td><code>task-thread.schema.json</code></td><td>Project-bound task thread ledger state (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>).</td></tr>
+            <tr><td><code>ephemeral-workspace.schema.json</code></td><td>Explicit ownership ledger for temporary scratch files cleaned by <code>wayslate clean</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Execution, Handoffs, Evaluation &amp; Replay (6 schemas)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>execution-policy.schema.json</code></td><td>User-scoped execution policy: preferred backends, cost/scarcity classes, explicit fallback rules, and fan-out bounds.</td></tr>
+            <tr><td><code>blocker-packet.schema.json</code></td><td>Structured blocker packet separating query-shape narrowing, execution handoffs, human requests, and terminal safety stops.</td></tr>
+            <tr><td><code>execution-handoff.schema.json</code></td><td>Four-part execution handoff manifest (metadata, verbatim payload files, copy-ready runner prompt, expected return contract).</td></tr>
+            <tr><td><code>replay-case.schema.json</code></td><td>Sanitized canonical behavioral regression fixtures evaluating structural invariants and fail-closed gates.</td></tr>
+            <tr><td><code>benchmark-evaluation.schema.json</code></td><td>Controller-side benchmark evaluation bundle checked against an independent holdout pin.</td></tr>
+            <tr><td><code>user-receipt.schema.json</code></td><td>Deterministic per-user team continuity receipt (monotonic <code>epoch</code>, content digest, optional learning pointers).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Governance, Learning, Evolution &amp; Profiles (9 + 1 optional)</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
+          <tbody>
+            <tr><td><code>learning-candidate.schema.json</code></td><td>Governed learning proposals staged in <code>learning/inbox/</code> or <code>candidates/</code> before review.</td></tr>
+            <tr><td><code>steward-decision.schema.json</code></td><td>Signed human steward accept/reject receipts bound to a patch digest.</td></tr>
+            <tr><td><code>evolution.schema.json</code></td><td>Framework evolution channel metadata, pinned surface blob SHAs, and compatibility class.</td></tr>
+            <tr><td><code>upstream-lock.schema.json</code></td><td>Pinned upstream Wayslate version and surface digests inside a consumer repository.</td></tr>
+            <tr><td><code>adoption-registry.schema.json</code></td><td>Allowlist registry of consumer repositories managed by <code>wayslate rollout</code>.</td></tr>
+            <tr><td><code>work-profile.schema.json</code></td><td>Project/domain work profile metadata.</td></tr>
+            <tr><td><code>ai-collaboration-profile.schema.json</code></td><td>Human-AI collaboration preferences and autonomy boundaries.</td></tr>
+            <tr><td><code>methodology-profile.schema.json</code></td><td>Declared engineering or domain methodology constraints.</td></tr>
+            <tr><td><code>expert-profile.schema.json</code></td><td>Specialist persona/domain profile metadata.</td></tr>
+            <tr><td><code>modules/private-state/seat-context.schema.json</code></td><td><em>Optional adapter:</em> per-user private <code>SeatContext</code> snapshot (not required by the core kit).</td></tr>
+          </tbody>
+        </table>
+      </div>

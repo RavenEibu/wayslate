@@ -249,7 +249,9 @@
     markSection();
     window.addEventListener("hashchange", markSection);
   } else {
-    siteNav.querySelector('a[href^="' + pageType + '.html"]').setAttribute("aria-current", "page");
+    const activeNav = siteNav.querySelector('a[href^="' + pageType + '.html"]') ||
+      ((pageType === "doc-page" || pageType === "docs-index") ? siteNav.querySelector('a[href$="docs.html"]') : null);
+    if (activeNav) activeNav.setAttribute("aria-current", "page");
   }
 
   /* 4. DOCUMENTATION ENGINE (docs.html) */
@@ -263,6 +265,7 @@
   let revisitSection;
   let sidebarRef = null;
   let menuBtnRef = null;
+  let backdropRef = null;
   const mobileDrawerMedia = window.matchMedia ? window.matchMedia("(max-width: 820px)") : null;
 
   function syncSidebarInert() {
@@ -270,6 +273,7 @@
     const isMobile = Boolean(mobileDrawerMedia && mobileDrawerMedia.matches);
     const isOpen = sidebarRef.classList.contains("open");
     sidebarRef.inert = isMobile && !isOpen;
+    if (backdropRef) backdropRef.hidden = !(isMobile && isOpen);
   }
 
   function closeSidebar(restoreFocus) {
@@ -279,6 +283,113 @@
     if (menuBtnRef) menuBtnRef.setAttribute("aria-expanded", "false");
     syncSidebarInert();
     if (restoreFocus && wasOpen && menuBtnRef) menuBtnRef.focus();
+  }
+
+  function bindDocsDrawer(sidebar, menuBtn) {
+    if (!sidebar) return;
+    sidebarRef = sidebar;
+    menuBtnRef = menuBtn;
+    backdropRef = document.createElement("div");
+    backdropRef.className = "sidebar-backdrop";
+    backdropRef.hidden = true;
+    backdropRef.addEventListener("click", () => closeSidebar(true));
+    document.body.appendChild(backdropRef);
+
+    syncSidebarInert();
+    if (mobileDrawerMedia && typeof mobileDrawerMedia.addEventListener === "function") {
+      mobileDrawerMedia.addEventListener("change", () => {
+        if (mobileDrawerMedia.matches && sidebar.contains(document.activeElement) && menuBtn) {
+          menuBtn.focus();
+        }
+        closeSidebar(false);
+      });
+    }
+    if (menuBtn) {
+      menuBtn.setAttribute("aria-expanded", "false");
+      menuBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const isOpen = sidebar.classList.toggle("open");
+        menuBtn.setAttribute("aria-expanded", String(isOpen));
+        syncSidebarInert();
+        if (isOpen) {
+          const activeLink = sidebar.querySelector("a.active") || sidebar.querySelector("a[data-doc]");
+          if (activeLink) activeLink.focus();
+        }
+      });
+    }
+    document.addEventListener("focusin", e => {
+      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) &&
+          e.target !== menuBtn && !isModalOpen()) closeSidebar(false);
+    });
+    sidebar.addEventListener("click", e => {
+      if (e.target.closest("a[data-doc]")) closeSidebar(false);
+    });
+    document.addEventListener("click", e => {
+      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && e.target !== menuBtn) {
+        closeSidebar(false);
+      }
+    });
+  }
+
+  if (pageType === "docs-index") {
+    const sidebar = document.getElementById("docsSidebar");
+    const menuBtn = document.getElementById("menuToggle");
+    bindDocsDrawer(sidebar, menuBtn);
+
+    function handleLegacyRedirect() {
+      const raw = (location.hash || "").slice(1);
+      if (!raw) return;
+      const map = window.WAYSLATE_LEGACY_REDIRECTS || {};
+      const exact = map[raw];
+      if (exact) {
+        location.replace("docs/" + exact);
+        return;
+      }
+      const notice = document.getElementById("notFoundNotice");
+      const msg = document.getElementById("notFoundMessage");
+      if (notice && msg) {
+        msg.textContent = `Section "${raw}" was not found. Pick a guide below or press Ctrl+K to search.`;
+        notice.hidden = false;
+      }
+    }
+    window.addEventListener("hashchange", handleLegacyRedirect);
+    handleLegacyRedirect();
+  }
+
+  if (pageType === "doc-page") {
+    const sidebar = document.getElementById("docsSidebar");
+    const content = document.getElementById("docContent");
+    const tocList = document.getElementById("docToc");
+    const menuBtn = document.getElementById("menuToggle");
+    bindDocsDrawer(sidebar, menuBtn);
+    if (content) renderSetupPrompt(content);
+
+    const activeSideLink = sidebar?.querySelector('a[aria-current="page"]');
+    if (activeSideLink && typeof activeSideLink.scrollIntoView === "function") {
+      activeSideLink.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+
+    const activeHeadings = content ? Array.from(content.querySelectorAll("h2[id], h3[id]")) : [];
+    let currentTocId = null;
+    function setActivePreRenderedToc(hid) {
+      if (!tocList || currentTocId === hid) return;
+      currentTocId = hid;
+      tocList.querySelectorAll("a[data-toc]").forEach(a => {
+        const active = a.dataset.toc === hid;
+        a.classList.toggle("active", active);
+        if (active) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      });
+    }
+    if (activeHeadings.length) {
+      setActivePreRenderedToc(activeHeadings[0].id);
+      window.addEventListener("scroll", () => {
+        const atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
+        const heading = atEnd ? activeHeadings.at(-1) :
+          activeHeadings.findLast(h => h.getBoundingClientRect().top <= 100);
+        setActivePreRenderedToc((heading || activeHeadings[0]).id);
+      }, { passive: true });
+    }
   }
 
   if (pageType === "docs" && window.WAYSLATE_DOCS_NAV && window.WAYSLATE_DOCS_PAGES) {
@@ -565,11 +676,17 @@
       return;
     }
 
+    const docPrefix = pageType === "doc-page" ? "" : "docs/";
     currentMatches.forEach((match, i) => {
       const li = document.createElement("li");
       li.role = "presentation";
       const link = document.createElement("a");
-      link.href = "docs.html#" + match.id;
+      if (match.id.includes("/")) {
+        const [pagePart, entryPart] = match.id.split("/", 2);
+        link.href = docPrefix + pagePart + ".html#sec-" + entryPart;
+      } else {
+        link.href = docPrefix + match.id + ".html";
+      }
       link.id = "sr-opt-" + i;
       link.role = "option";
       link.setAttribute("aria-selected", String(i === 0));

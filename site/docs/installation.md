@@ -1,0 +1,45 @@
+# Installation & Home Layout
+
+> Where Wayslate stores rules, active skills, the inactive catalog, lessons, and rebuildable caches.
+
+HTML page: `installation.html`
+
+## Setting WAYSLATE_HOME
+
+Install the stdlib-only package directly from PyPI with `pipx install wayslate` or `uv tool install wayslate` (bundles core rules, contracts, templates, skills, and replay fixtures), or run `pip install -e .` inside a local clone for development. Your personal hub defaults to `~/.wayslate`; point `WAYSLATE_HOME` to any directory (Git repo, NAS mount, or cloud-synced folder).
+
+```text
+export WAYSLATE_HOME="$HOME/.wayslate"
+wayslate init-home
+wayslate sync --dry-run
+wayslate doctor . --home
+```
+
+When Git is available, initialization attempts to commit newly created home files. If you see a warning, inspect the home with `git status` before using `apply`. Use a dedicated private directory. A synced folder can expose indexed text and receipts even when Git ignores them.
+
+## Home directory structure
+
+```text
+~/.wayslate/
+├── config/
+│   ├── humans.toml          # Optional language override (default: auto)
+│   ├── providers.toml       # Skill directories and session log paths
+│   └── knowledge.toml       # Registered source roots / storage caches
+├── rules/
+│   ├── core.md              # Universal baseline (portable across updates)
+│   ├── user.md              # Personal rules evolved from approved lessons
+│   └── AGENTS.md            # Entry adapter referencing core.md + user.md
+├── skills/                  # 35 active skills linked into AI providers
+├── catalog/                 # 99 inactive MIT skills (activate on demand)
+├── learning/
+│   ├── inbox/               # Unreviewed lessons from wayslate learn
+│   ├── proposals/           # Patches waiting for human approval
+│   ├── decisions/           # Review history
+│   ├── applied/             # Approved and applied history
+│   └── routing.jsonl        # Model routing audit log
+└── .wayslate-state/         # Index, pack receipts, locks and goal state
+```
+
+**IDEMPOTENT RE-RUNS
+
+Re-running `wayslate init-home` preserves your customized `rules/user.md` and custom skills. It creates only missing files.

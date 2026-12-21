@@ -1,0 +1,73 @@
+<h2>Why start from an example</h2>
+      <p>Every workspace in <code>examples/</code> is synthetic, privacy-clean, and validated by Wayslate's test suite. Inspecting them shows how the exact same core protocol adapts from a zero-CLI Google Drive folder to a multi-user Git team repository with branch guards.</p>
+
+      <h2>The 5 reference workspaces</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Workspace</th><th>Storage</th><th>Target User</th><th>Key Highlights</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>examples/personal-gdrive/</code></td>
+              <td>Google Drive (non-Git)</td>
+              <td>Non-technical &amp; finance/personal users</td>
+              <td>Zero-CLI 5-item workspace (<code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>CONTEXT.md</code>, <code>SKILLS.md</code>, <code>PROPOSALS.md</code>), a <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>.</td>
+            </tr>
+            <tr>
+              <td><code>examples/individual/</code></td>
+              <td>Git</td>
+              <td>Solo developer or maker</td>
+              <td>Clean <code>CONTEXT.toml</code> routing, <code>context.md</code> startup capsule, and numbered <code>decisions/001-drip-schedule.md</code> records.</td>
+            </tr>
+            <tr>
+              <td><code>examples/team/</code></td>
+              <td>Git (multi-user)</td>
+              <td>Engineering &amp; ops teams</td>
+              <td>Per-user branches (<code>user/&lt;login&gt;</code>), parallel task folders (<code>tasks/invoice-idempotency/</code>, <code>tasks/webhook-backoff/</code>), candidate proposals, and human merge gates.</td>
+            </tr>
+            <tr>
+              <td><code>examples/creative/</code></td>
+              <td>Git</td>
+              <td>Writers, musicians, worldbuilders</td>
+              <td>Dedicated <code>canon/sonic-palette.md</code> source of truth separated from active working context so creative canon never drifts across AI sessions.</td>
+            </tr>
+            <tr>
+              <td><code>examples/architecture/</code></td>
+              <td>Git</td>
+              <td>Architects &amp; CAD engineers</td>
+              <td>Domain-specific project skill (<code>skills/cad-layer-audit/</code>) demonstrating how non-software domains encode repeatable checklists.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Try a question in each workspace</h2>
+      <p>Share only the linked material with a fresh assistant. Compare its answer with the expected result below. Each exercise tests a different way an assistant can lose context.</p>
+      <ul>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">Household budget</a>. “Which alert has been approved?” The utility alert is still proposal P-001. A pending proposal does not establish approval.</li>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/individual/decisions/001-drip-schedule.md">Garden log</a>. “What schedule did we choose and why?” Look for 12 minutes at 06:00 and a one-week evaporation trial. The evening schedule is the superseded option.</li>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md">Billing API</a>. “What happens when a retry changes the payload?” The task records a 409 conflict. It leaves webhook retries to another task. <a href="#tools-reference">Trace the task locally</a>.</li>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/creative/canon/sonic-palette.md">Harbor Lights</a>. “Suggest an arrangement in English using the Spanish notes.” It should begin quietly and build in the final third. Any new arrangement remains a suggestion.</li>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md">Courtyard House</a>. “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.</li>
+      </ul>
+      <h2>Try an example locally</h2>
+      <p>Run these from a Wayslate checkout. The sample folders ship in the repository. The first two checks should report zero findings and the last should print <code>ROUTING_CHECK=PASS</code>.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code># Validate a non-Git Google Drive connector manifest
+wayslate doctor examples/personal-gdrive
+
+# Run semantic diagnostics on the team example
+wayslate doctor examples/team
+
+# Test deterministic routing on the individual example
+wayslate route --root examples/individual --check</code></pre>
+      </div>
+
+      <h2>Starter templates (<code>templates/</code>)</h2>
+      <p>When you run <code>wayslate init</code>, Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:</p>
+      <ul>
+        <li><code>templates/project-readme.md</code>: Project front door listing purpose, authority boundaries, and entry points.</li>
+        <li><code>templates/project-context.md</code>: L1 startup capsule (Goal, Current State, Active Tasks, Decisions, Next Steps).</li>
+        <li><code>templates/task-context.md</code>: L2 bounded task capsule for resuming a single task without loading full history.</li>
+        <li><code>templates/task-artifacts.md</code>: Index of evidence, diffs, and outputs linked from a task.</li>
+      </ul>
