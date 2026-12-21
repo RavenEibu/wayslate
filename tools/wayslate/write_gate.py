@@ -45,11 +45,20 @@ def receipt(state, request):
 
 def consume(state, request):
     file = receipt(state, request)
-    # Rename first. Only one concurrent consumer can claim this approval.
+    # Serialize claims before renaming. On Windows two concurrent rename
+    # handles can prevent the winner from reopening the claimed file.
     import secrets
     claimed = state / ("used-" + secrets.token_hex(16))
-    file.rename(claimed)
-    data = json.loads(claimed.read_bytes())
+    lock = file.with_suffix(".claim")
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        raise FileNotFoundError("Approval already being claimed") from None
+    try:
+        file.rename(claimed)
+        data = json.loads(claimed.read_bytes())
+    finally:
+        lock.rmdir()
     if data["request"] != request or not 0 < data["expires"] - time.time() <= 300:
         raise ValueError("Invalid or expired approval")
 
