@@ -17,13 +17,13 @@ pip install -e .
 
 With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslate`. Use `wayslate <command> --help` for full option details.
 
-## Command overview (33 commands)
+## Command overview (35 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup and team** | `upgrade`, `rollout`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `fleet`, `team-status`, `route`, `slice`, `doctor` |
-| **Governance** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
+| **Setup, safeguards & team (16)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `fleet`, `team-status`, `route`, `slice`, `doctor` |
+| **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
 
@@ -120,7 +120,8 @@ enabled = false
 
 ## Capture and apply changes
 
-- `wayslate learn SLUG [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input. An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
+- `wayslate learn SLUG [-m/--message TEXT] [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input or `-m/--message` (normalized with a trailing newline to match stdin/MCP deduplication; prefer stdin/heredoc for multi-line or sensitive prose so text never enters shell history). An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
+- `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`).
 - `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits the full patch, and refreshes provider links. It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. A sync warning means the commit succeeded and links still need attention.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It creates provider directories when needed and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 

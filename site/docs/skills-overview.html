@@ -60,6 +60,7 @@
       <div class="side-group">
         <div class="side-group-title">GETTING STARTED</div>
         <ul class="side-list">
+          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
           <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
           <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
           <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
@@ -127,7 +128,12 @@
       <h1 tabindex="-1">How Skills Work</h1>
       <p class="doc-lead">Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.</p>
       <p class="doc-alt-link"><a class="inline-link" href="skills-overview.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-what-is-a-wayslate-skill">What is a Wayslate skill?</h2>
+<div class="callout">
+        <div class="callout-title">In plain words: what is a skill?</div>
+        <p>Think of a <strong>skill</strong> as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft, auditing a pull request). Unlike <strong>Rules</strong>, which apply on every turn, a skill stays out of the way until that specific job comes up. In chat mode, you can simply tell your assistant &ldquo;we do this every month, save it as a skill&rdquo;; see <a class="inline-link" href="new-to-wayslate.html">New to AI? Start here</a>.</p>
+      </div>
+
+      <h2 id="sec-what-is-a-wayslate-skill">What is a Wayslate skill?</h2>
       <p>A skill is a directory containing a <code>SKILL.md</code> file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.</p>
       <p>Wayslate ships with two tiers:</p>
       <ul>

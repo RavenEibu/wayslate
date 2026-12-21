@@ -4,6 +4,13 @@
       "group": "GETTING STARTED",
       "items": [
         {
+          "id": "new-to-wayslate",
+          "title": "New to AI? Start here",
+          "pageTitle": "New to AI? How Wayslate grows with you",
+          "group": "GETTING STARTED",
+          "lead": "Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI."
+        },
+        {
           "id": "start-with-ai",
           "title": "Get started in a chat",
           "pageTitle": "Get started in a chat",

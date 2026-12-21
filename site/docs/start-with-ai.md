@@ -4,7 +4,11 @@
 
 HTML page: `start-with-ai.html`
 
-Already have a workspace? [Verify an answer](first-answer.md), [find a skill](skills-active.md), [connect an editor](mcp-integration.md) or [troubleshoot a problem](troubleshooting.md).
+New to AI tools? Read [New to AI? Start here](new-to-wayslate.md) first to see what to expect from Day 1 to Month 1 and how Rules and Skills work. Already have a workspace? [Verify an answer](first-answer.md), [find a skill](skills-active.md), [connect an editor](mcp-integration.md) or [troubleshoot a problem](troubleshooting.md).
+
+**What to expect on Day 1
+
+Your first setup creates the structure and universal safety guardrails, not your personal habits yet. Correct the assistant normally during your first sessions; every confirmed preference or repeated routine makes the next chat more tailored and automatic.
 
 ## 1. Paste the setup prompt
 

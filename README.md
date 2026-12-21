@@ -23,17 +23,22 @@ Wayslate keeps what an AI needs to work with you (context, standing rules, decis
   </sub>
 </p>
 
-## Team safeguards in 0.17.0
+## New to AI or Wayslate? What to expect
 
-Wayslate is the primary generic framework. The predecessor ai-context is historical.
-[Private methods](modules/private-state/README.md) customize how each person works
-within project rules. [Product guards](modules/product-guard/README.md) use a trusted
-broker and single-use approvals. Work deployments may import reviewed releases
-internally. No work content, metadata or lessons flow back to Wayslate.
+Wayslate is **not** an instant magic assistant that already knows your habits on Day 1. On Day 1 it gives any AI a clean structure, safety guardrails, and a place to remember where you left off. As you correct the assistant and repeat tasks, every confirmed preference or routine compounds into rules and skills so you explain less and more runs smoothly on its own.
+
+- **Day 1 -> Week 1 -> Month 1:** Day 1 starts with universal guardrails (plus an optional 3-question quick profile); by Week 1 new chats resume without copying old threads; by Month 1 repeated tasks run as approved step-by-step checklists.
+- **Four simple building blocks:**
+  - **`CONTEXT`** (*"Where we left off"*): current goal, decisions, blockers, and next step. Updated automatically after material progress; untouched on quick Q&A.
+  - **`RULES`** (*"How I always want you to work"*): permanent boundaries and preferences checked in every chat (e.g., *"give me a hint first"*, *"use metric units"*, *"never edit the original file without asking"*).
+  - **`SKILLS`** (*"How to do a recurring job step by step"*): saved recipes or checklists pulled out only when that specific job comes up (e.g., *"monthly budget check"*, *"review a draft"*).
+  - **`PROPOSALS`** (*"Waiting room for your OK"*): suggested live-file edits or team rule changes waiting for your confirmation.
+- **Automatic vs. always-ask:** Wayslate works proactively *inside your chats* (it is not a background daemon). It reads context, matches your language, updates `CONTEXT` after real progress, and drafts one-tap proposals (*save / tweak / skip*, bundled at session close) when it spots corrections or repeated routines. It **never** edits standing `RULES`, creates/changes `SKILLS`, or mutates important live files without your explicit yes.
+- **How to talk to it (no commands needed):** say *"Save this as a rule: always..."*, *"We do this every month, draft a reusable skill for SKILLS"*, *"Fix this and propose a rule so it does not repeat"*, or *"What rules and skills are active right now?"*. See the full beginner guide at [New to AI? Start here](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html).
 
 ## Quick Start
 
-Start with zero setup in any AI chat, or install the CLI when you want local indexing, deterministic checks, and team guards. Both levels use the exact same files.
+Start with zero setup in any AI chat (portable 5-file convention), or install the CLI when you want local offline indexing, deterministic checks, and team guards (adding `CONTEXT.toml`, `$WAYSLATE_HOME`, and reviewable patches on top of the same core rules).
 
 ### Option A: Start in 30 seconds (any web chat, no terminal)
 
@@ -70,7 +75,7 @@ python3 dist/wayslate.pyz start ~/my-project
 
 *(Developing on Wayslate itself? Run `pip install -e .` or `./tools/bin/wayslate --help` inside a local checkout.)*
 
-Everyday commands are four: `wayslate start`, `wayslate ask`, `wayslate learn`, and `wayslate check`. For MCP integration, diagnostics, and bounded reading on 27B/local models, use `wayslate mcp`, `wayslate doctor --home`, and `wayslate slice`.
+Everyday commands are eight (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`) out of 35 total CLI commands. For MCP integration, diagnostics, and bounded reading on 27B/local models, use `wayslate mcp`, `wayslate doctor --home`, and `wayslate slice`.
 
 ## How Wayslate Works
 
@@ -91,11 +96,15 @@ All examples under [`examples/`](examples/README.md) are synthetic and runnable:
 | [`examples/creative/`](examples/creative/README.md) | Git | Canon and evolving creative direction |
 | [`examples/architecture/`](examples/architecture/README.md) | Git | CAD/architecture workflow with domain skills |
 
+## Teams & Safeguards
+
+Wayslate is the primary generic framework (the predecessor `ai-context` is historical). [Private methods](modules/private-state/README.md) customize how each person works within project rules. [Product guards](modules/product-guard/README.md) use a trusted broker and single-use approvals (`wayslate gate`). Work deployments may import reviewed releases internally; no work content, metadata, or lessons flow back to Wayslate.
+
 ## Documentation
 
-Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump straight to a guide:
+Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump straight to a guide by experience level:
 
-- **Getting started:** [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 30 CLI commands including `wayslate mcp`, `where`, `fleet`, and `team-status`)
+- **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 35 CLI commands including `wayslate mcp`, `rules`, `gate`, `where`, `fleet`, and `team-status`)
 - **Core architecture:** [`core/CORE_RULES.md`](core/CORE_RULES.md) · [`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md) · [`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md) · [`core/EXECUTION_TOPOLOGY.md`](core/EXECUTION_TOPOLOGY.md)
 - **Retrieval & language:** [`docs/knowledge.md`](docs/knowledge.md) (SQLite FTS5 / BM25 cited packs) · [`docs/i18n.md`](docs/i18n.md)
 - **Teams & modules:** [`modules/team/README.md`](modules/team/README.md) · [`docs/features-matrix.md`](docs/features-matrix.md)

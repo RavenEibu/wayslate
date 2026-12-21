@@ -4,6 +4,10 @@
 
 HTML page: `learning.html`
 
+**In plain words: how Wayslate learns without feeling tedious
+
+Day 1 gives you structure, not personal habits. As you work, every correction or repeated task becomes a short draft right in chat so you can reply *save*, *tweak*, or *skip*. Minor observations are bundled at the end of a session instead of interrupting you mid-task (batching delays only the draft, never your approval). **Chat-only users** never need CLI commands; **CLI and team users** can add reviewable patches and approval gates below.
+
 ## Easy default vs. advanced promotion
 
 | Mode | How learning applies | Who uses it |
@@ -21,9 +25,9 @@ Work → wayslate learn → learning/inbox/
      → wayslate skills usage → retire unused skills to catalog/retired/
 ```
 
-## Capture and review a lesson
+## Capture and review a lesson (CLI / Team mode)
 
-A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit.
+A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit. For a short non-sensitive one-liner you can also pass `wayslate learn schedule-check -m "Refresh the index and verify citations after schedule edits."` (use stdin or a heredoc for multi-line or sensitive prose so it stays out of shell history), and run `wayslate review list --inbox` to see both nominated candidates and pending inbox lessons.
 
 ```text
 printf '%s\n' 'After a schedule edit, refresh the index and verify the new citation.' | wayslate learn schedule-check

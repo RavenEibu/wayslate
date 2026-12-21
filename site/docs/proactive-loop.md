@@ -4,9 +4,18 @@
 
 HTML page: `proactive-loop.html`
 
-**What a saved update looks like
+**Proactive inside your chats, never a hidden daemon
 
-After a decision, ask the assistant to read back the changed lines in `CONTEXT`. The instructions guide an assistant with access to your files. If the chat is read-only, save the proposed edit yourself. Installing the CLI alone does not run a background recorder.
+Wayslate guides your assistant during active sessions. It does not run a background recorder while your computer is closed, and it never changes standing rules without your explicit “yes”. After a decision, ask the assistant to read back the changed lines in `CONTEXT` (or save the proposed edit yourself if the chat is read-only).
+
+## Automatic vs. always-ask boundary
+
+| Runs automatically in your session | Always waits for your explicit approval |
+| --- | --- |
+| Reads `AI_BOOTSTRAP`, `RULES`, and active `CONTEXT` on startup. | Adding, editing, or removing standing `RULES`. |
+| Detects your language (`auto`) and explains in plain everyday words. | Creating, updating, activating, or retiring `SKILLS`. |
+| Updates `CONTEXT` on material turns (no-op on simple Q&A). | Modifying live work files, spreadsheets, or source code. |
+| Spots corrections and repeated routines (2+ times) and drafts one-tap proposals (batched at task close). | Merging branches or promoting lessons into shared team rules. |
 
 ## How every turn works
 
