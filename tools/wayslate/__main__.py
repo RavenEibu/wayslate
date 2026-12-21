@@ -38,6 +38,7 @@ from . import (
     thread,
     upgrade,
     where,
+    write_gate,
 )
 
 HELP_EPILOG = """core everyday commands (8):
@@ -103,6 +104,7 @@ def main():
         lang,
         review,
         where,
+        write_gate,
         fleet,
         team_status,
         route,

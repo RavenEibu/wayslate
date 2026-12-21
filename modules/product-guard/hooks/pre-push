@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec wayslate gate consume --root "$(git rev-parse --show-toplevel)" --state "${WAYSLATE_GATE_STATE:?}" push --destination "$2"

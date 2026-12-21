@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+wayslate gate message "$1"
+exec wayslate gate consume --root "$(git rev-parse --show-toplevel)" --state "${WAYSLATE_GATE_STATE:?}" commit

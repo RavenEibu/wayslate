@@ -1153,6 +1153,7 @@ wayslate lang --human sam --json</code></pre>
               <td><code>wayslate sync</code></td>
               <td>Symlink active skills into configured AI providers (supports <code>--dry-run</code>). Check destinations and conflicts before linking.<br><code class="cli-example">wayslate sync --only codex --dry-run</code></td>
             </tr>
+            <tr data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
             <tr data-entry="apply">
               <td><code>wayslate apply</code></td>
               <td>Verify and apply a reviewed proposal. Non-interactive runs require <code>--yes</code>. Review the diff before confirming a home commit.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
