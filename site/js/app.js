@@ -260,6 +260,7 @@
     });
   }
 
+  let revisitSection;
   let sidebarRef = null;
   let menuBtnRef = null;
   const mobileDrawerMedia = window.matchMedia ? window.matchMedia("(max-width: 820px)") : null;
@@ -354,6 +355,18 @@
       });
     }
 
+    function showSection(slug, behavior, moveFocus) {
+      const target = document.getElementById(slug.startsWith("sec-") ? slug : "sec-" + slug);
+      if (!target || !content.contains(target)) return false;
+      target.scrollIntoView({ behavior });
+      if (moveFocus) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+      if (activeHeadings.includes(target)) setActiveToc(target.id);
+      return true;
+    }
+
     function renderDoc(id, sectionSlug, moveFocus) {
       const pageId = Object.hasOwn(window.WAYSLATE_DOCS_PAGES, id) ? id : "start-with-ai";
       const page = window.WAYSLATE_DOCS_PAGES[pageId];
@@ -420,15 +433,10 @@
 
       if (headings.length) setActiveToc(headings[0].id);
 
-      if (sectionSlug) {
-        const targetId = sectionSlug.startsWith("sec-") ? sectionSlug : "sec-" + sectionSlug;
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "instant" });
-          setActiveToc(targetId);
-          return;
-        }
-      }
+      content.querySelectorAll("tr[data-entry]").forEach(row => {
+        row.id = "sec-" + row.dataset.entry;
+      });
+      if (sectionSlug && showSection(sectionSlug, "instant", moveFocus)) return;
 
       window.scrollTo({ top: 0, behavior: "instant" });
       const pb = document.getElementById("scrollProgress");
@@ -451,15 +459,7 @@
       const raw = (location.hash || "#start-with-ai").slice(1);
       if (raw.includes("/")) {
         const [pagePart, secPart] = raw.split("/", 2);
-        if (currentPageId === pagePart && secPart) {
-          const targetId = secPart.startsWith("sec-") ? secPart : "sec-" + secPart;
-          const el = document.getElementById(targetId);
-          if (el) {
-            el.scrollIntoView({ behavior: scrollBehavior });
-            setActiveToc(targetId);
-            return;
-          }
-        }
+        if (currentPageId === pagePart && secPart && showSection(secPart, scrollBehavior, true)) return;
         renderDoc(pagePart, secPart, isUserNav);
         return;
       }
@@ -483,7 +483,8 @@
       renderDoc(raw, null, isUserNav);
     }
 
-    window.addEventListener("hashchange", () => handleHash(true));
+    revisitSection = () => handleHash(true);
+    window.addEventListener("hashchange", revisitSection);
     handleHash(false);
   }
 
@@ -495,25 +496,33 @@
   const searchResults = document.getElementById("searchResults");
   const searchStatus = document.getElementById("searchStatus");
 
-  const searchIndex = flatItems.map(item => {
-    const p = window.WAYSLATE_DOCS_PAGES[item.id];
+  // Index individual procedures and reference rows without adding hundreds of sidebar links.
+  const searchIndex = [];
+  function indexEntry(id, group, title, lead, node) {
+    const codeTokens = Array.from(node.querySelectorAll("code"), el => el.textContent).join(" ");
+    searchIndex.push({
+      id, group, title, lead,
+      titleLower: title.toLowerCase(),
+      idLower: id.split("/").at(-1).toLowerCase(),
+      leadLower: lead.toLowerCase(),
+      codeTokens: codeTokens.toLowerCase(),
+      haystack: [id, group, title, lead, node.textContent].join(" ").replace(/\s+/g, " ").toLowerCase()
+    });
+  }
+
+  flatItems.forEach(item => {
+    const page = window.WAYSLATE_DOCS_PAGES[item.id];
     const tmp = document.createElement("div");
-    tmp.innerHTML = p ? p.html : "";
-    const text = (tmp.textContent || "").replace(/\s+/g, " ").trim();
-    const codeTokens = Array.from(tmp.querySelectorAll("code"))
-      .map(el => (el.textContent || "").trim().toLowerCase())
-      .join(" ");
-    return {
-      id: item.id,
-      group: item.group,
-      title: item.title,
-      titleLower: item.title.toLowerCase(),
-      idLower: item.id.toLowerCase(),
-      lead: p ? p.lead : "",
-      leadLower: (p ? p.lead : "").toLowerCase(),
-      codeTokens,
-      haystack: `${item.id} ${item.group} ${item.title} ${p ? p.lead : ""} ${text}`.toLowerCase()
-    };
+    tmp.innerHTML = page.html;
+    indexEntry(item.id, item.group, item.title, page.lead, tmp);
+    tmp.querySelectorAll("[data-entry]").forEach(entry => {
+      const key = entry.dataset.entry;
+      const name = entry.querySelector("h3, td code").textContent;
+      const prefix = item.id === "skills-catalog" ? key.split("-")[0] + "/" : "";
+      const title = item.id === "cli-reference" ? "wayslate " + key : prefix + name;
+      const description = entry.querySelector("p, td:nth-child(2)").textContent.trim();
+      indexEntry(item.id + "/" + key, item.title, title, description, entry);
+    });
   });
 
   let selectedIdx = 0;
@@ -525,6 +534,8 @@
     let score = 1;
     if (entry.idLower === q || entry.titleLower === q) score += 100;
     if (entry.titleLower.includes(q)) score += 40;
+    if (entry.titleLower === q) score += 60;
+    if (entry.id.includes("/")) score += 5;
     if (entry.codeTokens.includes(`wayslate ${q}`) || entry.codeTokens.includes(q)) score += 35;
     if (entry.leadLower.includes(q)) score += 15;
     return score;
@@ -554,15 +565,25 @@
       return;
     }
 
-    searchResults.innerHTML = currentMatches.map((m, i) => `
-      <li role="presentation">
-        <a href="docs.html#${m.id}" id="sr-opt-${i}" role="option" aria-selected="${i === 0 ? "true" : "false"}" class="${i === 0 ? "selected" : ""}" data-idx="${i}">
-          <div class="sr-group">${m.group}</div>
-          <div class="sr-title">${m.title}</div>
-          <div class="sr-snippet">${m.lead}</div>
-        </a>
-      </li>
-    `).join("");
+    currentMatches.forEach((match, i) => {
+      const li = document.createElement("li");
+      li.role = "presentation";
+      const link = document.createElement("a");
+      link.href = "docs.html#" + match.id;
+      link.id = "sr-opt-" + i;
+      link.role = "option";
+      link.setAttribute("aria-selected", String(i === 0));
+      link.classList.toggle("selected", i === 0);
+      link.dataset.idx = i;
+      for (const [kind, value] of [["group", match.group], ["title", match.title], ["snippet", match.lead]]) {
+        const line = document.createElement("div");
+        line.className = "sr-" + kind;
+        line.textContent = value;
+        link.appendChild(line);
+      }
+      li.appendChild(link);
+      searchResults.appendChild(li);
+    });
 
     if (searchInput) searchInput.setAttribute("aria-activedescendant", "sr-opt-0");
     if (searchStatus) {
@@ -570,7 +591,13 @@
     }
 
     searchResults.querySelectorAll("a").forEach(a => {
-      a.addEventListener("click", () => closeSearch(false));
+      a.addEventListener("click", e => {
+        closeSearch(false);
+        if (revisitSection && a.hash === location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+          e.preventDefault();
+          revisitSection();
+        }
+      });
     });
   }
 
@@ -623,13 +650,7 @@
         updateSelected();
       } else if (e.key === "Enter" && currentMatches[selectedIdx]) {
         e.preventDefault();
-        const target = currentMatches[selectedIdx];
-        closeSearch(false);
-        if (pageType === "docs") {
-          location.hash = "#" + target.id;
-        } else {
-          location.href = "docs.html#" + target.id;
-        }
+        document.getElementById("sr-opt-" + selectedIdx).click();
       }
     });
   }
