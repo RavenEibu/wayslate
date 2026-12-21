@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.18.0
+
+- **Fast-learning CLI ergonomics:**
+  - Added `wayslate learn SLUG -m/--message TEXT` (normalized trailing newline matching stdin/MCP deduplication, preserving secret scanning exit 3 and rejecting empty or conflicting stdin+flag input).
+  - Added `wayslate review list --inbox` returning `{"candidates": [...], "pending": [...]}` with symlink guards and one-line summaries while keeping default `wayslate review list` JSON array output unchanged.
+  - Exported `EVERYDAY_COMMANDS` and `build_parser()` in `tools/wayslate/__main__.py` and updated `HELP_EPILOG` to list `rules` and `gate`.
+- **Fast-learning loop, action-time rules recall, and generic skill parity:**
+  - Added a bounded 9-line Action-Time Rules Card to `core/AI_BOOTSTRAP.template.md` (mapped 1:1 to `core/CORE_RULES.md`, tested <= 7,600 B under the 8,000 B `ROOT_BOOTSTRAP_BUDGET`), plus one-tap solo learning (`save / tweak / skip`), session-end batching, optional Day-1 3-question quick profile, explicit automatic vs. always-ask tables, and capability-map search before blocking.
+  - Fixed `improve/SKILL.md` so `rules/user.md` is a first-class diff target alongside `skills/` and `library.md` (append-only, concise, never editing `rules/core.md`).
+  - Folded sanitized generic engineering, privacy, and communication safeguards into 15 active skills and `docs/learnings.md`, regenerating `SKILLS_INDEX.md` pinned to `v0.18.0`.
+- **Pre-rendered human & AI documentation site (`tools/site/build.py`) and Level-0 onboarding:**
+  - Added `docs/site-navigation-plan.md` and a stdlib-only deterministic site generator producing pre-rendered per-section HTML (`site/docs/<slug>.html`), clean Markdown alternates (`site/docs/<slug>.md`), a pre-rendered `site/docs.html` index with 3-form legacy hash redirects + "Section not found" alert, `site/llms.txt` (<= 8 KB), 27B-friendly `site/llms-full.txt` (<= 50 KB), and deterministic `site/sitemap.xml`, enforced in CI via `tools/site/build.py --check`.
+  - Added Level-0 beginner guide (`site/docs/new-to-wayslate.html` + `.md`) explaining Day 1 vs. Month 1 growth, Context vs. Rules vs. Skills vs. Proposals, Automatic vs. Always-Ask, and 8 copyable everyday phrases; restructured `README.md`, `START_WITH_AI.md`, `docs/README.md`, and `docs/cli.md` by knowledge level.
+  - Completed sentence-case jargon-free navigation, build-computed counts, direct `wayslate.pyz` release download link, enterprise email-client disclosure, split footer, and version-pinned raw setup URLs (`v0.18.0`).
+- **Upgrade notes:** `core/AI_BOOTSTRAP.template.md`, `core/CORE_RULES.md`, `core/PROACTIVE_LOOP.md`, `SKILLS_INDEX.md`, and updated active skills change managed SHA-256 hashes for consumer repositories; update via `wayslate rollout` (your project `context.md`, decisions, and custom rules stay untouched).
+
 ## 0.17.1
 
 - Detect decorated and linked attribution footers (emoji, quote or list markers, links, "Generated with/by", "Assisted by") in `wayslate gate message`.

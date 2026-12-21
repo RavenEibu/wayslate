@@ -59,9 +59,11 @@ class ProactiveLoopDocsTests(unittest.TestCase):
         self.assertIn("`auto`", core_txt)
 
     def test_start_with_ai_raw_links_resolve_in_repo_and_forbid_empty_stubs(self) -> None:
+        import tomllib
+        version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
         start_txt = (ROOT / "START_WITH_AI.md").read_text(encoding="utf-8")
-        prefix = "https://raw.githubusercontent.com/RavenEibu/wayslate/main/"
-        raw_paths = sorted(set(re.findall(re.escape(prefix) + r"([A-Za-z0-9._/\-]+)", start_txt)))
+        pattern = r"https://raw\.githubusercontent\.com/RavenEibu/wayslate/(?:main|v" + re.escape(version) + r")/([A-Za-z0-9._/\-]+)"
+        raw_paths = sorted(set(re.findall(pattern, start_txt)))
         self.assertGreaterEqual(len(raw_paths), 5, "START_WITH_AI.md must link canonical raw core files")
         for rel in raw_paths:
             self.assertTrue((ROOT / rel).is_file(), f"Broken raw GitHub target in START_WITH_AI.md: {rel}")
