@@ -1,0 +1,109 @@
+"""Local approval broker. Run only from a trusted operator or adapter account."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args])
+
+
+def intent(root, operation, files, refs=b""):
+    root = root.resolve(strict=True)
+    if Path(git(root, "rev-parse", "--show-toplevel").decode().strip()).resolve() != root:
+        raise ValueError("Expected repository root")
+    branch = git(root, "symbolic-ref", "--short", "HEAD").decode().strip()
+    head = git(root, "rev-parse", "--verify", "HEAD").decode().strip()
+    if operation == "edit":
+        if not files:
+            raise ValueError("Explicit file paths required")
+        paths = []
+        for name in files:
+            target = (root / name).resolve().relative_to(root)
+            if not target.parts or ".git" in [part.lower() for part in target.parts]:
+                raise ValueError("Protected path")
+            paths.append(target.as_posix())
+        scope = sorted(set(paths))
+    elif operation == "commit":
+        scope = git(root, "write-tree").decode().strip()
+    elif operation == "push" and refs.strip():
+        scope = hashlib.sha256(refs).hexdigest()
+    else:
+        raise ValueError("Expected exact push destination and ref updates")
+    return [str(root), branch, head, operation, scope]
+
+
+def receipt(state, request):
+    key = hashlib.sha256(json.dumps(request).encode()).hexdigest()
+    return state / (key + ".json")
+
+
+def consume(state, request):
+    file = receipt(state, request)
+    # Rename first. Only one concurrent consumer can claim this approval.
+    import secrets
+    claimed = state / ("used-" + secrets.token_hex(16))
+    file.rename(claimed)
+    data = json.loads(claimed.read_bytes())
+    if data["request"] != request or not 0 < data["expires"] - time.time() <= 300:
+        raise ValueError("Invalid or expired approval")
+
+
+def check_message(message):
+    if re.search(r"(?im)^\s*(?:co-authored-by|generated-by|assisted-by|ai-[\w-]+)\s*:|^\s*generated with\b", message):
+        raise ValueError("Attribution footer prohibited")
+
+
+def run(args):
+    if args.action == "message":
+        check_message(args.message.read_text(encoding="utf-8"))
+        return 0
+    root, state = args.root.resolve(), args.state.resolve(strict=True)
+    if state.is_relative_to(root):
+        raise ValueError("Keep broker state outside the product")
+    refs = b""
+    if args.operation == "push":
+        if not args.destination:
+            raise ValueError("Missing push destination")
+        if args.action == "approve" and not args.updates:
+            raise ValueError("Missing reviewed updates file")
+        updates = args.updates.read_bytes() if args.action == "approve" else sys.stdin.buffer.read()
+        if not updates.strip():
+            raise ValueError("Missing ref updates")
+        refs = args.destination.encode() + b"\0" + updates
+    request = intent(root, args.operation, args.files, refs)
+    if args.action == "approve":
+        if not sys.stdin.isatty():
+            raise ValueError("Interactive operator terminal required")
+        print(json.dumps(request))
+        if refs:
+            print(json.dumps(refs.decode()))
+        if input("Type the branch to confirm scope: ") != request[1] or input(
+            "Type the operation to authorize one use: "
+        ) != args.operation:
+            raise ValueError("Approval cancelled")
+        file = receipt(state, request)
+        with file.open("w", encoding="utf-8") as stream:
+            json.dump({"request": request, "expires": time.time() + 300}, stream)
+    else:
+        consume(state, request)
+    return 0
+
+
+def register(commands):
+    parser = commands.add_parser("gate", help="authorize one protected product operation")
+    actions = parser.add_subparsers(dest="action", required=True)
+    for action in ("approve", "consume"):
+        child = actions.add_parser(action)
+        child.add_argument("--root", type=Path, required=True)
+        child.add_argument("--state", type=Path, required=True)
+        child.add_argument("operation", choices=("edit", "commit", "push"))
+        child.add_argument("files", nargs="*")
+        child.add_argument("--destination")
+        child.add_argument("--updates", type=Path)
+    actions.add_parser("message").add_argument("message", type=Path)
+    parser.set_defaults(run=run)
