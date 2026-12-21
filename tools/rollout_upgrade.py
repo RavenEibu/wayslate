@@ -470,7 +470,19 @@ def _check_managed_surfaces(
             if not rel or not expected_sha:
                 continue
             dst = (repo_dir / rel).resolve()
-            src = (kit_root / rel).resolve()
+            source = Path(rel)
+            if source.parts[:1] == ("framework",) and ".." not in source.parts:
+                embedded = source.relative_to("framework")
+                if embedded.parts[:1] in (("core",), ("templates",)) or embedded == Path("SKILLS_INDEX.md"):
+                    source = embedded
+                elif len(embedded.parts) == 3 and embedded.parts[0] == "skills" and embedded.name == "SKILL.md":
+                    candidates = [module / embedded for module in (kit_root / "modules").glob("*")
+                                  if (module / embedded).is_file()]
+                    if len(candidates) != 1:
+                        conflicts.append(f"Expected one managed skill source for {rel}")
+                        continue
+                    source = candidates[0].relative_to(kit_root)
+            src = (kit_root / source).resolve()
             if not dst.is_relative_to(repo_dir.resolve()) or not src.is_relative_to(kit_root.resolve()):
                 conflicts.append(f"Unsafe managed path skipped: {rel}")
                 continue
