@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "channel_id": "wayslate-framework-evolution",
+  "generation": 1,
+  "previous_generation": null,
+  "status": "PUBLISHED",
+  "published": true,
+  "published_at": "2026-12-21",
+  "source": {
+    "repository": "RavenEibu/wayslate",
+    "transport_ref": "framework-evolution",
+    "transport_ref_role": "SEMANTIC_EVOLUTION_CHANNEL_REF",
+    "base_ref": "main",
+    "base_commit": "5ebdaf093a7d511cab2a7afd6f58efa4cdb79130"
+  },
+  "compatibility": {
+    "adoption_required": true,
+    "class": "ADDITIVE"
+  },
+  "features": [
+    "private-methods",
+    "product-write-gate",
+    "restricted-rollout-exclusion"
+  ],
+  "surfaces": [
+    {
+      "path": "core/AI_BOOTSTRAP.template.md",
+      "blob_sha": "5b7c129adca274af94833b4dc353aaf6e58f3a21",
+      "role": "POLICY"
+    },
+    {
+      "path": "core/AUTHORITY.md",
+      "blob_sha": "0d53c6c22dadab416839baa7763bd9beb8a1da3a",
+      "role": "POLICY"
+    },
+    {
+      "path": "core/EVOLUTION.md",
+      "blob_sha": "723f01e3dd06adaa1bfb43b91cf1c26555018d92",
+      "role": "POLICY"
+    },
+    {
+      "path": "tools/wayslate/rules.py",
+      "blob_sha": "843496bcf56aba6684bc7c5013be6f8a105caea7",
+      "role": "MECHANISM"
+    },
+    {
+      "path": "tools/wayslate/write_gate.py",
+      "blob_sha": "67b5e6e5debcf408f2782837123aee3a0174df49",
+      "role": "MECHANISM"
+    },
+    {
+      "path": "tools/rollout_upgrade.py",
+      "blob_sha": "8f9067a8781752ff4a6dae56d8c98307b4cb93e2",
+      "role": "MECHANISM"
+    },
+    {
+      "path": "modules/product-guard/hooks/commit-msg",
+      "blob_sha": "5454eb3587228b4fde06de158c0b4668eaceec27",
+      "role": "MECHANISM"
+    },
+    {
+      "path": "modules/product-guard/hooks/pre-push",
+      "blob_sha": "70c73f93cf06b364120539355ec4fbdaae7a391a",
+      "role": "MECHANISM"
+    },
+    {
+      "path": "modules/product-guard/hooks/before-edit",
+      "blob_sha": "82026b4a37c757440565519477294bf80e8d4ae9",
+      "role": "MECHANISM"
+    }
+  ],
+  "consumer_contract": {
+    "observe_latest": true,
+    "adopt_explicitly": true,
+    "regression_precheck": "CHECK_EVOLUTION_BEFORE_NEW_REGRESSION",
+    "main_sha_is_baseline": false,
+    "live_freshness_required_for_new_regression": true,
+    "observation_failure_action": "BLOCK_NEW_FRAMEWORK_REGRESSION",
+    "consumer_frontdoor_enforcement_required": true,
+    "consumer_frontdoor_removal_must_fail_ci": true,
+    "evidence_layer_claim_gate_required": true,
+    "evidence_layer_claim_gate_failure_action": "BLOCK_OR_WEAKEN_CLAIM"
+  }
+}
