@@ -13,7 +13,7 @@ Core invariants: `BLOCKED != STOP`; `PROVIDER_SESSION_GAP != EVIDENCE_GAP`; `QUE
 
 1. **Materialize the blocker packet**: name the exact `blocker`, `why_it_blocks`, `evidence_needed[]`, `discriminating_hypotheses[]`, `available_authorized_routes[]`, `attempted_routes[]`, and `remaining_gap`. Never write generic "need more info".
 2. **Walk the resolution ladder** (cheapest, narrowest authoritative route first):
-   1. Reuse existing task, repository, or project evidence.
+   1. Reuse existing task, repository, or project evidence, and search the workspace documentation and capability map for documented alternative routes before concluding a route is unavailable (try each documented alternative once, without retry loops).
    2. Query using exact known identifiers before broad scans (`known strong ID -> narrow query first`).
    3. Check authorized local/environment capabilities and delegate bounded read-only evidence collection if available (`collector = evidence-only`; review output independently).
    4. Reconcile collected evidence against hypotheses.

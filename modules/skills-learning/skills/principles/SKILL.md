@@ -9,7 +9,7 @@ Apply the one that matches the situation; cite it by name when it drives a decis
 
 | Principle | Applies when | Rule |
 |---|---|---|
-| Prove it works | Before declaring done | Check the real artifact (run it, read the value, inspect the diff); proxies, self-reports and "it compiles" do not count. Script the check when you can. |
+| Prove it works | Before declaring done, or before recording a claim | Check the real artifact (run it, read the value, inspect the diff); proxies, self-reports, chat memory and "it compiles" do not count. Before recording a claim about another repo or public page, read live source and cite file:line. After a manual deploy, read deployed files back and compare names, hashes and settings against the repo (comparing unordered generated lists sorted and without comments). |
 | Attack the premise | Two fixes sharing a premise failed the same gate | Write the premise down and test it directly before a third fix. |
 | Fix root causes | Debugging | Trace the symptom to the first place the system went wrong and fix it there; a guard is a fix only if the state it handles is legitimate. |
 | Subtract before you add | Adding, refactoring or rewriting | Remove dead code and redundant checks first, then build on the simpler base. |
@@ -33,5 +33,8 @@ Apply the one that matches the situation; cite it by name when it drives a decis
 | Migrate callers, then delete | A new internal API while old callers remain | Migrate and delete the old API in the same wave; no compatibility layers. |
 | Build the lever | Any non-trivial or repeated work | Build the tool, script or check that makes the work (and the next one) cheap. |
 | Foundational thinking | Before writing logic | Get the data model and invariants right first; logic follows. |
+| Report only what happened | Writing a status, note or deliverable | Use verified facts and tenses matching real state; when asked only to review or learn, do that and do not produce an unrequested deliverable. |
+| Rules before acting | About to write, commit, push, open a PR, message a third party, or run a closing step such as `/learn` or `/improve` | Open the project's short rules card and check the relevant items first; rules recalled only from session-start memory decay in long contexts. |
+| Autonomous helpers | A recurring task should run without being asked | Pair a timer with `auto`, `status` and `verify` commands; read targets from the environment's source of truth; keep state and allowlists outside repos; never let automatic mode force-override conflicts. |
 
 Adapted from the `principle-*` skills (cursor/plugins, pstack, MIT).

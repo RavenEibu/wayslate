@@ -19,7 +19,9 @@ Do not theorize or propose patches without a reproducible loop that has already 
 
 ## Known traps
 
-- An identity or auth error in a guard (pre-push, CI) can come from the tool the guard queries: check that tool first. For example, `glab` ignores its config unless it has `600` permissions and the guard only reports a missing identity; `glab auth status` shows the real cause.
+- An identity or auth error in a guard (pre-push, CI) can come from the CLI tool the guard queries: check that tool first. For example, a forge CLI may ignore its config file unless permissions are `600`, while the guard only reports a missing identity; the CLI's auth-status command shows the real cause.
 - A CI pipeline stuck in `pending` or failed with `stuck_pending_no_matching_runners` is a runner problem, not code: inspect the job's `failure_reason` and runner availability first.
+- A tool that hides remote stderr (returning only a generic exit code) can mean an account or resource does not exist rather than a wrong credential: verify names read-only (never printing secrets) and check credential equality/length without echoing values.
+- One failed access route is not proof that none exists: before telling the user you cannot read or verify something (or asking for screenshots or new access), search the workspace documentation and capability map for documented alternatives and try each once, without retry loops.
 
 Adapted from `diagnosing-bugs` (mattpocock/skills, MIT) and `principle-attack-the-premise` / `principle-fix-root-causes` (cursor/plugins, pstack, MIT).

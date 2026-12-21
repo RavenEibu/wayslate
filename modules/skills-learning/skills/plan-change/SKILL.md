@@ -48,13 +48,21 @@ When in doubt, go one level up.
 - To fake commands, put fake executables in your own `PATH`, run with `bash file` and check the fakes answered: `export -f` is a bash feature and under zsh the real command ends up running.
 - When testing permissions, an empty answer is an invalid test, not a denial. For git write access over SSH: `{ sleep 2; printf 0000; } | ssh git@<host> git-receive-pack <repo>`.
 - Before committing in a repo, check it has a git identity; if not, copy it from the last commit of origin (`git config --local user.email "$(git log -1 --format=%ae origin/main)"`), never a personal email.
+- In GitHub Pages workflows, split `build` (`actions/upload-pages-artifact`) and `deploy` (`needs: build`, `actions/deploy-pages`) into separate jobs so artifact indexing does not race deployment.
+- Before pushing or opening a PR/MR on a shared repo, scan the full outgoing diff and commit messages (`git diff base...HEAD`, `git log base..HEAD`) against any declared do-not-mention or boundary list.
+- `git am` strips a leading `[...]` tag from commit subjects; use `git am -k` or cherry-pick when the subject must preserve it.
+- For tools that copy, sync, or delete files: test dangerous branches in throwaway sandbox repos first, then dry-run on the real target before executing; for live Git trees synced with `rsync`, include checksum checks (`-c`) excluding `.git/objects` and record the last mirrored state per target so unexpected remote edits block instead of being overwritten.
+- In zsh agent shells: quote glob arguments (`--include='*.md'`), lowercase with `tr 'A-Z' 'a-z'` (avoid bash-only `${v,,}`), use `command ls` when `ls` is aliased, and put multi-line logic in a script file.
+- Run a long job directly as the background task (never with a trailing `&` inside a wrapper), and read the log's final summary before reporting completion.
+- Gated operations: before asking the human for confirmations, list every guarded step the task will need and bundle them into one clear request (stating up front how many confirmations to expect) instead of surprising the human one step at a time.
+- Respect explicit scope verbs: "apply" means working-tree edits unless commit, branch, or push was explicitly authorized; ticket/issue trackers stay read-only unless policy states otherwise (hand over a draft in chat); commit attribution and history style follow project rules rather than harness defaults.
 - One step at a time at high level: execute, verify, only then the next.
 - If something does not match the plan, **stop and report**; do not improvise a fix on top.
 
 ## 4. Second look (mandatory at high level, recommended at medium)
 
-Reread the plan as an adversary before executing: "in which directory does each step really run?", "what if this variable is empty?", "does this reach files I did not name?", "can I undo it?". Then, at high level, ask for an independent review: another agent in read-only mode (via your environment's delegation or orchestration tool) or the `review-change` skill, with the plan and the verified facts. Fix the plan with its findings. In Claude Code, use plan mode and present the plan to the user for approval.
+Reread the plan as an adversary before executing: "in which directory does each step really run?", "what if this variable is empty?", "does this reach files I did not name?", "can I undo it?". Then, at high level, ask for an independent review: another agent in read-only mode (via your environment's delegation or orchestration tool) or the `review-change` skill, with the plan and the verified facts. Ask the reviewer to test adversarial inputs (synthetic secrets, `../` paths, duplicates, legacy callers), not just the happy path; after fixing, re-verify only the fixes. Fix the plan with its findings and present the plan to the user for approval.
 
 ## 5. Afterwards
 
-Run the plan's verification, compare with what was expected and report to the user: what was done, what was verified, what turned out different. If there was a mistake, say so with its cause and what was repaired; record the lesson with the `learn` skill. When closing work that left scratch, worktrees, or edits outside canonical clones, run `workspace-hygiene`.
+Run the plan's verification, compare with what was expected and report to the user: what was done, what was verified, what turned out different. After merging a site or deploy change, verify both the post-merge deploy workflow run and a live HTTP check against the published URL before reporting it live. If there was a mistake, say so with its cause and what was repaired; record the lesson with the `learn` skill. When closing work that left scratch, worktrees, or edits outside canonical clones, run `workspace-hygiene`.
