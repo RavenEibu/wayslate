@@ -652,7 +652,7 @@ def render_llms_txt(groups: list[dict], version: str) -> str:
         "",
         "## Start Here",
         "",
-        "- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/main/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.",
+        f"- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v{version}/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.",
         "- [Full compact manual overview (llms-full.txt)](llms-full.txt): Bounded overview sized for local 27B models.",
         "",
     ]

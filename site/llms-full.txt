@@ -1,4 +1,4 @@
-# Wayslate 0.17.1 Manual Overview
+# Wayslate 0.18.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 35 CLI commands, 35 active skills, 99 inactive catalog skills.

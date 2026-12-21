@@ -7,9 +7,11 @@ any specific SKILL.md or deep core reference on demand via explicit raw URLs.
 from __future__ import annotations
 
 from pathlib import Path
+import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW_BASE = "https://raw.githubusercontent.com/RavenEibu/wayslate/main"
+_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+RAW_BASE = f"https://raw.githubusercontent.com/RavenEibu/wayslate/v{_VERSION}"
 
 
 def _extract_meta(skill_md: Path) -> tuple[str, str]:

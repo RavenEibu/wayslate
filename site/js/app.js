@@ -109,10 +109,11 @@
     ["ja", "日本語", "以下の Wayslate ファイルを読み、私のワークスペースを設定してください。テーマや保存先を指定していない場合は、不足している情報を私に確認してください。"],
     ["ko", "한국어", "다음 Wayslate 파일을 읽고 제 작업 공간을 설정해 주세요. 주제나 저장 위치를 지정하지 않았다면 빠진 정보를 저에게 물어봐 주세요."]
   ];
+  const setupRef = window.WAYSLATE_SITE_META?.version ? ("v" + window.WAYSLATE_SITE_META.version) : "v0.18.0";
   const setupLinks = [
     "START_WITH_AI.md", "core/CORE_RULES.md", "core/PROACTIVE_LOOP.md",
     "core/STORAGE_CONNECTORS.md", "SKILLS_INDEX.md"
-  ].map(path => "https://raw.githubusercontent.com/RavenEibu/wayslate/main/" + path).join("\n");
+  ].map(path => "https://raw.githubusercontent.com/RavenEibu/wayslate/" + setupRef + "/" + path).join("\n");
 
   function browserPromptLanguage() {
     const locales = navigator.languages?.length ? navigator.languages : [navigator.language || "en"];
