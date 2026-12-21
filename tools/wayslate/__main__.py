@@ -28,6 +28,7 @@ from . import (
     replay,
     review,
     rollout,
+    rules,
     route,
     route_log,
     skills,
@@ -38,6 +39,7 @@ from . import (
     thread,
     upgrade,
     where,
+    write_gate,
 )
 
 HELP_EPILOG = """core everyday commands (8):
@@ -96,6 +98,7 @@ def main():
         mcp_server,
         upgrade,
         rollout,
+        rules,
         sync,
         index,
         init_home,
@@ -103,6 +106,7 @@ def main():
         lang,
         review,
         where,
+        write_gate,
         fleet,
         team_status,
         route,

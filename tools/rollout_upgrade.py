@@ -210,7 +210,7 @@ def evaluate_eligibility(entry: dict[str, Any], policy: dict[str, Any]) -> tuple
 
     exclude_scopes = {str(s).strip().lower() for s in policy.get("exclude_scopes", []) if str(s).strip()}
     scope = str(entry.get("scope", "")).strip().lower()
-    if scope in exclude_scopes:
+    if scope in exclude_scopes or scope in {"work", "corporate"} or scope.startswith("work-"):
         return False, "SKIPPED_EXCLUDED_SCOPE", f"scope={scope} is excluded by policy"
 
     rid = str(entry.get("repository_id", ""))
@@ -382,6 +382,11 @@ def _update_lock_data(
 ) -> dict[str, Any]:
     updated = json.loads(json.dumps(lock_data))
     if "framework" in updated or "framework_version" in updated:
+        if updated.get("framework") == "wayslate":
+            updated["upstream_repository"] = "RavenEibu/wayslate"
+            if updated.get("development_repository") == "RavenEibu/ai-context":
+                updated.pop("development_repository")
+                updated["relationship"] = "PINNED_ADOPTION_OBSERVES_EVOLUTION"
         updated["framework_version"] = target["version"]
         if target["ref"]:
             updated["upstream_ref"] = target["ref"]

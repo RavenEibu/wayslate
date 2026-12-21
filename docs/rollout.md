@@ -105,3 +105,18 @@ Any person or AI without shell access can run the exact same workflow by followi
 4. On branch `wayslate/upgrade-<version>`, update only framework metadata and unmodified kit-managed files; preserve local edits and list conflicts in the PR.
 5. Respect `merge_policy` (`auto_merge` only if explicitly allowed and conflict-free; otherwise leave PR open).
 6. Update the adoption registry and share the summary table.
+
+## Authority and restricted deployments
+
+Wayslate owns generic development. The predecessor ai-context remains a historical
+source for extraction provenance. Observe the Wayslate framework-evolution branch
+before proposing a regression. Only an approved and tested import changes the
+adopted commit. Keep project policy, evidence and personal state in their stores.
+
+Work deployments can import a reviewed public kit through their own internal
+approval process. Nothing flows back from work deployments, including metadata,
+examples or lesson candidates. The general rollout excludes work, work-* and
+corporate scopes even if the registry omits exclusions. Keep them explicitly
+excluded in local registries as well. For other deployments, obtain consent,
+rewrite a reusable finding with synthetic examples, check privacy and submit
+it for human review. Never copy a private record into a public proposal.

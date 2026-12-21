@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec wayslate gate consume --root "${WAYSLATE_PRODUCT_ROOT:?}" --state "${WAYSLATE_GATE_STATE:?}" edit -- "$@"
