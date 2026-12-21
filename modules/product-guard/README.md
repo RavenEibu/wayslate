@@ -19,8 +19,10 @@ shell writes, directory operations and policy edits. Reads need no approval.
 
 Integrate commit-msg and pre-push into existing trusted Git hook chains without
 overwriting hooks. For commit, stage and review the diff, then approve commit
-instead of edit (omit paths). The hook checks attribution footers conservatively,
-including all co-author trailers, and consumes approval for the staged tree.
+instead of edit (omit paths). The hook checks attribution footers conservatively:
+co-author and assisted-by trailers, "Generated with/by" lines, and lines that
+begin with emoji, quote marks, list markers or links before that wording. It
+consumes approval for the staged tree.
 For push, review the remote URL and exact Git pre-push input lines in a file.
 Approve push with --destination URL --updates FILE. Git supplies identical bytes
 to the hook. Never embed credentials in URLs. The Git hooks alone consume commit
