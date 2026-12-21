@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate SKILLS_INDEX.md with direct raw GitHub URLs for every active Wayslate skill and core spec.
 
-Allows cloud web chats without CLI/MCP to discover all 30 active skills and load
+Allows cloud web chats without CLI/MCP to discover all active skills and load
 any specific SKILL.md or deep core reference on demand via explicit raw URLs.
 """
 from __future__ import annotations

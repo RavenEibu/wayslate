@@ -18,7 +18,7 @@ Core invariants: `PRIVATE != SECRET`; `PRIVACY_REDACTION != PROVENANCE_CORRUPTIO
    - **Sensitive content** (credentials, tokens, private excerpts, employer/customer data): strip or replace with logical references (`$WAYSLATE_HOME`, credential-store names); keep work, personal, and generic repos strictly separated.
 3. **Run pre-persistence automated gates**:
    - Scan for secret-like **values** (key/value assignments, `BEGIN ... PRIVATE KEY`, token prefixes such as `ghp_`/`glpat-`/`sk-`/`AKIA`/`eyJ`), not bare keywords. On rejection, print only **line numbers**—never echo the matched value to stdout or stderr.
-   - Run repository checks (e.g., `python3 tools/manifest_check.py`, `wayslate learn` secret filter, or project lint) and mask user, host, and home paths in diagnostic reports.
+   - Run repository checks (e.g., `python3 tools/manifest_check.py`, `wayslate learn` secret filter, or project lint), scan the full outgoing diff and commit messages against any declared do-not-mention or boundary list before pushing or sharing, and mask user, host, and home paths in diagnostic reports.
    - Verify required provenance references still resolve after projection; if projection broke a ref, reject at the privacy layer rather than fabricating citations.
 4. **Verify owner-private file permissions** for local sensitive exports or checkpoints: enforce owner-only access (`0600` + `O_NOFOLLOW` on POSIX; protected owner-only DACL on Windows) and fail closed on shared permissions or symlinks.
 5. **Sanitize public prose**: run `unslop` on READMEs, docs, and public summaries; strip verbatim colloquial chat phrasing and defensive privacy/NDA disclaimers—omit sensitive details silently. Report results in the human's language (`wayslate lang`).

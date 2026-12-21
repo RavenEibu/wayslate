@@ -42,7 +42,9 @@ from . import (
     write_gate,
 )
 
-HELP_EPILOG = """core everyday commands (8):
+EVERYDAY_COMMANDS = ("start", "ask", "learn", "apply", "check", "skills", "goal", "mcp")
+
+HELP_EPILOG = f"""core everyday commands ({len(EVERYDAY_COMMANDS)}):
   start          guided one-command setup for a new user and project
   ask            query your repositories and assemble a cited context pack
   learn          capture a verified lesson (human-approved before becoming a rule)
@@ -53,7 +55,7 @@ HELP_EPILOG = """core everyday commands (8):
   mcp            run the stdlib MCP server or install it into your AI client
 
 setup, sync & team:
-  upgrade, rollout, sync, index, init-home, init, lang, review, where, fleet, team-status, route, slice, doctor
+  upgrade, rollout, rules, sync, index, init-home, init, lang, review, where, gate, fleet, team-status, route, slice, doctor
 
 governance & advanced (also grouped under `wayslate gov <cmd>`):
   gov plan | thread | handoff-check | preflight | onboard | privacy-check | discover | clean | replay | route-log
@@ -74,7 +76,7 @@ def _register_gov_group(commands):
         mod.register(gov_sub)
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(
         prog="wayslate",
         description="Wayslate: your knowledge, rules, and learning system for any AI.",
@@ -125,6 +127,11 @@ def main():
     ):
         command.register(commands)
     _register_gov_group(commands)
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
     try:
         return args.run(args)

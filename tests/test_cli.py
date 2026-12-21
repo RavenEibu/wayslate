@@ -83,6 +83,46 @@ class CLI(unittest.TestCase):
         other = Path(self.cli("learn", "one", data=body + "\n").stdout.strip())
         self.assertTrue(other.is_file())
 
+    def test_learn_inline_message_normalizes_dedups_and_guards(self):
+        self.repo()
+        text = "Check documented routes before asking for manual access."
+        lesson = Path(self.cli("learn", "routes-first", "-m", f"  {text}  ").stdout.strip())
+        self.assertTrue(lesson.is_file())
+        self.assertIn("NOOP", self.cli("learn", "routes-dup-stdin", data=text + "\n").stdout)
+        self.assertIn("NOOP", self.cli("learn", "routes-dup-flag", "--message", text).stdout)
+
+        rejected = self.cli("learn", "secret-inline", "-m", "password = synth-secret", code=3)
+        self.assertNotIn("synth-secret", rejected.stdout + rejected.stderr)
+        self.cli("learn", "empty-inline", "-m", "   ", code=1)
+        self.cli("learn", "both-sources", "-m", "inline", data="piped\n", code=1)
+
+    def test_review_list_inbox_preserves_default_and_surfaces_pending(self):
+        self.repo()
+        first = Path(self.cli("learn", "alpha", "-m", "First pending lesson\nSecond line").stdout.strip())
+        second = Path(self.cli("learn", "beta", "-m", "Second pending lesson").stdout.strip())
+
+        # Default output stays a plain JSON list of nominated candidates.
+        self.assertEqual(json.loads(self.cli("review", "list").stdout), [])
+
+        with_inbox = json.loads(self.cli("review", "list", "--inbox").stdout)
+        self.assertEqual(with_inbox["candidates"], [])
+        self.assertEqual([item["lesson"] for item in with_inbox["pending"]], sorted([first.name, second.name]))
+        by_name = {item["lesson"]: item for item in with_inbox["pending"]}
+        self.assertEqual(by_name[first.name]["summary"], "First pending lesson")
+
+        self.cli("review", "nominate", first.name, "--origin", "HUMAN_NOMINATED",
+                 "--ownership-level", "PROJECT", "--severity", "LOW")
+        after = json.loads(self.cli("review", "list", "--inbox").stdout)
+        self.assertEqual(len(after["candidates"]), 1)
+        self.assertEqual([item["lesson"] for item in after["pending"]], [second.name])
+
+        link = self.root / "learning/inbox/bad-link.md"
+        try:
+            link.symlink_to(second)
+        except (OSError, NotImplementedError):
+            return
+        self.cli("review", "list", "--inbox", code=1)
+
     def test_sync_links_and_only_prunes_owned_direct_children(self):
         active = self.write("skills/current/SKILL.md", "---\nname: current\n---\n").parent
         destination = self.account / "codex/skills"

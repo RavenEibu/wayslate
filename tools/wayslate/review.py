@@ -13,7 +13,8 @@ def register(commands):
     p = commands.add_parser("review", help="triage captured lessons")
     p.set_defaults(run=run)
     sub = p.add_subparsers(dest="action", required=True)
-    sub.add_parser("list")
+    list_cmd = sub.add_parser("list")
+    list_cmd.add_argument("--inbox", action="store_true", help="include un-nominated inbox lessons alongside nominated candidates")
     nominate = sub.add_parser("nominate")
     nominate.add_argument("lesson", help="captured inbox filename")
     for field in ("origin", "ownership_level", "severity"):
@@ -71,8 +72,49 @@ def review(args):
                       candidate_id=key, lesson=args.lesson, sha256=key, origin=args.origin,
                       ownership_level=args.ownership_level, severity=args.severity, nominated_by=author())
     if args.action == "list":
-        items = [history(root, p.parent.name) for p in root.glob("*/candidate.json")]
-        return sorted(items, key=lambda x: (x["candidate"]["severity"], x["candidate"]["candidate_id"]))
+        candidates = sorted(
+            [history(root, p.parent.name) for p in root.glob("*/candidate.json")],
+            key=lambda x: (x["candidate"]["severity"], x["candidate"]["candidate_id"]),
+        )
+        if not getattr(args, "inbox", False):
+            return candidates
+        inbox = learning / "inbox"
+        if inbox.is_symlink():
+            raise ValueError("unsafe inbox directory")
+        nominated = {item["candidate"]["candidate_id"] for item in candidates}
+        pending = []
+        if inbox.is_dir():
+            for path in sorted(inbox.glob("*.md")):
+                if path.is_symlink():
+                    raise ValueError("unsafe inbox lesson symlink")
+                if not path.is_file():
+                    continue
+                header, separator, body = path.read_bytes().partition(b"\n---\n\n")
+                meta = {}
+                if header.startswith(b"---\n") and separator:
+                    for raw_line in header.decode("utf-8", errors="replace").splitlines()[1:]:
+                        if ":" in raw_line:
+                            k, v = raw_line.split(":", 1)
+                            meta[k.strip()] = v.strip()
+                digest = meta.get("sha") or hashlib.sha256(body if separator else header).hexdigest()
+                if digest in nominated:
+                    continue
+                text_body = (body if separator else header).decode("utf-8", errors="replace")
+                summary = ""
+                for line in text_body.splitlines():
+                    stripped = line.strip()
+                    if stripped:
+                        summary = stripped[:160]
+                        break
+                pending.append({
+                    "lesson": path.name,
+                    "sha256": digest,
+                    "observed_at": meta.get("observed_at", ""),
+                    "provider": meta.get("provider", ""),
+                    "task": meta.get("task", ""),
+                    "summary": summary,
+                })
+        return {"candidates": candidates, "pending": pending}
     chain = history(root, args.candidate_id)
     if args.action == "history":
         return chain
