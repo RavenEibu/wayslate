@@ -55,6 +55,9 @@ Generic, domain-free engineering and orchestration learnings synthesized from su
 - **CR-17** **Rule:** Compact overgrown capsules by deduplicating prose while preserving decision atoms, splitting over-budget files by headings instead of silently truncating.
   **Why:** Blind byte truncation drops critical blockers, caveats, or provenance, breaking cold-start re-entry.
   **Origin:** `team-proving-ground:system/policy/semantic-compactness.md`, `team-proving-ground:system/policy/scc.md`
+- **CR-18** **Rule:** Search workspace documentation and any capability index (`need -> documented route -> constraint`) and try each documented alternative once before declaring a route blocked or asking the human for manual data.
+  **Why:** Treating one failed command as proof that no route exists turns the human into a manual proxy when a documented working route already exists.
+  **Origin:** `agent-hub:skills/diagnose/SKILL.md`, `core/CORE_RULES.md`
 
 ## 2. Authority, evidence and freshness
 
@@ -142,6 +145,9 @@ Generic, domain-free engineering and orchestration learnings synthesized from su
 - **SW-12** **Rule:** Exclude live telemetry logs from structural patches, gate behavior-changing merges behind disabled flags until verified, and check `git status` after running self-updating apply scripts.
   **Why:** Running an old installed apply script or including mutating runtime logs causes partial commits and merge failures.
   **Origin:** `agent-hub:learning/applied/20261217T011437Z-29742f82-large-hub-change-apply-sequence.md`, `agent-hub:learning/applied/<patch-target-paths-lesson>`
+- **SW-13** **Rule:** Enumerate all required human confirmations before starting a gated flow and group them into one clear request; verify remote merge state on the target branch before deleting any feature branch.
+  **Why:** Sequential surprise confirmations cause avoidable friction, and deleting an unmerged remote branch automatically closes open pull requests.
+  **Origin:** `agent-hub:skills/plan-change/SKILL.md`, `modules/skills-learning/skills/workspace-hygiene/SKILL.md`
 
 ## 4. Learning governance
 
@@ -265,6 +271,12 @@ Generic, domain-free engineering and orchestration learnings synthesized from su
 - **AI-08** **Rule:** Verify global rule-loading paths per provider and profile (including `${CODEX_HOME}` and per-profile `HOME`) using unprimed keyword probes rather than trusting documentation alone.
   **Why:** Providers silently read undocumented paths or ignore `~/.codex` when environment overrides are active.
   **Origin:** `agent-hub:learning/applied/<provider-global-rules-probe-lesson>`, `agent-hub:learning/applied/<codex-home-override-lesson>`
+- **AI-09** **Rule:** Place a short action-time rules card (at most 10 lines) near the top of the shared bootstrap and re-read it before writes, commits, pushes, external messages, or closing steps; check existing rules before adding duplicate prose.
+  **Why:** Rules loaded only at session start decay in long threads across every provider; fixing discoverability and mechanical checks beats piling up duplicate bullets.
+  **Origin:** `core/AI_BOOTSTRAP.template.md`, `agent-hub:skills/principles/SKILL.md`
+- **AI-10** **Rule:** Write status updates and summaries for the actual reader's vocabulary, and validate every documented check command with both a valid fixture and a deliberately invalid copy.
+  **Why:** Engineering identifiers confuse non-technical readers, and exit-code-only smoke tests pass silently on files that never validated anything.
+  **Origin:** `agent-hub:skills/unslop/SKILL.md`, `agent-hub:skills/tdd/SKILL.md`
 
 ## 8. Small local models
 
@@ -337,3 +349,6 @@ Generic, domain-free engineering and orchestration learnings synthesized from su
 - **PR-07** **Rule:** Enforce owner-private file checks uniformly across OSes (`O_NOFOLLOW` + `0600` + owner on POSIX; protected owner-only DACL on Windows), failing closed on unprovable ACLs, reparse points, or shared permissions.
   **Why:** OS-default permissions (such as Windows inherited administrator/system DACLs) silently expose exported secrets or checkpoints unless verified and narrowed.
   **Origin:** `team-proving-ground:system/policy/cross-os-tooling.md`
+- **PR-08** **Rule:** Scan the full outgoing diff and commit messages against any declared do-not-mention or boundary list before pushing, opening a PR, or sharing externally.
+  **Why:** Reviewing only what a change adds functionally misses stray sentences mentioning restricted topics or internal systems.
+  **Origin:** `agent-hub:skills/plan-change/SKILL.md`, `modules/skills-learning/skills/privacy-gate/SKILL.md`

@@ -16,6 +16,6 @@ Build a deeper, more precise version of the task before executing it (do not enl
    - The rawest material available in the repo/environment to start from (instead of intermediate summaries).
    - Which concrete methods and tools to use.
    - Which verification, external to both the agent and the user, proves the result is correct.
-3. **Rewrite the prompt** ready to copy and run, asking to prototype or measure any empirical decision and leaving to the user only product or preference decisions. Write it in the language the user will paste it into.
+3. **Rewrite the prompt** ready to copy and run, asking to prototype or measure any empirical decision and leaving to the user only product or preference decisions. Write it in the language the user will paste it into. When targeting cloud web chats that need repository documentation, list every required raw URL explicitly rather than relying on HTML pages or recursive fetches of secondary links.
 
 Adapted from `sharpen` and `reframe` (cursor/plugins, pstack, MIT).

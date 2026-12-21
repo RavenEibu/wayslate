@@ -16,6 +16,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 - Start from the project or storage root's `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `wayslate route`), whether backed by Git, a local folder, Google Drive, or another declared storage connector.
 - Load only the smallest sufficient context for the active request.
 - Never scan entire repositories or preload unrelated tasks, history, or logs "just in case".
+- When one access route or command fails, search the workspace documentation and capability map for documented alternatives and try each once before telling the user a check is impossible or asking for manual screenshots or new access.
 
 ## 3. Evidence is not authorization
 
@@ -26,6 +27,8 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 4. Plan before modifying state
 
 - Before non-trivial edits, configuration, permissions, shared data, or destructive actions, verify facts, classify risk, dry-run when possible, and get human approval on high-risk or irreversible changes.
+- **Re-check rules at action time:** Rules loaded only at session start decay in long conversations. Before any write, commit, push, PR, external message, or closing step, re-check the workspace's short action-time rules card (in pure web chats without file access, verify the rules in your working context before answering).
+- **Bundle human confirmations:** Enumerate all gated or manual steps up front and ask once in a grouped request instead of interrupting the user one confirmation at a time.
 - Never run blind destructive commands (`rm -rf`, `git reset --hard`, force pushes) or cross-scope mutations.
 
 ## 5. Proactive turn-by-turn continuity
@@ -36,10 +39,11 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 6. Proactive self-learning and auto-skills (Easy default, Advanced promotion)
 
 - **Always proactive by default:** Do not wait for the user to remember slash commands. When a correction, preference, reusable lesson, or repeated workflow (2+ times) appears, surface it directly in natural conversation in the user's language (`SHADOW != HIDDEN`).
-- **Default (Easy / Solo):** Ask in plain language whether to save the rule or forge/update the skill. Once the user confirms, update `RULES` or the active skill immediately.
-- **Advanced / Team (Promotion):** Capture candidates with `wayslate learn` into `learning/inbox/`, triage inbox lessons with `wayslate review`, distill approved changes into `learning/proposals/*.patch`, and apply only with explicit human approval (`wayslate apply` or PR merge). Promote reusable findings to shared or upstream repos only through steward review.
+- **Fast solo learning (Easy / Solo):** Draft the exact one-line rule or short skill right in chat and ask for a one-tap decision (*save / tweak / skip*). When several minor observations appear in one task, bundle them into one compact summary at session close instead of interrupting mid-task (batching delays only the draft, never approval). Once the user confirms, update `RULES` or the active skill immediately.
+- **Check existing rules before adding more:** Search existing rules and bootstrap files first; if a rule already exists and was missed, improve discoverability (action-time rules card) or add a mechanical check instead of duplicating prose.
+- **Advanced / Team (Promotion):** Capture candidates with `wayslate learn` (stdin or `-m`) into `learning/inbox/`, inspect pending and nominated items with `wayslate review list --inbox`, triage into `learning/decisions/`, distill approved changes into `learning/proposals/*.patch` (`rules/user.md`, `skills/`, or `library.md`), and apply only with explicit human approval (`wayslate apply` or PR merge). Promote reusable findings to shared or upstream repos only through steward review.
 - **Proactive auto-skills:** Offer to activate a matching catalog skill or forge a new skill when a procedure repeats, propose improving a skill immediately after a real correction, and propose retiring unused skills (`wayslate skills retire`) instead of accumulating prompt bloat.
-- Keep `rules/core.md` clean and generic (in English); accumulate personal rules in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`).
+- Keep `rules/core.md` clean and generic (in English); accumulate short, durable personal rules in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`).
 
 ## 7. Privacy and secret hygiene
 
