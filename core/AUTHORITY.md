@@ -84,3 +84,12 @@ intents = ["review", "diagnose"]
 1. **Read:** authenticate only the resource actually accessed; no human approval, no write.
 2. **Bounded reversible work:** trusted identity, scoped authorization, and optimistic concurrency in the owning store; no extra human confirmation within standing grants.
 3. **Protected / external effect:** explicit applicable human approval or operation-bound runtime grant; product, client acceptance, and production protections remain unchanged.
+
+## Optional personal methodology
+
+Accepted project rules always prevail. Only the authenticated owner's adapter
+may supply a private methods file. The accepted project explicitly permits
+choices in its CONTEXT.toml. Omitted keys are unavailable. The resolver cannot
+authorize operations, execute shortcuts, remove required report sections,
+change customer policy or override any guard. If narrative requirements conflict
+with a preference, discard the preference and notify its owner privately.

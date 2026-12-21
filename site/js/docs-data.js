@@ -1104,6 +1104,7 @@ wayslate lang --human sam --json</code></pre>
               <td><code>wayslate start</code></td>
               <td>Guided one-command setup for a new user and project or folder. Creates a home and project. Follow the printed entry point.<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
             </tr>
+            <tr data-entry="rules"><td><code>wayslate rules</code></td><td>Validate personal methodology against accepted project choices. Keep the explanation private. Project restrictions always win.<br><code class="cli-example">wayslate rules explain --project CONTEXT.toml --private ../seat/rules/personal.toml</code></td></tr>
             <tr data-entry="ask">
               <td><code>wayslate ask</code></td>
               <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>). Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
