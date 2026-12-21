@@ -220,3 +220,13 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
+
+## Team safeguards (0.17.0)
+
+- `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
+  reports rejected methods. Use `explain` to inspect permitted choices privately.
+  The [project policy](../modules/private-state/README.md) always wins.
+- `wayslate gate message COMMIT_EDITMSG` checks attribution footers. Use
+  `gate approve` in the operator terminal and `gate consume` from the trusted
+  [hook adapter](../modules/product-guard/README.md). Never grant the agent
+  access to broker state or the approval terminal.

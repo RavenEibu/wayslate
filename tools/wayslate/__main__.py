@@ -62,7 +62,7 @@ def _wayslate_version():
     try:
         return pkg_version("wayslate")
     except PackageNotFoundError:
-        return "0.16.1"
+        return "0.17.0"
 
 
 def _register_gov_group(commands):

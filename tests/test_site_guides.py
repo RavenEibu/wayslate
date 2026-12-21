@@ -131,3 +131,17 @@ print(parser.format_help())
             self.assertIn('"status": "PAUSED"', output)
             self.assertIn('"status": "ACTIVE"', output)
             self.assertIn("TASK=tasks/invoice-idempotency/current.md", output)
+
+
+class ReleaseLinks(unittest.TestCase):
+    def test_release_and_local_targets(self):
+        import tomllib
+        version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+        for name in ("index.html", "docs.html", "js/docs-data.js"):
+            source = ROOT / "site" / name
+            body = source.read_text(encoding="utf-8")
+            self.assertIn(version, body)
+            if name.endswith(".html"):
+                for target in re.findall(r'(?:href|src)="([^"#?]+)', body):
+                    if ":" not in target and not target.startswith("/"):
+                        self.assertTrue((source.parent / target).exists(), target)

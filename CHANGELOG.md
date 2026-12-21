@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0
+
+- Establish Wayslate as the primary framework and keep predecessor history for provenance.
+- Validate optional private methods against accepted project choices with `wayslate rules`.
+- Add `wayslate gate` and trusted edit and Git hook examples for protected products.
+- Exclude work deployments from general rollouts and prohibit outbound transfers.
+- Expand searchable user guides and require explicit manual package publication.
+
 ## 0.16.1
 
 - **Universal privacy hardening:**

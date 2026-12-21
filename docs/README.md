@@ -52,3 +52,10 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserve existing page IDs and heading slugs for bookmarks. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`.
 
 Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
+
+## 0.17.0 team safeguards
+
+Wayslate owns generic development. See the [rollout policy](rollout.md) for
+one-way work imports, [private methods](../modules/private-state/README.md)
+for project precedence and [product protection](../modules/product-guard/README.md)
+for trusted adapter setup. The [CLI guide](cli.md) covers local checks.
