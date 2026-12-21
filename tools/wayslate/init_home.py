@@ -37,8 +37,8 @@ When a project repository defines stricter rules in its own `AI_BOOTSTRAP.md`, t
 """,
     "rules/user.md": """# User rules
 
-Personal standing rules generated from your verified lessons (`/learn` -> `/improve` -> `wayslate apply`).
-Add only durable preferences and workflow rules that apply across your projects; keep project-specific rules inside each project's `AI_BOOTSTRAP.md`.
+Personal standing rules approved by you (confirmed directly in solo mode, or distilled via `/learn` -> `/improve` -> `wayslate apply`).
+Add only short, durable preferences and workflow rules that apply across your projects; keep project-specific rules inside each project's `AI_BOOTSTRAP.md`.
 """,
     ".gitignore": "/.wayslate-state/\n",
 }
