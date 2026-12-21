@@ -746,6 +746,7 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   color: var(--ink-strong);
 }
 
+.doc-main :is(p, li, td) a,
 .doc-main a.inline-link {
   color: var(--ink-strong);
   text-decoration: underline;
@@ -864,6 +865,19 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+}
+
+/* Searchable entries stay readable and focusable on narrow screens. */
+.doc-main tr[data-entry] { scroll-margin-top: 20px; }
+.doc-main tr[data-entry]:focus { background: var(--accent-soft); }
+.doc-main tr[data-entry] td code { overflow-wrap: anywhere; }
+.doc-main tr[data-entry] td:first-child { width: 32%; }
+.doc-main section[data-entry] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.doc-main section[data-entry] + section { border-top: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .doc-main tr[data-entry] { display: grid; }
+  .doc-main tr[data-entry] td:first-child { width: auto; border-bottom: none; padding-bottom: 0; }
+  .doc-main table:has(tr[data-entry]) thead { position: absolute; clip-path: inset(50%); }
 }
 
 /* Brand showcase inside docs */
@@ -1119,6 +1133,10 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
 }
 
 .sr-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-size: 0.8rem;
   color: var(--ink-muted);
 }

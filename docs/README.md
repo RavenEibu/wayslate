@@ -40,11 +40,15 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 
 ## 5. Documentation Scope (Repository vs. Website Wiki)
 
-Wayslate maintains a strict, intentional boundary between **canonical repository documentation** and the **website wiki**:
+Use the repository for rules, interfaces, schemas and reproducible fixtures. Use the [website manual](../site/docs.html) for guided tasks, expected results and recovery steps. Start with the chat handoff or “Verify your first answer” to exercise a complete workflow.
 
-| Surface | Primary Audience | Role &amp; Scope | Rules |
-|---|---|---|---|
-| **Repository** (`README.md`, `START_WITH_AI.md`, `SKILLS_INDEX.md`, `core/`, `modules/`, `contracts/`, `docs/`, `examples/`, `templates/`) | AI assistants (via local checkout or `raw.githubusercontent.com`), contributors, CI checks | Single source of truth for normative rules, protocols, JSON Schemas, CLI/MCP contracts, runnable synthetic examples, and release history (`CHANGELOG.md`). | Concise, machine-readable, Markdown/JSON-first, verified by `tests/` and `tools/manifest_check.py`. |
-| **Website Wiki** (`site/index.html`, `site/docs.html`, `site/enterprise.html`, `site/js/docs-data.js`) | End users, evaluators, teams onboarding to Wayslate | Complete, searchable, VS Code-style user manual explaining every concept, workflow, skill (35 active + 99 catalog), CLI command (33), MCP tool (13), deterministic tool (36 + 10 team), storage connector, contract (23), and example workspace with practical "when and how to use" guides. | Always grounded in repository truth; never invents divergent rules or contradicts `core/` or `contracts/`. |
+| If you change | Check the source | Update the manual |
+|---|---|---|
+| Commands or retrieval | [CLI](cli.md), [knowledge](knowledge.md), command help and tests | Quickstart, worked examples, troubleshooting and CLI reference |
+| Skills | [Skill index](../SKILLS_INDEX.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
+| MCP and tools | [Tool definitions](../tools/wayslate/mcp_server.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
+| Workspace and storage | [Core](../core/README.md), [contracts](../contracts/README.md) and [examples](../examples/README.md) | Connector availability, example manifest and validation steps |
 
-When adding or changing a feature in Wayslate, update the canonical repository surface first (`core/`, `contracts/`, `docs/cli.md`, `SKILLS_INDEX.md`), then update the corresponding wiki page in `site/js/docs-data.js`.
+Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserve existing page IDs and heading slugs for bookmarks. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`.
+
+Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.

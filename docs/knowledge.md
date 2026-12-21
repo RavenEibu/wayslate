@@ -45,4 +45,10 @@ The evidence budget charges one unit per UTF-8 byte of each serialized chunk, in
 
 Write one claim per sentence with its exact pack citation in square brackets before the final period. Use `UNKNOWN` alone when evidence is insufficient. Check reads the latest pack receipt for this OS login and audience, rechecks access and source bytes, and fails on missing, out-of-pack or stale citations. In concurrent sessions, check before issuing another question for the same audience. A successful check establishes citation coverage only. Interpretation, deployment and runtime claims require independent evidence.
 
-A failed answer or explicit miss records the question as a candidate through the deduplicating, secret-filtered learn command. The answer text stays out of the lesson. Use `/improve` to review and promote candidates. The optional local endpoint interface is `modules/knowledge/embeddings.py`. No command loads a provider or calls a model.
+Use the full citation when possible. A unique `short_ref` from the current pack also works. The checker reports `semantic_support: NOT_EVALUATED` even when all citations pass.
+
+A failed check returns exit 1. Add `--record-gap` to capture the original question on failure, or use `--feedback miss` to record a miss explicitly. Both use the deduplicating, secret-filtered learn command. The answer text stays out of the lesson.
+
+## Optional semantic ranking
+
+Leave `WAYSLATE_EMBED_URL` unset for local retrieval. When configured, the embedding adapter can send the question and the first 1,000 characters of up to 128 eligible chunks to that endpoint before pack budgeting. Check the audience and endpoint first. `WAYSLATE_EMBED_MODEL` selects the model and `WAYSLATE_EMBED_API_KEY` supplies optional credentials. A failed request can leave only lexical ranking. `--tokens N` sets the pack budget to four times N bytes, overriding `--budget` regardless of ranking method.

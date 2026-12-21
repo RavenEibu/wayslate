@@ -29,15 +29,17 @@ Use `team-status --include-remote --remote NAME` to compare local and remote-tra
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Antigravity, OpenCode, or Open WebUI directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_replay`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`):
+Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Antigravity, OpenCode, or Open WebUI directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
 wayslate mcp
 
-# Streamable HTTP transport (loopback by default; --token-env required for remote binds)
-WAYSLATE_MCP_TOKEN="change-me" wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
+# Alternatively, use HTTP after setting WAYSLATE_MCP_TOKEN in the server environment
+wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
+
+To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview can include other settings. Keep it private. Use `--uninstall vscode` to remove the entry. See `wayslate mcp --help` for client names, executable and config path overrides.
 
 ## Run from a single portable file (`wayslate.pyz`)
 
@@ -60,6 +62,8 @@ wayslate start ~/my-project
 
 `wayslate start [REPO]` asks up to five plain-language questions (name, preferred language, project name, solo or team, plus companion vs. inline layout when a code repository is detected) and runs `init-home`, `sync`, `init`, `deployment.json` creation, knowledge-root registration, `index build`, and `check` in one pass. When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` so code history stays clean; personal/non-code folders stay inline in one workspace. Pass `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--no-sync`) for non-interactive use.
 
+Use `--minimal` to skip templates and deployment metadata. New search roots created by `start` have shared visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
+
 ## Initialize and configure a home
 
 Set `WAYSLATE_HOME` to the directory that holds your context. The default is `~/.wayslate`.
@@ -67,10 +71,10 @@ Set `WAYSLATE_HOME` to the directory that holds your context. The default is `~/
 ```sh
 export WAYSLATE_HOME="$HOME/context"
 wayslate init-home
-git -C "$WAYSLATE_HOME" init
-git -C "$WAYSLATE_HOME" add config .gitignore
-git -C "$WAYSLATE_HOME" commit -m "Initialize Wayslate home"
+git -C "$WAYSLATE_HOME" status --short
 ```
+
+When Git is available, `init-home` attempts to initialize the home as its own worktree and commit newly created files. Check warnings before applying proposals.
 
 `init-home` creates `rules/`, `skills/`, `catalog/`, `learning/inbox/`, `learning/applied/`, `learning/proposals/`, `learning/decisions/`, and the starter configuration below, and seeds `rules/core.md`, `rules/user.md`, `rules/AGENTS.md`, skills, the catalog, and `library.md` from the kit (pass `--no-seed` to skip seeding). It preserves existing files so your `rules/user.md` and custom skills are never overwritten. The starter `.gitignore` excludes local locks, goal state, and the derived index under `.wayslate-state/`. Add that entry to your ignore rules if you already have a `.gitignore`.
 
@@ -81,6 +85,8 @@ git -C "$WAYSLATE_HOME" commit -m "Initialize Wayslate home"
 ```sh
 wayslate init /path/to/my-project --name "My Project" --owner "Sam" --language auto
 ```
+
+Use `--adapters all` to add Copilot, Cursor and Windsurf adapters, or name a subset such as `--adapters cursor,copilot`. The core adapters remain.
 
 Set each user's language in `config/humans.toml`. Use a BCP 47 tag or `auto`, which means to reply in the user's language.
 
@@ -116,7 +122,7 @@ enabled = false
 
 - `wayslate learn SLUG [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input. An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
 - `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits the full patch, and refreshes provider links. It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. A sync warning means the commit succeeded and links still need attention.
-- `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It creates provider directories when needed and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. Existing destinations that conflict with active skills are reported and preserved.
+- `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It creates provider directories when needed and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 
 ```sh
 wayslate learn document-checks --provider codex --task impl-scoped < lesson.md
@@ -129,9 +135,10 @@ wayslate sync --only codex --dry-run
 - `wayslate skills list [--catalog]` lists active skills and optionally the catalog.
 - `wayslate skills usage [--days N]` counts invocation markers, slash commands, and references to `SKILL.md` in recent Claude and Codex JSONL sessions. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate.
 - `wayslate skills activate CATALOG_PATH [--name NAME]` proposes copying a catalog skill to `skills/`. Reactivating from `catalog/retired/` proposes a move.
+- `wayslate skills install DIRECTORY [--name NAME]` proposes importing a local directory containing `SKILL.md`. Review the source and any bundled scripts.
 - `wayslate skills retire NAME` proposes moving an active skill to `catalog/retired/`.
 
-Activation and retirement write a patch to `learning/proposals/`. Review it and pass the printed filename to `wayslate apply` to change the skill directories.
+Activation, installation and retirement write a patch to `learning/proposals/`. Review it and pass the printed filename to `wayslate apply` to change the skill directories.
 
 ```sh
 wayslate skills list --catalog
@@ -175,11 +182,11 @@ Read-only Markdown outline and exact literal extractor built for bounded-context
 wayslate slice START_WITH_AI.md --outline
 
 # 2. Extract exact literal sections by title, slug, 'Parent > Child' path, or #index
-wayslate slice context.md --section GOAL --section NEXT
-wayslate slice START_WITH_AI.md --section "#3" --max-bytes 2000
+wayslate slice examples/personal-gdrive/CONTEXT.md --section GOAL --section NEXT
+wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
-wayslate slice context.md --lines 1:35
+wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
 ```
 
@@ -205,11 +212,11 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
-- `wayslate privacy-check ...`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
+- `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
 - `wayslate plan --policy FILE --env FILE --task FILE`: lowest-sufficient execution plan and worker provenance without mandatory `SeatContext` (#12).
 - `wayslate handoff-check MANIFEST`: four-part active blocker handoff preflight (F-036).
 - `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016).
-- `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028).
+- `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028). Every subcommand requires `--project ID --work-context NAME`. Start with `wayslate thread start --project atlas --work-context rehearsal --title "Book a room"`. Use the returned `thread_id` as a positional argument to pause or resume in that same scope.
 - `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
