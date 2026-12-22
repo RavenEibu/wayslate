@@ -118,12 +118,80 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("Ready.", result.stdout)
         self.assertIn("wayslate check", result.stderr)
         self.assertIn("ERROR CRITICAL_MARKER_MISSING", result.stdout)
-        self.assertEqual(result.stdout.count("ERROR BOOTSTRAP_TARGET_MISSING"), 2)
+        self.assertIn("ERROR BOOTSTRAP_TARGET_MISSING", result.stdout)
+        self.assertIn("WARN BOOTSTRAP_TARGET_MISSING", result.stdout)
         (self.repo / "CONTEXT.toml").write_bytes(b"bad = [")
         result = self.cli("check", success=False)
         self.assertIn("cannot read", result.stderr)
         self.assertIn("ERROR CONTEXT_REGISTRY_PARSE", result.stdout)
         self.assertIn("(TOML)", result.stdout)
+
+    def test_legacy_0_18_bootstrap_and_owner_entry_remain_compatible(self):
+        # Frozen 0.18.0-style bootstrap mentioning optional/prose docs and directory entries.
+        self.start("--owner", "Ana López", "--language", "es")
+        (self.repo / "docs").mkdir()
+        (self.repo / "my file.md").write_text("# Spaced\n", encoding="utf-8")
+        (self.repo / "AI_BOOTSTRAP.md").write_text(
+            "# AI bootstrap\n\n"
+            "Adapters (`.github/copilot-instructions.md`) stay thin.\n"
+            "Never write `secrets.json`.\n"
+            "Follow `core/SAFE_WRITE.md` and [spaced](my%20file.md \"My Title\") and [docs](docs/).\n\n"
+            "## Default entry files\n\n"
+            "```text\nAI_BOOTSTRAP.md\nCONTEXT.toml\ncontext.md\ndocs/\n```\n\n"
+            "Start in `MODE = AUDIT`.\nEVIDENCE != AUTHORIZATION\n",
+            encoding="utf-8",
+        )
+        check_out = self.cli("check").stdout
+        self.assertIn("WAYSLATE_CHECK=PASS", check_out)
+        self.assertNotIn("ERROR BOOTSTRAP_TARGET_MISSING", check_out)
+
+        # Simulate legacy 0.18.0 humans.toml slug entry without login/aliases.
+        (self.home / "config/humans.toml").write_text(
+            '[default]\nlanguage = "auto"\n\n[humans.ana-l-pez]\nname = "Ana López"\nlanguage = "es"\n',
+            encoding="utf-8",
+        )
+        self.start("--owner", "Ana López", "--language", "es")
+        self.assertEqual(self.cli("lang", "--human", "Ana López").stdout.strip(), "es")
+
+    def test_companion_ask_preserves_home_and_cross_dir_receipt(self):
+        self.git("init", "-q")
+        (self.repo / "package.json").write_text('{"name":"demo"}\n', encoding="utf-8")
+        context = self.base / "demo-context"
+        self.start("--context-repo", context)
+        # Home skills must remain queryable from inside the companion code repository.
+        home_chunks = json.loads(self.cli("ask", "diagnose", "--json", cwd=self.repo).stdout)["chunks"]
+        self.assertTrue(any(c["repo"] == "home" for c in home_chunks), home_chunks)
+        # Asking in code repo and verifying citations from companion context share the same receipt key.
+        pack = json.loads(self.cli("ask", "garden", "--json", cwd=self.repo).stdout)
+        self.assertTrue(pack["chunks"], pack)
+        answer = self.base / "answer.md"
+        answer.write_text(f"Grounded in [{pack['chunks'][0]['citation']}].\n", encoding="utf-8")
+        self.cli("ask", "--check", str(answer), cwd=context)
+
+    def test_minimal_team_and_partial_adoption_and_monorepo_package(self):
+        # --minimal with --mode team must still omit deployment.json and templates/.
+        self.start("--mode", "team", "--minimal")
+        self.assertFalse((self.repo / "deployment.json").is_file())
+        self.assertFalse((self.repo / "templates").is_dir())
+
+        # Partial adoption: AI_BOOTSTRAP.md + lowercase context.md adopts cleanly.
+        partial = self.base / "partial"
+        partial.mkdir()
+        (partial / "AI_BOOTSTRAP.md").write_text("# Custom\n", encoding="utf-8")
+        (partial / "context.md").write_text("# State\n", encoding="utf-8")
+        self.start(str(partial))
+        self.assertIn("WAYSLATE_CHECK=PASS", self.cli("check", str(partial)).stdout)
+
+        # Monorepo package with its own package.json keeps its own companion instead of hijacking root.
+        mono = self.base / "mono"
+        pkg = mono / "packages" / "foo"
+        pkg.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q"], env=self.env, cwd=mono, check=True)
+        (mono / "package.json").write_text('{"name":"mono"}\n', encoding="utf-8")
+        (pkg / "package.json").write_text('{"name":"foo"}\n', encoding="utf-8")
+        self.start(cwd=pkg)
+        self.assertTrue((pkg.parent / "foo-context" / "CONTEXT.toml").is_file())
+        self.assertFalse((mono.parent / "mono-context").exists())
 
     def test_companion_resolution_and_opt_in_pointer(self):
         self.git("init", "-q")

@@ -174,7 +174,8 @@ def run(args):
     if team:
         bootstrap += PERSONAL_METHODS
     goal = getattr(args, "goal", "")
-    if is_portable(repo):
+    existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
+    if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and "CONTEXT.toml" not in existing_names:
         adopt_bootstrap(repo, state, rules)
     written = []
     files_to_write = [
@@ -199,7 +200,7 @@ def run(args):
     for rel, text in files_to_write:
         if write_new(repo / rel, text):
             written.append(rel)
-    if team or getattr(args, "full", False):
+    if (team or getattr(args, "full", False)) and not getattr(args, "minimal", False):
         from onboarding import deployment
 
         data = deployment(dict(project=slug, user_id=slugify(args.owner), language=args.language,

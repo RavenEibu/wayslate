@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import tomllib
 import unicodedata
 from contextlib import closing
@@ -110,8 +111,9 @@ def check_index(root, report):
                 if (not file.resolve().is_relative_to(root) or not file.is_file()
                         or digest_file(file) != digest):
                     report("STALE_INDEX", "index", index, "Indexed source missing or changed", rel)
-        from wayslate import _ensure_runtime_paths
-        _ensure_runtime_paths()
+        kit_base = str(Path(__file__).resolve().parents[1])
+        if kit_base not in sys.path:
+            sys.path.insert(0, kit_base)
         from modules.knowledge.store import MAX_BYTES, files, has_secret, roots, sections
 
         cfg = root / "config/knowledge.toml"
@@ -130,7 +132,7 @@ def check_index(root, report):
                 continue
             if "\0" not in text and any(not has_secret(body) for _, _, body in sections(text.splitlines(True))):
                 report("STALE_INDEX", "index", index, "Home source absent from index", rel)
-    except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError):
+    except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError, ImportError):
         report("INDEX_UNVERIFIED", "index", index, "Cannot verify index", "invalid or unavailable database")
 
 
@@ -584,7 +586,20 @@ def configure(parser):
 
 
 def run(args):
-    findings = diagnose(workspace_root(args.repo))
+    extra_findings = []
+    try:
+        target_repo = workspace_root(args.repo)
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        target_repo = args.repo.expanduser().resolve()
+        extra_findings.append({
+            "severity": "ERROR",
+            "id": "COMPANION_CONFIG_INVALID",
+            "category": "home",
+            "path": "home/.wayslate-state/companions.toml",
+            "message": str(exc),
+            "evidence": "companion resolution failed; fell back to requested repo",
+        })
+    findings = extra_findings + diagnose(target_repo)
     check_home = getattr(args, "home", False) or getattr(args, "home_dir", None) is not None
     home_dir = None
     if check_home:

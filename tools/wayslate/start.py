@@ -13,7 +13,7 @@ from typing import Literal
 from . import check as check_cmd
 from . import index as index_cmd
 from . import init_home, init_project, lang, sync as sync_cmd
-from .common import commit, companion_for, git, git_root, home, human, locked, register_companion
+from .common import atomic_write, commit, companion_for, git, git_root, home, human, locked, register_companion
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -197,6 +197,16 @@ def _prompt(question, default, non_interactive):
     return answer or default
 
 
+def _is_legacy_slug_entry(key, entry, owner):
+    return (
+        isinstance(entry, dict)
+        and "login" not in entry
+        and "aliases" not in entry
+        and key == init_project.slugify(owner)
+        and lang.normalize(entry.get("name", key)) in {lang.normalize(owner), lang.normalize(key)}
+    )
+
+
 def _set_user_language(home_dir, owner, language):
     humans_path = home_dir / "config" / "humans.toml"
     if not humans_path.is_file():
@@ -206,12 +216,20 @@ def _set_user_language(home_dir, owner, language):
         humans = data.get("humans", {})
         login = human()
         known = lang.identities(humans)
-        if lang.normalize(login) in known:
-            existing = known[lang.normalize(login)]
-            if known.get(lang.normalize(owner), existing) != existing:
-                raise ValueError(f"human alias collision: {owner!r}")
+        owner_key = lang.normalize(owner)
+        login_key = lang.normalize(login)
+        if login_key in known:
+            existing = known[login_key]
+            owner_match = known.get(owner_key)
+            if owner_match not in (None, existing, lang._AMBIGUOUS):
+                if not _is_legacy_slug_entry(owner_match, humans.get(owner_match), owner):
+                    raise ValueError(f"human alias collision: {owner!r}")
             return False
-        aliases = sorted({lang.normalize(owner), init_project.slugify(owner)})
+        owner_match = known.get(owner_key)
+        if owner_match not in (None, lang._AMBIGUOUS) and _is_legacy_slug_entry(owner_match, humans.get(owner_match), owner):
+            # Reuse legacy 0.18.x slug-keyed entry rather than colliding with OS login.
+            return False
+        aliases = sorted({owner_key, init_project.slugify(owner)})
         entry = dict(login=login, display_name=owner, aliases=aliases, language=language)
         lang.identities({**humans, login: entry})
         block = f"\n[humans.{json.dumps(login, ensure_ascii=False)}]\n" + "".join(
@@ -221,18 +239,29 @@ def _set_user_language(home_dir, owner, language):
         return True
 
 
-def _link_pointer(code, target):
+_OWN_POINTER_RE = re.compile(r"^Read `[^`\n]+AI_BOOTSTRAP\.md` first and follow it\.\r?\n?$")
+
+
+def _check_link_pointer(code, target):
     if git_root(code) != code:
         raise ValueError("--link-code-pointer requires a Git worktree root")
     pointer = code / "AGENTS.md"
     body = f"Read `{target / 'AI_BOOTSTRAP.md'}` first and follow it.\n"
-    if (git(code, "ls-files", "-z", "--", pointer.name).stdout or pointer.is_symlink() or pointer.is_dir()
-            or (pointer.is_file() and pointer.read_text(encoding="utf-8") != body)):
+    if git(code, "ls-files", "-z", "--", pointer.name).stdout or pointer.is_symlink() or pointer.is_dir():
         raise ValueError(f"refusing to replace an existing or tracked {pointer}")
+    if pointer.is_file():
+        existing = pointer.read_text(encoding="utf-8")
+        if existing != body and not _OWN_POINTER_RE.fullmatch(existing):
+            raise ValueError(f"refusing to replace an existing or tracked {pointer}")
     location = git(code, "rev-parse", "--git-path", "info/exclude").stdout.rstrip(b"\r\n")
     exclude = code / os.fsdecode(location)
     if exclude.is_symlink() or exclude.parent.is_symlink():
         raise ValueError(f"unsafe Git exclude path: {exclude}")
+    return pointer, body, exclude
+
+
+def _link_pointer(code, target):
+    pointer, body, exclude = _check_link_pointer(code, target)
     exclude.parent.mkdir(parents=True, exist_ok=True)
     if not exclude.is_file() or "/AGENTS.md" not in exclude.read_text(encoding="utf-8").splitlines():
         with exclude.open("a", encoding="utf-8") as stream:
@@ -240,7 +269,7 @@ def _link_pointer(code, target):
     # check-ignore rejects the --literal-pathspecs added by our Git wrapper.
     if subprocess.run(["git", "-C", code, "check-ignore", "-q", "--", pointer.name]).returncode:
         raise ValueError("Git does not ignore AGENTS.md, skipping local pointer")
-    init_project.write_new(pointer, body)
+    atomic_write(pointer, body.encode("utf-8"))
 
 
 def _register_knowledge_root(home_dir, slug, repo):
@@ -299,6 +328,7 @@ def run(args):
     if match:
         repo = match[0]
     elif (args.layout != "inline" and repo == Path.cwd().resolve()
+          and not detect_code_repository(repo)
           and not (repo / "AI_BOOTSTRAP.md").is_file() and not (repo / "CONTEXT.toml").is_file()):
         parent = git_root(repo)
         if parent and parent != repo and detect_code_repository(parent) and not (parent / "AI_BOOTSTRAP.md").is_file():
@@ -366,10 +396,14 @@ def run(args):
     state, _ = init_project.surfaces(target_dir)
     goal = "" if (target_dir / state).is_file() else _prompt("Project goal (one line, optional)", "", non_interactive)
     link_pointer = args.link_code_pointer
-    if link_pointer and (not code_repo or git_root(code_repo) != code_repo):
-        raise ValueError("--link-code-pointer requires a companion workspace and Git worktree root")
+    if link_pointer:
+        if not code_repo or git_root(code_repo) != code_repo:
+            raise ValueError("--link-code-pointer requires a companion workspace and Git worktree root")
+        _check_link_pointer(code_repo, target_dir)
     if code_repo and not link_pointer and not non_interactive and git_root(code_repo) == code_repo:
         link_pointer = _prompt("Create a Git-excluded AGENTS.md in the code repo?", "no", False).lower() in ("y", "yes")
+        if link_pointer:
+            _check_link_pointer(code_repo, target_dir)
 
     print("\nSetting up Wayslate...")
     init_home.run(argparse.Namespace(no_seed=False))
@@ -384,7 +418,9 @@ def run(args):
             print("Note: some provider skill links already existed and were kept untouched.")
 
     init_project.run(argparse.Namespace(repo=target_dir, name=name, owner=owner, language=language,
-                                        entry=[], adapters="core", mode=mode, full=args.full, goal=goal))
+                                        entry=[], adapters="core", mode=mode,
+                                        full=getattr(args, "full", False),
+                                        minimal=getattr(args, "minimal", False), goal=goal))
     if code_repo and _link_code_source(target_dir, slug, code_repo) == "error":
         raise ValueError(f"cannot link {code_repo} in {target_dir / 'CONTEXT.toml'}; "
                          "check write access, project IDs and [[sources]] tables, then retry start")

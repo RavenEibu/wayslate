@@ -18,30 +18,58 @@ def normalize(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
+_AMBIGUOUS = object()
+
+
 def identities(humans):
-    """Resolve both legacy name fields and explicit display names."""
+    """Resolve both legacy name fields and explicit display names.
+
+    Explicit login/alias collisions fail immediately. Duplicate legacy `name`
+    fields are marked ambiguous and only fail when actually looked up.
+    """
     if not isinstance(humans, dict):
         raise ValueError("[humans] must be a table")
-    result = {}
+    strict = {}
+    soft = {}
     for login, entry in humans.items():
         if not isinstance(entry, dict) or entry.get("login", login) != login:
             raise ValueError(f"invalid login for humans.{login}")
         aliases = entry.get("aliases", [])
         if not isinstance(aliases, list):
             raise ValueError(f"humans.{login}.aliases must be an array")
-        names = [entry[key] for key in ("name", "display_name") if key in entry]
-        for name in (login, *names, *aliases):
+        strict_names = [login, *aliases]
+        if "display_name" in entry:
+            strict_names.append(entry["display_name"])
+        for name in strict_names:
             key = normalize(name)
-            if result.setdefault(key, login) != login:
-                raise ValueError(f"human alias collision: {name!r} ({result[key]}, {login})")
+            if strict.setdefault(key, login) != login:
+                raise ValueError(f"human alias collision: {name!r} ({strict[key]}, {login})")
+        if "name" in entry:
+            key = normalize(entry["name"])
+            prev = soft.get(key)
+            if prev is None:
+                soft[key] = login
+            elif prev != login:
+                soft[key] = _AMBIGUOUS
+    result = dict(soft)
+    result.update(strict)
     return result
+
+
+def resolve_login(humans, requested):
+    mapping = identities(humans)
+    key = normalize(requested)
+    resolved = mapping.get(key, requested)
+    if resolved is _AMBIGUOUS:
+        raise ValueError(f"ambiguous human name: {requested!r}; pass an explicit login")
+    return resolved
 
 
 def run(args):
     config = read_config("humans")
     requested = args.human or human()
     humans = config.get("humans", {})
-    login = identities(humans).get(normalize(requested), requested)
+    login = resolve_login(humans, requested)
     entry = humans.get(login, {})
     language = entry.get("language") or config.get("default", {}).get("language") or "auto"
     if args.json:

@@ -542,7 +542,7 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
             errors.append(f"projects.{project_id} is not a table")
             continue
         aliases = meta.get("aliases", [])
-        if not isinstance(aliases, list) or (not aliases and ("aliases" in meta or not is_compact)):
+        if not isinstance(aliases, list) or (not aliases and not is_compact):
             errors.append(f"projects.{project_id}.aliases must be a non-empty array")
             aliases = []
         for alias in aliases:

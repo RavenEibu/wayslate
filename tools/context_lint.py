@@ -11,6 +11,7 @@ import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import unquote
 
 try:
     from wayslate.common import is_portable, workspace_entries
@@ -464,11 +465,12 @@ def check_context_budgets(root: Path) -> list[dict[str, str]]:
             f"bootstrap is {byte_size(bootstrap)} bytes; target <= {ROOT_BOOTSTRAP_WARN_BYTES} for progressive loading",
         ))
 
-    for capsule in root.iterdir():
-        if capsule.name.casefold() not in {"context.md", "resume.md", "startup.md"}:
-            continue
-        if capsule.is_file() and byte_size(capsule) > PROJECT_CONTEXT_WARN_BYTES:
-            out.append(issue("WARN", "CAPSULE_BUDGET", capsule, f"capsule exceeds {PROJECT_CONTEXT_WARN_BYTES} bytes"))
+    if root.is_dir():
+        for capsule in root.iterdir():
+            if capsule.name.casefold() not in {"context.md", "resume.md", "startup.md"}:
+                continue
+            if capsule.is_file() and byte_size(capsule) > PROJECT_CONTEXT_WARN_BYTES:
+                out.append(issue("WARN", "CAPSULE_BUDGET", capsule, f"capsule exceeds {PROJECT_CONTEXT_WARN_BYTES} bytes"))
 
     projects = root / "projects"
     if projects.is_dir():
@@ -521,12 +523,29 @@ def check_semantic_retention(root: Path, portable=False) -> list[dict[str, str]]
     return out
 
 
+def _normalize_bootstrap_target(value: str) -> str:
+    raw = value.strip()
+    if not raw:
+        return ""
+    if raw.startswith("<"):
+        end = raw.find(">")
+        raw = raw[1:end] if end != -1 else raw.strip("<>")
+    else:
+        # Strip optional Markdown link title: path.md "title" or path.md 'title'
+        m = re.match(r'^(\S+)(?:\s+(?:"[^"]*"|\'[^\']*\'|\([^)]*\)))?\s*$', raw)
+        if m:
+            raw = m.group(1)
+    rel = unquote(raw.split("#", 1)[0].split("?", 1)[0]).strip()
+    return rel
+
+
 def check_bootstrap_targets(root: Path, registry) -> list[dict[str, str]]:
     path = root / "AI_BOOTSTRAP.md"
     if not path.is_file():
         return []
     text = read(path)
-    targets = set()
+    required_targets: set[str] = set()
+    prose_targets: set[str] = set()
     # A fenced entry list can include extensionless files and paths with spaces.
     entries = False
     fence = None
@@ -536,22 +555,31 @@ def check_bootstrap_targets(root: Path, registry) -> list[dict[str, str]]:
             fence = None if fence else stripped[:3]
         elif fence:
             if entries and stripped:
-                targets.add(stripped.removeprefix("- ").strip("`"))
+                required_targets.add(stripped.removeprefix("- ").strip("`"))
         elif stripped.startswith("#"):
             entries = bool(re.search(r"\bentry[ -]+files?\b", stripped, re.I))
         elif "optional" not in line.casefold():
-            targets.update(re.findall(r"`([\w./-]+\.(?:md|toml|json|txt|ya?ml|py|mdc))`", line, re.I))
-    targets.update(re.findall(r"\[[^\]]+\]\(([^)]+)\)", text))
+            prose_targets.update(re.findall(r"`([\w./-]+\.(?:md|toml|json|txt|ya?ml|py|mdc))`", line, re.I))
+    prose_targets.update(re.findall(r"\[[^\]]+\]\(([^)]+)\)", text))
     if registry and isinstance(registry.get("bootstrap"), str):
-        targets.add(registry["bootstrap"])
+        required_targets.add(registry["bootstrap"])
     out = []
-    for value in sorted(targets):
-        rel = value.split("#", 1)[0].strip("<>")
+    seen_required: set[str] = set()
+    for value in sorted(required_targets):
+        rel = _normalize_bootstrap_target(value)
         if not rel or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
             continue
+        seen_required.add(rel)
         target = root / rel
-        if not target.resolve().is_relative_to(root) or not target.is_file():
+        if not target.resolve().is_relative_to(root) or not target.exists():
             out.append(issue("ERROR", "BOOTSTRAP_TARGET_MISSING", path, f"missing local entry file: {rel}"))
+    for value in sorted(prose_targets):
+        rel = _normalize_bootstrap_target(value)
+        if not rel or rel in seen_required or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
+            continue
+        target = root / rel
+        if not target.resolve().is_relative_to(root) or not target.exists():
+            out.append(issue("WARN", "BOOTSTRAP_TARGET_MISSING", path, f"missing referenced local target: {rel}"))
     return out
 
 
