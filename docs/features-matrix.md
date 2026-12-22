@@ -31,7 +31,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | F-015 | Rich First Run | Core + CLI | `contracts/{work,methodology,ai-collaboration}-profile.schema.json`, `tools/onboarding.py`, `wayslate onboard` | `tests/framework/test_onboarding.py` |
 | F-016 | Shadow learning + steward review | Module + CLI | `contracts/{learning-candidate,steward-decision}.schema.json`, `wayslate review`, `promotion-review` skill | `tests/framework/test_steward_review.py` |
 | F-017 | Semantic context doctor | Core + CLI | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/storage_connector.py`, `wayslate doctor`, `wayslate check` | `tests/framework/test_context_doctor.py`, `tests/framework/test_context_lint.py` |
-| F-018 | Feature genealogy | Docs + manifest | `MANIFEST.toml`, `docs/features-matrix.md`, `docs/batches/` | `tools/manifest_check.py` |
+| F-018 | Feature genealogy | Docs + manifest | `MANIFEST.toml`, `docs/features-matrix.md` | `tools/manifest_check.py` |
 | F-019 | Provider/domain-neutral extraction | Core | `MANIFEST.toml`, `tools/manifest_check.py`, `examples/` | `tools/manifest_check.py` |
 | F-020 | Environment-scoped capability readiness | Module | `contracts/environment.schema.json`, `modules/capabilities/` | `tests/framework/test_capability_action.py` |
 | F-021 | Shared optimistic reconciliation | Optional adapter | `modules/private-state/reconcile.py` | `modules/private-state/tests/test_optional_adapters.py` |

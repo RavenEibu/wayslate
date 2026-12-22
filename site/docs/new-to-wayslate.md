@@ -4,7 +4,7 @@
 
 HTML page: `new-to-wayslate.html`
 
-**Pick your starting point
+**Pick your starting point**
 
 - **Never used AI workflows before?** Read this page first (5 minutes, zero technical jargon).
 - **Ready to try in a web chat (no installs)?** Jump to [Get started in a chat](start-with-ai.md).

@@ -71,13 +71,13 @@ Always preview with `--dry-run` first:
 # 1. Preview the rollout plan (read-only)
 wayslate rollout \
   --registry /path/to/control-repo/state/wayslate-adoptions.json \
-  --projects /path/to/workspace-control/registry/projects.toml \
+  --projects /path/to/projects.toml \
   --dry-run
 
 # 2. Apply upgrades, open PRs (and auto-merge only where merge_policy == "auto_merge"), and update the registry
 wayslate rollout \
   --registry /path/to/control-repo/state/wayslate-adoptions.json \
-  --projects /path/to/workspace-control/registry/projects.toml \
+  --projects /path/to/projects.toml \
   --update-registry
 ```
 
@@ -108,8 +108,7 @@ Any person or AI without shell access can run the exact same workflow by followi
 
 ## Authority and restricted deployments
 
-Wayslate owns generic development. The predecessor ai-context remains a historical
-source for extraction provenance. Observe the Wayslate framework-evolution branch
+Wayslate owns generic development. Observe the Wayslate framework-evolution branch
 before proposing a regression. Only an approved and tested import changes the
 adopted commit. Keep project policy, evidence and personal state in their stores.
 

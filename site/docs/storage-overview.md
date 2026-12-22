@@ -4,7 +4,7 @@
 
 HTML page: `storage-overview.html`
 
-**ARCHITECTURAL PRINCIPLE // BYO-STORAGE
+**ARCHITECTURAL PRINCIPLE // BYO-STORAGE**
 
 Git is Wayslate’s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.
 

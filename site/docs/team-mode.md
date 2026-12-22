@@ -53,7 +53,7 @@ The designated reviewer checks the diff and CI, then posts the generated approva
 
 ## Verify real cross-user isolation
 
-**SECURITY REALITY CHECK
+**SECURITY REALITY CHECK**
 
 A protected branch or green CI alone does not prove cross-user isolation. Verify provider ACLs and branch permissions using a second non-owner identity before enabling shared multi-user writes, and keep runtime/production credentials independent of context storage permissions.
 

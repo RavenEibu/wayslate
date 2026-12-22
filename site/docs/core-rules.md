@@ -4,7 +4,7 @@
 
 HTML page: `core-rules.html`
 
-**In plain words: what is a rule vs. a skill?
+**In plain words: what is a rule vs. a skill?**
 
 A **rule** is an “always or never” boundary checked in every conversation (for example, “explain simply” or “never edit my original sheet without asking”). A **skill** is a step-by-step recipe loaded only when a specific recurring task comes up. Long chats can lose track of rules read only at startup, so Wayslate workspaces also keep a short action-time rules card that agents re-check right before writing or sharing. New to Wayslate? See [New to AI? Start here](new-to-wayslate.md).
 

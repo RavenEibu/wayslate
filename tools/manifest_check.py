@@ -23,7 +23,82 @@ BUILTIN_FORBIDDEN = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|ya29\.[A-Za-z0-9._-]{10,}|AKIA[0-9A-Z]{16})\b"),
 )
-SKIP = {"MANIFEST.toml", "manifest_check.py", ".git", "catalog", "__pycache__"}  # catalog = vendored third-party text
+# Kit-only structural leaks: they describe the shape of a private inventory, never a real private name
+# (owner-supplied names belong in WAYSLATE_PRIVATE_MARKERS_FILE).
+_PRIVATE_VISIBILITY_RE = re.compile(r"\bprivate\b", re.I)
+_TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$")
+_ORIGIN_LINE_RE = re.compile(r"(?:^|\s)(?:\*\*)?Origin(?::\*\*|\*\*:|:)", re.I)
+_ORIGIN_REPO_PATH_RE = re.compile(
+    r"(?<![\w./-])(?P<left>[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?):(?!/)(?P<right>[^\s`,;)]+)"
+)
+_LOCAL_FILE_EXT_RE = re.compile(r"\.[A-Za-z0-9]{1,8}$")
+_LINE_RANGE_RE = re.compile(r"^L?\d+(?:-L?\d+)?$", re.I)
+_URL_SCHEMES = {"http", "https", "mailto", "ftp", "file", "ssh", "git"}
+SKIP = {"manifest_check.py", ".git", "catalog", "__pycache__"}  # catalog = vendored third-party text
+
+
+def _split_table_row(line: str) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def _has_private_origin(line: str) -> bool:
+    m = _ORIGIN_LINE_RE.search(line)
+    if not m:
+        return False
+    tail = line[m.end():]
+    for ref in _ORIGIN_REPO_PATH_RE.finditer(tail):
+        left = ref.group("left")
+        right = ref.group("right").rstrip(".,;:")
+        if left.lower() in _URL_SCHEMES or right.startswith("//"):
+            continue
+        # Allow local file:line references such as `docs/guide.md:42` or `README.md:L10-L20`.
+        if _LOCAL_FILE_EXT_RE.search(left) and _LINE_RANGE_RE.fullmatch(right):
+            continue
+        return True
+    return False
+
+
+def _scan_kit_markdown(rel: Path, lines: list[str]) -> list[str]:
+    findings: list[str] = []
+    vis_col: int | None = None
+    pending_vis_col: int | None = None
+    for n, line in enumerate(lines, 1):
+        if _has_private_origin(line):
+            findings.append(f"private origin reference: {rel}:{n}")
+        if "|" in line:
+            if pending_vis_col is not None and _TABLE_SEP_RE.match(line):
+                vis_col = pending_vis_col
+                pending_vis_col = None
+                continue
+            cells = _split_table_row(line)
+            if vis_col is not None:
+                if vis_col < len(cells) and _PRIVATE_VISIBILITY_RE.search(cells[vis_col]):
+                    findings.append(f"private repository inventory row: {rel}:{n}")
+                continue
+            pending_vis_col = next(
+                (i for i, cell in enumerate(cells) if re.sub(r"[`*_]", "", cell).strip().lower() == "visibility"),
+                None,
+            )
+        else:
+            vis_col = None
+            pending_vis_col = None
+    return findings
+
+
+def _is_wayslate_kit(root: Path) -> bool:
+    """True only for the Wayslate source tree, not for a user repository that has its own MANIFEST.toml."""
+    if not (root / "tools" / "wayslate" / "__init__.py").is_file():
+        return False
+    try:
+        project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project")
+    except (OSError, ValueError):
+        return False
+    return isinstance(project, dict) and project.get("name") == "wayslate"
 
 
 def _load_custom_patterns():
@@ -97,20 +172,26 @@ def check_root(root: Path) -> tuple[int, str]:
                 errors.append(f"gen10 {g.get('path')}: missing target on disk: {g['target']}")
 
     custom_patterns = _load_custom_patterns()
+    is_kit = _is_wayslate_kit(root)
     for f in root.rglob("*"):
         if f.is_symlink() or not f.is_file() or any(part in SKIP for part in f.relative_to(root).parts):
             continue
         is_test = f.relative_to(root).parts[:1] == ("tests",)
         active_patterns = custom_patterns if is_test else [*BUILTIN_FORBIDDEN, *custom_patterns]
-        if not active_patterns:
+        check_kit_md = is_kit and not is_test and f.suffix.lower() == ".md"
+        if not active_patterns and not check_kit_md:
             continue
         try:
             text = f.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        for n, line in enumerate(text.splitlines(), 1):
+        file_lines = text.splitlines()
+        rel = f.relative_to(root)
+        for n, line in enumerate(file_lines, 1):
             if any(pat.search(line) for pat in active_patterns):
-                errors.append(f"private or secret marker: {f.relative_to(root)}:{n}")
+                errors.append(f"private or secret marker: {rel}:{n}")
+        if check_kit_md:
+            errors.extend(_scan_kit_markdown(rel, file_lines))
     lines = list(errors)
     lines.append(f"{'FAIL' if errors else 'OK'}: {len(ids)} surfaces, {len(m.get('gen10', []))} gen10 dispositions, {len(errors)} problems")
     return (1 if errors else 0), "\n".join(lines)

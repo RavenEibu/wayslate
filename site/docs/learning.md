@@ -4,7 +4,7 @@
 
 HTML page: `learning.html`
 
-**In plain words: how Wayslate learns without feeling tedious
+**In plain words: how Wayslate learns without feeling tedious**
 
 Day 1 gives you structure, not personal habits. As you work, every correction or repeated task becomes a short draft right in chat so you can reply *save*, *tweak*, or *skip*. Minor observations are bundled at the end of a session instead of interrupting you mid-task (batching delays only the draft, never your approval). **Chat-only users** never need CLI commands; **CLI and team users** can add reviewable patches and approval gates below.
 

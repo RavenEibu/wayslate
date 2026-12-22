@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import context_lint  # noqa: E402
+import manifest_check  # noqa: E402
 from wayslate import start as start_cmd  # noqa: E402
 
 
@@ -89,13 +91,96 @@ class TestPrivacyHardening(unittest.TestCase):
             self.assertEqual(parsed["sources"][0]["repository"], "app")
             self.assertNotIn("path", parsed["sources"][0])
 
-    def test_historical_survey_uses_distinct_neutral_aliases(self):
-        survey = (ROOT / "docs" / "batches" / "survey.md").read_text(encoding="utf-8")
-        self.assertIn("`personal-context-repo`", survey)
-        self.assertIn("`personal-notes-repo`", survey)
-        self.assertIn("`creative-project-context`", survey)
-        self.assertIn("`external-team-context`", survey)
-        self.assertIn("`university-coursework-archive`", survey)
+    def test_private_inventory_docs_are_absent(self):
+        self.assertFalse((ROOT / "docs" / "batches").exists())
+        self.assertFalse((ROOT / "docs" / "transfer-plan.md").exists())
+
+    def test_learnings_have_no_private_provenance(self):
+        text = (ROOT / "docs" / "learnings.md").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)\borigin\b\W*:")
+        self.assertNotRegex(text, r"\bhub-[a-z]")
+        # No `repo:path` code span survives (names stay out of this public test on purpose).
+        self.assertEqual(re.findall(r"`[\w./-]+:[^`\s]*[/.][^`\s]*`", text), [])
+        rules = re.findall(r"^- \*\*[A-Z]{2}-\d+\*\* \*\*Rule:\*\* \S", text, re.M)
+        self.assertGreaterEqual(len(rules), 107)
+        self.assertEqual(len(re.findall(r"^  \*\*Why:\*\* \S", text, re.M)), len(rules))
+
+
+class TestManifestCheckKitLeakDetectors(unittest.TestCase):
+    INVENTORY_HEADER = "| Repository | Host | Visibility | Kind |\n|---|---|---|---|\n"
+
+    def _check(self, markdown="# Clean\n", *, kit=True, manifest_extra="", path="docs/notes.md"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "MANIFEST.toml").write_text("schema = 1\n" + manifest_extra, encoding="utf-8")
+            if kit:
+                (root / "tools" / "wayslate").mkdir(parents=True)
+                (root / "tools" / "wayslate" / "__init__.py").write_text("", encoding="utf-8")
+                (root / "pyproject.toml").write_text('[project]\nname = "wayslate"\n', encoding="utf-8")
+            doc = root / path
+            doc.parent.mkdir(parents=True, exist_ok=True)
+            doc.write_text(markdown, encoding="utf-8")
+            clean_env = {k: v for k, v in os.environ.items() if not k.startswith("WAYSLATE_PRIVATE_MARKERS")}
+            with mock.patch.dict(os.environ, clean_env, clear=True):
+                return manifest_check.check_root(root)
+
+    def test_kit_rejects_private_inventory_rows(self):
+        rows = [
+            "| `example-notes` | GitHub | private | context | `README.md` | `CR-01` |",
+            "| example-app | GitLab |private| code |",
+            "| example-app | GitLab | `Private` | code |",
+            "| example-app | GitLab | **private** |",
+            "| example-app | GitLab | private",
+            "example-app | GitLab | private | code",
+            "| example-app | local | local / private | code |",
+            "| example-app | GitHub | private (archived) | code |",
+        ]
+        for row in rows:
+            with self.subTest(row=row):
+                rc, output = self._check(self.INVENTORY_HEADER + row + "\n")
+                self.assertEqual(rc, 1, output)
+                self.assertIn("private repository inventory row: ", output)
+                self.assertIn("notes.md:3", output)
+                self.assertNotIn("example-", output)
+
+    def test_kit_rejects_private_origin_lines(self):
+        lines = [
+            "  **Origin:** `example-notes:AI_BOOTSTRAP.md`",
+            "  **Origin:** `docs/i18n.md`, `example-notes:decisions/ADR-001`",
+            "  **Origin**: example-owner/example-notes:docs/<redacted-note>",
+            "Origin: example-notes:README.md",
+        ]
+        for line in lines:
+            with self.subTest(line=line):
+                rc, output = self._check(f"- **Rule:** Synthetic.\n{line}\n")
+                self.assertEqual(rc, 1, output)
+                self.assertIn("private origin reference: ", output)
+                self.assertIn("notes.md:2", output)
+                self.assertNotIn("example-", output)
+
+    def test_kit_allows_ordinary_mentions(self):
+        rc, output = self._check(
+            "Keep the private repository private.\n\n"
+            "| Store | Boundary |\n|---|---|\n| Seat | Private |\n| Seat | Private state only |\n| `private-state` | adapter |\n\n"
+            "**Origin:** `core/CORE_RULES.md`, docs/guide.md:42, https://example.com/spec\n"
+        )
+        self.assertEqual(rc, 0, output)
+
+    def test_user_repository_with_its_own_manifest_is_not_subject_to_kit_detectors(self):
+        markdown = self.INVENTORY_HEADER + "| example-app | GitHub | private | code |\n\n**Origin:** `example-app:README.md`\n"
+        rc, output = self._check(markdown, kit=False)
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(self._check(markdown)[0], 1)
+
+    def test_manifest_itself_is_scanned(self):
+        token = "ghp_" + "a" * 24
+        rc, output = self._check(manifest_extra=f"# {token}\n")
+        self.assertEqual(rc, 1, output)
+        self.assertIn("private or secret marker: MANIFEST.toml:2", output)
+        self.assertNotIn(token, output)
+
+    def test_wayslate_checkout_is_detected_as_kit(self):
+        self.assertTrue(manifest_check._is_wayslate_kit(ROOT))
 
 
 if __name__ == "__main__":
