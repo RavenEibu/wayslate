@@ -9,7 +9,8 @@ import subprocess
 import sys
 
 from . import floor, rule_blocks
-from .common import author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file, workspace_root
+from .common import (author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file,
+                     require_working_companion, workspace_entries)
 
 from modules.knowledge.secrets import has_secret
 
@@ -26,7 +27,7 @@ def show(workspace, *, global_only):
     directory = None if global_only else project_directory(workspace)
     sections = []
     if directory is not None:
-        sections.append(("Project rules", directory / "RULES.md"))
+        sections.append(("Project rules", rules_path(directory)))
     sections += [("User rules (every project)", root / "rules" / "user.md"),
                  ("Core rules (Wayslate baseline)", root / "rules" / "core.md")]
     for index, (label, path) in enumerate(sections):
@@ -37,22 +38,43 @@ def show(workspace, *, global_only):
     return 0
 
 
-def project_directory(workspace):
-    if workspace is None:
-        current = Path.cwd()
-        if (current / "RULES.md").is_file() or (current / "CONTEXT.toml").is_file():
-            return current
-        match = companion_for(current)
-        if match is not None:
-            return match[1]
-        root = git_root(current)
-        if root is not None:
-            return workspace_root(root)
-        return current
-    directory = workspace.expanduser().resolve()
+def rules_path(directory, *, writing=False):
+    """The workspace's rules file under the name it already has, such as Rules.md or rules.md."""
+    try:
+        return directory / workspace_entries(directory).get("rules.md", "RULES.md")
+    except ValueError as error:
+        if writing:
+            raise
+        print(f"warning: {error}", file=sys.stderr)  # listing rules must still work
+        return directory / "RULES.md"
+
+
+def nearest_workspace(directory):
+    """Climb to the folder that holds CONTEXT.toml or a portable AI_BOOTSTRAP.md, never past a Git root."""
+    for candidate in (directory, *directory.parents):
+        if (candidate / "CONTEXT.toml").is_file() or (candidate / "AI_BOOTSTRAP.md").is_file():
+            return candidate
+        if (candidate / ".git").exists():
+            break
+    return None
+
+
+def project_directory(workspace, *, writing=False):
+    """Find the workspace that owns the rules for a folder: its companion, or the nearest CONTEXT.toml."""
+    directory = Path.cwd() if workspace is None else workspace.expanduser().resolve()
     if not directory.is_dir():
         raise ValueError(f"workspace is not a directory: {directory}")
-    return workspace_root(directory)
+    if writing:
+        require_working_companion(directory)
+    match = companion_for(directory)
+    if match is not None:
+        return match[1]
+    found = nearest_workspace(directory)
+    if found is not None:
+        return found
+    if workspace is None and not rules_path(directory).is_file():
+        return git_root(directory) or directory
+    return directory
 
 
 def normalized(text):
@@ -153,7 +175,7 @@ def add(text, *, workspace, confirmed):
         raise ValueError("a rule cannot contain a managed block marker")
     if workspace is None:
         return add_global(rule, confirmed)
-    directory = project_directory(workspace)
+    directory = project_directory(workspace, writing=True)
     root = home()
     with locked(root / ".wayslate-state" / "home.lock") if root.is_dir() else nullcontext():
         code, saved = _save_to_workspace(directory, rule, confirmed)
@@ -170,14 +192,14 @@ def add_to_workspace(directory, rule, confirmed):
 
 
 def _save_to_workspace(directory, rule, confirmed):
-    path = directory / "RULES.md"
+    path = rules_path(directory, writing=True)
     if is_link(path):
         raise ValueError(f"{path} is a symbolic link. Add the rule to its source")
     if recorded_in(path, rule):
         print(f"NOOP: this rule is already in {path}")
         return 0, False
     if is_team(directory):
-        return propose(directory, rule, confirmed), False
+        return propose(directory, rule, confirmed, path.name), False
     if not confirm(rule, path, confirmed):
         return 2, False
     append_rule(path, rule, PROJECT_HEADER)
@@ -185,7 +207,7 @@ def _save_to_workspace(directory, rule, confirmed):
     return 0, True
 
 
-def propose(directory, rule, confirmed):
+def propose(directory, rule, confirmed, target="RULES.md"):
     """Leave shared rules alone and write one reviewable file per proposed rule."""
     folder = directory / "learning" / "proposals"
     if folder.resolve() != folder:
@@ -202,9 +224,9 @@ def propose(directory, rule, confirmed):
     path.parent.mkdir(parents=True, exist_ok=True)
     replace_text_file(path, (
         f"# Proposed team rule\n\n- **Status:** PENDING\n- **Proposed by:** {author()}\n- **Proposed at:** {stamp}\n"
-        f"- **Target:** `RULES.md`\n\nAfter review, add this line to `RULES.md`:\n\n```markdown\n- {rule}\n```\n"
+        f"- **Target:** `{target}`\n\nAfter review, add this line to `{target}`:\n\n```markdown\n- {rule}\n```\n"
     ).encode("utf-8"))
-    print(f"proposal: {path}\nThis is a team workspace, so RULES.md was not changed. Submit the proposal for review.")
+    print(f"proposal: {path}\nThis is a team workspace, so {target} was not changed. Submit the proposal for review.")
     return 0
 
 

@@ -63,7 +63,7 @@ class Knowledge(unittest.TestCase):
         self.assertEqual(first["citation"], f'manual:start.md:L1-L2@{self.git("rev-parse", "HEAD")}')
         self.assertEqual(json.loads(self.cli("index", "update"))["updated_files"], 0)
         (self.public / "start.md").write_text("New heading.\n")
-        self.assertIn("STALE", {c["status"] for c in self.ask("Compass")["chunks"]})
+        self.assertIn("STALE", {c["status"] for c in self.ask("Compass", "--no-auto-update")["chunks"]})
         (self.public / "end.md").unlink()
         change = json.loads(self.cli("index", "update"))
         self.assertEqual((change["updated_files"], change["removed_files"]), (1, 1))
@@ -203,7 +203,7 @@ class Knowledge(unittest.TestCase):
         answer = self.home.parent / "answer.txt"
         answer.write_text(f"A map is available [{ref}].")
         self.cli("ask", "--check", answer, code=1)
-        self.assertEqual(self.ask("atlas")["chunks"][0]["status"], "STALE")
+        self.assertEqual(self.ask("atlas", "--no-auto-update")["chunks"][0]["status"], "STALE")
 
     def test_nested_private_tree_is_excluded_from_shared_parent(self):
         nested = self.public / "supplement"

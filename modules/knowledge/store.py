@@ -17,8 +17,9 @@ try:
 except ModuleNotFoundError:
     from synthetic_answer_citation_gate import MAX_BYTES, _read
 
-from .relations import rebuild_edges
-from .secrets import has_secret, overlaps, private_key_ranges
+from .embeddings import EMBED_CHARS, text_key
+from .relations import extract, rebuild_edges
+from .secrets import SECRET, has_secret, overlaps, private_key_ranges
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     "node_modules",
@@ -32,11 +33,17 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
 })
 HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
 # Bump when the built-in include, exclude or evidence rules change.
-INDEX_POLICY = 4
+INDEX_POLICY = 5
+# A changed secret pattern rebuilds the index without anyone remembering to bump the number above.
+SCREENING = hashlib.sha256(SECRET.pattern.encode()).hexdigest()[:16]
+# Git exports these to hooks, where they override `git -C <root>`. See clean_git_env() in the CLI.
+_GIT_LOCATION = frozenset({"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+                           "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"})
 
 
 def _parts(path):
-    return tuple(unicodedata.normalize("NFC", part).casefold() for part in Path(path).parts)
+    return tuple(unicodedata.normalize("NFC", part).casefold()
+                 for part in os.fspath(path).replace(os.sep, "/").split("/") if part not in ("", "."))
 
 
 def excluded(path, *, home=False):
@@ -113,7 +120,7 @@ def roots(home, config, login):
 
 
 def signature(sources):
-    return json.dumps({"index_policy": INDEX_POLICY, "roots": [vars(r) for r in sources]},
+    return json.dumps({"index_policy": INDEX_POLICY, "secrets": SCREENING, "roots": [vars(r) for r in sources]},
                       default=str, sort_keys=True)
 
 
@@ -141,14 +148,31 @@ def policy_outdated(db, sources):
         return False
 
 
+def _snapshot(source):
+    """Copy the index into memory, so ranking and slow embedding calls never hold a lock on the file."""
+    try:
+        source.execute("BEGIN")
+        source.execute("SELECT count(*) FROM sqlite_master").fetchone()  # waits within the busy timeout
+        copy = sqlite3.connect(":memory:")
+        try:
+            source.backup(copy)
+        except BaseException:
+            copy.close()
+            raise
+        return copy
+    finally:
+        source.close()
+
+
 @contextmanager
-def database(home, *, readonly=False):
+def database(home, *, readonly=False, timeout=5.0):
     directory = home / ".wayslate-state"
     path = directory / "index.sqlite"
     if readonly:
         if not path.is_file():
             raise ValueError("knowledge index not built; run wayslate index build")
-        db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=timeout)
+        db = _snapshot(db)
     else:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         try:
@@ -157,7 +181,7 @@ def database(home, *, readonly=False):
         except FileExistsError:
             pass
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
-        db = sqlite3.connect(path)
+        db = sqlite3.connect(path, timeout=timeout)
     db.row_factory = sqlite3.Row
     try:
         # Temporary tables hold visible text. Keep them out of files for all queries.
@@ -221,43 +245,73 @@ def evidence(path, home=False):
     return "canonical doc"
 
 
-def git_tree(root):
-    def git(*args):
-        return subprocess.run(["git", "-C", root, *args], capture_output=True)
+def _git(root, *args, **options):
+    """Run Git in one root, even from a hook of another repository. None when Git is not installed."""
+    env = {key: value for key, value in os.environ.items() if key.upper() not in _GIT_LOCATION}
     try:
-        result = git("rev-parse", "--verify", "HEAD")
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, env=env, **options)
     except FileNotFoundError:
-        return "", {}
-    if result.returncode:
-        return "", {}
-    commit = result.stdout.decode().strip()
-    tree = git("ls-tree", "-rz", commit, "--", ".")
+        return None
+
+
+def git_head(root):
+    result = _git(root, "rev-parse", "--verify", "HEAD")
+    return result.stdout.decode().strip() if result and not result.returncode else ""
+
+
+def git_blobs(root, commit):
+    if not commit:
+        return {}
+    tree = _git(root, "ls-tree", "-rz", commit, "--", ".")
     tree.check_returncode()
     blobs = {}
     for entry in tree.stdout.split(b"\0"):
         if entry:
             info, path = entry.split(b"\t", 1)
             blobs[os.fsdecode(path)] = info.split()[-1].decode()
-    return commit, blobs
+    return blobs
+
+
+def git_reachable(root, commits):
+    """True when HEAD descends from every commit. One process, whatever the number of commits."""
+    if not all(commits):
+        return False
+    result = _git(root, "rev-list", "--max-count=1", "--stdin",
+                  input="\n".join([*commits, "^HEAD"]).encode() + b"\n")
+    return bool(result) and result.returncode == 0 and not result.stdout.strip()
 
 
 def files(root, boundaries):
     if not root.path.is_dir():
         raise ValueError("configured source directory unavailable")
-    for directory, dirs, names in os.walk(root.path):
+    base = os.fspath(root.path)
+    boundaries = {os.fspath(path) for path in boundaries}
+    for directory, dirs, names in os.walk(base):
+        prefix = "" if directory == base else os.path.relpath(directory, base).replace(os.sep, "/") + "/"
         dirs[:] = sorted(
             d for d in dirs
             if not d.startswith(".")
             and d not in DEFAULT_EXCLUDED_DIRS
-            and Path(directory, d) not in boundaries
-            and (root.name != "home" or Path(directory) != root.path or d in ("skills", "learning", "rules"))
-            and not root.excluded(Path(directory, d).relative_to(root.path).as_posix())
+            and os.path.join(directory, d) not in boundaries
+            and (root.name != "home" or prefix or d in ("skills", "learning", "rules"))
+            and not root.excluded(prefix + d)
         )
         for name in sorted(names):
-            file = Path(directory, name)
-            path = file.relative_to(root.path).as_posix()
-            if not name.startswith(".") and root.accepts(path) and not file.is_symlink() and file.is_file():
-                yield path, file
+            path = prefix + name
+            if not name.startswith(".") and root.accepts(path):
+                file = os.path.join(directory, name)
+                if not os.path.islink(file) and os.path.isfile(file):
+                    yield path, file
+
+
+def _named_files(root, paths):
+    for path in sorted(paths):
+        file = root.path / path
+        *folders, name = path.split("/")
+        if (root.accepts(path) and not name.startswith(".")
+                and not any(part.startswith(".") or part in DEFAULT_EXCLUDED_DIRS for part in folders)
+                and file.resolve() == file and file.is_file() and not file.is_symlink()):
+            yield path, file
 
 
 def home_files(home):
@@ -266,108 +320,210 @@ def home_files(home):
         yield path
 
 
-def update(db, sources, full=False, home_paths=None):
-    db.execute("BEGIN IMMEDIATE")
+@dataclass
+class Delta:
+    """What one root needs. ``moved`` means its Git HEAD differs from the last full comparison."""
+    root: Root
+    head: str
+    moved: bool
+    changed: list
+    removed: list
+
+    def __bool__(self):
+        return bool(self.moved or self.changed or self.removed)
+
+
+def _stamp(stat):
+    # ctime also catches edits that keep the modification time, and a permission that was fixed.
+    return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def scan(db, sources, *, names=None, paths=None, lenient=False):
+    """Compare sources with the last build. Never writes, so it is safe on a read-only connection."""
+    known = {}
+    for repo, path, size, mtime, ctime, blob in db.execute("SELECT repo,path,size,mtime,ctime,blob FROM files"):
+        known.setdefault(repo, {})[path] = (size, mtime, ctime), blob
+    heads = dict(db.execute("SELECT repo,head FROM heads").fetchall())
+    boundaries = {os.fspath(root.path) for root in sources}
+    deltas = []
+    for root in sources:
+        if (names is not None and root.name not in names) or (paths is not None and root.name not in paths):
+            continue
+        if not root.path.is_dir():
+            if lenient:
+                continue  # keep the last rows; they are reported STALE
+            raise ValueError("configured source directory unavailable")
+        head = git_head(root.path)
+        moved = head != heads.get(root.name)
+        blobs = git_blobs(root.path, head) if moved else {}
+        old = known.get(root.name, {})
+        if paths is None:
+            candidates = files(root, boundaries)
+        else:
+            old = {path: old[path] for path in paths[root.name] if path in old}
+            candidates = _named_files(root, paths[root.name])
+        delta = Delta(root, head, moved, [], [])
+        for path, file in candidates:
+            try:
+                stamp = _stamp(os.stat(file))
+            except OSError:
+                continue
+            last = old.pop(path, None)
+            if not last or last[0] != stamp or (moved and last[1] != blobs.get(path)):
+                delta.changed.append((path, stamp))
+        delta.removed = list(old)
+        deltas.append(delta)
+    return deltas
+
+
+def unbuilt(db):
+    """True when no build ever finished, so there is nothing to answer from."""
+    return (not db.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone()
+            or not db.execute("SELECT 1 FROM settings").fetchone())
+
+
+def built(db, sources):
+    """True when the index exists and was built for exactly these sources and this policy."""
+    return not unbuilt(db) and db.execute("SELECT signature FROM settings").fetchone()[0] == signature(sources)
+
+
+def _schema(db):
+    """Create what is missing and return the search backend this SQLite offers."""
     db.execute("CREATE TABLE IF NOT EXISTS settings(signature TEXT, backend TEXT)")
     db.execute("""CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY, repo TEXT, path TEXT,
         start INTEGER, end INTEGER, text TEXT, revision TEXT, head TEXT, mtime INTEGER,
         digest TEXT, class TEXT, visibility TEXT, blob TEXT)""")
     db.execute("CREATE INDEX IF NOT EXISTS by_path ON chunks(repo,path)")
+    # Every compared file, including those that yield no chunk (empty, binary, secret, unreadable).
+    db.execute("""CREATE TABLE IF NOT EXISTS files(repo TEXT, path TEXT, size INTEGER, mtime INTEGER,
+        ctime INTEGER, blob TEXT, digest TEXT, PRIMARY KEY(repo,path)) WITHOUT ROWID""")
+    db.execute("CREATE TABLE IF NOT EXISTS heads(repo TEXT PRIMARY KEY, head TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS refs(src INTEGER, kind TEXT, raw TEXT)")
+    db.execute("CREATE INDEX IF NOT EXISTS refs_src ON refs(src)")
+    db.execute("""CREATE TABLE IF NOT EXISTS vectors(key TEXT, space TEXT, vector BLOB,
+        PRIMARY KEY(key,space)) WITHOUT ROWID""")
     try:
         db.execute("CREATE VIRTUAL TABLE temp.fts_probe USING fts5(text)")
         db.execute("DROP TABLE temp.fts_probe")
         db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS lexical USING fts5(text)")
-        backend = "fts5"
+        return "fts5"
     except sqlite3.OperationalError as error:
         if "no such module: fts5" not in str(error):
             raise
-        backend = "python"
+        return "python"
+
+
+def update(db, sources, full=False, home_paths=None, *, names=None, lenient=False):
+    """Apply every difference in one transaction. ``names`` limits the comparison to those roots."""
+    # A spilled page cache would lock readers out for the whole build instead of the final commit.
+    db.execute("PRAGMA cache_spill=OFF")
+    db.execute("BEGIN IMMEDIATE")
+    backend = _schema(db)
     previous = db.execute("SELECT * FROM settings").fetchone()
     reset = full or not previous or tuple(previous) != (signature(sources), backend)
-    old = {(r["repo"], r["path"]): (r["head"], r["mtime"], r["blob"]) for r in db.execute(
-        "SELECT DISTINCT repo,path,head,mtime,blob FROM chunks")}
     if reset:
         if backend == "fts5":
             db.execute("DROP TABLE IF EXISTS lexical")
             db.execute("CREATE VIRTUAL TABLE lexical USING fts5(text)")
-        db.execute("DELETE FROM chunks")
+        for table in ("chunks", "files", "heads", "refs"):
+            db.execute(f"DELETE FROM {table}")
+        names = None
+
     def remove(key):
         if reset:
             return
+        ids = "(SELECT id FROM chunks WHERE repo=? AND path=?)"
         if backend == "fts5":
-            db.execute("DELETE FROM lexical WHERE rowid IN (SELECT id FROM chunks WHERE repo=? AND path=?)", key)
+            db.execute(f"DELETE FROM lexical WHERE rowid IN {ids}", key)
+        db.execute(f"DELETE FROM refs WHERE src IN {ids}", key)
         db.execute("DELETE FROM chunks WHERE repo=? AND path=?", key)
+        db.execute("DELETE FROM files WHERE repo=? AND path=?", key)
 
-    partial = home_paths is not None and not reset
-    touched = {}
-    boundaries = {root.path for root in sources}
-    if partial:
+    touched = None
+    if home_paths is not None and not reset:
+        touched = {}
         home = next(root.path for root in sources if root.name == "home")
         by_depth = sorted(sources, key=lambda root: len(root.path.parts), reverse=True)
         for path in home_paths:
             absolute = home / path
             root = next(root for root in by_depth if absolute.is_relative_to(root.path))
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
-        old = {key: value for key, value in old.items() if key[1] in touched.get(key[0], ())}
-    changed = 0
-    revision_changed = False
-    for root in sources:
-        if partial and root.name not in touched:
+    changed = removed = 0
+    relink = reset
+    for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
+        if not delta:
             continue
-        head, blobs = git_tree(root.path)
-        candidates = files(root, boundaries)
-        if partial:
-            candidates = ((p, root.path / p) for p in sorted(touched[root.name]) if root.accepts(p)
-                          and not any(part.startswith(".") or part in DEFAULT_EXCLUDED_DIRS
-                                      for part in Path(p).parts[:-1])
-                          and not Path(p).name.startswith(".")
-                          and (root.path / p).resolve() == root.path / p
-                          and (root.path / p).is_file() and not (root.path / p).is_symlink())
-        for path, file in candidates:
-            key = root.name, path
-            stat = file.stat()
-            blob = blobs.get(path)
-            stamp = head, stat.st_mtime_ns, blob
-            last = old.pop(key, None)
-            if not reset and last == stamp:
-                continue
-            if not reset and last and last[1:] == stamp[1:]:
-                revision_changed = True
+        root, head = delta.root, delta.head
+        blobs = git_blobs(root.path, head)
+        for path in delta.removed:
+            remove((root.name, path))
+            removed, relink = removed + 1, True
+        if delta.moved and touched is None:
+            db.execute("INSERT OR REPLACE INTO heads VALUES(?,?)", (root.name, head))
+            used = [r[0] for r in db.execute("SELECT DISTINCT head FROM chunks WHERE repo=?", (root.name,))]
+            # A commit an unchanged file was read at stays a valid citation while HEAD descends from it.
+            if used and not git_reachable(root.path, used):
+                relink = True
                 db.execute("""UPDATE chunks SET head=?, revision=CASE WHEN revision=head
-                              THEN ? ELSE revision END WHERE repo=? AND path=?""", (head, head, *key))
-                continue
-            remove(key)
+                              THEN ? ELSE revision END WHERE repo=?""", (head, head, root.name))
+        for path, stamp in delta.changed:
+            key = root.name, path
             changed += 1
-            if stat.st_size > MAX_BYTES:
-                continue
-            try:
-                raw, lines = _read(root.path, path)
-            except UnicodeDecodeError:
-                continue
+            blob = blobs.get(path)
+            digest = None
+            raw, lines = b"", []
+            if stamp[0] <= MAX_BYTES:
+                try:
+                    raw, lines = _read(root.path, path)
+                    digest = hashlib.sha256(raw).hexdigest()
+                except UnicodeDecodeError:
+                    pass
+                except (OSError, ValueError) as error:
+                    # Fixing a POSIX permission moves ctime, so that file can be remembered as compared.
+                    # Anything else, such as a file another Windows program holds open, is tried again.
+                    if os.name == "nt" or not isinstance(error, PermissionError):
+                        remove(key)
+                        relink = True
+                        continue
+                    print(f"warning: {root.name}:{path} cannot be read, so it is not indexed", file=sys.stderr)
             if b"\0" in raw:
-                continue
-            digest = hashlib.sha256(raw).hexdigest()
+                lines = []
+            last = db.execute("SELECT digest,blob FROM files WHERE repo=? AND path=?", key).fetchone()
             oid = hashlib.new("sha256" if len(head) == 64 else "sha1",
                               f"blob {len(raw)}\0".encode() + raw).hexdigest()
-            revision = head if oid == blobs.get(path) else "worktree-" + digest
-            kind = evidence(path, root.name == "home")
-            keys = private_key_ranges(lines)
-            for start, end, body in _split(lines):
-                if has_secret(body) or overlaps(keys, start, end):
-                    if kind == "standing rule":
-                        print(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, so "
-                              "`wayslate ask` cannot show these rules. Remove the value and run "
-                              "`wayslate index update`", file=sys.stderr)
-                    continue
-                cur = db.execute("INSERT INTO chunks VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                 (*key, start, end, body, revision, head, stat.st_mtime_ns,
-                                  digest, kind, root.visibility, blob))
-                if backend == "fts5":
-                    db.execute("INSERT INTO lexical(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
-    for key in old:
-        remove(key)
-    if reset or changed or old or revision_changed:
+            revision = head if digest and oid == blob else f"worktree-{digest}"
+            if digest and last and tuple(last) == (digest, blob):
+                db.execute("UPDATE chunks SET mtime=? WHERE repo=? AND path=?", (stamp[1], *key))
+            elif digest and last and last[0] == digest:
+                relink = True
+                db.execute("UPDATE chunks SET revision=?,head=?,mtime=?,blob=? WHERE repo=? AND path=?",
+                           (revision, head, stamp[1], blob, *key))
+            else:
+                remove(key)
+                relink = True
+                kind = evidence(path, root.name == "home")
+                keys = private_key_ranges(lines)
+                for start, end, body in _split(lines):
+                    if has_secret(body) or overlaps(keys, start, end):
+                        if kind == "standing rule":
+                            print(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, "
+                                  "so `wayslate ask` cannot show these rules. Remove the value", file=sys.stderr)
+                        continue
+                    cur = db.execute("INSERT INTO chunks VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                     (*key, start, end, body, revision, head, stamp[1],
+                                      digest, kind, root.visibility, blob))
+                    db.executemany("INSERT INTO refs VALUES(?,?,?)",
+                                   ((cur.lastrowid, *reference) for reference in extract(body)))
+                    if backend == "fts5":
+                        db.execute("INSERT INTO lexical(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
+            db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?)", (*key, *stamp, blob, digest))
+    if relink:
         rebuild_edges(db, {root.name for root in sources})
-    db.execute("DELETE FROM settings")
-    db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
-    return {"backend": backend, "updated_files": changed, "removed_files": len(old)}
+        cached = {row[0] for row in db.execute("SELECT DISTINCT key FROM vectors")}
+        if cached:  # text that left the index leaves no vector behind
+            live = {text_key(row[0]) for row in db.execute(f"SELECT substr(text,1,{EMBED_CHARS}) FROM chunks")}
+            db.executemany("DELETE FROM vectors WHERE key=?", ((key,) for key in cached - live))
+    if reset:
+        db.execute("DELETE FROM settings")
+        db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
+    return {"backend": backend, "updated_files": changed, "removed_files": removed}

@@ -9,6 +9,7 @@ from pathlib import Path
 from . import index, learn
 from .common import atomic_write, companion_context_root, companion_for, home, positive_int
 from modules.knowledge.query import citation, cited, current, pack, projection, short_citation
+from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
 from modules.knowledge.store import database
 
 
@@ -26,8 +27,12 @@ def register(commands):
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
                         help="never write the index or the pack receipt; fail if the index needs a rebuild")
+    parser.add_argument("--no-auto-update", action="store_true",
+                        help="do not refresh the index first; changed files are reported as STALE")
     parser.set_defaults(run=run)
 
+
+STALE = "Index: STALE. It may lag behind your files, so new or edited text may be missing."
 
 # Packs assembled read-only by this process, so a long-lived server can still check answers.
 _read_only_packs = {}
@@ -61,8 +66,14 @@ def run(args):
     key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     receipt = home() / ".wayslate-state" / f"last-pack-{key}.json"
     configured = index.sources()
-    index.refresh_policy(configured, read_only=read_only)
-    with database(home(), readonly=read_only or bool(args.check)) as db:
+    stale = False
+    embedder = None
+    if question and not args.check:
+        names = ({r.name for r in configured if r.visibility == "shared"} if args.shared else
+                 {"home", *(r.name for r in configured if r.path == scoped_context)} if scoped_context else None)
+        stale = index.refresh(configured, names=names, write=not read_only and index.auto_update()
+                              and not getattr(args, "no_auto_update", False))
+    with database(home(), readonly=True) as db:
         if scoped_context:
             # Keep the full source signature and access policy. Limit both retrieval
             # and citation verification to the companion and home on this connection only.
@@ -72,7 +83,7 @@ def run(args):
             db.execute("CREATE TEMP TABLE scope(repo TEXT)")
             db.execute("INSERT INTO scope VALUES (?), ('home')", (name,))
             db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope")
-            if not args.check and not read_only and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
+            if not args.check and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
                 db.execute("CREATE VIRTUAL TABLE temp.lexical USING fts5(text)")
                 db.execute("INSERT INTO temp.lexical(rowid,text) SELECT id,text FROM chunks")
         if args.check:
@@ -101,7 +112,10 @@ def run(args):
             if not question:
                 raise ValueError("provide a question")
             effective_budget = args.tokens * 4 if getattr(args, "tokens", None) else args.budget
-            result = pack(db, configured, audience, question, effective_budget)
+            provider = embeddings_from_env()
+            embedder = CachedEmbeddings(provider, db) if provider else None
+            result = pack(db, configured, audience, question, effective_budget, embedder=embedder)
+            result["index"] = "STALE" if stale else "CURRENT"
             saved = {"question": question, "citations": [c["citation"] for c in result["chunks"]
                                                         if c["status"] == "CURRENT"]}
             if read_only:
@@ -113,12 +127,20 @@ def run(args):
             lesson(saved["question"])
         print(json.dumps({"citations_valid": passed, "semantic_support": "NOT_EVALUATED"}))
         return 0 if passed else 1
+    if embedder and not read_only:
+        index.save_vectors(embedder)
+    if embedder and embedder.failed:
+        print("warning: embedding endpoint did not answer in time; used word search only", file=sys.stderr)
+    if stale and args.json:
+        print(STALE, file=sys.stderr)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     else:
         print(result["question"])
         print(result["instructions"])
         print(result["rules_floor"])
+        if stale:
+            print(STALE)  # on stdout: a shared MCP server hides stderr from its client
         for chunk in result["chunks"]:
             print(f"\n[{chunk['citation']}] {chunk['status']} | {chunk['evidence_class']}")
             if "via" in chunk:

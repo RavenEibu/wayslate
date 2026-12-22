@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 from . import rule_blocks
-from .common import (LEGACY_ALIASES, antigravity_legacy_skills, home, is_link, locked, provider_disabled, providers,
-                     staged_replacement)
+from .common import (LEGACY_ALIASES, antigravity_legacy_skills, disabled_providers, home, is_link, locked,
+                     provider_disabled, providers, staged_replacement)
 
 MANAGED_MARKER = ".wayslate-managed"
 
@@ -45,6 +45,27 @@ def link_target(link: Path) -> Path | None:
         return link.resolve()
     except (OSError, RuntimeError):
         return None
+
+
+def _passes_through(link: Path, source: Path) -> bool:
+    """Whether a symbolic link, or any link it leads to, points at an entry of ``source``.
+
+    An active skill can itself be a link to a checkout, so the final target alone is not enough.
+    """
+    for _ in range(40):
+        try:
+            if not link.is_symlink():
+                return False
+            # Windows returns extended-length paths, which never compare equal to plain ones.
+            raw = os.readlink(link)
+            raw = "\\\\" + raw[8:] if raw.startswith("\\\\?\\UNC\\") else raw.removeprefix("\\\\?\\")
+            target = link.parent / raw
+            link = target.parent.resolve() / target.name
+        except (OSError, RuntimeError):
+            return False
+        if link.parent == source:
+            return True
+    return False
 
 
 def dangling(link: Path) -> bool:
@@ -148,7 +169,9 @@ def _remove(entry):
 
 
 def unsync(root: Path, only=None, dry_run: bool = False) -> int:
-    configured = providers()
+    # Turning a client off leaves its links behind, so they must stay removable.
+    enabled = providers()
+    configured = {**enabled, **disabled_providers()}
     selected = select(configured, only, rule_blocks.recorded_owners(root))
     source = (root / "skills").resolve()
     removed = 0
@@ -162,20 +185,17 @@ def unsync(root: Path, only=None, dry_run: bool = False) -> int:
         if destination in done or not destination.exists():
             continue
         done.add(destination)
-        staying = [other for other, path in directories.items() if other not in selected and path == destination]
+        staying = [other for other in enabled if other not in selected and directories[other] == destination]
         if staying:
             print(f"{name}: skills kept in {destination}, still used by {', '.join(staying)}")
             continue
         for entry in sorted(destination.iterdir()):
-            owned = False
             if entry.is_symlink():
                 target = link_target(entry)
-                if target is not None and target.parent == source:
-                    owned = True
+                owned = (target is not None and target.parent == source) or _passes_through(entry, source)
             else:
                 target = _managed_copy_target(entry)
-                if target is not None and target.parent == source:
-                    owned = True
+                owned = target is not None and target.parent == source
             if not owned:
                 continue
             if not dry_run:
@@ -271,7 +291,7 @@ def _run(root, args):
     if getattr(args, "unsync", False):
         owners = rule_blocks.recorded_owners(root)
         code = unsync(root, args.only, dry_run=args.dry_run)
-        selected = None if args.only is None else select({}, args.only, {*providers(), *owners})
+        selected = None if args.only is None else select({}, args.only, {*providers(), *disabled_providers(), *owners})
         if rules:
             return max(code, rule_blocks.unsync(root, selected, dry_run=args.dry_run))
         if owners if selected is None else owners & selected:

@@ -142,11 +142,11 @@ wayslate rules add "Cite the source of every figure" --workspace .     # this pr
 wayslate rules add "Cite the source of every figure" --global          # every project
 wayslate learn cite-sources -m "Reports without sources were sent back twice."   # not a rule yet: keep the lesson
 wayslate apply reviewed.patch --no-sync                                # apply a reviewed patch, leave client folders alone
-wayslate sync --rules --dry-run                                        # opt-in: copy personal rules into each client
+wayslate sync --rules --dry-run                                        # preview copying personal rules into each client
 ```
 
 - `rules add` asks in the terminal. An agent without one must show you the exact rule and pass `--yes` only after you agree. In a team workspace, it writes a proposal and leaves `RULES.md` alone.
-- `sync --rules` is off unless you ask for it. It writes one marked block per client file, keeps your own text and skips symbolic links. `gemini-cli` and `antigravity` share `GEMINI.md`, so disconnecting one keeps the block for the other.
+- `start` previews `sync --rules` and runs it unless you say no or pass `--no-sync-rules`. It writes one marked block per client file, keeps your own text and skips symbolic links. `gemini-cli` and `antigravity` share `GEMINI.md`, so disconnecting one keeps the block for the other.
 
 **Code repositories stay clean.** `wayslate start` on a code project creates a sibling `<project>-context` folder. `check`, `doctor`, `route`, `ask`, and `rules` then find it automatically from the code repository, its subdirectories, and its linked worktrees. The mapping stays in your private home (`companions.toml`). Add `--link-code-pointer` for an untracked local `AGENTS.md` pointer, or `--layout inline` to keep everything together.
 

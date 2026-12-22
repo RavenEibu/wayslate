@@ -13,10 +13,16 @@ def _schema_path():
     candidates = []
     if env_kit:
         candidates.append(Path(env_kit).expanduser().resolve())
-    candidates.extend([
-        Path(__file__).resolve().parents[1],
-        Path(sys.prefix) / "share" / "wayslate",
-    ])
+    candidates.append(Path(__file__).resolve().parents[1])
+    try:
+        # The one place that knows every install prefix, such as /usr/local for system pip on Debian.
+        if __package__:
+            from .wayslate.common import bundled_root
+        else:
+            from wayslate.common import bundled_root
+        candidates.append(bundled_root())
+    except ImportError:
+        candidates.append(Path(sys.prefix) / "share" / "wayslate")
     for root in candidates:
         candidate = root / "contracts" / "benchmark-evaluation.schema.json"
         if candidate.is_file():

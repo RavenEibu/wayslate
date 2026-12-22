@@ -8,6 +8,7 @@ from . import floor
 from ._version import __version__
 from .common import is_portable, kit_root, workspace_entries
 
+TEAM_MODE = "GIT_REVIEWED_TEAM"
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 # Claude Code expands an @import again after it compacts a conversation. A plain mention would be summarized away.
 CLAUDE_ADAPTER = (
@@ -31,7 +32,7 @@ version = 1
 project = {name}
 owner = {owner}
 language = {language}
-
+{mode}
 [framework]
 name = "wayslate"
 version = "{version}"
@@ -99,7 +100,8 @@ def register(commands):
         default="core",
         help="thin adapter files to generate: core (AGENTS/CLAUDE/GEMINI), all, or comma list (copilot,cursor,windsurf)",
     )
-    p.add_argument("--mode", choices=("solo", "team"), default="solo")
+    p.add_argument("--mode", choices=("solo", "team"),
+                   help="solo or team (default: what the workspace already declares, else solo)")
     scaffold_flags(p)
     p.set_defaults(run=run)
 
@@ -137,9 +139,39 @@ def surfaces(repo):
     return state, routes
 
 
-def registry_text(name, owner, language, slug, state, routes):
+def existing_mode(repo):
+    """Return "solo" or "team" when the workspace already declares one, else None."""
+    from .standing_rules import _context_toml_is_team
+
+    try:
+        if (repo / "CONTEXT.toml").is_file() and _context_toml_is_team(repo / "CONTEXT.toml"):
+            return "team"
+    except ValueError:
+        pass  # `wayslate check` reports an unreadable registry
+    try:
+        data = json.loads((repo / "deployment.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    # Another tool can own a file with this name, so only Wayslate's own values count.
+    mode = data.get("mode") if isinstance(data, dict) else None
+    return {"INDIVIDUAL_WORK": "solo", TEAM_MODE: "team"}.get(mode) if isinstance(mode, str) else None
+
+
+def require_mode(repo, mode, *, minimal=False):
+    """Stop before writing when the requested mode would not be the one the rule gates apply."""
+    current = existing_mode(repo)
+    if current and current != mode:
+        raise ValueError(f"{repo} already declares {current} mode in deployment.json or CONTEXT.toml, so --mode {mode} "
+                         f"would contradict it. Use --mode {current}, or change that file first")
+    if (mode == "team" and not current and (repo / "CONTEXT.toml").is_file()
+            and (minimal or (repo / "deployment.json").exists())):
+        raise ValueError(f'{repo / "CONTEXT.toml"} already exists and does not declare team mode, so rules would skip '
+                         f'team review. Add `mode = "{TEAM_MODE}"` above its first table, then retry')
+
+
+def registry_text(name, owner, language, slug, state, routes, mode=""):
     values = dict(name=name, owner=owner, language=language, slug=slug)
-    text = CONTEXT.format(version=__version__, state=state,
+    text = CONTEXT.format(version=__version__, state=state, mode=f"mode = {json.dumps(mode)}\n" if mode else "",
                           **{k: json.dumps(v, ensure_ascii=False) for k, v in values.items()})
     if "tasks" in routes:
         text += f'task_glob = "{routes["tasks"]}*/current.md"\n'
@@ -175,6 +207,8 @@ def adopt_bootstrap(repo, state, rules):
 
 def run(args):
     repo = args.repo.expanduser().resolve()
+    team = (getattr(args, "mode", None) or existing_mode(repo) or "solo") == "team"
+    require_mode(repo, "team" if team else "solo", minimal=getattr(args, "minimal", False))
     slug = slugify(args.name)
     state, routes = surfaces(repo)
     rules = routes["rules"]
@@ -184,7 +218,6 @@ def run(args):
     bootstrap = (template.replace("context.md", state).replace("RULES.md", rules)
                  .replace("{{project_name}}", args.name).replace("{{owner}}", args.owner)
                  .replace("{{language}}", args.language).replace("{{entry_files}}", "\n".join(entries)))
-    team = getattr(args, "mode", "solo") == "team"
     if team:
         bootstrap += PERSONAL_METHODS
     goal = getattr(args, "goal", "")
@@ -198,7 +231,8 @@ def run(args):
         ("AGENTS.md", ADAPTER),
         ("CLAUDE.md", CLAUDE_ADAPTER),
         ("GEMINI.md", ADAPTER),
-        ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes)),
+        ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes,
+                                       mode=TEAM_MODE if team else "")),
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
         (rules, RULES_MD),
     ]
@@ -218,7 +252,7 @@ def run(args):
         from onboarding import deployment
 
         data = deployment(dict(project=slug, user_id=slugify(args.owner), language=args.language,
-                               mode="GIT_REVIEWED_TEAM" if team else "INDIVIDUAL_WORK"), state)
+                               mode=TEAM_MODE if team else "INDIVIDUAL_WORK"), state)
         if write_new(repo / "deployment.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n"):
             written.append("deployment.json")
         for template_file in sorted((kit / "templates").glob("*.md")):

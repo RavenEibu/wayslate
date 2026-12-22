@@ -1,6 +1,6 @@
 """Managed copies of the approved user rules inside each client's own global rules file.
 
-Writing is opt-in. The receipt records every block, the clients that share it, and its digest,
+Only `sync --rules` and a confirmed step of `start` add a block. The receipt records every block, the clients that share it, and its digest,
 so later runs change only text that Wayslate wrote.
 """
 import hashlib
