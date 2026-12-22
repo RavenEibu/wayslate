@@ -1,6 +1,5 @@
 """Friendly one-command setup wizard: home, rules, skills, project, knowledge index, and check."""
 import argparse
-import getpass
 import hashlib
 import json
 import os
@@ -9,11 +8,12 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import Literal
 
 from . import check as check_cmd
 from . import index as index_cmd
-from . import init_home, init_project, sync as sync_cmd
-from .common import commit, git, git_root, home, locked
+from . import init_home, init_project, lang, sync as sync_cmd
+from .common import commit, companion_for, git, git_root, home, human, locked, register_companion
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -59,7 +59,7 @@ def detect_code_repository(path: Path) -> list[str]:
             strong.append(name)
     if (path / ".github" / "workflows").is_dir():
         strong.append(".github/workflows/")
-    has_git = (path / ".git").exists()
+    has_git = (path / ".git").is_dir() or (path / ".git").is_file()
     top_source_files: list[str] = []
     try:
         for item in sorted(path.iterdir()):
@@ -102,24 +102,20 @@ def _registered_project_ids(data: dict) -> list[str]:
     return []
 
 
-def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> bool:
+def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal["created", "unchanged", "error"]:
     """Safely append a portable [[sources]] entry in CONTEXT.toml after validating TOML in memory."""
     toml_path = context_dir / "CONTEXT.toml"
-    if not toml_path.is_file():
-        return False
-    text = toml_path.read_text(encoding="utf-8")
+    if toml_path.is_symlink() or not toml_path.is_file():
+        return "error"
     try:
+        text = toml_path.read_text(encoding="utf-8")
         data = tomllib.loads(text)
-    except ValueError:
-        return False
-
-    # Do not corrupt a CONTEXT.toml that already defines `sources = [...]` inline.
-    if re.search(r"(?m)^\s*sources\s*=", text):
-        return False
+    except (ValueError, OSError):
+        return "error"
 
     registered_ids = _registered_project_ids(data)
     if not registered_ids:
-        return False
+        return "error"
     target_project = slug if slug in registered_ids else registered_ids[0]
 
     try:
@@ -129,16 +125,16 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> bool:
 
     existing_sources = data.get("sources", [])
     if not isinstance(existing_sources, list):
-        return False
+        return "error"
     used_ids: set[str] = set()
     for existing in existing_sources:
         if not isinstance(existing, dict):
-            continue
+            return "error"
         eid = existing.get("id")
         if isinstance(eid, str) and eid.strip():
             used_ids.add(eid.strip())
         if existing.get("repository") == code_repo.name and existing.get("path", "") == rel_path:
-            return False
+            return "unchanged"
 
     base_id = f"{target_project}-code"
     source_id = base_id
@@ -162,9 +158,12 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> bool:
     try:
         tomllib.loads(candidate)
     except ValueError:
-        return False
-    toml_path.write_text(candidate, encoding="utf-8")
-    return True
+        return "error"
+    try:
+        toml_path.write_text(candidate, encoding="utf-8")
+    except OSError:
+        return "error"
+    return "created"
 
 
 def register(commands):
@@ -183,7 +182,8 @@ def register(commands):
     p.add_argument("--context-repo", type=Path, help="explicit path for companion context workspace (implies --layout companion)")
     p.add_argument("--yes", action="store_true", help="accept defaults without prompting")
     p.add_argument("--no-sync", action="store_true", help="skip linking skills into AI provider directories")
-    p.add_argument("--minimal", action="store_true", help="lean solo setup (omit deployment.json and extra templates/)")
+    init_project.scaffold_flags(p)
+    p.add_argument("--link-code-pointer", action="store_true", help="create a Git-excluded local AGENTS.md pointer")
     p.set_defaults(run=run)
 
 
@@ -203,51 +203,44 @@ def _set_user_language(home_dir, owner, language):
         return False
     with locked(home_dir / ".wayslate-state" / "home.lock"):
         data = tomllib.loads(humans_path.read_text(encoding="utf-8"))
-        login = init_project.slugify(owner)
         humans = data.get("humans", {})
-        if login in humans:
+        login = human()
+        known = lang.identities(humans)
+        if lang.normalize(login) in known:
+            existing = known[lang.normalize(login)]
+            if known.get(lang.normalize(owner), existing) != existing:
+                raise ValueError(f"human alias collision: {owner!r}")
             return False
-        block = f"\n[humans.{login}]\nname = {json.dumps(owner, ensure_ascii=False)}\nlanguage = {json.dumps(language, ensure_ascii=False)}\n"
+        aliases = sorted({lang.normalize(owner), init_project.slugify(owner)})
+        entry = dict(login=login, display_name=owner, aliases=aliases, language=language)
+        lang.identities({**humans, login: entry})
+        block = f"\n[humans.{json.dumps(login, ensure_ascii=False)}]\n" + "".join(
+            f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in entry.items())
         with humans_path.open("a", encoding="utf-8") as stream:
             stream.write(block)
         return True
 
 
-def _write_deployment(repo, slug, owner, language, mode):
-    target = repo / "deployment.json"
-    if target.exists():
-        return False
-    login = init_project.slugify(owner)
-    topology = "GIT_REVIEWED_TEAM" if mode == "team" else "INDIVIDUAL_WORK"
-    payload = {
-        "version": 2,
-        "deployment_id": slug,
-        "mode": topology,
-        "context_registry": "CONTEXT.toml",
-        "framework_root": "wayslate:kit",
-        "users": [{"user_id": login, "language": language}],
-        "repositories": [{"repository_id": slug, "role": "PROJECT_CONTEXT", "location": ".", "authority": True}],
-        "work_contexts": [{
-            "context_id": slug,
-            "repository_id": slug,
-            "scope": "PROJECT",
-            "context_ref": "context.md",
-            "format": "TASK_CAPSULE_MARKDOWN",
-        }],
-        "runtime": {"discovery": "AT_EXECUTION"},
-        "secrets": {"storage": "EXTERNAL_OWNER_SCOPED_STORE", "plaintext_git": False},
-    }
-    if topology == "GIT_REVIEWED_TEAM":
-        payload["coordination"] = {
-            "provider": "github",
-            "project_repository_id": slug,
-            "integration_branch": "main",
-            "user_branch_prefix": "user/",
-            "human_review_required": True,
-            "agent_merge_allowed": False,
-        }
-    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return True
+def _link_pointer(code, target):
+    if git_root(code) != code:
+        raise ValueError("--link-code-pointer requires a Git worktree root")
+    pointer = code / "AGENTS.md"
+    body = f"Read `{target / 'AI_BOOTSTRAP.md'}` first and follow it.\n"
+    if (git(code, "ls-files", "-z", "--", pointer.name).stdout or pointer.is_symlink() or pointer.is_dir()
+            or (pointer.is_file() and pointer.read_text(encoding="utf-8") != body)):
+        raise ValueError(f"refusing to replace an existing or tracked {pointer}")
+    location = git(code, "rev-parse", "--git-path", "info/exclude").stdout.rstrip(b"\r\n")
+    exclude = code / os.fsdecode(location)
+    if exclude.is_symlink() or exclude.parent.is_symlink():
+        raise ValueError(f"unsafe Git exclude path: {exclude}")
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    if not exclude.is_file() or "/AGENTS.md" not in exclude.read_text(encoding="utf-8").splitlines():
+        with exclude.open("a", encoding="utf-8") as stream:
+            stream.write("\n/AGENTS.md\n")
+    # check-ignore rejects the --literal-pathspecs added by our Git wrapper.
+    if subprocess.run(["git", "-C", code, "check-ignore", "-q", "--", pointer.name]).returncode:
+        raise ValueError("Git does not ignore AGENTS.md, skipping local pointer")
+    init_project.write_new(pointer, body)
 
 
 def _register_knowledge_root(home_dir, slug, repo):
@@ -302,22 +295,32 @@ def _commit_home_config(home_dir, message, *relative_paths):
 def run(args):
     non_interactive = args.yes or not sys.stdin.isatty()
     repo = args.repo.expanduser().resolve()
-    default_owner = getpass.getuser()
+    match = companion_for(repo) if args.layout != "inline" else None
+    if match:
+        repo = match[0]
+    elif (args.layout != "inline" and repo == Path.cwd().resolve()
+          and not (repo / "AI_BOOTSTRAP.md").is_file() and not (repo / "CONTEXT.toml").is_file()):
+        parent = git_root(repo)
+        if parent and parent != repo and detect_code_repository(parent) and not (parent / "AI_BOOTSTRAP.md").is_file():
+            repo = parent
+    default_owner = human()
     default_name = repo.name or "My Project"
 
     code_markers = detect_code_repository(repo)
     explicit_context_repo = getattr(args, "context_repo", None)
     requested_layout = getattr(args, "layout", "auto") or "auto"
+    if match and explicit_context_repo is None:
+        explicit_context_repo = match[1]
     if explicit_context_repo is not None:
         requested_layout = "companion"
 
     print(BANNER)
-    print("Welcome to Wayslate. Answer up to 5 short questions (press Enter for defaults).\n")
+    print("Welcome to Wayslate. Press Enter to accept defaults.\n")
 
-    owner = args.owner or _prompt("1/4 Your name or public alias", default_owner, non_interactive)
-    language = args.language or _prompt("2/4 Language (auto detects what you write; or e.g. en, es, zh)", "auto", non_interactive)
-    name = args.name or _prompt("3/4 Project name", default_name, non_interactive)
-    mode = args.mode or _prompt("4/4 Working mode (solo or team)", "solo", non_interactive).lower()
+    owner = args.owner or _prompt("Your name or public alias", default_owner, non_interactive)
+    language = args.language or _prompt("Language (auto detects what you write; or e.g. en, es, zh)", "auto", non_interactive)
+    name = args.name or _prompt("Project name", default_name, non_interactive)
+    mode = args.mode or _prompt("Working mode (solo or team)", "solo", non_interactive).lower()
     if mode not in ("solo", "team"):
         mode = "solo"
     slug = init_project.slugify(name)
@@ -331,7 +334,8 @@ def run(args):
         and code_markers
         and repo.parent != repo
         and not repo.name.lower().endswith("-context")
-        and not (repo / "AI_BOOTSTRAP.md").exists()
+        and not (repo / "AI_BOOTSTRAP.md").is_file()
+        and not (repo / "CONTEXT.toml").is_file()
     ):
         suggested = companion_context_path(repo)
         if non_interactive:
@@ -339,7 +343,7 @@ def run(args):
         else:
             markers_preview = ", ".join(code_markers[:3])
             choice = _prompt(
-                f"5/5 Code project detected ({markers_preview}). Keep context separate in {suggested}? (companion or inline)",
+                f"Code project detected ({markers_preview}). Keep context separate in {suggested}? (companion or inline)",
                 "companion",
                 non_interactive,
             ).lower()
@@ -359,6 +363,14 @@ def run(args):
     else:
         target_dir = repo
 
+    state, _ = init_project.surfaces(target_dir)
+    goal = "" if (target_dir / state).is_file() else _prompt("Project goal (one line, optional)", "", non_interactive)
+    link_pointer = args.link_code_pointer
+    if link_pointer and (not code_repo or git_root(code_repo) != code_repo):
+        raise ValueError("--link-code-pointer requires a companion workspace and Git worktree root")
+    if code_repo and not link_pointer and not non_interactive and git_root(code_repo) == code_repo:
+        link_pointer = _prompt("Create a Git-excluded AGENTS.md in the code repo?", "no", False).lower() in ("y", "yes")
+
     print("\nSetting up Wayslate...")
     init_home.run(argparse.Namespace(no_seed=False))
     home_dir = home()
@@ -371,12 +383,11 @@ def run(args):
         if rc != 0:
             print("Note: some provider skill links already existed and were kept untouched.")
 
-    minimal = getattr(args, "minimal", False)
-    init_project.run(argparse.Namespace(repo=target_dir, name=name, owner=owner, language=language, entry=[], adapters="core", minimal=minimal))
-    if code_repo is not None and code_repo != target_dir:
-        _link_code_source(target_dir, slug, code_repo)
-    if not minimal and _write_deployment(target_dir, slug, owner, language, mode):
-        print(f"deployment: wrote {target_dir / 'deployment.json'} ({mode})")
+    init_project.run(argparse.Namespace(repo=target_dir, name=name, owner=owner, language=language,
+                                        entry=[], adapters="core", mode=mode, full=args.full, goal=goal))
+    if code_repo and _link_code_source(target_dir, slug, code_repo) == "error":
+        raise ValueError(f"cannot link {code_repo} in {target_dir / 'CONTEXT.toml'}; "
+                         "check write access, project IDs and [[sources]] tables, then retry start")
 
     registered_key = _register_knowledge_root(home_dir, slug, target_dir)
     if registered_key:
@@ -392,6 +403,13 @@ def run(args):
 
     check_rc = check_cmd.run(argparse.Namespace(repo=target_dir, json=False))
 
+    if check_rc:
+        print(f'Fix the errors above and rerun wayslate check "{target_dir}" before retrying start.', file=sys.stderr)
+        return check_rc
+    if code_repo:
+        register_companion(code_repo, target_dir)
+        if link_pointer:
+            _link_pointer(code_repo, target_dir)
     print("\nReady.")
     print(f"  Core rules (universal): {home_dir / 'rules' / 'core.md'}")
     print(f"  Your rules (grows with you): {home_dir / 'rules' / 'user.md'}")
@@ -401,4 +419,4 @@ def run(args):
     print(f"  Project entry point: {target_dir / 'AI_BOOTSTRAP.md'}")
     print("\nNext step: open any AI client (web chat, OpenCode, Copilot, OpenRouter, or a local model) in this folder and start working.")
     print('Try: wayslate ask "What is the current goal?"')
-    return 0 if check_rc == 0 else check_rc
+    return 0

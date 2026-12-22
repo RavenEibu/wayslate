@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from .common import tools_dir
+from .common import tools_dir, workspace_root
 
 
 def _load_router():
@@ -27,7 +27,7 @@ def register(commands):
 
 def run(args):
     rc = _load_router()
-    root = args.root.expanduser().resolve()
+    root = workspace_root(args.root)
     try:
         registry = rc.load_registry(root)
     except RuntimeError as exc:

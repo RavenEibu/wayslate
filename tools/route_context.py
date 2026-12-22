@@ -520,34 +520,21 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
         return errors
     projects, is_compact = parsed
 
+    if not projects and not registry.get("topics"):
+        errors.append("projects must declare at least one project with an id")
     if is_compact:
-        if not projects and not registry.get("topics"):
-            errors.append("[[projects]] must declare at least one project with an id")
         if _duplicate_projects(registry):
             errors.append("duplicate project id in [[projects]]")
-        for project_id, meta in projects.items():
-            for field in ("readme", "context"):
-                rel = meta.get(field)
-                if isinstance(rel, str) and rel and not (root / rel).exists():
-                    errors.append(f"missing {field} target for project {project_id}: {rel}")
-            routes = meta.get("routes", {})
-            if isinstance(routes, dict):
-                for route_name, rel in routes.items():
-                    if isinstance(rel, str) and not (root / rel).exists():
-                        errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
-        return errors
+        if any(not isinstance(p, dict) or not _nonempty(p.get("id")) for p in registry["projects"]):
+            errors.append("each project needs a non-empty id")
 
-    routing = registry.get("routing")
-    if not isinstance(routing, str) or not routing:
-        errors.append("top-level routing path is missing")
-    elif not (root / routing).is_file():
-        errors.append(f"routing target does not exist: {routing}")
-
-    route_helper = registry.get("route_helper")
-    if not isinstance(route_helper, str) or not route_helper:
-        errors.append("top-level route_helper path is missing")
-    elif not (root / route_helper).is_file():
-        errors.append(f"route_helper target does not exist: {route_helper}")
+    for key in ("routing", "route_helper"):
+        if key in registry or not is_compact:
+            rel = registry.get(key)
+            if not _nonempty(rel):
+                errors.append(f"top-level {key} path is missing")
+            elif not (root / rel).is_file():
+                errors.append(f"{key} target does not exist: {rel}")
 
     alias_owner: dict[str, str] = {}
     for project_id, meta in projects.items():
@@ -555,9 +542,9 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
             errors.append(f"projects.{project_id} is not a table")
             continue
         aliases = meta.get("aliases", [])
-        if not isinstance(aliases, list) or not aliases:
+        if not isinstance(aliases, list) or (not aliases and ("aliases" in meta or not is_compact)):
             errors.append(f"projects.{project_id}.aliases must be a non-empty array")
-            continue
+            aliases = []
         for alias in aliases:
             if not isinstance(alias, str) or not normalize(alias):
                 errors.append(f"projects.{project_id}.aliases contains an invalid value")
@@ -568,11 +555,26 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
                 errors.append(f"duplicate alias {alias!r}: {previous} and {project_id}")
             alias_owner[key] = project_id
 
+        for field in ("readme", "context"):
+            if field in meta:
+                rel = meta[field]
+                if not _nonempty(rel) or not (root / rel).is_file():
+                    errors.append(f"missing {field} target for project {project_id}: {rel}")
+        if "startup" in meta:
+            startup = meta["startup"]
+            if not _string_list(startup) or not startup:
+                errors.append(f"projects.{project_id}.startup must be a non-empty array of paths")
+            else:
+                for rel in startup:
+                    if not (root / rel).is_file():
+                        errors.append(f"missing startup target for project {project_id}: {rel}")
         routes = meta.get("routes", {})
-        if isinstance(routes, dict):
-            for route_name, rel in routes.items():
-                if isinstance(rel, str) and not (root / rel).exists():
-                    errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
+        if not isinstance(routes, dict):
+            errors.append(f"projects.{project_id}.routes must be a table")
+            continue
+        for route_name, rel in routes.items():
+            if not _nonempty(rel) or not (root / rel).exists():
+                errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
 
     return errors
 

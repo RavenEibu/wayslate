@@ -149,7 +149,7 @@
       <ol>
         <li><strong>Language:</strong> Global rules, skills, and inter-agent briefs stay in English. Default to <code>auto</code> language detection so the AI replies in whatever language you write. Leave workspace files in their declared language.</li>
         <li><strong>Route before loading:</strong> Read <code>AI_BOOTSTRAP.md</code> and <code>CONTEXT.toml</code> (or <code>CONTEXT</code>) first, then load the smallest sufficient scope.</li>
-        <li><strong>Evidence vs. authorization:</strong> Start technical tasks in <code>MODE = AUDIT</code>. Enter <code>MODE = IMPLEMENT</code> only with bounded human approval, and keep <code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</li>
+        <li><strong>Evidence vs. authorization:</strong> Start technical tasks in <code>MODE = READ_ONLY</code>. Enter <code>MODE = IMPLEMENT</code> only with bounded human approval, and keep <code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</li>
         <li><strong>Plan before state changes:</strong> Verify facts, classify risk, dry-run when possible, and ask for human approval before high-risk or irreversible mutations.</li>
         <li><strong>Proactive turn-by-turn continuity:</strong> On every material turn (decision, status, blocker, artifact, next step), update <code>CONTEXT</code> before closing so tomorrow&rsquo;s chat in any AI resumes cleanly. Write nothing on trivial Q&amp;A.</li>
         <li><strong>Proactive self-learning and auto-skills:</strong> Surface lessons, preferences, and repeated workflows (2+ times) directly in conversation (<code>SHADOW != HIDDEN</code>). In easy solo default, confirm in plain language; in advanced or team mode, stage proposals and apply via <code>wayslate apply</code> or PR.</li>

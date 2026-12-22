@@ -18,6 +18,9 @@ else:
     import context_lint as lint
     import storage_connector
 
+from wayslate.common import workspace_root
+from wayslate.lang import identities
+
 CONNECTOR_FILENAMES = {"storage-connector.json", "connector.json"}
 TEAM_HOOKS = ("pre-commit", "pre-push", "post-checkout")
 TEAM_HOOK_MARKER = "# Wayslate team guard"
@@ -83,21 +86,26 @@ def check_index(root, report):
                 if (not file.resolve().is_relative_to(root) or not file.is_file()
                         or digest_file(file) != digest):
                     report("STALE_INDEX", "index", index, "Indexed source missing or changed", rel)
+        from wayslate import _ensure_runtime_paths
+        _ensure_runtime_paths()
+        from modules.knowledge.store import MAX_BYTES, files, has_secret, roots, sections
+
+        cfg = root / "config/knowledge.toml"
+        config = tomllib.loads(cfg.read_text(encoding="utf-8")) if cfg.is_file() else {}
+        sources = roots(root, config, "home")
+        registered = {source.name for source in sources[1:]}
         for repo in sorted(external):
-            report("INDEX_UNVERIFIED", "index", index, "External source outside check scope", repo)
-        for pattern in ("library.md", "skills/**/*", "learning/applied/**/*"):
-            for file in root.glob(pattern):
-                rel = file.relative_to(root)
-                if (rel.as_posix() in indexed or any(p.startswith(".") for p in rel.parts)
-                        or file.is_symlink() or not file.is_file() or not file.resolve().is_relative_to(root)
-                        or file.stat().st_size > 2_000_000):
-                    continue
-                try:
-                    text = file.read_text(encoding="utf-8")
-                except UnicodeDecodeError:
-                    continue
-                if text.strip() and "\0" not in text:
-                    report("STALE_INDEX", "index", index, "Home source absent from index", rel.as_posix())
+            report("INDEX_UNVERIFIED", "index", index, "External source outside check scope", repo,
+                   "INFO" if repo in registered else "WARN")
+        for rel, file in files(sources[0], {source.path for source in sources[1:]}):
+            if rel in indexed or file.stat().st_size > MAX_BYTES:
+                continue
+            try:
+                text = file.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            if "\0" not in text and any(not has_secret(body) for _, _, body in sections(text.splitlines(True))):
+                report("STALE_INDEX", "index", index, "Home source absent from index", rel)
     except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError):
         report("INDEX_UNVERIFIED", "index", index, "Cannot verify index", "invalid or unavailable database")
 
@@ -366,6 +374,7 @@ def diagnose_home(home_path=None):
             if humans_tbl is not None:
                 if not isinstance(humans_tbl, dict):
                     raise ValueError("[humans] must be a table")
+                identities(humans_tbl)
                 for login, entry in humans_tbl.items():
                     if not isinstance(entry, dict):
                         raise ValueError(f"[humans.{login}] must be a table")
@@ -442,7 +451,7 @@ def diagnose(root):
                        seen[key].relative_to(root).as_posix())
             seen[key] = path
 
-    def inspect(item, path):
+    def inspect(item, path, *, source=False):
         key = item.get("id")
         register("ID", key, path)
         register("RULE", item.get("rule"), path)
@@ -465,6 +474,10 @@ def diagnose(root):
                 if field == "evidence" and not re.search(r"[/\.]", value):
                     continue
                 target = path.parent / value.split("#")[0]
+                if source and field == "path":
+                    if not target.exists():
+                        report("SOURCE_MISSING", "links", path, "Registered source unavailable", value)
+                    continue
                 if not target.resolve().is_relative_to(root) or not target.exists():
                     report("DANGLING_REFERENCE", "links", path, "Missing local reference", value)
 
@@ -473,8 +486,10 @@ def diagnose(root):
         data, errors = lint.load_registry(root)
         for error in errors:
             report(error["code"], "registry", registry, error["message"], "TOML", "ERROR")
+        sources = data.get("sources", []) if data else []
+        source_ids = {id(s) for s in sources} if isinstance(sources, list) else set()
         for item in records(data):
-            inspect(item, registry)
+            inspect(item, registry, source=id(item) in source_ids)
             if isinstance(item.get("rules"), list):
                 for rule in item["rules"]:
                     register("RULE", rule, registry)
@@ -545,7 +560,7 @@ def configure(parser):
 
 
 def run(args):
-    findings = diagnose(args.repo)
+    findings = diagnose(workspace_root(args.repo))
     check_home = getattr(args, "home", False) or getattr(args, "home_dir", None) is not None
     home_dir = None
     if check_home:

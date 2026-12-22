@@ -7,7 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import index, learn
-from .common import atomic_write, home, positive_int
+from .common import atomic_write, companion_for, home, positive_int
 from modules.knowledge.query import citation, cited, current, pack, projection, short_citation
 from modules.knowledge.store import database
 
@@ -40,10 +40,26 @@ def run(args):
         return lesson(question)
     who = index.login()
     audience = None if args.shared else who
-    key = hashlib.sha256(json.dumps([who, audience]).encode()).hexdigest()
+    companion = companion_for(Path.cwd())
+    scope = [who, audience]
+    if companion:
+        scope.append(str(companion[1]))
+    key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     receipt = home() / ".wayslate-state" / f"last-pack-{key}.json"
     configured = index.sources()
     with database(home(), readonly=bool(args.check)) as db:
+        if companion:
+            # Keep the full source signature and access policy. Limit both retrieval
+            # and citation verification to the companion on this connection only.
+            name = next((r.name for r in configured if r.path == companion[1]), None)
+            if not name:
+                raise ValueError("companion not indexed; rerun wayslate start")
+            db.execute("CREATE TEMP TABLE scope(repo TEXT)")
+            db.execute("INSERT INTO scope VALUES (?)", (name,))
+            db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope")
+            if not args.check and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
+                db.execute("CREATE VIRTUAL TABLE temp.lexical USING fts5(text)")
+                db.execute("INSERT INTO temp.lexical(rowid,text) SELECT id,text FROM chunks")
         if args.check:
             if question:
                 raise ValueError("use --check with an answer file only")

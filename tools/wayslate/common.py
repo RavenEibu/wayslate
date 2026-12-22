@@ -1,6 +1,7 @@
 """Paths, configuration, and filesystem utilities shared by the commands."""
 import getpass
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -319,3 +320,103 @@ def staged_replacement(destination):
         except OSError:
             backup.rename(destination)
             raise
+
+
+def workspace_entries(root: Path, *, creating=False) -> dict[str, str]:
+    """Preserve directory spelling, even on case-insensitive filesystems."""
+    if not root.is_dir():
+        return {}
+    names = {p.name for p in root.iterdir()}
+    tracked = set()
+    try:
+        result = git(root, "-c", "core.fsmonitor=false", "ls-files", "-z", "--", ".", check=False)
+        if not result.returncode:
+            tracked = {os.fsdecode(p.partition(b"/")[0]) for p in result.stdout.split(b"\0") if p}
+    except FileNotFoundError:
+        pass
+    groups = {}
+    for name in names | tracked:
+        key = name.casefold()
+        if key in {"context.md", "rules.md", "skills", "proposals", "tasks", "skills.md", "proposals.md"}:
+            groups.setdefault(key, set()).add(name)
+    for variants in groups.values():
+        if len(variants) > 1:
+            raise ValueError("WORKSPACE_AMBIGUOUS: keep one spelling in the directory and Git index: "
+                             + ", ".join(sorted(variants)))
+    if creating:
+        for name in tracked - names:
+            if name.casefold() in {"context.md", "rules.md"}:
+                raise ValueError(f"{name} is missing from the working tree; restore it or stage its deletion first")
+    return {name.casefold(): name for name in names}
+
+
+def is_portable(root: Path) -> bool:
+    if not root.is_dir():
+        return False
+    names = {p.name for p in root.iterdir()}
+    return ("CONTEXT.toml" not in names and "AI_BOOTSTRAP.md" in names
+            and (root / "AI_BOOTSTRAP.md").is_file()
+            and any((root / name).is_file() for name in {"CONTEXT.md", "RULES.md"} & names))
+
+
+def _companions(path):
+    try:
+        with path.open("rb") as stream:
+            entries = tomllib.load(stream).get("companions", {})
+    except FileNotFoundError:
+        return {}
+    if not isinstance(entries, dict) or not all(isinstance(v, str) for v in entries.values()):
+        raise ValueError(f"invalid companion mapping in {path}")
+    return entries
+
+
+def register_companion(code: Path, context: Path):
+    path = home() / ".wayslate-state/companions.toml"
+    with locked(path.with_name("home.lock")):
+        entries = _companions(path)
+        if entries.get(str(code)) == str(context):
+            return
+        entries[str(code)] = str(context)
+        body = "".join(f"{json.dumps(k, ensure_ascii=False)} = {json.dumps(v, ensure_ascii=False)}\n"
+                       for k, v in sorted(entries.items()))
+        atomic_write(path, ("[companions]\n" + body).encode("utf-8"))
+
+
+def _registered_context(target: Path) -> bool:
+    # A private pointer alone must never expand the set of accessible roots.
+    roots = read_config("knowledge").get("roots", {})
+    return isinstance(roots, dict) and any(
+        isinstance(spec, dict) and isinstance(spec.get("path"), str) and spec["path"]
+        and (home() / Path(spec["path"]).expanduser()).resolve() == target
+        for spec in roots.values()
+    )
+
+
+def companion_for(directory: Path) -> tuple[Path, Path] | None:
+    """Look up the nearest mapping without walking out of a nested repo/worktree."""
+    directory = directory.expanduser().resolve()
+    if not directory.is_dir():
+        return None
+    entries = _companions(home() / ".wayslate-state/companions.toml")
+    if not entries:
+        return None
+    for candidate in (directory, *directory.parents):
+        if (candidate / "CONTEXT.toml").is_file():
+            break
+        value = entries.get(str(candidate))
+        if value:
+            target = Path(value)
+            if (target.is_absolute() and target.resolve() == target
+                    and not target.is_relative_to(candidate) and _registered_context(target)
+                    and (target / "CONTEXT.toml").is_file()):
+                return candidate, target
+            break
+        marker = candidate / ".git"
+        if marker.is_file() or marker.is_dir() or (candidate / "AI_BOOTSTRAP.md").is_file():
+            break
+    return None
+
+
+def workspace_root(directory: Path) -> Path:
+    match = companion_for(directory)
+    return match[1] if match else directory.expanduser().resolve()
