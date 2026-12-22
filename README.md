@@ -93,12 +93,12 @@ Paste this **general-purpose prompt** (in **any language**) into **any AI client
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why five links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the rules and the directory of all 36 active skills in its first reply.
+> Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
+
+**Small context window, or a chat that cannot open links?** Copy the [Lite Portable prompt](START_WITH_AI.md#lite-portable). It is one self-contained text of under 2,500 bytes with the same nine rules.
 
 The assistant creates five items in your language: `AI_BOOTSTRAP` (where any assistant starts reading), `RULES`, `CONTEXT`, `SKILLS` with one starter skill, and `PROPOSALS`. Tomorrow, in the same AI or a different one, say: *"Read AI_BOOTSTRAP in my project folder and tell me where we left off."*
 
@@ -120,7 +120,9 @@ python3 wayslate.pyz start ~/my-project
 
 Download [`wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) from the latest release, or build it from a checkout with `python3 tools/build_zipapp.py --output dist/wayslate.pyz`. *(Developing on Wayslate itself? Run `pip install -e .` or `./tools/bin/wayslate --help` inside a local checkout.)*
 
-Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 35 in total.
+Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 35 in total. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic.
+
+**Want the smallest setup?** `wayslate start ~/my-notes --profile lite` creates four short files for one person, with an `AI_BOOTSTRAP.md` under 1,000 bytes and all nine core rules. `wayslate start ~/my-notes --profile full` upgrades the same folder later and keeps your rules and notes.
 
 ### One workspace, both ways
 
@@ -180,6 +182,7 @@ All examples under [`examples/`](examples/README.md) are synthetic and runnable:
 | Example | Storage | Highlights |
 |---|---|---|
 | [`examples/personal-gdrive/`](examples/personal-gdrive/README.md) | Google Drive (non-Git) | Zero-CLI 5-file workspace, `Tasks/` folder, validated `storage-connector.json` |
+| [`examples/personal-lite/`](examples/personal-lite/CONTEXT.md) | Local folder (Lite profile) | Four short files: a personal agenda and weekly tasks |
 | [`examples/individual/`](examples/individual/README.md) | Git | Solo workspace with personal context and decisions |
 | [`examples/team/`](examples/team/README.md) | Git (multi-user) | Per-user branches (`user/<login>`), `tasks/<id>/current.md` + `candidates/`, human merge gates |
 | [`examples/creative/`](examples/creative/README.md) | Git | Canon and evolving creative direction |

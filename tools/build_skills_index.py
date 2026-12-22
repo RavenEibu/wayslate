@@ -112,7 +112,7 @@ def build_index() -> str:
 
     core_docs = sorted(
         p.name for p in (ROOT / "core").glob("*.md")
-        if p.name not in ("README.md", "CORE_RULES.md", "PROACTIVE_LOOP.md", "STORAGE_CONNECTORS.md")
+        if p.name not in ("README.md", "CORE_RULES.md")
     )
 
     out = [

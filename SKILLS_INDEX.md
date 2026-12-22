@@ -85,7 +85,9 @@ Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/c
 - `FRAMEWORK.md`
 - `FRESHNESS.md`
 - `PRIVACY_PROJECTION.md`
+- `PROACTIVE_LOOP.md`
 - `RESPONSE_CHECKPOINT.md`
 - `SAFE_WRITE.md`
 - `SOURCE_COHERENCE.md`
+- `STORAGE_CONNECTORS.md`
 - `TOOLING_BASELINE.md`

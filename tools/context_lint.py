@@ -178,6 +178,9 @@ def check_registry(root: Path, registry=None) -> list[dict[str, str]]:
 
     out.extend(issue("ERROR", "CONTEXT_ROUTING_EXTENSION", root / "CONTEXT.toml", error)
                for error in extension_errors(registry, root=root))
+    if isinstance(registry.get("profile"), str) and registry["profile"] not in ("full", "lite"):
+        out.append(issue("WARN", "CONTEXT_PROFILE_UNKNOWN", root / "CONTEXT.toml",
+                         f"profile {registry['profile']!r} is not full or lite, so full applies"))
     projects_obj = registry.get("projects")
     if "projects" not in registry and registry.get("topics"):
         projects_obj = []

@@ -59,6 +59,12 @@ Run `wayslate start` on the same folder. It adopts your files:
 
 To see it on sample data, [adopt a copy of the example budget](examples.md).
 
+## Lite: the smallest workspace
+
+For personal notes, small or local models and short tasks, `wayslate start ~/my-notes --profile lite` creates four files: `AI_BOOTSTRAP.md` (under 1,000 bytes), `RULES.md`, `CONTEXT.md` and `CONTEXT.toml`. All nine core rules stay. Six skills start on their own instead of twelve, and `wayslate ask` returns 2048 bytes of evidence unless you pass `--budget`.
+
+Run `wayslate start ~/my-notes --profile full` on the same folder when you need more. It keeps your rules and notes. See the [Lite example](examples.md).
+
 ## Code projects keep a clean history
 
 For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.

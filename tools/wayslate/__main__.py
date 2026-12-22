@@ -9,15 +9,11 @@ from ._version import __version__
 
 EVERYDAY_COMMANDS = ("start", "ask", "learn", "apply", "check", "skills", "goal", "mcp")
 
-HELP_EPILOG = f"""core everyday commands ({len(EVERYDAY_COMMANDS)}):
-  start          guided one-command setup for a new user and project
-  ask            query your repositories and assemble a cited context pack
-  learn          capture a verified lesson (human-approved before becoming a rule)
-  apply          preview, confirm, and commit an approved proposal patch
-  check          verify repository health (manifest, routing, lint, doctor)
-  skills         list, activate, retire, or install skills
-  goal           manage long-running stop-hook goals
-  mcp            run the stdlib MCP server or install it into your AI client
+HELP_EPILOG = f"""new here? "wayslate help" is a short guide by task, and "wayslate help TOPIC" explains one topic
+(start, rules, skills, rag, lite, portable, mcp, autonomy)
+
+core everyday commands ({len(EVERYDAY_COMMANDS)}):
+  {", ".join(EVERYDAY_COMMANDS)}
 
 setup, sync & team:
   upgrade, rollout, rules, sync, index, init-home, init, lang, review, where, gate, fleet, team-status, route, slice, doctor
@@ -53,6 +49,7 @@ def build_parser(*, version_only=False):
         fleet,
         goal,
         handoff,
+        help_cmd,
         index,
         init_home,
         init_project,
@@ -122,6 +119,7 @@ def build_parser(*, version_only=False):
     gov_sub = gov.add_subparsers(required=True, metavar="<gov-command>")
     for mod in (plan, thread, handoff, preflight, onboard, privacy, discover, clean, replay, route_log):
         mod.register(gov_sub)
+    help_cmd.register(commands, parser)
     return parser
 
 

@@ -5,11 +5,14 @@ Core rules are always present. People can opt out of single automatic triggers, 
 """
 import sys
 import tomllib
+from itertools import combinations
 from pathlib import Path
 
 from .common import home
 
 MAX_BYTES = 1_200
+LITE_MAX_BYTES = 1_000  # the whole AI_BOOTSTRAP.md of a Lite workspace, not only the floor
+PROFILES = ("full", "lite")
 TRIGGERS_HEADING = "## Automatic triggers"
 CONFIG_FILE = "config/autonomy.toml"
 
@@ -43,11 +46,17 @@ TRIGGERS = (
 SKILLS = tuple(skill for _, skills in TRIGGERS for skill in skills)
 # `[learning] auto_triggers` switches these together. The others protect the work itself.
 LEARNING = frozenset({"epistemic-reconcile", "learn", "skill-forge", "improve", "agent-retro"})
+# A Lite workspace names only these. The other skills still work when the user asks for them.
+LITE_SKILLS = ("epistemic-reconcile", "learn", "skill-forge", "plan-change", "diagnose", "handoff")
 BOUNDARY = "Drafts are automatic. Changing rules, skills or shared files needs a human yes."
+LITE_BOUNDARY = "Changing rules, skills or shared files needs a human yes."
+LITE_TITLE = "# Wayslate Lite"
 
 
-def seen_once(state="CONTEXT"):
+def seen_once(state="CONTEXT", profile="full"):
     """Chats do not share memory, so the first sighting has to be written down to count to two."""
+    if profile == "lite":
+        return f"New procedure: write `Seen once: <name>` in {state}. If it returns, offer `skill-forge`."
     return (f"Seen once: record a new multi-step procedure as `Seen once: <name>` in {state}. "
             "When it returns in any chat, offer `skill-forge`.")
 
@@ -97,27 +106,58 @@ def disabled_triggers(workspace=None, root=None):
     return frozenset(disabled)
 
 
-def trigger_lines(disabled=()):
+def trigger_lines(disabled=(), profile="full"):
     lines = []
     for condition, skills in TRIGGERS:
-        active = [f"`{skill}`" for skill in skills if skill not in disabled]
+        active = [f"`{skill}`" for skill in skills
+                  if skill not in disabled and (profile == "full" or skill in LITE_SKILLS)]
         if active:
             lines.append(f"- {condition}: {', '.join(active)}")
     off = [skill for skill in SKILLS if skill in disabled]
     if off:
         # Clients also load skill descriptions, so leaving a line out would not be enough.
-        lines.append(f"- off, run only on request: {', '.join(off)}")
+        label = "off unless asked" if profile == "lite" else "off, run only on request"
+        lines.append(f"- {label}: {', '.join(off)}")
     return lines
 
 
-def render(workspace=None, *, root=None, disabled=None):
-    """Return the floor for this user and workspace, at most MAX_BYTES long and the same on every call."""
+def render(workspace=None, *, root=None, disabled=None, profile="full"):
+    """Return the floor for this user and workspace, the same on every call.
+
+    Both profiles carry every core rule and the approval boundary. Full stays within MAX_BYTES. Lite lists fewer
+    triggers, so that the whole bootstrap around it fits LITE_MAX_BYTES.
+    """
+    if profile not in PROFILES:
+        raise ValueError(f"unknown profile {profile!r}: use {' or '.join(PROFILES)}")
     if disabled is None:
         disabled = disabled_triggers(workspace, root)
+    source = "never drop" if profile == "lite" else "`CORE_RULES` #1-#9, never drop"
     rules = [f"{number}. {rule}" for number, rule in enumerate(CORE_RULES, 1)]
-    counter = [] if "skill-forge" in disabled else [seen_once()]
-    return "\n".join(["## Core rules (`CORE_RULES` #1-#9, never drop)", *rules,
-                      TRIGGERS_HEADING, *trigger_lines(disabled), *counter, BOUNDARY]) + "\n"
+    counter = [] if "skill-forge" in disabled else [seen_once(profile=profile)]
+    return "\n".join([f"## Core rules ({source})", *rules,
+                      TRIGGERS_HEADING, *trigger_lines(disabled, profile), *counter,
+                      LITE_BOUNDARY if profile == "lite" else BOUNDARY]) + "\n"
+
+
+def lite_bootstrap(state="CONTEXT.md", rules="RULES.md", *, disabled=()):
+    """Return the whole AI_BOOTSTRAP.md of a Lite workspace, at most LITE_MAX_BYTES long.
+
+    A Lite workspace has one owner, so that person's opt-outs are applied here instead of explained.
+    """
+    return (f"{LITE_TITLE}\nMODE = READ_ONLY. Read `{rules}`, `{state}`. Routes: `CONTEXT.toml`.\n"
+            + render(disabled=disabled, profile="lite"))
+
+
+def split_lite_bootstrap(text, state="CONTEXT.md", rules="RULES.md"):
+    """Separate the lines Wayslate wrote from the lines a person added, or return None for any other file."""
+    lines = [line.rstrip() for line in text.splitlines()]
+    if not lines or lines[0] != LITE_TITLE:
+        return None
+    known = set()
+    for count in range(len(SKILLS) + 1):
+        for disabled in combinations(SKILLS, count):
+            known.update(lite_bootstrap(state, rules, disabled=disabled).splitlines())
+    return [line for line in lines if line in known], "\n".join(line for line in lines if line not in known).strip("\n")
 
 
 def bootstrap_section(state="context.md"):

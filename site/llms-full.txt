@@ -20,7 +20,7 @@ Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the an
 
 ### CLI quickstart (`docs/quickstart.md`)
 One command sets up a project, or adopts a folder you started in a chat.
-Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
@@ -28,7 +28,7 @@ Sections: Setting WAYSLATE_HOME; Home directory structure
 
 ### Example workspaces and templates (`docs/examples.md`)
 Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.
-Sections: Why start from an example; The 5 reference workspaces; Try a question in each workspace; Try an example locally; Turn a chat workspace into a local one; Starter templates (templates/)
+Sections: Why start from an example; The 6 reference workspaces; Try a question in each workspace; Try an example locally; Turn a chat workspace into a local one; Starter templates (templates/)
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.

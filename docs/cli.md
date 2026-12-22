@@ -15,7 +15,7 @@ pip install -e .
 ./tools/bin/wayslate --help
 ```
 
-With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslate`. Use `wayslate <command> --help` for full option details.
+With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslate`. Run `wayslate help` for a short guide by task, `wayslate help TOPIC` for one topic (`start`, `rules`, `skills`, `rag`, `lite`, `portable`, `mcp`, `autonomy`, `all`), and `wayslate help COMMAND` or `wayslate COMMAND --help` for full option details.
 
 ## Command overview (35 commands)
 
@@ -30,6 +30,8 @@ With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslat
 | I want to... | Run |
 |---|---|
 | Set up a project, or adopt a chat workspace | `wayslate start DIR` |
+| Set up the smallest workspace, for one person | `wayslate start DIR --profile lite` |
+| Get help by task | `wayslate help` |
 | See the rules in force | `wayslate rules list` |
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
@@ -76,6 +78,15 @@ wayslate start ~/my-project
 ```
 
 `wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and makes it unless you answer no. `--no-sync-rules` skips that copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+
+### Lite profile
+
+`wayslate start DIR --profile lite` (or `wayslate init DIR --name NAME --owner OWNER --profile lite`) creates four files: `AI_BOOTSTRAP.md` (at most 1,000 bytes), `RULES.md`, `CONTEXT.md` and `CONTEXT.toml` with `profile = "lite"`. It adds no README, adapters, templates or team files.
+
+- All nine core rules and the approval step stay. Six skills start on their own: `epistemic-reconcile`, `learn`, `skill-forge`, `plan-change`, `diagnose` and `handoff`. Triggers you turned off in `config/autonomy.toml` are left off, and running `start` again applies later changes.
+- `wayslate ask` uses a 2048-byte evidence budget in a Lite workspace, and outside any workspace when every folder it searches is Lite. `--budget` and `--tokens` always win.
+- Without adapters, an AI client does not find the files on its own. Say "Read AI_BOOTSTRAP.md" in a new chat, or add adapters with `wayslate init ... --profile lite --adapters core`.
+- `wayslate start DIR --profile full` upgrades the same folder. `RULES.md` and `CONTEXT.md` are not changed, lines you added to `AI_BOOTSTRAP.md` are kept at its end, and the missing files are added. Without `--profile`, a workspace keeps the profile it has. A Full workspace cannot be turned into a Lite one.
 
 ### Upgrade a chat workspace
 

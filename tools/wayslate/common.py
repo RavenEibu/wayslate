@@ -527,6 +527,15 @@ def workspace_entries(root: Path, *, creating=False) -> dict[str, str]:
     return {name.casefold(): name for name in names}
 
 
+def workspace_profile(root: Path) -> str | None:
+    """Return "lite" or "full" for a registered workspace, or None when there is no readable CONTEXT.toml."""
+    try:
+        data = tomllib.loads((root / "CONTEXT.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return "lite" if data.get("profile") == "lite" else "full"
+
+
 def is_portable(root: Path) -> bool:
     if not root.is_dir():
         return False

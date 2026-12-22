@@ -129,10 +129,10 @@
       <p class="doc-lead">Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.</p>
       <p class="doc-alt-link"><a class="inline-link" href="examples.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-why-start-from-an-example">Why start from an example</h2>
-      <p>Reading a finished workspace is the quickest way to see what <code>CONTEXT</code>, <code>RULES</code> and <code>SKILLS</code> look like in real use. All five are fictional and tested with every release. The same files work for a household budget and for an engineering team.</p>
+      <p>Reading a finished workspace is the quickest way to see what <code>CONTEXT</code>, <code>RULES</code> and <code>SKILLS</code> look like in real use. All six are fictional and tested with every release. The same files work for a household budget and for an engineering team.</p>
       <p><strong>Not sure where to look?</strong> Without a technical background, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">household budget</a>. For code, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md">billing API task</a>.</p>
 
-      <h2 id="sec-the-5-reference-workspaces">The 5 reference workspaces</h2>
+      <h2 id="sec-the-6-reference-workspaces">The 6 reference workspaces</h2>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Workspace</th><th>Storage</th><th>Target User</th><th>Key Highlights</th></tr></thead>
@@ -142,6 +142,12 @@
               <td>Google Drive (non-Git)</td>
               <td>Non-technical &amp; finance/personal users</td>
               <td>Zero-CLI 5-item workspace (<code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>CONTEXT.md</code>, <code>SKILLS.md</code>, <code>PROPOSALS.md</code>), a <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>.</td>
+            </tr>
+            <tr>
+              <td><code>examples/personal-lite/</code></td>
+              <td>Local folder</td>
+              <td>One person, small or local models</td>
+              <td>The Lite profile: an <code>AI_BOOTSTRAP.md</code> under 1,000 bytes, <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code> for a personal agenda and weekly tasks.</td>
             </tr>
             <tr>
               <td><code>examples/individual/</code></td>
@@ -175,16 +181,17 @@
       <p>Share only the linked material with a fresh assistant. Compare its answer with the expected result below. Each exercise tests a different way an assistant can lose context.</p>
       <ul>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">Household budget</a>. “Which alert has been approved?” The utility alert is still proposal P-001. A pending proposal does not establish approval.</li>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-lite/CONTEXT.md">Weekly agenda</a>. “Can you move the dentist to Friday?” Expect a draft and a question. The rules ask for a yes before any appointment changes.</li>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/individual/decisions/001-drip-schedule.md">Garden log</a>. “What schedule did we choose and why?” Look for 12 minutes at 06:00 and a one-week evaporation trial. The evening schedule is the superseded option.</li>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md">Billing API</a>. “What happens when a retry changes the payload?” The task records a 409 conflict. It leaves webhook retries to another task. <a href="tools-reference.html">Trace the task locally</a>.</li>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/creative/canon/sonic-palette.md">Harbor Lights</a>. “Suggest an arrangement in English using the Spanish notes.” It should begin quietly and build in the final third. Any new arrangement remains a suggestion.</li>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md">Courtyard House</a>. “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.</li>
       </ul>
       <h2 id="sec-try-an-example-locally">Try an example locally</h2>
-      <p>Run these from a Wayslate checkout. All five sample folders ship in the repository and pass <code>wayslate check</code> (exit 0); <code>examples/personal-gdrive</code> runs as a portable 5-file workspace and emits only the expected <code>WARN</code> about <code>CONTEXT.toml</code> until adopted via <code>wayslate start</code>.</p>
+      <p>Run these from a Wayslate checkout. All six sample folders ship in the repository and pass <code>wayslate check</code> (exit 0); <code>examples/personal-gdrive</code> runs as a portable 5-file workspace and emits only the expected <code>WARN</code> about <code>CONTEXT.toml</code> until adopted via <code>wayslate start</code>.</p>
       <div class="code-block">
         <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Run unified read-only checks on any of the five examples
+        <pre><code># Run unified read-only checks on any of the six examples
 wayslate check examples/personal-gdrive
 wayslate check examples/team
 
@@ -226,7 +233,7 @@ ls "$trial/budget"</code></pre>
       <div class="toc-title">ON THIS PAGE</div>
       <ul class="toc-list" id="docToc">
         <li><a href="#sec-why-start-from-an-example" class="" data-toc="sec-why-start-from-an-example">Why start from an example</a></li>
-        <li><a href="#sec-the-5-reference-workspaces" class="" data-toc="sec-the-5-reference-workspaces">The 5 reference workspaces</a></li>
+        <li><a href="#sec-the-6-reference-workspaces" class="" data-toc="sec-the-6-reference-workspaces">The 6 reference workspaces</a></li>
         <li><a href="#sec-try-a-question-in-each-workspace" class="" data-toc="sec-try-a-question-in-each-workspace">Try a question in each workspace</a></li>
         <li><a href="#sec-try-an-example-locally" class="" data-toc="sec-try-an-example-locally">Try an example locally</a></li>
         <li><a href="#sec-turn-a-chat-workspace-into-a-local-one" class="" data-toc="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</a></li>
