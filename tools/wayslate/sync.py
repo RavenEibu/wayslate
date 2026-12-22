@@ -54,7 +54,8 @@ def dangling(link: Path) -> bool:
     try:
         link.stat()
     except OSError as error:
-        return error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP)
+        return (error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP)
+                or getattr(error, "winerror", None) in (2, 3, 1921, 4392, 4393))
     except RuntimeError:  # Python 3.12 and older can report a link loop this way.
         return True
     return False
