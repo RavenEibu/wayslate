@@ -21,6 +21,8 @@ from xml.etree import ElementTree
 try:
     from .wayslate_http import open_direct
 except ImportError:
+    if str(Path(__file__).resolve().parent) not in sys.path:  # `python -I` leaves the script's own folder out
+        sys.path.append(str(Path(__file__).resolve().parent))
     from wayslate_http import open_direct
 
 FORBIDDEN_SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -753,12 +755,13 @@ class LocalFsConnector:
                 if current != expected_revision:
                     raise StorageConnectorError(f"STALE_WRITE: expected {expected_revision}, observed {current}")
                 pending = self.approvals.consume(request)
-                common.atomic_write(target, data)
+                # Other people and services may read this file, so its permissions are not ours to narrow.
+                common.atomic_write(target, data, mode=common.file_mode(target))
                 if target.read_bytes() != data:
                     raise StorageConnectorError("committed content changed during readback")
             # Archive the approved bytes themselves: the staged file may have changed meanwhile.
             if not applied.exists():
-                common.atomic_write(applied, data)
+                common.atomic_write(applied, data, mode=common.file_mode(applied))
             elif applied.read_bytes() != data:
                 raise StorageConnectorError("target written, but another archive already uses this proposal name")
             if proposal.is_file() and proposal.read_bytes() == data:

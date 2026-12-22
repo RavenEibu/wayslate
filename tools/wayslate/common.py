@@ -23,6 +23,8 @@ from tempfile import NamedTemporaryFile
 
 _ZIPAPP_KIT_CACHE: Path | None = None
 
+TEAM_MODE = "GIT_REVIEWED_TEAM"  # the mode in which shared rules need review
+
 # Git exports these to hooks and `rebase --exec` commands, where they override `git -C <root>`.
 GIT_LOCATION_VARS = frozenset({
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
@@ -232,10 +234,35 @@ def author():
     return cleaned if any(ch.isalnum() for ch in cleaned) else "user"
 
 
+def read_toml(path):
+    """Parse a TOML file. Some Windows editors start it with a byte order mark, which TOML does not allow."""
+    return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
+
+
+def edit_text(path, change):
+    """Rewrite a text file through ``change(text)``, which sees "\\n" line endings and no byte order mark.
+
+    Both are put back as they were, and so is the mode. A linked file is changed at its source. A file that
+    mixes line endings is passed as it is.
+    """
+    target = path.resolve()  # dotfile managers link configuration files
+    if not os.access(target, os.W_OK):
+        raise PermissionError(f"{target} is not writable")
+    data = target.read_bytes()
+    bom = data[:3] if data.startswith(b"\xef\xbb\xbf") else b""
+    text = data[len(bom):].decode("utf-8")
+    crlf = "\r\n" in text and text.count("\r\n") == text.count("\n")
+    if crlf:
+        text = text.replace("\r\n", "\n")
+    updated = change(text)
+    if crlf:
+        updated = updated.replace("\n", "\r\n")
+    atomic_write(target, bom + updated.encode("utf-8"), mode=stat.S_IMODE(target.stat().st_mode))
+
+
 def read_config(name):
     try:
-        with (home() / "config" / f"{name}.toml").open("rb") as stream:
-            return tomllib.load(stream)
+        return read_toml(home() / "config" / f"{name}.toml")
     except FileNotFoundError:
         return {}
 
@@ -286,7 +313,7 @@ def _gemini_cli_installed():
 def _profiles():
     """Built-in clients as {name: (installed, defaults)}. No client is preferred over another."""
     user = Path.home()
-    claude = user / ".claude"
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or user / ".claude").expanduser()
     codex = Path(os.environ.get("CODEX_HOME") or user / ".codex").expanduser()
     gemini = _gemini_home()
     cursor = user / ".cursor"
@@ -433,17 +460,20 @@ def is_link(path):
     return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
 
 
+def file_mode(path):
+    """The permissions a replaced file keeps, or the ones a new file normally gets."""
+    if path.exists():
+        return stat.S_IMODE(path.stat().st_mode)
+    mask = os.umask(0)
+    os.umask(mask)
+    return 0o666 & ~mask
+
+
 def replace_text_file(path, contents):
     """Replace a user-visible file atomically, keeping its mode and never replacing a link."""
     if is_link(path):
         raise ValueError(f"refusing to replace a symbolic link: {path}")
-    if path.exists():
-        mode = stat.S_IMODE(path.stat().st_mode)
-    else:
-        mask = os.umask(0)
-        os.umask(mask)
-        mode = 0o666 & ~mask
-    atomic_write(path, contents, mode=mode)
+    atomic_write(path, contents, mode=file_mode(path))
 
 
 def atomic_write(path, contents, mode=None):
@@ -538,7 +568,7 @@ def workspace_entries(root: Path, *, creating=False) -> dict[str, str]:
 def workspace_profile(root: Path) -> str | None:
     """Return "lite" or "full" for a registered workspace, or None when there is no readable CONTEXT.toml."""
     try:
-        data = tomllib.loads((root / "CONTEXT.toml").read_text(encoding="utf-8"))
+        data = read_toml(root / "CONTEXT.toml")
     except (OSError, ValueError):
         return None
     return "lite" if data.get("profile") == "lite" else "full"
@@ -555,11 +585,10 @@ def is_portable(root: Path) -> bool:
 
 def _companions(path):
     try:
-        with path.open("rb") as stream:
-            entries = tomllib.load(stream).get("companions", {})
+        entries = read_toml(path).get("companions", {})
     except FileNotFoundError:
         return {}
-    except tomllib.TOMLDecodeError as exc:
+    except ValueError as exc:
         raise ValueError(f"invalid TOML in {path}: {exc}") from exc
     if not isinstance(entries, dict) or not all(isinstance(v, str) for v in entries.values()):
         raise ValueError(f"invalid companion mapping in {path}")
@@ -649,13 +678,28 @@ def companion_for(directory: Path) -> tuple[Path, Path] | None:
     return (entry[0], entry[2]) if entry and entry[2] else None
 
 
-def require_working_companion(directory: Path) -> None:
-    """Stop a write when the registered context is gone, instead of falling back to the code repository."""
+def missing_companion(directory: Path) -> str:
+    """Explain that the context registered for this folder is gone, or return an empty string."""
     entry = _companion_entry(directory)
-    if entry and entry[2] is None:
-        code, value, _ = entry
-        raise ValueError(f"the context folder registered for {code} is missing or no longer valid: {value}. "
-                         f'Restore it, or run `wayslate start "{code}" --context-repo PATH` to register another one')
+    if entry is None or entry[2] is not None:
+        return ""
+    code, value, _ = entry
+    return (f"the context folder registered for {code} is missing or no longer valid: {value}. "
+            f'Restore it, or run `wayslate start "{code}" --context-repo PATH` to register another one')
+
+
+def warn_missing_companion(directory: Path) -> None:
+    """A read goes on with the code folder itself, so say that this is not the registered context."""
+    problem = missing_companion(directory)
+    if problem:
+        print(f"warning: {problem}", file=sys.stderr)
+
+
+def require_working_companion(directory: Path) -> None:
+    """Stop when the registered context is gone, instead of falling back to other folders."""
+    problem = missing_companion(directory)
+    if problem:
+        raise ValueError(problem)
 
 
 def companion_context_root(directory: Path) -> Path | None:

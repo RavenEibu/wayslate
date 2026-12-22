@@ -220,7 +220,7 @@ def preflight(path, user, branch):
     framework = kit_root() if data["framework_root"] == "wayslate:kit" else root / data["framework_root"]
     if not registry.is_relative_to(root) or not (framework / "contracts/deployment-v2.schema.json").is_file():
         raise ValueError("invalid registry or framework boundary")
-    config = tomllib.loads(registry.read_text(encoding="utf-8"))
+    config = tomllib.loads(registry.read_text(encoding="utf-8-sig"))
     routes = config.get("projects")
     if not isinstance(routes, list) or not routes or not all(isinstance(r, dict) for r in routes):
         raise ValueError("missing project routes")

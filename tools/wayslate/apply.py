@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -162,6 +163,36 @@ def _tracked_changes(root: Path) -> bool:
     return False
 
 
+@dataclass(frozen=True)
+class Plan:
+    """What applying one patch would do. Equal plans mean that nothing relevant changed in between."""
+    changed: list[str]
+    archive: list[tuple[Path, Path]]
+    moves: list[tuple[Path, Path]]
+
+
+def _plan(root: Path, patch: Path, data: bytes, candidate_id: str | None) -> Plan | None:
+    """Check the patch against the home without changing it. Returns None when the home has open changes."""
+    candidate = _check_candidate_approval(root, candidate_id, data) if candidate_id else None
+    expected = linked_lessons(data, candidate)
+    if _tracked_changes(root):
+        return None
+    moves = lesson_moves(root, expected)
+
+    archive = []
+    if patch.is_relative_to(root / "learning" / "proposals"):
+        target = root / "learning" / "applied" / patch.name
+        if target.exists() or is_link(target):
+            raise ValueError("a proposal with this filename has already been archived")
+        archive = [(patch, target)]
+    git(root, "apply", "--check", "--index", "-", input=data)
+    changed = patch_paths(root, data)
+    reserved = {path.relative_to(root).as_posix() for move in archive + moves for path in move}
+    if reserved.intersection(changed):
+        raise ValueError("a proposal patch cannot edit its own source, archive, or linked lesson files")
+    return Plan(changed, archive, moves)
+
+
 def run(args):
     root = home()
     proposals = root / "learning" / "proposals"
@@ -174,49 +205,41 @@ def run(args):
     if git_root(root) != root:
         raise ValueError("apply requires the Wayslate home to be the root of a Git worktree")
 
-    with locked(root / ".wayslate-state" / "home.lock"):
+    lock = root / ".wayslate-state" / "home.lock"
+    candidate_id = getattr(args, "candidate", None)
+    with locked(lock):
         data = patch.read_bytes()
-        candidate_id = getattr(args, "candidate", None)
-        candidate = _check_candidate_approval(root, candidate_id, data) if candidate_id else None
-        expected = linked_lessons(data, candidate)
-        if _tracked_changes(root):
+        plan = _plan(root, patch, data, candidate_id)
+    if plan is None:
+        return 4
+    stat = git(root, "apply", "--stat", "-", input=data, check=False).stdout.decode("utf-8", errors="replace").strip()
+    if stat:
+        print(stat)
+    for source, _ in plan.moves:
+        print(f"archives lesson: {source.name}")
+    # Ask without the lock: an open question must not hold up every other Wayslate command.
+    if not getattr(args, "yes", False):
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            raise ValueError("non-interactive apply requires --yes")
+        print(data.decode("utf-8", errors="replace"))
+        try:
+            answer = input(f"Apply proposal {patch.name}? [y/N]: ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer not in ("y", "yes"):
+            print("aborted: proposal was not applied", file=sys.stderr)
+            return 2
+
+    with locked(lock):
+        # Another command may have changed the home while the question was open.
+        if not patch.is_file() or patch.read_bytes() != data:
+            raise ValueError("the proposal changed while it was being confirmed. Nothing was applied")
+        current = _plan(root, patch, data, candidate_id)
+        if current is None:
             return 4
-        moves = lesson_moves(root, expected)
-
-        archive = []
-        if patch.is_relative_to(proposals):
-            target = root / "learning" / "applied" / patch.name
-            if target.exists() or is_link(target):
-                raise ValueError("a proposal with this filename has already been archived")
-            archive = [(patch, target)]
-        git(root, "apply", "--check", "--index", "-", input=data)
-        changed = patch_paths(root, data)
-        reserved = {path.relative_to(root).as_posix() for move in archive + moves for path in move}
-        if reserved.intersection(changed):
-            raise ValueError("a proposal patch cannot edit its own source, archive, or linked lesson files")
-
-        stat = git(root, "apply", "--stat", "-", input=data, check=False).stdout.decode("utf-8", errors="replace").strip()
-        if stat:
-            print(stat)
-        for source, _ in moves:
-            print(f"archives lesson: {source.name}")
-        if not getattr(args, "yes", False):
-            if not (sys.stdin.isatty() and sys.stdout.isatty()):
-                raise ValueError("non-interactive apply requires --yes")
-            print(data.decode("utf-8", errors="replace"))
-            try:
-                answer = input(f"Apply proposal {patch.name}? [y/N]: ").strip().lower()
-            except EOFError:
-                answer = ""
-            if answer not in ("y", "yes"):
-                print("aborted: proposal was not applied", file=sys.stderr)
-                return 2
-            # The prompt can stay open for a while, so check the home again.
-            if _tracked_changes(root):
-                return 4
-            if patch.read_bytes() != data or lesson_moves(root, expected) != moves:
-                raise ValueError("the proposal or its lessons changed during confirmation")
-            git(root, "apply", "--check", "--index", "-", input=data)
+        if current != plan:
+            raise ValueError("the proposal or its lessons changed while it was being confirmed. Nothing was applied")
+        changed, archive, moves = plan.changed, plan.archive, plan.moves
 
         with Transaction(root, changed) as transaction:
             git(root, "apply", "--index", "-", input=data)

@@ -23,6 +23,7 @@ SECRET = re.compile(
     r"|hf_[0-9A-Za-z]{20,}"
     r"|Bearer[ \t]+[A-Za-z0-9._~+/=-]{16,}"
     r"|(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps)://[^:\s/]+:[^@\s]{4,}@"
+    r"|https?://[^\s/:@]+:[^\s/@]+@"  # the same rule as tools/context_lint.py
     r"|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*)",
     re.IGNORECASE,
 )

@@ -113,7 +113,7 @@ Sections: Four separated authority surfaces; Prepare a team checkout; Cooperativ
 
 ### Personal data and privacy (`docs/privacy.md`)
 Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
-Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval & commit-time secret scanning
+Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval & commit-time secret scanning; 4. Files outside your workspace
 
 ### Task threads, handoffs and replay (`docs/threads-handoffs.md`)
 Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.

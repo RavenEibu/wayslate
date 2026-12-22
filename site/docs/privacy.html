@@ -153,6 +153,13 @@
         <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans the entire repository tree for secrets or private markers before every commit.</li>
       </ul>
 
+      <h2 id="sec-4-files-outside-your-workspace">4. Files outside your workspace</h2>
+      <p>Two commands use folders of their own. Neither one writes to your workspace.</p>
+      <ul>
+        <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>
+        <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+      </ul>
+
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="team-mode.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Working with a team</span></a>
         <a class="pager-card next" href="threads-handoffs.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Task threads, handoffs and replay</span></a>
@@ -165,6 +172,7 @@
         <li><a href="#sec-1-optional-private-state-adapter-modules-private-state" class="" data-toc="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (modules/private-state/)</a></li>
         <li><a href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" class="" data-toc="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (wayslate privacy-check)</a></li>
         <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" class="" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval &amp; commit-time secret scanning</a></li>
+        <li><a href="#sec-4-files-outside-your-workspace" class="" data-toc="sec-4-files-outside-your-workspace">4. Files outside your workspace</a></li>
       </ul>
     </nav>
   </div>

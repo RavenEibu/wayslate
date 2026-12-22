@@ -124,7 +124,8 @@ class PolicyTests(Fixture):
         self.populate()
         self.enterContext(contextlib.chdir(self.base / "vault"))
         mcp_server.set_policy(shared_only=True)
-        self.assertEqual({"learn", "review_list", "where", "fleet"} & self.names(), set())
+        self.assertEqual({"learn", "review_list", "where", "fleet", "route", "check", "doctor", "team_status"}
+                         & self.names(), set())
         self.assertNotIn("wayslate://home/rules/user.md", self.uris())
         self.assertNotIn("wayslate://skills/own", self.uris())
         for uri in ("wayslate://home/rules/user.md", "wayslate://skills/own"):
@@ -134,14 +135,14 @@ class PolicyTests(Fixture):
             ("learn", {"slug": "a", "note": "b"}), ("review_list", {"inbox": True}), ("where", {}), ("fleet", {}),
             ("skill_read", {"name": "own"}), ("check", {}), ("check", {"repo": str(self.base / "vault")}),
             ("doctor", {"repo": str(self.base / "shared"), "home": True}), ("route", {"root": str(self.home)}),
+            ("doctor", {"repo": str(self.base / "shared")}), ("check", {"repo": str(self.base / "shared")}),
             ("doctor", {"repo": str(self.base / "mixed")}), ("team_status", {"repo": str(self.base)}),
             *(("slice", {"path": str(self.base / p), "outline": True}) for p in (
                 "home/rules/user.md", "home/learning/inbox/a.md", "home/.wayslate-state/index.sqlite", "vault/v.md",
                 "mixed/nested/n.md", "shared/omit.md", "shared/proposals/p.md", "shared/.env")))]
         self.assertTrue(all(error for error, _ in denied), denied)
         allowed = [self.call("ask", question="needle", budget=9000), self.call("skills_list", include_catalog=True),
-                   self.call("rules_list"), self.call("slice", path=str(self.base / "shared/a.md"), lines="1:1"),
-                   self.call("doctor", repo=str(self.base / "shared"))]
+                   self.call("rules_list"), self.call("slice", path=str(self.base / "shared/a.md"), lines="1:1")]
         self.assertFalse(any(error for error, _ in allowed), allowed)
         self.assertIn("needle public", allowed[0][1])
         self.assertNotIn("SECRET", json.dumps(denied + allowed))
@@ -151,7 +152,8 @@ class PolicyTests(Fixture):
         self.populate()
         request = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n"
         reply = json.loads(self.cli("mcp", "--read-only", "--shared-only", input=request).stdout)
-        self.assertEqual(len(reply["result"]["tools"]), 11)
+        self.assertEqual({tool["name"].removeprefix("wayslate_") for tool in reply["result"]["tools"]},
+                         {"ask", "ask_check", "slice", "skills_list", "skill_read", "rules_list", "replay"})
 
 
 class InstallTests(Fixture):

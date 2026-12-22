@@ -31,3 +31,10 @@ Inspect the output before sharing. Expect the original ID, a path starting with 
 - **`wayslate ask --shared`:** Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.
 - **`wayslate learn`:** Scans stdin for API keys, tokens, and private markers; fails closed with exit code `3` and line numbers.
 - **`python3 tools/manifest_check.py`:** Scans the entire repository tree for secrets or private markers before every commit.
+
+## 4. Files outside your workspace
+
+Two commands use folders of their own. Neither one writes to your workspace.
+
+- **`wayslate.pyz`:** The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (`wayslate-zipapp/` in your user cache). Every later run compares the copy with the archive. This also happens with `--read-only`. You can delete the folder at any time.
+- **`wayslate team-status`:** Finds conflicts with `git merge-tree` in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.

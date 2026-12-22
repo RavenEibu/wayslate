@@ -49,7 +49,7 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone
 
 `wayslate upgrade` refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use `--no-sync` to defer provider changes. Avoid `--force` if you need to keep local changes to managed skills.
 
-For a fleet, review each planned branch and merge policy. Removing `--dry-run` can commit, push and open pull requests. Use `--no-push` for local commits only, and `--update-registry` only when you intend to write the registry.
+For a fleet, review each planned branch and merge policy. The preview reads a disposable copy of the default branch and never touches your checkout. A real run switches branches there, and stops instead of replacing a local file that Git ignores. Removing `--dry-run` can commit, push and open pull requests. Use `--no-push` for local commits only, and `--update-registry` only when you intend to write the registry.
 
 `wayslate rollout` collects intermediate `CHANGELOG.md` upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo `merge_policy`, and falls back to temporary clones when a local checkout is missing.
 

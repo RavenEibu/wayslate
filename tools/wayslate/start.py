@@ -6,7 +6,6 @@ import io
 import json
 import os
 import re
-import stat
 import subprocess
 import sys
 import tomllib
@@ -16,8 +15,8 @@ from typing import Literal
 from . import check as check_cmd
 from . import index as index_cmd
 from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
-from .common import (atomic_write, clean_git_env, commit, companion_for, git, git_root, home, human, installed_clients,
-                     is_link, locked, providers, register_companion)
+from .common import (atomic_write, clean_git_env, commit, companion_for, edit_text, git, git_root, home, human,
+                     installed_clients, is_link, locked, providers, read_toml, register_companion)
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -107,6 +106,20 @@ def project_folder(directory: Path) -> Path:
     return directory
 
 
+def refuse_home(folder: Path) -> None:
+    """Stop before any write when the folder is a person's whole account or the Wayslate home itself."""
+    def same(other):
+        return folder == other or (folder.exists() and other.exists() and folder.samefile(other))
+
+    if same(home()):
+        raise ValueError(f"{folder} is your Wayslate home. It is already searched in every project, and registering it "
+                         "again would stop `wayslate ask`. Choose a project folder, "
+                         "for example `wayslate start ~/my-project`")
+    if same(Path.home().resolve()):
+        raise ValueError(f"{folder} is your home folder. Wayslate would treat your whole account as one project. "
+                         "Choose or create a folder inside it, for example `wayslate start ~/my-project`")
+
+
 def companion_context_path(repo: Path) -> Path:
     """Return the sibling <repo>-context path; reject filesystem roots."""
     resolved = repo.expanduser().resolve()
@@ -141,8 +154,7 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal[
     if toml_path.is_symlink() or not toml_path.is_file():
         return "error"
     try:
-        text = toml_path.read_text(encoding="utf-8")
-        data = tomllib.loads(text)
+        data = read_toml(toml_path)
     except (ValueError, OSError):
         return "error"
 
@@ -193,14 +205,15 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal[
         lines.append(f"path = {json.dumps(rel_path, ensure_ascii=False)}")
     lines.append('role = "code_repository"')
     block = "\n".join(lines) + "\n"
-    candidate = text.rstrip() + "\n" + block
-    try:
+
+    def append(text):
+        candidate = text.rstrip() + "\n" + block
         tomllib.loads(candidate)
-    except ValueError:
-        return "error"
+        return candidate
+
     try:
-        toml_path.write_text(candidate, encoding="utf-8")
-    except OSError:
+        edit_text(toml_path, append)
+    except (OSError, ValueError):
         return "error"
     return "created"
 
@@ -286,16 +299,12 @@ def _set_user_language(home_dir, owner, language, *, explicit=False):
     def change(key):
         if not explicit or not isinstance(humans.get(key), dict) or humans[key].get("language") == language:
             return False
-        target = humans_path.resolve()  # dotfile managers link configuration files
-        text = target.read_bytes().decode("utf-8")
-        atomic_write(target, _replace_language(text, key, language).encode("utf-8"),
-                     mode=stat.S_IMODE(target.stat().st_mode))
+        edit_text(humans_path, lambda text: _replace_language(text, key, language))
         print(f"language: {language} is now the preference of {owner}")
         return True
 
     with locked(home_dir / ".wayslate-state" / "home.lock"):
-        data = tomllib.loads(humans_path.read_text(encoding="utf-8"))
-        humans = data.get("humans", {})
+        humans = read_toml(humans_path).get("humans", {})
         login = human()
         known = lang.identities(humans)
         owner_key = lang.normalize(owner)
@@ -316,8 +325,7 @@ def _set_user_language(home_dir, owner, language, *, explicit=False):
         lang.identities({**humans, login: entry})
         block = f"\n[humans.{json.dumps(login, ensure_ascii=False)}]\n" + "".join(
             f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in entry.items())
-        with humans_path.open("a", encoding="utf-8") as stream:
-            stream.write(block)
+        edit_text(humans_path, lambda text: text + block)
         return True
 
 
@@ -405,12 +413,11 @@ def _offer_rule_copies(home_dir, installed, non_interactive):
 
 def _register_knowledge_root(home_dir, slug, repo, mode="solo"):
     cfg = home_dir / "config" / "knowledge.toml"
-    if not cfg.is_file():
-        return None
     repo_resolved = repo.expanduser().resolve()
+    if not cfg.is_file() or repo_resolved == home_dir:  # the home is always a root of its own
+        return None
     with locked(home_dir / ".wayslate-state" / "home.lock"):
-        data = tomllib.loads(cfg.read_text(encoding="utf-8"))
-        roots = data.get("roots", {})
+        roots = read_toml(cfg).get("roots", {})
         for existing_spec in roots.values():
             if isinstance(existing_spec, dict) and isinstance(existing_spec.get("path"), str):
                 existing_path = (home_dir / Path(existing_spec["path"]).expanduser()).resolve()
@@ -434,8 +441,7 @@ def _register_knowledge_root(home_dir, slug, repo, mode="solo"):
             'include = ["*.md", "templates/*.md", "decisions/*.md", "docs/*.md"]\n'
             'exclude = ["node_modules/*", "venv/*", "dist/*", "build/*", "target/*", "vendor/*"]\n'
         )
-        with cfg.open("a", encoding="utf-8") as stream:
-            stream.write(block)
+        edit_text(cfg, lambda text: text + block)
         return key
 
 
@@ -465,6 +471,7 @@ def run(args):
         repo = project_folder(repo)
         if repo != Path.cwd().resolve():
             print(f"Using the project folder that contains this one: {repo}")
+    refuse_home(repo)
     default_owner = human()
     default_name = repo.name or "My Project"
 
@@ -521,6 +528,7 @@ def run(args):
             )
     else:
         target_dir = repo
+    refuse_home(target_dir)
 
     profile = init_project.resolve_profile(target_dir, args.profile, full=args.full, team=args.mode == "team")
     default_mode = init_project.existing_mode(target_dir) or "solo"
@@ -571,7 +579,8 @@ def run(args):
     if config_changed:
         _commit_home_config(home_dir, f"start: configure {slug}", *config_changed)
 
-    index_rc = index_cmd.run(argparse.Namespace(action="build"))
+    # Another project's missing folder must not stop this one.
+    index_rc = index_cmd.run(argparse.Namespace(action="build", lenient=True))
     if index_rc != 0:
         print("Note: knowledge index build reported a warning; run `wayslate index build` later.", file=sys.stderr)
 

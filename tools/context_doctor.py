@@ -18,6 +18,8 @@ if __package__:
     from . import storage_connector
     from . import upstream_lock
 else:
+    if str(Path(__file__).resolve().parent) not in sys.path:  # `python -I` leaves the script's own folder out
+        sys.path.append(str(Path(__file__).resolve().parent))
     import context_lint as lint
     import storage_connector
     import upstream_lock
@@ -65,6 +67,12 @@ def records(value):
             yield from records(child)
 
 
+# `open` in these modules never takes text: archives, compressed bytes unless asked otherwise, and descriptors.
+BINARY_OPENERS = frozenset({"tarfile", "zipfile", "gzip", "bz2", "lzma", "os"})
+COMPRESSED = frozenset({"gzip", "bz2", "lzma"})
+UTF8_NAMES = frozenset({"utf-8", "utf8", "utf-8-sig", "utf8-sig"})
+
+
 def encoding_gaps(source):
     for node in ast.walk(ast.parse(source)):
         if not isinstance(node, ast.Call):
@@ -72,9 +80,16 @@ def encoding_gaps(source):
         name = getattr(node.func, "attr", getattr(node.func, "id", ""))
         if name not in ("open", "read_text", "write_text"):
             continue
-        offset = int(isinstance(node.func, ast.Name) or (
-            isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
-            and node.func.value.id in {"io", "builtins"}))
+        module = node.func.value.id if (isinstance(node.func, ast.Attribute)
+                                        and isinstance(node.func.value, ast.Name)) else ""
+        if name == "open" and module in BINARY_OPENERS:
+            keywords = {kw.arg: kw.value for kw in node.keywords}
+            mode = keywords.get("mode", node.args[1] if len(node.args) > 1 else None)
+            text = module in COMPRESSED and isinstance(mode, ast.Constant) and "t" in str(mode.value)
+            if text and str(getattr(keywords.get("encoding"), "value", "")).lower().replace("_", "-") not in UTF8_NAMES:
+                yield node.lineno
+            continue
+        offset = int(isinstance(node.func, ast.Name) or module in {"io", "builtins"})
         keywords = {kw.arg: kw.value for kw in node.keywords}
         if name == "open":
             mode = keywords.get("mode", node.args[offset] if len(node.args) > offset else None)
@@ -82,7 +97,8 @@ def encoding_gaps(source):
                 continue
         index = offset + 2 if name == "open" else int(name == "write_text")
         encoding = keywords.get("encoding", node.args[index] if len(node.args) > index else None)
-        if not isinstance(encoding, ast.Constant) or str(encoding.value).lower() not in ("utf-8", "utf8"):
+        if (not isinstance(encoding, ast.Constant)
+                or str(encoding.value).lower().replace("_", "-") not in UTF8_NAMES):
             yield node.lineno
 
 
@@ -134,7 +150,7 @@ def check_index(root, report):
         from modules.knowledge.store import MAX_BYTES, files, has_secret, roots, sections
 
         cfg = root / "config/knowledge.toml"
-        config = tomllib.loads(cfg.read_text(encoding="utf-8")) if cfg.is_file() else {}
+        config = tomllib.loads(cfg.read_text(encoding="utf-8-sig")) if cfg.is_file() else {}
         sources = roots(root, config, "home")
         registered = {source.name for source in sources[1:]}
         for repo in sorted(external):
@@ -193,10 +209,10 @@ def _is_connector_candidate(rel_parts, filename):
 
 def check_storage_connectors(root, report):
     """Validate BYO-Storage connector manifests against storage-connector.schema.json."""
-    skip_dirs = {".git", ".cache", "__pycache__", ".wayslate-state", "contracts"}
+    skip_dirs = {".wayslate-state", "contracts"}
     schema = None
-    for path in sorted(root.rglob("*.json")):
-        if path.is_symlink() or not path.is_file():
+    for path in sorted(lint.walk_files(root)):
+        if path.suffix != ".json":
             continue
         rel = path.relative_to(root)
         parts = rel.parts
@@ -245,7 +261,7 @@ def _git_readonly(root, *args, strip=True):
     try:
         proc = subprocess.run(
             ["git", "--no-optional-locks", "-c", "gc.auto=0", "--literal-pathspecs", "-C", str(root), *args],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+            capture_output=True, encoding="utf-8", errors="replace", check=False, env=lint.clean_git_env(),
         )
     except FileNotFoundError:
         return None
@@ -277,7 +293,7 @@ def check_team_state(root, report):
 
     config_rel = Path(".git/wayslate-team.toml")
     try:
-        config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+        config = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         report("TEAM_CONFIG_INVALID", "team", root / config_rel,
                "Invalid team configuration TOML", str(exc), "ERROR")
@@ -361,7 +377,7 @@ def check_providers(home_dir, report):
                "Cannot check provider links", "the wayslate package is unavailable", "WARN")
         return
     try:
-        config = tomllib.loads((home_dir / "config" / "providers.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads((home_dir / "config" / "providers.toml").read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         config = {}
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
@@ -460,7 +476,7 @@ def diagnose_home(home_path=None):
     humans_file = home_dir / "config" / "humans.toml"
     if humans_file.is_file():
         try:
-            humans_data = tomllib.loads(humans_file.read_text(encoding="utf-8"))
+            humans_data = tomllib.loads(humans_file.read_text(encoding="utf-8-sig"))
             if not isinstance(humans_data, dict):
                 raise ValueError("humans.toml must be a TOML table")
             default_cfg = humans_data.get("default")
@@ -619,8 +635,8 @@ def diagnose(root):
     check_lock(root, report)
     check_storage_connectors(root, report)
     check_team_state(root, report)
-    for path in sorted((root / "tools").rglob("*")):
-        if path.is_symlink() or not path.is_file() or path.suffix not in (".py", ".sh", ".ps1", ""):
+    for path in sorted(lint.walk_files(root / "tools")):
+        if path.suffix not in (".py", ".sh", ".ps1", ""):
             continue
         raw = path.read_bytes()
         if b"\r\n" in raw:

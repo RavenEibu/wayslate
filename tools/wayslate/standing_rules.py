@@ -1,5 +1,6 @@
 """Standing rules in plain Markdown: a workspace's RULES.md and the user's own rules/user.md."""
 from contextlib import nullcontext
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -9,8 +10,9 @@ import subprocess
 import sys
 
 from . import floor, rule_blocks
-from .common import (author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file,
-                     require_working_companion, workspace_entries, workspace_profile)
+from .common import (TEAM_MODE, author, commit, companion_for, git, git_root, home, is_link, locked, read_toml,
+                     replace_text_file, require_working_companion, warn_missing_companion, workspace_entries,
+                     workspace_profile)
 
 from modules.knowledge.secrets import has_secret
 
@@ -25,6 +27,8 @@ def read(path):
 def show(workspace, *, global_only):
     root = home()
     directory = None if global_only else project_directory(workspace)
+    if directory is not None:
+        warn_missing_companion(Path.cwd() if workspace is None else workspace)
     sections = []
     if directory is not None:
         sections.append(("Project rules", rules_path(directory)))
@@ -89,12 +93,20 @@ def recorded_in(path, rule):
     return any(normalized(line) == normalized(rule) for line in read(path).splitlines())
 
 
+MODES = {"INDIVIDUAL_WORK": "solo", TEAM_MODE: "team"}
+# Keys that only Wayslate's own deployment.json has. Kubernetes and other tools use the same file name.
+DEPLOYMENT_KEYS = frozenset({"deployment_id", "context_registry", "framework_root", "work_contexts"})
+
+
+def _unknown_mode(path):
+    return ValueError(f"cannot tell whether this is a team workspace: invalid {path}")
+
+
 def _context_toml_is_team(context_path):
-    import tomllib
     try:
-        data = tomllib.loads(context_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-        raise ValueError(f"cannot tell whether this is a team workspace: invalid {context_path}") from None
+        data = read_toml(context_path)
+    except (OSError, ValueError):
+        raise _unknown_mode(context_path) from None
     top_mode = data.get("mode")
     if isinstance(top_mode, str) and top_mode.strip().upper() not in ("INDIVIDUAL_WORK", "SOLO"):
         return True
@@ -113,27 +125,48 @@ def _context_toml_is_team(context_path):
     return False
 
 
-def is_team(directory):
-    """Whether shared rules need review here. Unreadable metadata stops the command instead of guessing."""
-    top = git_root(directory)
+def _deployment_mode(path):
+    """Return the mode a Wayslate deployment.json declares, or None for a missing file or another tool's."""
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        raise _unknown_mode(path) from None
+    if not isinstance(data, dict):
+        return None
+    mode = data.get("mode")
+    if isinstance(mode, str) and mode in MODES:
+        return MODES[mode]
+    if DEPLOYMENT_KEYS & data.keys() or (isinstance(mode, str) and "team" in mode.casefold()):
+        raise _unknown_mode(path)
+    return None
+
+
+def declared_mode(directory):
+    """Return "team" or "solo" when the workspace declares it, else None. Setup and `rules add` both ask here.
+
+    Unreadable metadata stops the command instead of guessing, because a wrong guess skips the team's review.
+    """
+    directory = Path(directory)
+    top = git_root(directory) if directory.is_dir() else None
     if top:
         for option in ("--git-dir", "--git-common-dir"):
             located = git(directory, "rev-parse", option).stdout.decode("utf-8").strip()
             if (directory / located / "wayslate-team.toml").exists():
-                return True
+                return "team"
+    modes = set()
     for folder in dict.fromkeys((directory, top or directory)):
-        deployment = folder / "deployment.json"
-        if deployment.is_file():
-            try:
-                mode = json.loads(deployment.read_text(encoding="utf-8"))["mode"]
-            except (ValueError, KeyError, TypeError):
-                raise ValueError(f"cannot tell whether this is a team workspace: invalid {deployment}") from None
-            if mode != "INDIVIDUAL_WORK":
-                return True
+        modes.add(_deployment_mode(folder / "deployment.json"))
         context_toml = folder / "CONTEXT.toml"
         if context_toml.is_file() and _context_toml_is_team(context_toml):
-            return True
-    return False
+            modes.add("team")
+    return "team" if "team" in modes else "solo" if "solo" in modes else None
+
+
+def is_team(directory):
+    """Whether shared rules need review here."""
+    return declared_mode(directory) == "team"
 
 
 def confirm(rule, destination, confirmed):
@@ -178,38 +211,62 @@ def add(text, *, workspace, confirmed):
         return add_global(rule, confirmed)
     directory = project_directory(workspace, writing=True)
     root = home()
-    with locked(root / ".wayslate-state" / "home.lock") if root.is_dir() else nullcontext():
-        code, saved = _save_to_workspace(directory, rule, confirmed)
-    if saved and (root / ".wayslate-state" / "index.sqlite").is_file():
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    destination = _workspace_destination(directory, rule, stamp)
+    if destination is None:
+        return 0
+    # Ask before taking the lock: an open question must not hold up every other Wayslate command.
+    if not confirm(rule, destination.shown, confirmed):
+        return 2
+    with home_lock(root):
+        current = _workspace_destination(directory, rule, stamp)
+        if current is None:
+            return 0
+        _require_unchanged(destination, current)
+        if destination.proposal:
+            _propose(destination, rule, stamp)
+            return 0
+        append_rule(destination.path, rule, PROJECT_HEADER)
+        print(f"saved: {destination.path} (not committed)")
+    if (root / ".wayslate-state" / "index.sqlite").is_file():
         from .index import after_change
 
         after_change()
-    return code
+    return 0
 
 
-def add_to_workspace(directory, rule, confirmed):
-    code, _ = _save_to_workspace(directory, rule, confirmed)
-    return code
+def home_lock(root):
+    return locked(root / ".wayslate-state" / "home.lock") if root.is_dir() else nullcontext()
 
 
-def _save_to_workspace(directory, rule, confirmed):
+@dataclass(frozen=True)
+class Destination:
+    """Where an approved rule goes: the rules file, or one proposal file about it."""
+    path: Path
+    target: str = "RULES.md"
+    proposal: bool = False
+
+    @property
+    def shown(self):
+        return f"{self.path} (proposal for team review)" if self.proposal else self.path
+
+
+def _require_unchanged(destination, current):
+    if current != destination:
+        raise ValueError(f"the rule would now go to {current.shown}, not to {destination.shown}. "
+                         "Nothing was saved. Run the command again")
+
+
+def _workspace_destination(directory, rule, stamp):
+    """Decide where the rule goes, or return None when it is already recorded or proposed there."""
     path = rules_path(directory, writing=True)
     if is_link(path):
         raise ValueError(f"{path} is a symbolic link. Add the rule to its source")
     if recorded_in(path, rule):
         print(f"NOOP: this rule is already in {path}")
-        return 0, False
-    if is_team(directory):
-        return propose(directory, rule, confirmed, path.name), False
-    if not confirm(rule, path, confirmed):
-        return 2, False
-    append_rule(path, rule, PROJECT_HEADER)
-    print(f"saved: {path} (not committed)")
-    return 0, True
-
-
-def propose(directory, rule, confirmed, target="RULES.md"):
-    """Leave shared rules alone and write one reviewable file per proposed rule."""
+        return None
+    if not is_team(directory):
+        return Destination(path, path.name)
     folder = directory / "learning" / "proposals"
     if folder.resolve() != folder:
         raise ValueError(f"{folder} crosses a symbolic link")
@@ -217,18 +274,19 @@ def propose(directory, rule, confirmed, target="RULES.md"):
     pending = next(iter(sorted(folder.glob(f"*-rule-{key}.md"))), None)
     if pending:
         print(f"NOOP: this rule is already proposed in {pending}")
-        return 0
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = folder / f"{stamp}-rule-{key}.md"
-    if not confirm(rule, f"{path} (proposal for team review)", confirmed):
-        return 2
+        return None
+    return Destination(folder / f"{stamp}-rule-{key}.md", path.name, proposal=True)
+
+
+def _propose(destination, rule, stamp):
+    """Leave shared rules alone and write one reviewable file per proposed rule."""
+    path, target = destination.path, destination.target
     path.parent.mkdir(parents=True, exist_ok=True)
     replace_text_file(path, (
         f"# Proposed team rule\n\n- **Status:** PENDING\n- **Proposed by:** {author()}\n- **Proposed at:** {stamp}\n"
         f"- **Target:** `{target}`\n\nAfter review, add this line to `{target}`:\n\n```markdown\n- {rule}\n```\n"
     ).encode("utf-8"))
     print(f"proposal: {path}\nThis is a team workspace, so {target} was not changed. Submit the proposal for review.")
-    return 0
 
 
 def add_global(rule, confirmed):
@@ -236,15 +294,22 @@ def add_global(rule, confirmed):
     path = root / "rules" / "user.md"
     if not path.parent.is_dir():
         raise ValueError(f"{path.parent} does not exist. Run `wayslate init-home`")
-    with locked(root / ".wayslate-state" / "home.lock"):
+    def recorded():
         if is_link(path) or path.parent.resolve() != path.parent:
             raise ValueError(f"{path} crosses a symbolic link. Add the rule to its source")
         for existing in (path, root / "rules" / "core.md"):
             if recorded_in(existing, rule):
                 print(f"NOOP: this rule is already in {existing}")
-                return 0
-        if not confirm(rule, path, confirmed):
-            return 2
+                return True
+        return False
+
+    if recorded():
+        return 0
+    if not confirm(rule, path, confirmed):
+        return 2
+    with home_lock(root):
+        if recorded():  # by another session, while this one waited for the answer
+            return 0
         from .init_home import CONFIG
 
         append_rule(path, rule, CONFIG["rules/user.md"])

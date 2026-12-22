@@ -244,20 +244,24 @@ class SharedServer(Fixture):
                     "home/.wayslate-state/companions.toml":
                         f"[companions]\n{json.dumps(str(self.base / 'garden'))} = {json.dumps(str(self.base / 'vault'))}\n"})
         repo = str(self.base / "garden")
-        for name, arguments in (("route", {"root": repo, "query": "beds"}), ("route", {"root": repo, "check": True}),
-                                ("doctor", {"repo": repo}), ("check", {"repo": repo}), ("rules_list", {"workspace": repo})):
+        for name, arguments, reason in (
+                ("route", {"root": repo, "query": "beds"}, "disabled by --shared-only"),
+                ("route", {"root": repo, "check": True}, "disabled by --shared-only"),
+                ("doctor", {"repo": repo}, "disabled by --shared-only"),
+                ("check", {"repo": repo}, "disabled by --shared-only"),
+                ("rules_list", {"workspace": repo}, "outside allowed")):
             error, text = self.call(name, **arguments)
             self.assertTrue(error, name)
-            self.assertIn("outside allowed", text)
+            self.assertIn(reason, text)
             self.assertNotIn("SECRET", text)
             self.assertNotIn("vault", text)
         self.write({"home/.wayslate-state/companions.toml": "broken ["})
-        error, text = self.call("doctor", repo=repo)
+        error, text = self.call("rules_list", workspace=repo)
         self.assertTrue(error)
         self.assertNotIn(str(self.home), text)
         self.write({"home/.wayslate-state/companions.toml": ""})
         self.assertIn("a.md", self.call("slice", path=str(self.base / "garden/a.md"))[1])
-        self.assertNotIn("outside allowed", self.call("doctor", repo=repo)[1])
+        self.assertNotIn("outside allowed", self.call("rules_list", workspace=repo)[1])
 
     def test_slices_follow_the_include_globs(self):
         error, text = self.call("slice", path=str(self.base / "garden/data.csv"), lines="1:1")

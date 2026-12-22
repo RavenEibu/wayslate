@@ -8,7 +8,7 @@ Exposes Wayslate's deterministic tools and canonical resources over:
     non-loopback binds unless --allow-unauthenticated is explicitly passed).
 
 ``--read-only`` refuses every write. ``--shared-only`` serves only the kit and roots
-configured as shared, never the private home, private roots or host diagnostics.
+configured as shared, never the private home, private roots, host details or repository diagnostics.
 """
 from __future__ import annotations
 
@@ -72,11 +72,17 @@ class ServerPolicy:
     def denial(self, tool: str) -> str | None:
         if self.read_only and tool == "wayslate_learn":
             return "disabled by --read-only"
-        # Lessons, reviews, host probes and the repository inventory all come from the private home.
-        if self.shared_only and tool in ("wayslate_learn", "wayslate_review_list",
-                                         "wayslate_where", "wayslate_fleet"):
+        if self.shared_only and tool in _WITHHELD_FROM_SHARED:
             return "disabled by --shared-only"
         return None
+
+
+# Lessons, reviews, host probes and the repository inventory come from the private home. The repository tools
+# report on every file, branch and registry entry they find, including what the shared roots exclude.
+_WITHHELD_FROM_SHARED = frozenset({
+    "wayslate_learn", "wayslate_review_list", "wayslate_where", "wayslate_fleet",
+    "wayslate_doctor", "wayslate_check", "wayslate_team_status", "wayslate_route",
+})
 
 
 _POLICY = ServerPolicy()
@@ -169,11 +175,28 @@ def _iter_catalog_skills() -> list[tuple[str, Path]]:
     return found
 
 
+def _working_root() -> Path | None:
+    """The server's current directory, or None where it would open a person's whole account.
+
+    Desktop clients often start servers in the home folder or in `/`. Nobody chose those as a workspace.
+    """
+    try:
+        directory = Path.cwd().resolve()
+    except OSError:
+        return None
+    try:
+        account = Path.home().resolve()
+    except (OSError, RuntimeError):  # no HOME and no passwd entry
+        account = Path(directory.anchor)
+    return None if account.is_relative_to(directory) else directory
+
+
 def _allowed_path_roots() -> list[Path]:
     """Return resolved root directories that MCP file-reading tools may access."""
     roots: list[Path] = []
     shared_only = _POLICY.shared_only
-    for candidate in ((common.kit_root(),) if shared_only else (Path.cwd(), common.home(), common.kit_root())):
+    implicit = (common.kit_root(),) if shared_only else (_working_root(), common.home(), common.kit_root())
+    for candidate in filter(None, implicit):
         try:
             resolved = candidate.expanduser().resolve()
         except OSError:
@@ -343,7 +366,7 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "question": {"type": "string", "description": "Natural-language question to search in indexed repos."},
-                "budget": {"type": "integer", "description": "Optional character budget for the returned pack."},
+                "budget": {"type": "integer", "description": "Optional budget in UTF-8 bytes of serialized evidence, not characters or tokens."},
                 "shared": {"type": "boolean", "description": "If true, restrict evidence to shared scope only."},
             },
             "required": ["question"],
@@ -526,7 +549,7 @@ def _rules_file(scope: str) -> Path | None:
 
 
 def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str, Any] | None, str]:
-    """Return the project's rules entry, or None and the reason there is none."""
+    """Return the project's rules entry or None, and a note: why there is none, or what is wrong with it."""
     from . import index
 
     if project:
@@ -550,8 +573,12 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
     except ValueError:
         rules_name = "RULES.md"
     path = directory / rules_name
+    # Name the folder that is gone, except to a shared client, which must not learn a private path.
+    missing = "" if project or _POLICY.shared_only else common.missing_companion(Path(workspace or "."))
+    if missing:
+        missing = f"Warning: {missing}"
     if common.is_link(path) or not path.is_file():
-        return None, "This workspace has no RULES.md file."
+        return None, missing or "This workspace has no RULES.md file."
     raw = path.read_bytes()
     text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if _POLICY.shared_only and not (_resolve_allowed_path(str(path)) and _shareable_text(path, [text])):
@@ -563,7 +590,7 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
         entry["project"] = project
     if not _POLICY.shared_only:
         entry["workspace"] = str(directory)
-    return entry, ""
+    return entry, missing
 
 
 def list_rules(scope: str | None = None) -> list[dict[str, Any]]:
@@ -606,9 +633,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
     path_key = {"wayslate_route": "root", "wayslate_check": "repo",
                 "wayslate_doctor": "repo", "wayslate_team_status": "repo"}.get(name)
     if path_key:
-        raw_path = str(args.get(path_key) or ".")
-        follow = _POLICY.shared_only and name != "wayslate_team_status"  # which never reads a companion
-        resolved = _resolve_workspace(raw_path) if follow else _resolve_allowed_path(raw_path)
+        resolved = _resolve_allowed_path(str(args.get(path_key) or "."))
         if resolved is None:
             return _text_result(f"{path_key} outside allowed workspace roots", is_error=True)
         args = {**args, path_key: str(resolved)}
@@ -727,8 +752,6 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
 
     if name == "wayslate_doctor":
         argv = ["doctor"]
-        if args.get("home") and _POLICY.shared_only:
-            return _text_result("home diagnostics are disabled by --shared-only", is_error=True)
         if args.get("home"):
             argv.append("--home")
         argv.extend(["--", str(args.get("repo") or ".")])
@@ -782,7 +805,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
                 return _text_result(str(exc), is_error=True)
             if entry:
                 payload["rules"].append(entry)
-            else:
+            if reason:
                 payload["note"] = reason
         return _text_result(json.dumps(payload, indent=2, ensure_ascii=False))
 
@@ -886,7 +909,16 @@ def read_resource(uri: str) -> dict[str, Any]:
     return {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": target.read_text(encoding="utf-8", errors="replace")}]}
 
 
-def handle_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
+def handle_message(msg: Any) -> dict[str, Any] | list[dict[str, Any]] | None:
+    """Answer one JSON-RPC message or a batch. None means that nothing in it expects an answer."""
+    if not isinstance(msg, list):
+        return handle_rpc(msg)
+    if not msg:
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: empty batch"}}
+    return [reply for reply in map(handle_rpc, msg) if reply is not None] or None
+
+
+def handle_rpc(msg: Any) -> dict[str, Any] | None:
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
 
@@ -1014,12 +1046,12 @@ def _read_stdio_message(stream) -> tuple[Any, str]:
         return _parse_json(stripped), "jsonl"
 
 
-def _encode_json(payload: dict[str, Any]) -> bytes:
+def _encode_json(payload: dict[str, Any] | list[dict[str, Any]]) -> bytes:
     """Escape every non-ASCII character: a lone surrogate has no UTF-8 encoding."""
     return json.dumps(payload).encode("ascii")
 
 
-def _write_stdio_message(stream, payload: dict[str, Any], framing: str) -> None:
+def _write_stdio_message(stream, payload: dict[str, Any] | list[dict[str, Any]], framing: str) -> None:
     encoded = _encode_json(payload)
     if framing == "lsp":
         header = f"Content-Length: {len(encoded)}\r\n\r\n".encode("ascii")
@@ -1044,7 +1076,7 @@ def serve_stdio() -> int:
             continue
         if framing == "eof":
             return 0
-        resp = handle_rpc(msg)
+        resp = handle_message(msg)
         if resp is not None:
             _write_stdio_message(out_buf, resp, framing)
 
@@ -1146,9 +1178,11 @@ def serve_http(
                 return False
             return hmac.compare_digest(auth[len(prefix):].strip().encode(), expected_token.encode())
 
-        def _send_json(self, status: int, body: dict[str, Any]) -> None:
+        def _send_json(self, status: int, body: dict[str, Any] | list[dict[str, Any]], **headers: str) -> None:
             data = _encode_json(body)
             self.send_response(status)
+            for name, value in headers.items():
+                self.send_header(name, value)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -1160,6 +1194,13 @@ def serve_http(
                 return
             if self.path.rstrip("/") == "/health":
                 self._send_json(200, {"status": "ok", "server": SERVER_NAME, "version": SERVER_VERSION})
+                return
+            if self.path.rstrip("/") in ("", "/mcp"):
+                if not self._check_origin():
+                    self._send_json(403, {"error": "forbidden origin"})
+                    return
+                # The transport lets a server without an event stream say so. Clients then keep to POST.
+                self._send_json(405, {"error": "this server has no event stream; use POST"}, Allow="POST")
                 return
             self._send_json(404, {"error": "not found"})
 
@@ -1193,7 +1234,7 @@ def serve_http(
             except ValueError as exc:
                 self._send_json(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}})
                 return
-            resp = handle_rpc(msg)
+            resp = handle_message(msg)
             if resp is None:
                 self.send_response(202)
                 self.end_headers()
@@ -1255,7 +1296,8 @@ def _client_config_spec(client: str, override: Path | None = None) -> tuple[Path
             path = home_dir / ".config" / "Claude" / "claude_desktop_config.json"
         fmt, key = "json", "mcpServers"
     elif name == "claude-code":
-        path, fmt, key = home_dir / ".claude.json", "json", "mcpServers"
+        base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or home_dir).expanduser()
+        path, fmt, key = base / ".claude.json", "json", "mcpServers"
     elif name == "gemini-cli":
         path, fmt, key = home_dir / ".gemini" / "settings.json", "json", "mcpServers"
     elif name == "antigravity":
@@ -1386,7 +1428,8 @@ def register(commands):
     parser.add_argument(
         "--shared-only",
         action="store_true",
-        help="serve only the kit and shared roots: no personal rules, private roots, inbox or host diagnostics",
+        help="serve only the kit and shared roots: no personal rules, private roots, inbox, host details or "
+             "repository tools (route, check, doctor, team-status)",
     )
     parser.add_argument(
         "--no-auto-update",

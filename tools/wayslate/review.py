@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -95,11 +96,43 @@ def history(root, key):
     return dict(candidate=candidate, decisions=decisions)
 
 
-def review(args):
+def decisions_root():
     learning = home() / "learning"
     root = learning / "decisions"
     if learning.is_symlink() or root.is_symlink():
         raise ValueError("unsafe learning directory")
+    return learning, root
+
+
+def decide(args):
+    """Record one decision. The question comes before the lock, so an open one holds up no other command."""
+    learning, root = decisions_root()
+    chain = history(root, args.candidate_id)
+    proposal = None
+    binding = {}
+    if getattr(args, "patch", None):
+        proposal = args.patch.expanduser()
+        if not proposal.is_file():
+            proposal = learning / "proposals" / proposal
+        binding["patch_sha256"] = hashlib.sha256(proposal.read_bytes()).hexdigest()
+    if not confirm(chain, args, binding):
+        return None
+    with locked(home() / ".wayslate-state/home.lock"):
+        if history(root, args.candidate_id) != chain:
+            raise ValueError("another decision about this candidate was recorded meanwhile. Nothing was saved. "
+                             f"Read it with `wayslate review history {args.candidate_id}`, then decide again")
+        if proposal is not None and hashlib.sha256(proposal.read_bytes()).hexdigest() != binding["patch_sha256"]:
+            raise ValueError("the patch changed while it was being confirmed. Nothing was saved")
+        number = len(chain["decisions"]) + 1
+        return record(root / args.candidate_id / f"receipt-{number:08d}.json", "steward-decision",
+                      candidate_id=args.candidate_id, sequence=number, decision=args.decision,
+                      reason=args.reason, steward=author(), **binding)
+
+
+def review(args):
+    if args.action == "decide":
+        return decide(args)
+    learning, root = decisions_root()
     if args.action == "nominate":
         lesson = parse_lesson(lesson_path(learning / "inbox", args.lesson).read_bytes())
         if lesson is None or not lesson.body.strip() or not lesson.verified:
@@ -151,25 +184,12 @@ def review(args):
                     "summary": summary,
                 })
         return {"candidates": candidates, "pending": pending}
-    chain = history(root, args.candidate_id)
-    if args.action == "history":
-        return chain
-    number = len(chain["decisions"]) + 1
-    binding = {}
-    if getattr(args, "patch", None):
-        proposal = args.patch.expanduser()
-        if not proposal.is_file():
-            proposal = learning / "proposals" / proposal
-        binding["patch_sha256"] = hashlib.sha256(proposal.read_bytes()).hexdigest()
-    if not confirm(chain, args, binding):
-        return None
-    return record(root / args.candidate_id / f"receipt-{number:08d}.json", "steward-decision",
-                  candidate_id=args.candidate_id, sequence=number, decision=args.decision,
-                  reason=args.reason, steward=author(), **binding)
+    return history(root, args.candidate_id)
 
 
 def run(args):
-    with locked(home() / ".wayslate-state/home.lock"):
+    # decide() takes the lock itself, after the human answered.
+    with nullcontext() if args.action == "decide" else locked(home() / ".wayslate-state/home.lock"):
         result = review(args)
     if result is None:
         return 2

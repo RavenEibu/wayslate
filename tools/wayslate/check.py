@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import _archive, is_portable, kit_root, tools_dir, workspace_root
+from .common import _archive, is_portable, kit_root, tools_dir, warn_missing_companion, workspace_root
 
 
 def register(commands):
@@ -24,13 +24,14 @@ def _run_tool(script, argv, cwd):
     if not archive and (not script.is_file() or script.is_symlink()):
         return {"script": script.name, "exit_code": 1, "ok": False,
                 "stdout": "", "stderr": "missing bundled validator"}
-    # Isolated Python excludes the target directory and inherited PYTHONPATH.
+    # Isolated Python excludes the target directory and inherited PYTHONPATH. It also ignores PYTHONUTF8,
+    # so a file name outside the legacy Windows code page would stop the validator without `-X utf8`.
     runner = ("import runpy,sys; sys.path[:0]=sys.argv[1:3]; del sys.argv[1:3]; "
               "runpy.run_module(sys.argv.pop(1),run_name='__main__',alter_sys=True)")
-    proc = subprocess.run([sys.executable, "-I", "-B", "-c", runner,
+    proc = subprocess.run([sys.executable, "-I", "-X", "utf8", "-B", "-c", runner,
                            str(archive or script.parent), str(archive or Path(__file__).resolve().parents[1]),
                            script.stem, *argv],
-                          cwd=str(cwd), capture_output=True, text=True, errors="replace")
+                          cwd=str(cwd), capture_output=True, encoding="utf-8", errors="replace")
     return {
         "script": script.name,
         "exit_code": proc.returncode,
@@ -44,6 +45,7 @@ def run(args):
     repo = workspace_root(args.repo)
     if not repo.is_dir():
         raise ValueError(f"repository is not a directory: {repo}")
+    warn_missing_companion(args.repo)
     bundled_tools = tools_dir()
     checks = []
     if (repo / "MANIFEST.toml").is_file():

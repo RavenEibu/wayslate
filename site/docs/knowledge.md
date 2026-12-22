@@ -52,13 +52,13 @@ Before checking, write `answer.txt` from the returned passages. Keep both files 
 
 ## Search that keeps itself up to date
 
-Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice `Index: STALE`.
+Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice `Index: STALE`. The same notice appears while a folder with indexed files cannot be opened.
 
 | Setting | Refreshes the index | Writes to disk |
 | --- | --- | --- |
 | Default | Before every question | The index when files changed, and the receipt that `--check` reads |
 | `--no-auto-update`, or `auto_update = false` | Only when you run `wayslate index update` | The receipt only |
-| `--read-only` | Never | Nothing at all |
+| `--read-only` | Never | Nothing in the home or your files |
 
 All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first `[roots.*]` table:
 
@@ -70,9 +70,11 @@ New folders are never searched by surprise. After you change the roots, run `way
 
 ## What leaves your computer?
 
-With `WAYSLATE_EMBED_URL` unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. A server on your local network works too, and prints a warning because the text leaves this computer. Private and excluded passages are filtered out before anything is sent. Review the destination before enabling it. A failed embedding request can fall back to lexical results.
+With `WAYSLATE_EMBED_URL` unset, retrieval uses local ranking. Setting it enables semantic ranking and sends the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. An ordinary question includes your own private passages, such as your personal rules and private roots. Only `--shared` limits them to shared roots. If private text must stay on this computer, use `--shared` or a model server on this computer. Excluded files and passages that look like secrets are never sent. A server on your local network works too, and prints a warning because the text leaves this computer. Review the destination before enabling it. A failed embedding request can fall back to lexical results.
 
 Use `--shared` for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.
+
+Passages that look like a password, token or key never enter the index, including web addresses with a user name and password. The command says how many were left out, without showing them.
 
 ## 3. How chunking, ranking, and 1-hop expansion work
 
@@ -83,4 +85,4 @@ Use `--shared` for exports and inspect the prose. A visibility filter cannot red
 
 ## 4. Citations, staleness, and answer checking
 
-Committed files produce citations like `manual:guide.md:L4-L6@<commit>`. Dirty, untracked, or non-Git files use `@worktree-<sha256>`. If a file changes on disk or its base commit becomes unreachable, the chunk is marked `STALE`. When checking an answer with `--check`, write one claim per sentence with its exact citation in square brackets before the period, or `UNKNOWN` alone when evidence is insufficient.
+Committed files produce citations like `manual:guide.md:L4-L6@<commit>`. Dirty, untracked, or non-Git files use `@worktree-<sha256>`. If a file changes on disk or its base commit becomes unreachable, the chunk is marked `STALE`. When checking an answer with `--check`, write one claim per sentence with its exact citation in square brackets before the period, or `UNKNOWN` alone when evidence is insufficient. Numbered and bulleted lists work with one claim per item. Tables always fail, because the check reads sentences. Write their rows as a list.

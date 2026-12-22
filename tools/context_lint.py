@@ -8,10 +8,25 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote
+
+# Git exports these to hooks, where they override `git -C <root>`. Repeated from wayslate.common because
+# this file also runs without that package.
+GIT_LOCATION_VARS = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_QUARANTINE_PATH",
+    "GIT_SUPER_PREFIX",
+})
+
+
+def clean_git_env() -> dict[str, str]:
+    """Return the environment without the variables that redirect Git to another repository."""
+    return {key: value for key, value in os.environ.items() if key.upper() not in GIT_LOCATION_VARS}
+
 
 try:
     from wayslate.common import is_portable, workspace_entries
@@ -26,6 +41,7 @@ except ModuleNotFoundError:
                 ["git", "-C", str(root), "-c", "core.fsmonitor=false", "ls-files", "-z", "--", "."],
                 capture_output=True,
                 check=False,
+                env=clean_git_env(),
             )
             if not res.returncode:
                 tracked = {os.fsdecode(p.partition(b"/")[0]) for p in res.stdout.split(b"\0") if p}
@@ -63,6 +79,8 @@ if __package__:
     from .route_context import escapes_root, extension_errors
     from .structured_index_check import FORMATS, check_indexes
 else:
+    if str(Path(__file__).resolve().parent) not in sys.path:  # `python -I` leaves the script's own folder out
+        sys.path.append(str(Path(__file__).resolve().parent))
     from route_context import escapes_root, extension_errors
     from structured_index_check import FORMATS, check_indexes
 
@@ -105,17 +123,31 @@ def issue(level: str, code: str, path: Path, message: str) -> dict[str, str]:
     return {"level": level, "code": code, "path": str(path), "message": message}
 
 
+# Folders that hold other people's files. Nobody can fix a finding in them, and they can be huge.
+THIRD_PARTY_DIRS = frozenset({
+    ".git", ".cache", "__pycache__", "node_modules", "venv", ".venv", "site-packages",
+})
+
+
+def walk_files(root: Path) -> Iterable[Path]:
+    """Yield the files under root in a stable order, without entering dependency folders or links."""
+    for directory, folders, names in os.walk(root):
+        folders[:] = sorted(name for name in folders if name not in THIRD_PARTY_DIRS)
+        for name in sorted(names):
+            path = Path(directory, name)
+            if not path.is_symlink() and path.is_file():
+                yield path
+
+
 def iter_text_files(root: Path) -> Iterable[Path]:
-    skip_dirs = {".git", ".cache", "__pycache__"}
-    for p in root.rglob("*"):
-        if any(part in skip_dirs for part in p.parts):
-            continue
-        if not p.is_symlink() and p.is_file() and p.suffix.lower() in TEXT_SUFFIXES:
+    for p in walk_files(root):
+        if p.suffix.lower() in TEXT_SUFFIXES:
             yield p
 
 
 def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8", errors="replace")
+    """Read text for a check. A byte order mark from a Windows editor is not part of the content."""
+    return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
 def byte_size(path: Path) -> int:
@@ -445,15 +477,23 @@ def check_tasks(root: Path) -> list[dict[str, str]]:
 MARKDOWN_LINK_RE = re.compile(r'''\[[^\]]+\]\((<[^<>\n]*>[^)\n]*|(?:[^()"\n]|\([^()\n]*\)|"[^"\n]*")+)\)''')
 CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 FENCE_RE = re.compile(r"\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})(.*)$")
+COMMENT_RE = re.compile(r"<!--.*?-->")
 # Two or more characters, so a Windows drive letter is not a scheme.
 URI_RE = re.compile(r"(?:[a-z][a-z0-9+-]+:|//)", re.I)
 
 
 def markdown_prose(text: str) -> str:
-    """Blank out fenced code blocks and inline code, where a link is only an example."""
+    """Blank out fenced code, inline code and HTML comments, where a link is only an example or never shown."""
     out = []
     fence = ""
+    comment = False
     for line in text.splitlines():
+        if comment:
+            _, end, line = line.partition("-->")
+            if not end:
+                out.append("")
+                continue
+            comment = False
         match = FENCE_RE.match(line)
         if fence:
             if match and match[1].startswith(fence) and not match[2].strip():
@@ -464,14 +504,17 @@ def markdown_prose(text: str) -> str:
             out.append("")
         else:
             # Keep a placeholder: `[`name`](path.md)` is still a link.
-            out.append(CODE_SPAN_RE.sub("code", line))
+            line = COMMENT_RE.sub("", CODE_SPAN_RE.sub("code", line))
+            line, comment_start, _ = line.partition("<!--")
+            comment = bool(comment_start)
+            out.append(line)
     return "\n".join(out)
 
 
 def check_links(root: Path) -> list[dict[str, str]]:
     out = []
-    for p in root.rglob("*.md"):
-        if p.is_symlink() or any(part in {".git", ".cache"} for part in p.parts):
+    for p in walk_files(root):
+        if p.suffix != ".md":
             continue
         rel_parts = p.relative_to(root).parts
         # Skip vendored third-party inactive skill catalogs whose relative links target upstream repos.

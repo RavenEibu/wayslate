@@ -7,7 +7,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import index, learn
-from .common import atomic_write, companion_context_root, companion_for, home, positive_int, workspace_profile
+from .common import (atomic_write, companion_context_root, companion_for, home, positive_int,
+                     require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, cited, current, pack, projection, short_citation
 from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
@@ -71,6 +72,8 @@ def run(args):
     cwd = Path.cwd()
     scoped_context = None
     if not args.shared:
+        # Without its companion, this folder would search and cite every other project instead.
+        require_working_companion(cwd)
         companion = companion_for(cwd)
         scoped_context = companion[1] if companion else companion_context_root(cwd)
     scope = [who, audience]
@@ -85,7 +88,7 @@ def run(args):
         names = ({r.name for r in configured if r.visibility == "shared"} if args.shared else
                  {"home", *(r.name for r in configured if r.path == scoped_context)} if scoped_context else None)
         stale = index.refresh(configured, names=names, write=not read_only and index.auto_update()
-                              and not getattr(args, "no_auto_update", False))
+                              and not getattr(args, "no_auto_update", False), shared=args.shared)
     with database(home(), readonly=True) as db:
         if scoped_context:
             # Keep the full source signature and access policy. Limit both retrieval

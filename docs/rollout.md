@@ -81,6 +81,8 @@ wayslate rollout \
   --update-registry
 ```
 
+The preview reads the default branch from a disposable copy outside the repository. Your checkout, its index and everything else in `.git` stay as they are, whatever branch you are on. A real run switches branches in your checkout. It stops with `PENDING_BRANCH_ERROR` when a file that Git ignores, such as a local `.env`, is in the way of a tracked one, and leaves that file alone.
+
 Useful flags:
 - `--target-version X.Y.Z` / `--target-commit SHA`: state the target instead of reading it from Wayslate's `pyproject.toml` and `HEAD`. The version must match the installed kit, so run the rollout from the release you want to install.
 - `--workspace-root DIR`: fallback directory for locating local clones by `repository_id`.
