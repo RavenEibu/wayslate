@@ -5,7 +5,12 @@ description: Resolve everything deterministic first, then triage remaining ambig
 
 # One-by-One Triage (Minimal-Input Resolution)
 
-Finish all safe, rule-covered work first so the human only spends attention on genuinely ambiguous decisions, presented one at a time with a one-phrase batch escape hatch.
+Finish all safe, rule-covered work first so the human only spends attention on genuinely ambiguous items, presented one at a time with a one-phrase batch escape hatch.
+
+## Question-style boundary
+
+- **Use `one-by-one-triage` (strictly one item per turn)** when clearing a finite set of ambiguous items after deterministic work is complete (conflicts, review markers, unmatched records).
+- **Use `grill` instead** when stress-testing an open design tree where independent decisions at the same frontier belong in one batched round.
 
 ## Steps
 
@@ -23,5 +28,5 @@ Finish all safe, rule-covered work first so the human only spends attention on g
 ## Do not
 
 - Stop midway through deterministic work to ask questions one by one before finishing the full pass.
-- Dump a giant multi-question form in a single turn when one-by-one triage is clearer.
+- Dump a giant multi-question form in a single turn when triaging ambiguous backlog items.
 - Expose raw coordinates or internal machine IDs when a human-readable label exists.

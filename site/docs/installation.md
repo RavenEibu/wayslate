@@ -29,8 +29,8 @@ When Git is available, initialization attempts to commit newly created home file
 │   ├── core.md              # Universal baseline (portable across updates)
 │   ├── user.md              # Personal rules evolved from approved lessons
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
-├── skills/                  # 35 active skills linked into AI providers
-├── catalog/                 # 99 inactive MIT skills (activate on demand)
+├── skills/                  # 36 active skills linked into AI providers
+├── catalog/                 # 100 inactive catalog skills (activate on demand)
 ├── learning/
 │   ├── inbox/               # Unreviewed lessons from wayslate learn
 │   ├── proposals/           # Patches waiting for human approval

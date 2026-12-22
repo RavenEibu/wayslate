@@ -18,7 +18,7 @@ class TestGeneralistSkillsAndAliases(unittest.TestCase):
         except ImportError:
             yaml = None
 
-        for skill in ("explain-simply", "client-questionnaire", "one-by-one-triage"):
+        for skill in ("audit", "explain-simply", "client-questionnaire", "one-by-one-triage"):
             md = ROOT / "modules" / "skills-learning" / "skills" / skill / "SKILL.md"
             self.assertTrue(md.is_file(), f"missing skill {skill}")
             text = md.read_text(encoding="utf-8")
@@ -32,6 +32,16 @@ class TestGeneralistSkillsAndAliases(unittest.TestCase):
                 self.assertIsInstance(parsed, dict)
                 self.assertEqual(parsed.get("name"), skill)
                 self.assertTrue(isinstance(parsed.get("description"), str) and parsed["description"].strip())
+
+        audit_refs = ROOT / "modules" / "skills-learning" / "skills" / "audit" / "references"
+        for ref in ("software.md", "documents.md", "finance.md", "agent-instructions.md"):
+            self.assertTrue((audit_refs / ref).is_file(), f"missing audit reference {ref}")
+
+        ops_skill = ROOT / "modules" / "skills-learning" / "catalog" / "wayslate" / "linux-ops-safety" / "SKILL.md"
+        self.assertTrue(ops_skill.is_file(), "missing first-party wayslate/linux-ops-safety catalog skill")
+        self.assertIn("license: Apache-2.0", ops_skill.read_text(encoding="utf-8"))
+        self.assertIn("Apache-2.0 (Wayslate first-party)", skills_index)
+        self.assertNotIn("Inactive MIT Catalog", skills_index)
 
     def test_plain_language_default_in_core_rules_and_proactive_loop(self):
         core_rules = (ROOT / "core" / "CORE_RULES.md").read_text(encoding="utf-8")

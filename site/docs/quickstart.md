@@ -36,7 +36,7 @@ wayslate start ~/my-project
 
 The wizard asks up to five questions: your name, your preferred language (`auto` replies in the language you write), your project name, solo or team mode, and (when a new code workspace is detected) whether to keep context in a separate `<project>-context` folder or inline. In one pass it performs four steps:
 
-1. Creates `~/.wayslate` with universal `rules/core.md`, your personal `rules/user.md`, 35 active skills, and a 99-skill MIT catalog.
+1. Creates `~/.wayslate` with universal `rules/core.md`, your personal `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
 1. Symlinks active skills into your configured AI clients (customizable in `config/providers.toml`).
 1. Writes `AI_BOOTSTRAP.md`, provider adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `CONTEXT.toml`, `context.md`, and `deployment.json` into the target context workspace (a separate sibling `<project>-context` folder for code repositories, or inline for personal/non-code folders).
 1. Builds the local SQLite FTS5 knowledge index and verifies the layout with `wayslate check`.

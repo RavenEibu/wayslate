@@ -1,12 +1,17 @@
 ---
 name: grill
-description: Interview the user relentlessly about a plan, decision or idea until there is a shared understanding, working the decisions as a tree in rounds with a recommended answer for each question. Use for "grill me", "stress-test this idea", before a big design, or before turning a conversation into a spec.
+description: Interview the user relentlessly about a plan, decision, or idea until there is shared understanding, working open design branches as a tree in batched frontier rounds with a recommended answer per question. Use for "grill me", "stress-test this idea", before a big design, or before turning a conversation into a spec.
 disable-model-invocation: true
 ---
 
 # Grill
 
 Interview the user until you reach a shared understanding. Map it as a **design tree**: every decision branches into the decisions that hang off it.
+
+## Question-style boundary
+
+- **Use `grill` (batched frontiers)** when exploring an open design tree where several independent decisions are ready at once: ask the whole current frontier in one numbered round.
+- **Use `one-by-one-triage` instead** when deterministic work is already done and you are resolving a backlog of discrete ambiguous items strictly one per turn.
 
 ## Rounds
 
@@ -19,7 +24,7 @@ Format (in the user's language, `wayslate lang`):
 
 ```
 Q1 — <title>: <question, with options if there are any>
-→ <recommended answer>
+-> <recommended answer>
 ```
 
 ## Facts vs. decisions

@@ -33,10 +33,60 @@ def _extract_meta(skill_md: Path) -> tuple[str, str]:
             if s and not s.startswith("#") and s != "---":
                 desc = s
                 break
-    desc = desc.replace("—", ":").replace("|", "/").strip()
+    desc = desc.replace("\u2014", ":").replace("|", "/").strip()
     if len(desc) > 130:
         desc = desc[:127].rstrip() + "..."
     return name, desc
+
+
+def _catalog_pack_license(pack_dir: Path, skill_mds: list[Path]) -> str:
+    if pack_dir.name == "wayslate":
+        return "Apache-2.0 (Wayslate first-party)"
+    frontmatter_licenses: set[str] = set()
+    for md in skill_mds:
+        lines = md.read_text(encoding="utf-8", errors="replace").splitlines()
+        if lines and lines[0].strip() == "---":
+            for line in lines[1:35]:
+                if line.strip() == "---":
+                    break
+                if line.lower().startswith("license:"):
+                    lic = line.split(":", 1)[1].strip().strip("\"'")
+                    if lic:
+                        frontmatter_licenses.add(lic)
+    if len(frontmatter_licenses) == 1:
+        lic = next(iter(frontmatter_licenses))
+        if lic.startswith("Apache-2.0"):
+            return f"{lic} (Wayslate first-party)"
+        return lic
+    if (pack_dir / "LICENSE").is_file():
+        return f"MIT (third-party; `{pack_dir.name}/LICENSE`)"
+    return "See pack directory"
+
+
+def _summarize_catalog(catalog_root: Path) -> tuple[int, list[tuple[str, int, str]], list[tuple[str, str, str]]]:
+    if not catalog_root.is_dir():
+        return 0, [], []
+    packs: list[tuple[str, int, str]] = []
+    first_party: list[tuple[str, str, str]] = []
+    pack_dirs = sorted(
+        (d for d in catalog_root.iterdir() if d.is_dir() and d.name != "retired"),
+        key=lambda d: (0 if d.name == "wayslate" else 1, d.name),
+    )
+    total = 0
+    for pack_dir in pack_dirs:
+        mds = sorted(pack_dir.rglob("SKILL.md"))
+        if not mds:
+            continue
+        total += len(mds)
+        lic = _catalog_pack_license(pack_dir, mds)
+        packs.append((pack_dir.name, len(mds), lic))
+        if pack_dir.name == "wayslate":
+            for md in mds:
+                rel_id = md.parent.relative_to(catalog_root).as_posix()
+                _, desc = _extract_meta(md)
+                rel_repo = md.relative_to(ROOT).as_posix()
+                first_party.append((rel_id, desc, f"{RAW_BASE}/{rel_repo}"))
+    return total, packs, first_party
 
 
 def build_index() -> str:
@@ -54,7 +104,7 @@ def build_index() -> str:
     active.sort(key=lambda item: item[0])
 
     catalog_root = ROOT / "modules" / "skills-learning" / "catalog"
-    catalog_count = len(list(catalog_root.rglob("SKILL.md"))) if catalog_root.is_dir() else 0
+    catalog_count, catalog_packs, first_party_catalog = _summarize_catalog(catalog_root)
 
     core_docs = sorted(
         p.relative_to(ROOT).as_posix()
@@ -81,9 +131,28 @@ def build_index() -> str:
 
     out.extend([
         "",
-        f"## Inactive MIT Catalog ({catalog_count} optional skills)",
+        f"## Inactive Skill Catalog ({catalog_count} optional skills)",
         "",
-        f"Wayslate also bundles **{catalog_count} MIT-licensed skills** under `modules/skills-learning/catalog/` (zero context cost until activated via `wayslate skills activate <id>`).",
+        f"Wayslate also bundles **{catalog_count} optional catalog skills** under `modules/skills-learning/catalog/` (zero context cost until activated via `wayslate skills activate <id>`):",
+        "",
+        "| Pack | Skills | License |",
+        "|---|---|---|",
+    ])
+    for pack_name, count, lic in catalog_packs:
+        out.append(f"| `{pack_name}/` | {count} | {lic} |")
+
+    if first_party_catalog:
+        out.extend([
+            "",
+            "### First-Party Optional Catalog Skills (Apache-2.0)",
+            "",
+            "| Catalog ID | Purpose | Direct raw URL |",
+            "|---|---|---|",
+        ])
+        for rel_id, desc, url in first_party_catalog:
+            out.append(f"| `{rel_id}` | {desc} | `{url}` |")
+
+    out.extend([
         "",
         "## On-Demand Core Specifications",
         "",

@@ -30,8 +30,8 @@
 ## Skills
 
 - [How skills work](docs/skills-overview.md): Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with...
-- [Active skills (35)](docs/skills-active.md): Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
-- [Optional skill catalog (99)](docs/skills-catalog.md): Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.
+- [Active skills (36)](docs/skills-active.md): Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
+- [Optional skill catalog (100)](docs/skills-catalog.md): Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party M...
 
 ## Storage
 

@@ -1,6 +1,6 @@
 <div class="callout tip">
         <div class="callout-title">HOW TO INVOKE ANY SKILL</div>
-        <p>In Claude Code, Codex, or Antigravity after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
+        <p>In any synced AI client after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
       </div>
 
       <h2>Which skill should I try first?</h2>
@@ -31,7 +31,7 @@
       </section>
       <section data-entry="grill">
         <h3 data-slug="grill">grill</h3>
-        <p>Interviews you about a plan, decision, or idea, resolving design branches one by one until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
+        <p>Interviews you about a plan, decision, or idea, working open design branches in batched frontier rounds until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use grill. Challenge our booking policy one decision at a time. Start with cancellations.</code></pre>
@@ -66,7 +66,16 @@
         <p><strong>Check the result.</strong> The first question names the reports and the consequence of combining them. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md">Read the one-by-one-triage procedure</a>.</p>
       </section>
 
-      <h2>2. Engineering, Debugging &amp; Verification (8 skills)</h2>
+      <h2>2. Engineering, Debugging &amp; Verification (9 skills)</h2>
+      <section data-entry="audit">
+        <h3 data-slug="audit">audit</h3>
+        <p>Runs a strictly read-only (<code>MODE = READ_ONLY</code>) adversarial audit of any system, document set, financial record, contract, process, or AI workspace by testing explicit and implied promises against isolated cold-start evidence. Use it before releases, sign-offs, or whenever you need proof that every promise holds end-to-end.</p>
+        <div class="code-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+          <pre><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>
+        </div>
+        <p><strong>Check the result.</strong> Every promise receives a calibrated verdict (KEPT, PARTIAL, BROKEN, CONTRADICTED, or UNTESTED) backed by file lines or reproduced command output. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/audit/SKILL.md">Read the audit procedure</a>.</p>
+      </section>
       <section data-entry="tdd">
         <h3 data-slug="tdd">tdd</h3>
         <p>Enforces red-green-refactor test-driven development in vertical slices against public interfaces. Use it when implementing features or fixing bugs where behavioral regression matters.</p>
@@ -226,7 +235,7 @@
       </section>
       <section data-entry="objective">
         <h3 data-slug="objective">objective</h3>
-        <p>Works toward a verifiable objective using a bounded check, integrated with <code>wayslate goal</code> stop hooks across Claude, Codex, and Antigravity. Use it for long-running autonomous tasks with an automated pass/fail verification command.</p>
+        <p>Works toward a verifiable objective using a bounded command check (<code>wayslate goal</code>) with optional client stop-hook integration across any AI client. Use it for long-running tasks with an automated pass/fail verification command.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.</code></pre>
@@ -327,7 +336,7 @@
       </section>
       <section data-entry="providers">
         <h3 data-slug="providers">providers</h3>
-        <p>Maps available AI providers (Claude Code, Codex, Antigravity), their strengths, and routing triage rules so tasks go to the right model at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
+        <p>Provides provider-neutral delegation and model-tier triage using your own measured setup in <code>$WAYSLATE_HOME/library.md</code> and <code>wayslate route-log</code> so tasks go to the right tier at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use providers. Choose a provider for a read-only review given these data restrictions and budget.</code></pre>
