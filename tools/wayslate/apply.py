@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import rule_blocks
-from .common import commit, git, git_paths, git_root, home, is_link, locked
+from .common import clean_git_env, commit, git, git_paths, git_root, home, is_link, locked
 from .lessons import lesson_path, parse as parse_lesson
 from .review import history as review_history
 from .sync import refresh
@@ -89,7 +89,7 @@ def lesson_moves(root: Path, expected: dict[str, set[str]]) -> list[tuple[Path, 
 def patch_paths(root: Path, data: bytes) -> list[str]:
     """List every path the patch touches, with both ends of a rename, without changing the home."""
     with TemporaryDirectory(prefix="wayslate-index-") as directory:
-        env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
+        env = {**clean_git_env(), "GIT_INDEX_FILE": str(Path(directory) / "index")}
         if git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).returncode == 0:
             git(root, "read-tree", "HEAD", env=env)
         git(root, "apply", "--cached", "-", input=data, env=env)

@@ -64,15 +64,20 @@ def capture(args, body):
         )
         atomic_write(path, header.encode("utf-8") + contents)
 
+        relative = path.relative_to(root).as_posix()
+        added = False
         try:
             if git_root(root) != root:
                 raise ValueError("Wayslate home is outside its own Git worktree")
-            relative = path.relative_to(root).as_posix()
             git(root, "add", "--", relative)
+            added = True
             commit(root, f"lesson({args.provider}): {slug}", relative)
         except (OSError, ValueError, subprocess.CalledProcessError):
+            if added:
+                # A lesson left staged would make every later `apply` refuse to run.
+                git(root, "rm", "-q", "--cached", "--", relative, check=False)
             print("warning: lesson saved without a Git commit", file=sys.stderr)
     from .index import after_change
-    after_change([path.relative_to(root).as_posix()])
+    after_change([relative])
     print(path)
     return 0

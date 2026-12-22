@@ -125,7 +125,20 @@ def build_parser(*, version_only=False):
     return parser
 
 
+def _utf8_stdio():
+    """Use UTF-8 for redirected streams too, where Windows would pick the legacy code page."""
+    for stream, errors in ((sys.stdin, "strict"), (sys.stdout, "replace"), (sys.stderr, "replace")):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors=errors)
+        except (OSError, ValueError):
+            pass  # closed or already read by an embedding program
+
+
 def main():
+    _utf8_stdio()
     try:
         parser = build_parser(version_only=sys.argv[1:] == ["--version"])
         args = parser.parse_args()
@@ -134,6 +147,12 @@ def main():
         if error.stderr:
             print(error.stderr.decode("utf-8", errors="replace").strip(), file=sys.stderr)
         return error.returncode
+    except KeyError as error:
+        # pwd.getpwuid() reports a user ID without a passwd entry this way. Other lookups are bugs.
+        if "getpwuid" not in str(error):
+            raise
+        print("wayslate: the current user ID has no passwd entry. Run as a named user or add one", file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"wayslate: {error}", file=sys.stderr)
         return 1

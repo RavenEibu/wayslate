@@ -101,25 +101,33 @@ def _is_wayslate_kit(root: Path) -> bool:
     return isinstance(project, dict) and project.get("name") == "wayslate"
 
 
+def _marker_pattern(terms: list[str]) -> re.Pattern[str]:
+    # `\b` counts "_" as a word character and needs one next to a marker such as "@name".
+    joined = "|".join(re.escape(term) for term in sorted(terms, key=len, reverse=True))
+    return re.compile(rf"(?<![A-Za-z0-9])(?:{joined})(?![A-Za-z0-9])", re.I)
+
+
 def _load_custom_patterns():
-    """Load optional owner-local private markers from env or an out-of-repo file."""
+    """Load optional owner-local private markers from env or an out-of-repo file.
+
+    Raises ValueError when a marker file is configured but cannot be read, so the scan never passes without it.
+    """
     patterns = []
     raw_env = os.environ.get("WAYSLATE_PRIVATE_MARKERS", "").strip()
     if raw_env:
-        terms = [re.escape(t.strip()) for t in re.split(r"[\n,|]+", raw_env) if t.strip()]
+        terms = [t.strip() for t in re.split(r"[\n,|]+", raw_env) if t.strip()]
         if terms:
-            patterns.append(re.compile(r"\b(" + "|".join(terms) + r")\b", re.I))
+            patterns.append(_marker_pattern(terms))
     markers_file = os.environ.get("WAYSLATE_PRIVATE_MARKERS_FILE", "").strip()
     if markers_file:
-        path = Path(markers_file).expanduser()
-        if path.is_file():
-            terms = [
-                re.escape(line.strip())
-                for line in path.read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.lstrip().startswith("#")
-            ]
-            if terms:
-                patterns.append(re.compile(r"\b(" + "|".join(terms) + r")\b", re.I))
+        try:
+            lines = Path(markers_file).expanduser().read_text(encoding="utf-8-sig").splitlines()
+        except (OSError, RuntimeError, UnicodeDecodeError) as exc:
+            raise ValueError(
+                f"WAYSLATE_PRIVATE_MARKERS_FILE is set but cannot be read ({type(exc).__name__})") from exc
+        terms = [line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")]
+        if terms:
+            patterns.append(_marker_pattern(terms))
     return patterns
 
 
@@ -171,13 +179,24 @@ def check_root(root: Path) -> tuple[int, str]:
             elif g.get("disposition") != "excluded" and g.get("target") and not (root / g["target"]).exists():
                 errors.append(f"gen10 {g.get('path')}: missing target on disk: {g['target']}")
 
-    custom_patterns = _load_custom_patterns()
+    try:
+        custom_patterns = _load_custom_patterns()
+    except ValueError as exc:
+        return 1, "\n".join([*errors, f"FAIL: {exc}"])
     is_kit = _is_wayslate_kit(root)
     for f in root.rglob("*"):
-        if f.is_symlink() or not f.is_file() or any(part in SKIP for part in f.relative_to(root).parts):
+        rel = f.relative_to(root)
+        if any(part in SKIP for part in rel.parts) or not (f.is_symlink() or f.is_file()):
             continue
-        is_test = f.relative_to(root).parts[:1] == ("tests",)
+        is_test = rel.parts[:1] == ("tests",)
         active_patterns = custom_patterns if is_test else [*BUILTIN_FORBIDDEN, *custom_patterns]
+        shown = rel.as_posix()
+        for pat in active_patterns:
+            shown = pat.sub("***", shown)
+        if shown != rel.as_posix():
+            errors.append(f"private or secret marker in file path: {shown}")
+        if f.is_symlink():
+            continue
         check_kit_md = is_kit and not is_test and f.suffix.lower() == ".md"
         if not active_patterns and not check_kit_md:
             continue
@@ -186,12 +205,11 @@ def check_root(root: Path) -> tuple[int, str]:
         except UnicodeDecodeError:
             continue
         file_lines = text.splitlines()
-        rel = f.relative_to(root)
         for n, line in enumerate(file_lines, 1):
             if any(pat.search(line) for pat in active_patterns):
-                errors.append(f"private or secret marker: {rel}:{n}")
+                errors.append(f"private or secret marker: {shown}:{n}")
         if check_kit_md:
-            errors.extend(_scan_kit_markdown(rel, file_lines))
+            errors.extend(_scan_kit_markdown(Path(shown), file_lines))
     lines = list(errors)
     lines.append(f"{'FAIL' if errors else 'OK'}: {len(ids)} surfaces, {len(m.get('gen10', []))} gen10 dispositions, {len(errors)} problems")
     return (1 if errors else 0), "\n".join(lines)

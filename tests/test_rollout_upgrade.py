@@ -11,6 +11,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import rollout_upgrade  # noqa: E402
 
+# Rollouts only install the version of the kit they run from.
+KIT_VERSION = rollout_upgrade.resolve_target_release(ROOT)["version"]
+
 
 def _git(repo: Path, *args: str) -> None:
     subprocess.run(
@@ -223,7 +226,7 @@ class TestRolloutUpgrade(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.14.0",
+                target_version=KIT_VERSION,
                 target_commit="abcdef1234567890abcdef1234567890abcdef12",
                 dry_run=False,
                 no_push=True,
@@ -233,12 +236,12 @@ class TestRolloutUpgrade(unittest.TestCase):
 
             # consumer-ok updated cleanly on upgrade branch; consumer-owned files untouched
             self.assertEqual(by_id["consumer-ok"]["status"], "COMMITTED_LOCAL")
-            self.assertEqual(by_id["consumer-ok"]["branch"], "wayslate/upgrade-0.14.0")
+            self.assertEqual(by_id["consumer-ok"]["branch"], "wayslate/upgrade-" + KIT_VERSION)
             self.assertEqual((consumer_ok / "context.md").read_text(encoding="utf-8"), "# Context\n\nConsumer-owned memory.\n")
             self.assertEqual((consumer_ok / "decisions.md").read_text(encoding="utf-8"), "# Decisions\n\nD-001: Keep local rules.\n")
             updated_lock = json.loads((consumer_ok / "framework" / "upstream.lock.json").read_text(encoding="utf-8"))
-            self.assertEqual(updated_lock["framework_version"], "0.14.0")
-            self.assertIn('version = "0.14.0"', (consumer_ok / "CONTEXT.toml").read_text(encoding="utf-8"))
+            self.assertEqual(updated_lock["framework_version"], KIT_VERSION)
+            self.assertIn(f'version = "{KIT_VERSION}"', (consumer_ok / "CONTEXT.toml").read_text(encoding="utf-8"))
             self.assertIn('id = "notes"', (consumer_ok / "CONTEXT.toml").read_text(encoding="utf-8"))
 
             # consumer-conflict failed closed: local edits preserved, status PENDING_CONFLICT, lock untouched
@@ -305,7 +308,7 @@ class TestRolloutUpgrade(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.14.0",
+                target_version=KIT_VERSION,
                 target_commit="abcdef1234567890abcdef1234567890abcdef12",
                 dry_run=True,
             )
@@ -373,7 +376,7 @@ class RestrictedScopeTests(unittest.TestCase):
                 {"scope": scope, "status": "active", "excluded": False}, {})[0])
 
     def test_remove_retired_development_pointer(self):
-        old = {"framework": "wayslate", "development_repository": "RavenEibu/ai-context"}
+        old = {"framework": "wayslate", "development_repository": "example-org/retired-workspace"}
         new = rollout_upgrade._update_lock_data(old, target=dict(
             version="1.0.0", ref="v1.0.0", commit="a"*40, license=""), today="2026-01-01")
         self.assertNotIn("development_repository", new)
@@ -459,7 +462,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                 rollout_upgrade.run_rollout(
                     reg_path,
                     kit_root=ROOT,
-                    target_version="0.14.0",
+                    target_version=KIT_VERSION,
                     target_commit="abcdef1234567890abcdef1234567890abcdef12",
                     dry_run=False,
                     no_push=True,
@@ -476,7 +479,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             _git(repo, "checkout", "-b", "feat/work-in-progress")
             lock_path = repo / "framework" / "upstream.lock.json"
             lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
-            lock_data["framework_version"] = "0.14.0"
+            lock_data["framework_version"] = KIT_VERSION
             lock_path.write_text(json.dumps(lock_data, indent=2) + "\n", encoding="utf-8")
             _git(repo, "add", "framework/upstream.lock.json")
             _git(repo, "commit", "-m", "feature branch edits lock")
@@ -500,7 +503,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.14.0",
+                target_version=KIT_VERSION,
                 target_commit="abcdef1234567890abcdef1234567890abcdef12",
                 dry_run=True,
             )
@@ -542,7 +545,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.14.0",
+                target_version=KIT_VERSION,
                 target_commit="abcdef1234567890abcdef1234567890abcdef12",
                 dry_run=False,
                 no_push=True,
@@ -640,7 +643,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.20.0",
+                target_version=KIT_VERSION,
                 target_commit="1234567890abcdef1234567890abcdef12345678",
                 dry_run=False,
                 no_push=True,
@@ -649,7 +652,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             self.assertEqual(report["results"][0]["conflicts"], [])
             loaded = upstream_lock.load_lock(repo, check_files=True)
             self.assertIsNotNone(loaded)
-            self.assertEqual(loaded.data["framework_version"], "0.20.0")
+            self.assertEqual(loaded.data["framework_version"], KIT_VERSION)
             self.assertEqual(loaded.data["custom_consumer_metadata"], fixture_data["custom_consumer_metadata"])
             self.assertEqual(loaded.data["adoption"]["consumer_note"], "anonymized 0.18.0 pilot baseline")
             self.assertEqual(loaded.data["blobs"][0]["managed_by"], "wayslate-init")
@@ -737,7 +740,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             report = rollout_upgrade.run_rollout(
                 reg_path,
                 kit_root=ROOT,
-                target_version="0.14.0",
+                target_version=KIT_VERSION,
                 target_commit=new_sha,
                 dry_run=False,
                 no_push=True,
@@ -817,7 +820,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             )
             target_sha = "c" * 40
             r1 = rollout_upgrade.run_rollout(
-                reg_path, kit_root=ROOT, target_version="0.14.0", target_commit=target_sha,
+                reg_path, kit_root=ROOT, target_version=KIT_VERSION, target_commit=target_sha,
                 dry_run=False, no_push=True,
             )
             self.assertEqual(r1["results"][0]["status"], "COMMITTED_LOCAL")
@@ -825,9 +828,9 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
 
             # Merge upgrade into main, then re-run rollout -> must reach UP_TO_DATE cleanly (not PENDING_COMMIT_ERROR)
             _git(repo, "checkout", "main")
-            _git(repo, "merge", "--ff-only", "wayslate/upgrade-0.14.0")
+            _git(repo, "merge", "--ff-only", "wayslate/upgrade-" + KIT_VERSION)
             r2 = rollout_upgrade.run_rollout(
-                reg_path, kit_root=ROOT, target_version="0.14.0", target_commit=target_sha,
+                reg_path, kit_root=ROOT, target_version=KIT_VERSION, target_commit=target_sha,
                 dry_run=False, no_push=True,
             )
             self.assertEqual(r2["results"][0]["status"], "UP_TO_DATE")
@@ -872,7 +875,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                 encoding="utf-8",
             )
             report = rollout_upgrade.run_rollout(
-                reg_path, kit_root=ROOT, target_version="0.14.0",
+                reg_path, kit_root=ROOT, target_version=KIT_VERSION,
                 target_commit="d" * 40, dry_run=True,
             )
             self.assertEqual(report["results"][0]["status"], "WOULD_OPEN_PR")
@@ -919,7 +922,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                         "scope": "personal",
                         "excluded": False,
                         "merge_policy": "pr_only",
-                        "adopted_version": "0.14.0",
+                        "adopted_version": KIT_VERSION,
                     },
                     {
                         "repository_id": "on-upgrade",
@@ -946,7 +949,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                 encoding="utf-8",
             )
             report = rollout_upgrade.run_rollout(
-                reg_path, kit_root=ROOT, target_version="0.14.0",
+                reg_path, kit_root=ROOT, target_version=KIT_VERSION,
                 target_commit="e" * 40, dry_run=False, no_push=True,
             )
             by_id = {r["repository_id"]: r for r in report["results"]}
@@ -1019,7 +1022,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
 
             with patch.object(rollout_upgrade, "_process_checkout", side_effect=flaky):
                 report = rollout_upgrade.run_rollout(
-                    reg_path, kit_root=ROOT, target_version="0.14.0",
+                    reg_path, kit_root=ROOT, target_version=KIT_VERSION,
                     target_commit="f" * 40, dry_run=True,
                 )
             by_id = {r["repository_id"]: r for r in report["results"]}

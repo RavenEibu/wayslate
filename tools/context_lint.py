@@ -60,10 +60,10 @@ except ModuleNotFoundError:
         )
 
 if __package__:
-    from .route_context import extension_errors
+    from .route_context import escapes_root, extension_errors
     from .structured_index_check import FORMATS, check_indexes
 else:
-    from route_context import extension_errors
+    from route_context import escapes_root, extension_errors
     from structured_index_check import FORMATS, check_indexes
 
 DECISION_STATES = {
@@ -252,7 +252,9 @@ def check_registry(root: Path, registry=None) -> list[dict[str, str]]:
                 if rel in seen:
                     out.append(issue("ERROR", "CONTEXT_STARTUP_DUPLICATE", root / "CONTEXT.toml", f"projects.{project_id}.startup duplicates {rel}"))
                 seen.add(rel)
-                if not (root / rel).is_file():
+                if escapes_root(root, rel):
+                    out.append(issue("ERROR", "CONTEXT_STARTUP_TARGET", root / "CONTEXT.toml", f"startup target for {project_id} is outside the repository: {rel}"))
+                elif not (root / rel).is_file():
                     out.append(issue("ERROR", "CONTEXT_STARTUP_TARGET", root / rel, f"startup target for {project_id} does not exist"))
 
         routes = meta.get("routes", {})
@@ -263,7 +265,9 @@ def check_registry(root: Path, registry=None) -> list[dict[str, str]]:
                 if not isinstance(rel, str):
                     out.append(issue("ERROR", "CONTEXT_ROUTE_TYPE", root / "CONTEXT.toml", f"projects.{project_id}.routes.{route_name} must be a string"))
                     continue
-                if not (root / rel).exists():
+                if escapes_root(root, rel):
+                    out.append(issue("ERROR", "CONTEXT_ROUTE_TARGET", root / "CONTEXT.toml", f"route projects.{project_id}.routes.{route_name} is outside the repository: {rel}"))
+                elif not (root / rel).exists():
                     out.append(issue("ERROR", "CONTEXT_ROUTE_TARGET", root / rel, f"route projects.{project_id}.routes.{route_name} does not exist"))
 
     sources = registry.get("sources", [])
@@ -434,9 +438,35 @@ def check_tasks(root: Path) -> list[dict[str, str]]:
     return out
 
 
+# The target is <bracketed>, or text where parentheses are balanced or part of a "title".
+MARKDOWN_LINK_RE = re.compile(r'''\[[^\]]+\]\((<[^<>\n]*>[^)\n]*|(?:[^()"\n]|\([^()\n]*\)|"[^"\n]*")+)\)''')
+CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+FENCE_RE = re.compile(r"\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})(.*)$")
+# Two or more characters, so a Windows drive letter is not a scheme.
+URI_RE = re.compile(r"(?:[a-z][a-z0-9+-]+:|//)", re.I)
+
+
+def markdown_prose(text: str) -> str:
+    """Blank out fenced code blocks and inline code, where a link is only an example."""
+    out = []
+    fence = ""
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip():
+                fence = ""
+            out.append("")
+        elif match and not (match[1][0] == "`" and "`" in match[2]):
+            fence = match[1]
+            out.append("")
+        else:
+            # Keep a placeholder: `[`name`](path.md)` is still a link.
+            out.append(CODE_SPAN_RE.sub("code", line))
+    return "\n".join(out)
+
+
 def check_links(root: Path) -> list[dict[str, str]]:
     out = []
-    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     for p in root.rglob("*.md"):
         if p.is_symlink() or any(part in {".git", ".cache"} for part in p.parts):
             continue
@@ -444,11 +474,10 @@ def check_links(root: Path) -> list[dict[str, str]]:
         # Skip vendored third-party inactive skill catalogs whose relative links target upstream repos.
         if rel_parts[:3] == ("modules", "skills-learning", "catalog") or rel_parts[:1] == ("catalog",):
             continue
-        for target in link_re.findall(read(p)):
-            target = target.strip().split("#", 1)[0]
-            if not target or re.match(r"^[a-z]+://", target, re.I) or target.startswith("mailto:"):
+        for raw in MARKDOWN_LINK_RE.findall(markdown_prose(read(p))):
+            target = _normalize_bootstrap_target(raw)
+            if not target or URI_RE.match(target):
                 continue
-            target = target.strip("<>")
             dest = (p.parent / target).resolve()
             try:
                 dest.relative_to(root.resolve())
@@ -564,14 +593,14 @@ def check_bootstrap_targets(root: Path, registry) -> list[dict[str, str]]:
             entries = bool(re.search(r"\bentry[ -]+files?\b", stripped, re.I))
         elif "optional" not in line.casefold():
             prose_targets.update(re.findall(r"`([\w./-]+\.(?:md|toml|json|txt|ya?ml|py|mdc))`", line, re.I))
-    prose_targets.update(re.findall(r"\[[^\]]+\]\(([^)]+)\)", text))
+    prose_targets.update(MARKDOWN_LINK_RE.findall(markdown_prose(text)))
     if registry and isinstance(registry.get("bootstrap"), str):
         required_targets.add(registry["bootstrap"])
     out = []
     seen_required: set[str] = set()
     for value in sorted(required_targets):
         rel = _normalize_bootstrap_target(value)
-        if not rel or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
+        if not rel or "://" in rel or URI_RE.match(rel) or rel.startswith(("~/", "$")) or any(c in rel for c in "<>{}*"):
             continue
         seen_required.add(rel)
         target = root / rel
@@ -579,7 +608,7 @@ def check_bootstrap_targets(root: Path, registry) -> list[dict[str, str]]:
             out.append(issue("ERROR", "BOOTSTRAP_TARGET_MISSING", path, f"missing local entry file: {rel}"))
     for value in sorted(prose_targets):
         rel = _normalize_bootstrap_target(value)
-        if not rel or rel in seen_required or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
+        if not rel or rel in seen_required or "://" in rel or URI_RE.match(rel) or rel.startswith(("~/", "$")) or any(c in rel for c in "<>{}*"):
             continue
         target = root / rel
         if not target.resolve().is_relative_to(root) or not target.exists():
