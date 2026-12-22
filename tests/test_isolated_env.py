@@ -94,3 +94,19 @@ class IsolatedEnvironmentTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('"findings": []', proc.stdout)
+
+        # Also verify standalone context_doctor under python -I against an indexed home.
+        home_dir = base / "home"
+        env = isolated_env(base)
+        build_proc = subprocess.run(
+            [sys.executable, str(BIN), "start", str(base / "demo"), "--yes", "--no-sync"],
+            env=env, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(build_proc.returncode, 0, build_proc.stdout + build_proc.stderr)
+        home_proc = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", runner, str(share / "tools"), "context_doctor",
+             str(home_dir), "--home", "--home-dir", str(home_dir), "--json"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(home_proc.returncode, 0, home_proc.stdout + home_proc.stderr)
+        self.assertNotIn("ModuleNotFoundError", home_proc.stderr)

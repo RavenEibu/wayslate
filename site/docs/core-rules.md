@@ -20,7 +20,7 @@ A **rule** is an “always or never” boundary checked in every conversation (f
 
 1. **Language:** Global rules, skills, and inter-agent briefs stay in English. Default to `auto` language detection so the AI replies in whatever language you write. Leave workspace files in their declared language.
 1. **Route before loading:** Read `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `CONTEXT`) first, then load the smallest sufficient scope.
-1. **Evidence vs. authorization:** Start technical tasks in `MODE = AUDIT`. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`.
+1. **Evidence vs. authorization:** Start technical tasks in `MODE = READ_ONLY`. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`.
 1. **Plan before state changes:** Verify facts, classify risk, dry-run when possible, and ask for human approval before high-risk or irreversible mutations.
 1. **Proactive turn-by-turn continuity:** On every material turn (decision, status, blocker, artifact, next step), update `CONTEXT` before closing so tomorrow’s chat in any AI resumes cleanly. Write nothing on trivial Q&A.
 1. **Proactive self-learning and auto-skills:** Surface lessons, preferences, and repeated workflows (2+ times) directly in conversation (`SHADOW != HIDDEN`). In easy solo default, confirm in plain language; in advanced or team mode, stage proposals and apply via `wayslate apply` or PR.

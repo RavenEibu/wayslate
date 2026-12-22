@@ -76,7 +76,7 @@ Generic, domain-free engineering and orchestration learnings. Each entry gives a
 
 ## 3. Safe writes
 
-- **SW-01** **Rule:** Start all technical sessions read-only (`MODE = AUDIT`) and move to `IMPLEMENT` only for an explicitly authorized, bounded target.
+- **SW-01** **Rule:** Start all technical sessions read-only (`MODE = READ_ONLY`) and move to `IMPLEMENT` only for an explicitly authorized, bounded target.
   **Why:** Analysis and diagnosis must not mutate files or runtime state while intent and scope are still unverified.
 - **SW-02** **Rule:** Read the current owner before writing (`ADD_INFORMATION != REWRITE_FROM_MEMORY`), performing `NO-OP` on identical state and failing on duplicate keys.
   **Why:** Regenerating files from chat summaries silently deletes valid unrelated records added by other sessions or teammates.

@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import _archive, kit_root, tools_dir
+from .common import _archive, is_portable, kit_root, tools_dir, workspace_root
 
 
 def register(commands):
@@ -25,10 +25,11 @@ def _run_tool(script, argv, cwd):
         return {"script": script.name, "exit_code": 1, "ok": False,
                 "stdout": "", "stderr": "missing bundled validator"}
     # Isolated Python excludes the target directory and inherited PYTHONPATH.
-    runner = ("import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); "
+    runner = ("import runpy,sys; sys.path[:0]=sys.argv[1:3]; del sys.argv[1:3]; "
               "runpy.run_module(sys.argv.pop(1),run_name='__main__',alter_sys=True)")
     proc = subprocess.run([sys.executable, "-I", "-B", "-c", runner,
-                           str(archive or script.parent), script.stem, *argv],
+                           str(archive or script.parent), str(archive or Path(__file__).resolve().parents[1]),
+                           script.stem, *argv],
                           cwd=str(cwd), capture_output=True, text=True, errors="replace")
     return {
         "script": script.name,
@@ -40,16 +41,19 @@ def _run_tool(script, argv, cwd):
 
 
 def run(args):
-    repo = args.repo.expanduser().resolve()
+    repo = workspace_root(args.repo)
     if not repo.is_dir():
         raise ValueError(f"repository is not a directory: {repo}")
     bundled_tools = tools_dir()
     checks = []
     if (repo / "MANIFEST.toml").is_file():
         checks.append(_run_tool(bundled_tools / "manifest_check.py", ["--root", str(repo)], repo))
-    if (repo / "CONTEXT.toml").is_file():
+    registered = "CONTEXT.toml" in {p.name for p in repo.iterdir()}
+    if registered:
         checks.append(_run_tool(bundled_tools / "route_context.py", ["--root", str(repo), "--check"], repo))
-        checks.append(_run_tool(bundled_tools / "context_lint.py", ["--root", str(repo)], repo))
+    if registered or is_portable(repo):
+        profile = [] if registered else ["--profile", "portable-5file"]
+        checks.append(_run_tool(bundled_tools / "context_lint.py", ["--root", str(repo), *profile], repo))
     checks.append(_run_tool(bundled_tools / "context_doctor.py", [str(repo), "--json"], repo))
 
     all_ok = all(item["ok"] for item in checks)
@@ -78,9 +82,19 @@ def run(args):
         for item in checks:
             mark = "OK" if item["ok"] else "FAIL"
             print(f"- {item['script']}: {mark} (exit {item['exit_code']})")
-            for line in item.get("stdout", "").splitlines():
-                if line.startswith("WARN "):
+            output = item["stdout"]
+            if not all_ok and item["script"] == "context_doctor.py":
+                try:
+                    for finding in json.loads(output)["findings"]:
+                        print("  {severity} {id} {path}: {message} ({evidence})".format(**finding))
+                    output = ""
+                except (ValueError, KeyError, TypeError):
+                    pass
+            for line in output.splitlines():
+                if not item["ok"] or line.startswith(("WARN ", "ERROR")):
                     print(f"  {line}")
+            if not all_ok and item["stderr"]:
+                print(item["stderr"], file=sys.stderr)
         if update_info and update_info.get("update_available"):
             print(f"NOTE: {update_info['notice']}")
     return 0 if all_ok else 1

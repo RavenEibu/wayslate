@@ -5,10 +5,59 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import unquote
+
+try:
+    from wayslate.common import is_portable, workspace_entries
+except ModuleNotFoundError:
+    def workspace_entries(root: Path, *, creating: bool = False) -> dict[str, str]:
+        if not root.is_dir():
+            return {}
+        names = {p.name for p in root.iterdir()}
+        tracked: set[str] = set()
+        try:
+            res = subprocess.run(
+                ["git", "-C", str(root), "-c", "core.fsmonitor=false", "ls-files", "-z", "--", "."],
+                capture_output=True,
+                check=False,
+            )
+            if not res.returncode:
+                tracked = {os.fsdecode(p.partition(b"/")[0]) for p in res.stdout.split(b"\0") if p}
+        except FileNotFoundError:
+            pass
+        groups: dict[str, set[str]] = {}
+        for name in names | tracked:
+            key = name.casefold()
+            if key in {"context.md", "rules.md", "skills", "proposals", "tasks", "skills.md", "proposals.md"}:
+                groups.setdefault(key, set()).add(name)
+        for variants in groups.values():
+            if len(variants) > 1:
+                raise ValueError(
+                    "WORKSPACE_AMBIGUOUS: keep one spelling in the directory and Git index: "
+                    + ", ".join(sorted(variants))
+                )
+        if creating:
+            for name in tracked - names:
+                if name.casefold() in {"context.md", "rules.md"}:
+                    raise ValueError(f"{name} is missing from the working tree; restore it or stage its deletion first")
+        return {name.casefold(): name for name in names}
+
+    def is_portable(root: Path) -> bool:
+        if not root.is_dir():
+            return False
+        names = {p.name for p in root.iterdir()}
+        return (
+            "CONTEXT.toml" not in names
+            and "AI_BOOTSTRAP.md" in names
+            and (root / "AI_BOOTSTRAP.md").is_file()
+            and any((root / name).is_file() for name in {"CONTEXT.md", "RULES.md"} & names)
+        )
 
 from route_context import extension_errors
 from structured_index_check import FORMATS, check_indexes
@@ -38,11 +87,14 @@ TASK_WARN_BYTES = 14_000
 # from normal startup after future compaction.
 CRITICAL_MARKERS: dict[str, tuple[str, ...]] = {
     "AI_BOOTSTRAP.md": (
-        "MODE = AUDIT",
+        "MODE = READ_ONLY",
         "EVIDENCE != AUTHORIZATION",
         "CONTEXT.toml",
     ),
 }
+
+
+CRITICAL_MARKER_ALIASES = {"MODE = READ_ONLY": ("MODE = AUDIT",)}
 
 
 def issue(level: str, code: str, path: Path, message: str) -> dict[str, str]:
@@ -115,8 +167,8 @@ def check_projects(root: Path) -> list[dict[str, str]]:
     return out
 
 
-def check_registry(root: Path) -> list[dict[str, str]]:
-    registry, out = load_registry(root)
+def check_registry(root: Path, registry=None) -> list[dict[str, str]]:
+    registry, out = load_registry(root) if registry is None else (registry, [])
     if registry is None:
         return out
 
@@ -233,8 +285,8 @@ def check_registry(root: Path) -> list[dict[str, str]]:
     return out
 
 
-def check_structured_files(root: Path) -> list[dict[str, str]]:
-    registry, out = load_registry(root)
+def check_structured_files(root: Path, registry=None) -> list[dict[str, str]]:
+    registry, out = load_registry(root) if registry is None else (registry, [])
     if registry is None:
         return out
     specs = registry.get("structured_files", [])
@@ -413,9 +465,12 @@ def check_context_budgets(root: Path) -> list[dict[str, str]]:
             f"bootstrap is {byte_size(bootstrap)} bytes; target <= {ROOT_BOOTSTRAP_WARN_BYTES} for progressive loading",
         ))
 
-    for capsule in (root / "context.md", root / "resume.md", root / "startup.md"):
-        if capsule.is_file() and byte_size(capsule) > PROJECT_CONTEXT_WARN_BYTES:
-            out.append(issue("WARN", "CAPSULE_BUDGET", capsule, f"capsule exceeds {PROJECT_CONTEXT_WARN_BYTES} bytes"))
+    if root.is_dir():
+        for capsule in root.iterdir():
+            if capsule.name.casefold() not in {"context.md", "resume.md", "startup.md"}:
+                continue
+            if capsule.is_file() and byte_size(capsule) > PROJECT_CONTEXT_WARN_BYTES:
+                out.append(issue("WARN", "CAPSULE_BUDGET", capsule, f"capsule exceeds {PROJECT_CONTEXT_WARN_BYTES} bytes"))
 
     projects = root / "projects"
     if projects.is_dir():
@@ -451,7 +506,7 @@ def check_context_budgets(root: Path) -> list[dict[str, str]]:
     return out
 
 
-def check_semantic_retention(root: Path) -> list[dict[str, str]]:
+def check_semantic_retention(root: Path, portable=False) -> list[dict[str, str]]:
     out = []
     for rel, markers in CRITICAL_MARKERS.items():
         p = root / rel
@@ -460,11 +515,71 @@ def check_semantic_retention(root: Path) -> list[dict[str, str]]:
             continue
         text = read(p)
         for marker in markers:
-            if marker not in text:
+            if not any(value in text for value in (marker, *CRITICAL_MARKER_ALIASES.get(marker, ()))):
                 out.append(issue(
-                    "ERROR", "CRITICAL_MARKER_MISSING", p,
+                    "WARN" if portable else "ERROR", "CRITICAL_MARKER_MISSING", p,
                     f"critical progressive-context invariant missing: {marker!r}",
                 ))
+    return out
+
+
+def _normalize_bootstrap_target(value: str) -> str:
+    raw = value.strip()
+    if not raw:
+        return ""
+    if raw.startswith("<"):
+        end = raw.find(">")
+        raw = raw[1:end] if end != -1 else raw.strip("<>")
+    else:
+        # Strip optional Markdown link title: path.md "title" or path.md 'title'
+        m = re.match(r'^(\S+)(?:\s+(?:"[^"]*"|\'[^\']*\'|\([^)]*\)))?\s*$', raw)
+        if m:
+            raw = m.group(1)
+    rel = unquote(raw.split("#", 1)[0].split("?", 1)[0]).strip()
+    return rel
+
+
+def check_bootstrap_targets(root: Path, registry) -> list[dict[str, str]]:
+    path = root / "AI_BOOTSTRAP.md"
+    if not path.is_file():
+        return []
+    text = read(path)
+    required_targets: set[str] = set()
+    prose_targets: set[str] = set()
+    # A fenced entry list can include extensionless files and paths with spaces.
+    entries = False
+    fence = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            fence = None if fence else stripped[:3]
+        elif fence:
+            if entries and stripped:
+                required_targets.add(stripped.removeprefix("- ").strip("`"))
+        elif stripped.startswith("#"):
+            entries = bool(re.search(r"\bentry[ -]+files?\b", stripped, re.I))
+        elif "optional" not in line.casefold():
+            prose_targets.update(re.findall(r"`([\w./-]+\.(?:md|toml|json|txt|ya?ml|py|mdc))`", line, re.I))
+    prose_targets.update(re.findall(r"\[[^\]]+\]\(([^)]+)\)", text))
+    if registry and isinstance(registry.get("bootstrap"), str):
+        required_targets.add(registry["bootstrap"])
+    out = []
+    seen_required: set[str] = set()
+    for value in sorted(required_targets):
+        rel = _normalize_bootstrap_target(value)
+        if not rel or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
+            continue
+        seen_required.add(rel)
+        target = root / rel
+        if not target.resolve().is_relative_to(root) or not target.exists():
+            out.append(issue("ERROR", "BOOTSTRAP_TARGET_MISSING", path, f"missing local entry file: {rel}"))
+    for value in sorted(prose_targets):
+        rel = _normalize_bootstrap_target(value)
+        if not rel or rel in seen_required or "://" in rel or rel.startswith(("mailto:", "~/", "$")) or any(c in rel for c in "<>{}*"):
+            continue
+        target = root / rel
+        if not target.resolve().is_relative_to(root) or not target.exists():
+            out.append(issue("WARN", "BOOTSTRAP_TARGET_MISSING", path, f"missing referenced local target: {rel}"))
     return out
 
 
@@ -540,21 +655,33 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical lint for context.")
     ap.add_argument("--root", type=Path, default=default_root)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--profile", choices=("auto", "registered", "portable-5file"), default="auto")
     args = ap.parse_args()
     root = args.root.expanduser().resolve()
 
     findings: list[dict[str, str]] = []
+    try:
+        workspace_entries(root)
+    except ValueError as exc:
+        findings.append(issue("ERROR", "WORKSPACE_AMBIGUOUS", root, str(exc).partition(": ")[2]))
+    portable = args.profile != "registered" and is_portable(root)
+    registry = None
+    if not portable:
+        findings.extend(check_required(root))
+        registry, errors = load_registry(root)
+        findings.extend(errors)
+        if registry is not None:
+            findings.extend(check_registry(root, registry))
+            findings.extend(check_structured_files(root, registry))
+    findings.extend(check_semantic_retention(root, portable))
+    findings.extend(check_bootstrap_targets(root, registry))
     for fn in (
-        check_required,
         check_projects,
-        check_registry,
-        check_structured_files,
         check_adapters,
         check_decisions,
         check_tasks,
         check_links,
         check_context_budgets,
-        check_semantic_retention,
         check_secrets,
         check_local_user_paths,
     ):

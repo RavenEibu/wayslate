@@ -4,7 +4,8 @@ import json
 import re
 from pathlib import Path
 
-from .common import kit_root
+from ._version import __version__
+from .common import is_portable, kit_root, workspace_entries
 
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 CURSOR_MDC_ADAPTER = (
@@ -25,11 +26,15 @@ project = {name}
 owner = {owner}
 language = {language}
 
+[framework]
+name = "wayslate"
+version = "{version}"
+
 [[projects]]
 id = {slug}
 label = {name}
 readme = "README.md"
-context = "context.md"
+context = "{state}"
 """
 CONTEXT_MD = """---
 project: {slug}
@@ -39,7 +44,7 @@ status: active
 # Current state
 
 ## GOAL
-
+{goal}
 ## CURRENT
 
 ## CONSTRAINTS
@@ -51,8 +56,29 @@ status: active
 README_MD = """# {name}
 
 Owner: {owner}
-Entry point for AI agents: `AI_BOOTSTRAP.md` (state in `context.md`, routing in `CONTEXT.toml`).
+Entry point for AI agents: `AI_BOOTSTRAP.md` (state in `{state}`, routing in `CONTEXT.toml`).
 """
+
+
+RULES_MD = """# Project rules
+
+Keep private data and secrets out of shared files. Ask before publishing or
+making destructive changes. Record approved project decisions here.
+"""
+
+PERSONAL_METHODS = """
+## Personal methods (optional)
+
+Consult only the authenticated user's optional `rules/personal.toml` through
+their seat adapter. Apply compatible choices and fall back to project rules
+when invalid. Recheck on user or revision changes.
+"""
+
+
+def scaffold_flags(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--minimal", action="store_true", help="use the default lean solo setup")
+    group.add_argument("--full", action="store_true", help="include deployment.json and templates")
 
 
 def register(commands):
@@ -67,7 +93,8 @@ def register(commands):
         default="core",
         help="thin adapter files to generate: core (AGENTS/CLAUDE/GEMINI), all, or comma list (copilot,cursor,windsurf)",
     )
-    p.add_argument("--minimal", action="store_true", help="omit extra templates/*.md files")
+    p.add_argument("--mode", choices=("solo", "team"), default="solo")
+    scaffold_flags(p)
     p.set_defaults(run=run)
 
 
@@ -92,24 +119,74 @@ def write_new(path, text):
         return False
 
 
+def surfaces(repo):
+    names = workspace_entries(repo, creating=True)
+    state = names.get("context.md", "context.md")
+    routes = {"rules": names.get("rules.md", "RULES.md")}
+    for key in ("skills", "proposals", "tasks"):
+        if key in names and (repo / names[key]).is_dir():
+            routes[key] = names[key] + "/"
+        if key != "tasks" and key + ".md" in names:
+            routes[key + "_index"] = names[key + ".md"]
+    return state, routes
+
+
+def registry_text(name, owner, language, slug, state, routes):
+    values = dict(name=name, owner=owner, language=language, slug=slug)
+    text = CONTEXT.format(version=__version__, state=state,
+                          **{k: json.dumps(v, ensure_ascii=False) for k, v in values.items()})
+    if "tasks" in routes:
+        text += f'task_glob = "{routes["tasks"]}*/current.md"\n'
+    return text + "\n[projects.routes]\n" + "".join(
+        f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in routes.items())
+
+
+def adopt_bootstrap(repo, state, rules):
+    """Keep portable instructions intact, adding only missing CLI entry guidance."""
+    path = repo / "AI_BOOTSTRAP.md"
+    if path.is_symlink():
+        raise ValueError("refusing to update a symlinked AI_BOOTSTRAP.md")
+    text = path.read_text(encoding="utf-8")
+    additions = []
+    if any(name not in text for name in ("CONTEXT.toml", state, rules)):
+        additions.append(f"Read `{rules}` and `{state}`. Use `CONTEXT.toml` for routing.")
+    if "MODE = READ_ONLY" not in text and "MODE = AUDIT" not in text:
+        additions.append("Start in `MODE = READ_ONLY` (formerly `MODE = AUDIT`).")
+    if "EVIDENCE != AUTHORIZATION" not in text:
+        additions.append("EVIDENCE != AUTHORIZATION")
+    if additions:
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write("\n\n## Wayslate entry points\n\n" + "\n".join(additions) + "\n")
+
+
 def run(args):
     repo = args.repo.expanduser().resolve()
     slug = slugify(args.name)
-    entries = ["AI_BOOTSTRAP.md", "CONTEXT.toml", "context.md", *args.entry]
+    state, routes = surfaces(repo)
+    rules = routes["rules"]
+    entries = ["AI_BOOTSTRAP.md", rules, "CONTEXT.toml", state, *args.entry]
     kit = kit_root()
     template = (kit / "core" / "AI_BOOTSTRAP.template.md").read_text(encoding="utf-8")
-    bootstrap = (template.replace("{{project_name}}", args.name).replace("{{owner}}", args.owner)
+    bootstrap = (template.replace("context.md", state).replace("RULES.md", rules)
+                 .replace("{{project_name}}", args.name).replace("{{owner}}", args.owner)
                  .replace("{{language}}", args.language).replace("{{entry_files}}", "\n".join(entries)))
-    toml_values = {k: json.dumps(v, ensure_ascii=False) for k, v in dict(name=args.name, owner=args.owner, language=args.language, slug=slug).items()}
+    team = getattr(args, "mode", "solo") == "team"
+    if team:
+        bootstrap += PERSONAL_METHODS
+    goal = getattr(args, "goal", "")
+    existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
+    if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and "CONTEXT.toml" not in existing_names:
+        adopt_bootstrap(repo, state, rules)
     written = []
     files_to_write = [
-        ("README.md", README_MD.format(name=args.name, owner=args.owner)),
+        ("README.md", README_MD.format(name=args.name, owner=args.owner, state=state)),
         ("AI_BOOTSTRAP.md", bootstrap),
         ("AGENTS.md", ADAPTER),
         ("CLAUDE.md", ADAPTER),
         ("GEMINI.md", ADAPTER),
-        ("CONTEXT.toml", CONTEXT.format(**toml_values)),
-        ("context.md", CONTEXT_MD.format(slug=slug)),
+        ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes)),
+        (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
+        (rules, RULES_MD),
     ]
     adapters_spec = str(getattr(args, "adapters", "core") or "core").strip().lower()
     if adapters_spec == "all":
@@ -123,7 +200,13 @@ def run(args):
     for rel, text in files_to_write:
         if write_new(repo / rel, text):
             written.append(rel)
-    if not getattr(args, "minimal", False):
+    if (team or getattr(args, "full", False)) and not getattr(args, "minimal", False):
+        from onboarding import deployment
+
+        data = deployment(dict(project=slug, user_id=slugify(args.owner), language=args.language,
+                               mode="GIT_REVIEWED_TEAM" if team else "INDIVIDUAL_WORK"), state)
+        if write_new(repo / "deployment.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n"):
+            written.append("deployment.json")
         for template_file in sorted((kit / "templates").glob("*.md")):
             if template_file.name != "README.md" and write_new(repo / "templates" / template_file.name, template_file.read_text(encoding="utf-8")):
                 written.append(f"templates/{template_file.name}")

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from wayslate.common import atomic_write, git, home, kit_root, locked
 from wayslate.contracts import encoded, validate
-from wayslate.init_project import ADAPTER, CONTEXT, CONTEXT_MD
+from wayslate.init_project import ADAPTER, CONTEXT_MD, RULES_MD, registry_text, surfaces
 
 STAGES = {
     "UNINITIALIZED": (),
@@ -21,7 +21,7 @@ STAGES = {
 }
 
 
-def deployment(values):
+def deployment(values, state="context.md"):
     project = values["project"]
     data = dict(version=2, deployment_id=project, mode=values["mode"],
                 context_registry="CONTEXT.toml", framework_root="wayslate:kit",
@@ -29,7 +29,7 @@ def deployment(values):
                 repositories=[dict(repository_id=project, role="PROJECT_CONTEXT",
                                    location=".", authority=True)],
                 work_contexts=[dict(context_id=project, repository_id=project, scope="PROJECT",
-                                    context_ref="context.md", format="TASK_CAPSULE_MARKDOWN")],
+                                    context_ref=state, format="TASK_CAPSULE_MARKDOWN")],
                 runtime=dict(discovery="AT_EXECUTION"),
                 secrets=dict(storage="EXTERNAL_OWNER_SCOPED_STORE", plaintext_git=False))
     if data["mode"] == "GIT_REVIEWED_TEAM":
@@ -40,24 +40,28 @@ def deployment(values):
     return validate("deployment-v2", data)
 
 
-def blueprint(values):
-    data = deployment(values)
+def blueprint(values, root=None):
+    state, routes = surfaces(root) if root else ("context.md", {"rules": "RULES.md"})
+    rules = routes["rules"]
+    tasks = routes.get("tasks", "tasks/")
+    routes["tasks"] = tasks
+    data = deployment(values, state)
     project = data["deployment_id"]
     owner = values["user_id"]
-    registry = CONTEXT.format(name=json.dumps(project), slug=json.dumps(project),
-                              owner=json.dumps(owner), language='"auto"')
+    registry = registry_text(project, owner, values["language"], project, state, routes)
     files = {
         "AGENTS.md": ADAPTER.encode(),
         "AI_BOOTSTRAP.md": (
-            f"# AI bootstrap — {project}\n\n"
-            "Read `CONTEXT.toml`, `README.md`, and `context.md` first. Consult `sources.md` on demand.\n\n"
-            "Default safety: start in `MODE = AUDIT` (`EVIDENCE != AUTHORIZATION`).\n"
+            f"# AI bootstrap for {project}\n\n"
+            f"Read `CONTEXT.toml`, `README.md`, `{rules}`, and `{state}` first. Consult `sources.md` on demand.\n\n"
+            "Default safety: start in `MODE = READ_ONLY` (`EVIDENCE != AUTHORIZATION`).\n"
         ).encode("utf-8"),
-        "README.md": f"# {project}\n\nUse context.md for current work.\n".encode(),
-        "context.md": CONTEXT_MD.format(slug=project).encode(),
+        "README.md": f"# {project}\n\nUse {state} for current work.\n".encode(),
+        state: CONTEXT_MD.format(slug=project, goal="").encode(),
+        rules: RULES_MD.encode(),
         "CONTEXT.toml": registry.encode(),
         "deployment.json": encoded(data),
-        "tasks/task-context.md": (kit_root() / "templates/task-context.md").read_bytes(),
+        f"{tasks}task-context.md": (kit_root() / "templates/task-context.md").read_bytes(),
         "sources.md": f"# Sources\n\n{values['source']}\n".encode(),
         "history/index.md": b"# History\n\nConsult on demand.\n",
     }
@@ -71,14 +75,14 @@ def blueprint(values):
     for name, profile in profiles.items():
         files[f"{name}.json"] = encoded(validate(name, dict(version=1, **profile)))
     blobs = [dict(path="templates/task-context.md",
-                  sha256=hashlib.sha256(files["tasks/task-context.md"]).hexdigest())]
+                  sha256=hashlib.sha256(files[f"{tasks}task-context.md"]).hexdigest())]
     lock = dict(version=1, generation=values.get("generation", "local"), blobs=blobs)
     files["upstream.lock"] = encoded(validate("upstream-lock", lock))
     return files
 
 
 def scaffold(root, values):
-    files = blueprint(values)
+    files = blueprint(values, root)
     pending = []
     for name, content in files.items():
         path = root / name
@@ -86,6 +90,8 @@ def scaffold(root, values):
                 path.parent.exists() and not path.parent.is_dir()):
             raise ValueError(f"unsafe path: {name}")
         if path.exists():
+            if path.is_file() and name.casefold() in {"context.md", "rules.md"}:
+                continue
             if not path.is_file() or path.read_bytes() != content:
                 raise ValueError(f"refusing overwrite: {name}")
         else:

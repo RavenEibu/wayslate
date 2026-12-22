@@ -87,14 +87,14 @@ class TestCompanionContextLayout(unittest.TestCase):
             # Inline `sources = []` must never be corrupted into invalid TOML
             toml_path = ctx / "CONTEXT.toml"
             toml_path.write_text('version = 1\nsources = []\n\n[[projects]]\nid = "demo"\nlabel = "Demo"\n', encoding="utf-8")
-            self.assertFalse(start_cmd._link_code_source(ctx, "demo", code1))
+            self.assertEqual(start_cmd._link_code_source(ctx, "demo", code1), "error")
             tomllib.loads(toml_path.read_text(encoding="utf-8"))
 
             # Standard CONTEXT.toml links two same-basename repos with unique IDs and distinct paths
             toml_path.write_text('version = 1\n\n[[projects]]\nid = "demo"\nlabel = "Demo"\n', encoding="utf-8")
-            self.assertTrue(start_cmd._link_code_source(ctx, "other-slug", code1))
-            self.assertTrue(start_cmd._link_code_source(ctx, "other-slug", code2))
-            self.assertFalse(start_cmd._link_code_source(ctx, "other-slug", code1))
+            self.assertEqual(start_cmd._link_code_source(ctx, "other-slug", code1), "created")
+            self.assertEqual(start_cmd._link_code_source(ctx, "other-slug", code2), "created")
+            self.assertEqual(start_cmd._link_code_source(ctx, "other-slug", code1), "unchanged")
             parsed = tomllib.loads(toml_path.read_text(encoding="utf-8"))
             self.assertEqual(len(parsed["sources"]), 2)
             self.assertEqual({s["id"] for s in parsed["sources"]}, {"demo-code", "demo-code-2"})

@@ -20,7 +20,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 
 ## 3. Evidence is not authorization
 
-- Start technical work in `MODE = AUDIT` (read, inspect, compare, diagnose).
+- Start technical work in `MODE = READ_ONLY` (read, inspect, compare, diagnose).
 - Move to `MODE = IMPLEMENT` only after explicit human authorization for the bounded change. Bounded per-turn updates to working `CONTEXT` / `context.md` (Rule 5) are exempt from `MODE = IMPLEMENT` gating unless the storage mount is read-only.
 - Never claim a file was persisted, a deployment succeeded, or runtime behavior changed without direct readback or verified evidence (`CLAIM_STRENGTH <= EVIDENCE_STRENGTH`).
 

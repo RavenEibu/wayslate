@@ -320,7 +320,7 @@ class StartWizardTest(unittest.TestCase):
             env["PYTHONPATH"] = str(TOOLS)
             cmd = [
                 sys.executable, "-m", "wayslate", "start", str(proj),
-                "--name", "Demo Garden", "--owner", "Alex", "--language", "es-AR", "--mode", "solo", "--yes",
+                "--name", "Demo Garden", "--owner", "Alex", "--language", "es-AR", "--mode", "solo", "--full", "--yes",
             ]
             res = subprocess.run(cmd, env=env, check=True, capture_output=True, text=True)
             self.assertIn("Ready.", res.stdout)
