@@ -275,6 +275,7 @@ def check_version_parity(root: Path) -> dict[str, Any]:
         # 3. MCP server version & 4. upgrade.py version binding
         probe = (
             "import json, sys; sys.path.insert(0, sys.argv[1]); "
+            "import wayslate; wayslate._ensure_runtime_paths(); "
             "from wayslate import mcp_server, upgrade; "
             "print(json.dumps({"
             "'mcp_server': mcp_server.SERVER_VERSION, "
