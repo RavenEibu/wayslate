@@ -813,7 +813,8 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   background: var(--accent-soft);
 }
 
-.callout.tip {
+.callout.tip,
+.callout.callout-warn {
   border-left-color: var(--amber);
   background: var(--amber-soft);
 }

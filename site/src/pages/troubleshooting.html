@@ -16,7 +16,7 @@ wayslate route --root . --check</code></pre>
         <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
         <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
-              </ol>
+      </ol>
       <h2>STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
       <h2>The assistant ignores a rule</h2>

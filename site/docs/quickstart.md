@@ -60,7 +60,7 @@ The wizard asks for your name, your language (`auto` replies in the language you
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
 1. Writes the workspace: `AI_BOOTSTRAP.md`, `RULES.md`, `context.md`, `CONTEXT.toml`, `README.md` and short adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Existing files are kept. Add `--full` or `--mode team` for `deployment.json` and starter templates.
 1. Builds the local search index and runs `wayslate check`.
-1. Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. [What it copies and how to undo it](learning.md#copy-your-rules-into-each-ai-client-optional). Skip it with `--no-sync-rules`, or leave client folders alone entirely with `--no-sync`.
+1. Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. [What it copies and how to undo it](learning.md). Skip it with `--no-sync-rules`, or leave client folders alone entirely with `--no-sync`.
 
 You are done when you see `WAYSLATE_CHECK=PASS` and a project entry point ending in `AI_BOOTSTRAP.md`. Open that folder in the AI client you prefer and ask, “Where did we leave off?”
 
