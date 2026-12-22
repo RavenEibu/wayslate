@@ -53,7 +53,7 @@
 ## Reference
 
 - [CLI command reference (35)](docs/cli-reference.md): All 35 top-level CLI commands and the built-in MCP server.
-- [MCP server and AI clients](docs/mcp-integration.md): Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools...
+- [MCP server and AI clients](docs/mcp-integration.md): Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP to...
 - [Tools and safety guards](docs/tools-reference.md): Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
 - [Configuration files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
 - [JSON schemas and contracts](docs/schemas.md): All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.

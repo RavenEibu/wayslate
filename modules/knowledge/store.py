@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +29,29 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
     "__pycache__",
     "site-packages",
 })
+HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
+# Bump when the built-in include, exclude or evidence rules change.
+INDEX_POLICY = 3
+
+
+def _parts(path):
+    return tuple(unicodedata.normalize("NFC", part).casefold() for part in Path(path).parts)
+
+
+def excluded(path, *, home=False):
+    """True for unapproved material, whatever the configured globs say.
+
+    ``path`` is relative to the knowledge root (or to the Wayslate home when ``home``).
+    Project ``decisions/`` folders hold accepted decisions and stay searchable.
+    """
+    parts = _parts(path)
+    if not parts:
+        return False
+    if parts[-1].endswith(".patch"):
+        return True
+    if home:
+        return parts[0] == "learning" and parts[1:2] in (("inbox",), ("proposals",), ("decisions",))
+    return parts == ("proposals.md",) or not {"proposals", "candidates"}.isdisjoint(parts)
 
 
 @dataclass(frozen=True)
@@ -38,20 +62,34 @@ class Root:
     owner: str
     include: tuple
     exclude: tuple
+    inside_home: str = ""  # location below the Wayslate home, for roots nested in it
+
+    def excluded(self, path):
+        if self.name == "home":
+            return excluded(path, home=True)
+        return excluded(path) or bool(self.inside_home) and excluded(f"{self.inside_home}/{path}", home=True)
+
+    @staticmethod
+    def _matches(path, patterns):
+        return any(fnmatch.fnmatchcase(path, pattern) or (
+            pattern.startswith("**/") and fnmatch.fnmatchcase(path, pattern[3:])) for pattern in patterns)
+
+    def omits(self, path):
+        return self._matches(path, self.exclude)
 
     def accepts(self, path):
-        def matches(pattern):
-            return fnmatch.fnmatchcase(path, pattern) or (
-                pattern.startswith("**/") and fnmatch.fnmatchcase(path, pattern[3:]))
-        return any(map(matches, self.include)) and not any(map(matches, self.exclude))
+        return not self.excluded(path) and self._matches(path, self.include) and not self.omits(path)
+
+
+def home_root(home, owner=""):
+    return Root("home", home, "private", owner, HOME_INCLUDE, ())
 
 
 def roots(home, config, login):
     settings = config.get("roots", {})
     if not isinstance(settings, dict) or "home" in settings:
         raise ValueError("expected named roots (home is reserved)")
-    result = [Root("home", home, "private", config.get("home_owner", login),
-                   ("library.md", "skills/*", "learning/applied/*"), ())]
+    result = [home_root(home, config.get("home_owner", login))]
     for name, spec in settings.items():
         if not re.fullmatch(r"[\w-]+", name) or not isinstance(spec, dict):
             raise ValueError("invalid root configuration")
@@ -68,12 +106,38 @@ def roots(home, config, login):
         path = (home / Path(location).expanduser()).resolve()
         if any(path == r.path for r in result):
             raise ValueError("each knowledge root needs its own directory")
-        result.append(Root(name, path, visibility, owner, *map(tuple, patterns)))
+        inside = path.relative_to(home).as_posix() if path.is_relative_to(home) else ""
+        result.append(Root(name, path, visibility, owner, *map(tuple, patterns), inside_home=inside))
     return result
 
 
 def signature(sources):
-    return json.dumps({"index_policy": 2, "roots": [vars(r) for r in sources]}, default=str, sort_keys=True)
+    return json.dumps({"index_policy": INDEX_POLICY, "roots": [vars(r) for r in sources]},
+                      default=str, sort_keys=True)
+
+
+def _configured(stored):
+    """The owner's part of a signature: built-in home globs belong to the kit policy."""
+    data = json.loads(stored)
+    fields = ("name", "path", "visibility", "owner", "include", "exclude")
+    return [[root[f] for f in (fields[:4] if root["name"] == "home" else fields)] for root in data["roots"]]
+
+
+def policy_outdated(db, sources):
+    """True when only the kit's index policy changed since the last build.
+
+    The owner's source configuration is unchanged, so a rebuild needs no decision.
+    """
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
+        return False
+    row = db.execute("SELECT signature FROM settings").fetchone()
+    expected = signature(sources)
+    if not row or row[0] == expected:
+        return False
+    try:
+        return _configured(row[0]) == _configured(expected)
+    except (ValueError, KeyError, TypeError):
+        return False
 
 
 @contextmanager
@@ -81,6 +145,8 @@ def database(home, *, readonly=False):
     directory = home / ".wayslate-state"
     path = directory / "index.sqlite"
     if readonly:
+        if not path.is_file():
+            raise ValueError("knowledge index not built; run wayslate index build")
         db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     else:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -129,8 +195,10 @@ def sections(lines):
         yield start, last_nonblank, "".join(lines[start - 1:last_nonblank]).rstrip("\r\n")
 
 
-def evidence(path):
+def evidence(path, home=False):
     parts = Path(path).parts
+    if home and parts[:1] == ("rules",):
+        return "standing rule"
     if "generated" in parts or path.endswith(".patch"):
         return "generated"
     if "history" in parts or "archive" in parts:
@@ -171,13 +239,20 @@ def files(root, boundaries):
             if not d.startswith(".")
             and d not in DEFAULT_EXCLUDED_DIRS
             and Path(directory, d) not in boundaries
-            and (root.name != "home" or Path(directory) != root.path or d in ("skills", "learning"))
+            and (root.name != "home" or Path(directory) != root.path or d in ("skills", "learning", "rules"))
+            and not root.excluded(Path(directory, d).relative_to(root.path).as_posix())
         )
         for name in sorted(names):
             file = Path(directory, name)
             path = file.relative_to(root.path).as_posix()
             if not name.startswith(".") and root.accepts(path) and not file.is_symlink() and file.is_file():
                 yield path, file
+
+
+def home_files(home):
+    """Paths the built-in home root indexes, for tools that verify index coverage."""
+    for path, _ in files(home_root(home), {home}):
+        yield path
 
 
 def update(db, sources, full=False, home_paths=None):
@@ -264,13 +339,13 @@ def update(db, sources, full=False, home_paths=None):
                     continue
                 cur = db.execute("INSERT INTO chunks VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
                                  (*key, start, end, body, revision, head, stat.st_mtime_ns,
-                                  digest, evidence(path), root.visibility, blob))
+                                  digest, evidence(path, root.name == "home"), root.visibility, blob))
                 if backend == "fts5":
                     db.execute("INSERT INTO lexical(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
     for key in old:
         remove(key)
     if reset or changed or old or revision_changed:
-        rebuild_edges(db)
+        rebuild_edges(db, {root.name for root in sources})
     db.execute("DELETE FROM settings")
     db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
     return {"backend": backend, "updated_files": changed, "removed_files": len(old)}

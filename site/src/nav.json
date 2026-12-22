@@ -236,7 +236,7 @@
           "title": "MCP server and AI clients",
           "pageTitle": "MCP server and AI clients",
           "group": "Reference",
-          "lead": "Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources."
+          "lead": "Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources."
         },
         {
           "id": "tools-reference",

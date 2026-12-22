@@ -20,7 +20,7 @@ from wayslate import client_config, common, init_home, mcp_server, skills, sync,
 from wayslate._version import __version__
 from modules.knowledge import embeddings, query, store
 from modules.team.git_coordination import user_branches
-from storage_connector import LocalFsConnector, StorageConnectorError, WebDavConnector
+from storage_connector import LocalFsConnector, StorageConnectorError, WebDavConnector, issue_approval_receipt
 from wayslate_http import NoRedirect
 
 
@@ -186,17 +186,21 @@ class ReleaseTests(unittest.TestCase):
                          ["team/user/demo/topic", "user/demo/topic"])
 
     def test_storage_policy_and_preserving_archive(self):
+        os.environ.pop("CODEX_HOME")  # the CODEX_ prefix marks an agent session
         with self.assertRaises(StorageConnectorError):
             LocalFsConnector(dict(self.manifest, storage_boundary="CLOUD_ONLY"))
         with self.assertRaises(StorageConnectorError):
             LocalFsConnector(dict(self.manifest, write_policy="read_only")).stage_proposal("p", "abc")
-        conn = LocalFsConnector(self.manifest)
+        conn = LocalFsConnector(self.manifest, approval_state=self.base / "approvals")
         conn.stage_proposal("p", "approved")
         with self.assertRaises(StorageConnectorError):
             conn.stage_proposal("p", "replacement")
         with self.assertRaises(StorageConnectorError):
             conn.commit_approved("p", "proposals/p")
         (self.home / ".doc.tmp").write_text("unrelated")
+        with self.assertRaisesRegex(StorageConnectorError, "APPROVAL_REQUIRED"):
+            conn.commit_approved("p", "doc")
+        issue_approval_receipt(conn, "p", "doc", confirm=lambda request, preview: True)
         conn.commit_approved("p", "doc")
         self.assertEqual((self.home / ".doc.tmp").read_text(), "unrelated")
         with self.assertRaises(StorageConnectorError):
@@ -206,15 +210,33 @@ class ReleaseTests(unittest.TestCase):
             conn.commit_approved("p2", "doc")
 
     def test_webdav_paths_etag_and_errors(self):
+        os.environ.pop("CODEX_HOME")  # the CODEX_ prefix marks an agent session
         conn = WebDavConnector(dict(self.manifest, backend_type="nextcloud_webdav",
-                                    root_locator="https://example.invalid/dav/docs"))
+                                    root_locator="https://example.invalid/dav/docs"),
+                               approval_state=self.base / "approvals")
         xml = b'<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/docs/A%20&amp;%20B.md</d:href></d:response></d:multistatus>'
         with patch.object(conn, "_request", return_value=Response(xml)):
             self.assertEqual(conn._url(conn.list()[0]["path"]), "https://example.invalid/dav/docs/A%20%26%20B.md")
-        with patch.object(conn, "_request", side_effect=[Response(b"abc"), Response(), Response(b"abc")]) as request:
+        calls = []
+
+        def server(method, path, data=None, extra_headers=None, *, timeout=None):
+            calls.append((method, path, extra_headers or {}))
+            if path == "applied/demo" and method == "HEAD":
+                raise HTTPError("", 404, "", {}, None)
+            response = Response(b"abc" if method == "GET" else b"")
+            if path == "file" and not any(call[:2] == ("PUT", "file") for call in calls):
+                response.headers = {"ETag": '"rev1"'}
+            return response
+
+        with patch.object(conn, "_request", side_effect=server):
+            with self.assertRaisesRegex(StorageConnectorError, "APPROVAL_REQUIRED"):
+                conn.commit_approved("demo", "file", expected_revision="rev1")
+            self.assertNotIn("PUT", [call[0] for call in calls])
+            issue_approval_receipt(conn, "demo", "file", expected_revision="rev1", confirm=lambda *_: True)
             result = conn.commit_approved("demo", "file", expected_revision="rev1")
-            self.assertEqual(request.call_args_list[1].kwargs["extra_headers"]["If-Match"], '"rev1"')
-            self.assertEqual(result["revision"], "rev2")
+        self.assertEqual(next(c[2]["If-Match"] for c in calls if c[:2] == ("PUT", "file")), '"rev1"')
+        self.assertEqual(next(c[2]["If-Match"] for c in calls if c[0] == "DELETE"), '"rev2"')
+        self.assertEqual(result["revision"], "rev2")
         with patch.object(conn, "_request", side_effect=TimeoutError), self.assertRaises(TimeoutError):
             conn.stat_revision("file")
         with patch.object(conn, "_request", side_effect=HTTPError("", 404, "", {}, None)):

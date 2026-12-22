@@ -70,6 +70,38 @@ class AgentGuard(unittest.TestCase):
         for event in (None, [], {"tool_name": "Edit", "tool_input": "x"}):
             self.assertTrue(self.check(event))
 
+    def test_tool_name_must_be_a_nonempty_string(self):
+        for name in (None, "", "  ", 7, ["Read"], {"a": 1}):
+            self.assertTrue(self.check({"tool_name": name, "tool_input": {}}), name)
+        self.assertTrue(self.check({"tool_input": {}}))
+        self.assertTrue(self.check({"tool_name": "Write", "payload": {"file_path": ".git/config"}}))
+        self.assertIsNone(self.check({"tool_name": " Read "}))
+
+    def test_client_event_shapes_are_normalized(self):
+        for shape in (
+            lambda path: {"toolName": "edit", "toolArgs": json.dumps({"filePath": path})},
+            lambda path: {"toolName": "edit", "toolInput": {"filePath": path}},
+            lambda path: {"tool": "write", "args": {"filePath": path}},
+            lambda path: {"agent_action_name": "pre_write_code", "tool_info": {"TargetFile": path}},
+            lambda path: {"tool_name": "MultiEdit", "tool_input": {"edits": [{"file_path": path}]}},
+        ):
+            self.assertTrue(self.check(shape(".git/config")), shape("x"))
+            self.assertIsNone(self.check(shape("notes/a.md")), shape("x"))
+        self.assertTrue(self.check({"agent_action_name": "pre_run_command",
+                                    "tool_info": {"command_line": "git commit --no-verify"}}))
+        # Two spellings of one field could hide the real call from the check.
+        self.assertTrue(self.check({"tool_name": "Read", "toolName": "Write", "tool_input": {}}))
+        self.assertTrue(self.check({"tool_name": "Write", "tool_input": {}, "args": {"file_path": ".git/x"}}))
+        self.assertTrue(self.check(call("Write", cwd="/elsewhere", file_path=".git/config")))
+
+    def test_more_client_settings_are_protected(self):
+        for target in (".windsurf/rules/a.md", ".opencode/plugin/a.js", "opencode.json",
+                       ".github/copilot-instructions.md"):
+            self.assertTrue(self.check(call("Write", file_path=target)), target)
+            self.assertTrue(self.check(call("Bash", command=f"echo x > {target}")), target)
+        self.assertTrue(self.check(call("Bash", command="cd .github && rm copilot-instructions.md")))
+        self.assertIsNone(self.check(call("Write", file_path=".github/workflows/ci.yml")))
+
     def test_extra_protected_paths(self):
         extra = self.root / "hooks-copy"
         self.assertTrue(decide(call("Write", file_path=str(extra / "x")), self.root, self.state, [extra]))
@@ -83,7 +115,9 @@ class AgentGuard(unittest.TestCase):
         ok = subprocess.run(base, input=json.dumps(call("Write", file_path=str(self.root / "a.md"))),
                             text=True, capture_output=True, env=env)
         junk = subprocess.run(base, input="not json", text=True, capture_output=True, env=env)
-        self.assertEqual((bad.returncode, ok.returncode, junk.returncode), (2, 0, 2))
+        broken = subprocess.run(base, input=json.dumps(call("Write", file_path="a\0b")),
+                                text=True, capture_output=True, env=env)
+        self.assertEqual((bad.returncode, ok.returncode, junk.returncode, broken.returncode), (2, 0, 2, 2))
         self.assertNotIn(str(self.state), bad.stderr)
 
 

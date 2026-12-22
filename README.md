@@ -64,7 +64,7 @@ The AI detects your language automatically and creates domain-tailored `AI_BOOTS
 pipx install wayslate          # or: uv tool install wayslate
 wayslate start ~/my-project
 
-# 2. Any MCP client (Claude Desktop, Cursor, Windsurf, Zed, Codex, Antigravity, Open WebUI)
+# 2. Any MCP client (Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed, Open WebUI)
 wayslate mcp                   # stdio (default)
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN  # Streamable HTTP
 
@@ -79,7 +79,7 @@ Everyday commands are eight (`start`, `ask`, `learn`, `apply`, `check`, `skills`
 
 ## How Wayslate Works
 
-- **BYO-AI, BYO-Storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. Any AI reads the same contract through thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+- **BYO-AI, BYO-Storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV; other services connect through your own client or MCP server. Any AI reads the same contract through thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 - **Deterministic first.** Routing (`CONTEXT.toml`), freshness, privacy projection, slicing, and replay invariants are code and schemas, not prompts.
 - **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them; in team mode changes go through review and explicit promotion.
 - **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in).
@@ -117,7 +117,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.18.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands + `wayslate gov` group + `upgrade`, `rollout`, `rules`, `gate`, `where`, `fleet`, `team-status`; 35 total), inline `wayslate learn -m` and `wayslate review list --inbox`, action-time rules card + fast solo learning loop, pre-rendered one-page-per-section docs site (`site/docs/*.html` + `.md` + `llms.txt` + 27B-budgeted `llms-full.txt` + `sitemap.xml`) with Level-0 beginner onboarding, automatic companion `<project>-context` layout for code repositories, workstation user-path privacy warnings, passive update detection, hardened MCP `2025-03-26` server with multi-client `--install`, single-file `wayslate.pyz` zipapp, executable `local_fs` + `webdav` storage drivers, CJK + optional hybrid embeddings, 35 active skills + 99-skill MIT catalog, `CONTEXT.toml` `[aliases]` normalization, zero-CLI cloud start, and 3-OS CI (`ubuntu`, `macos`, `windows`).
+**Release `0.18.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands + `wayslate gov` group + `upgrade`, `rollout`, `rules`, `gate`, `where`, `fleet`, `team-status`; 35 total), inline `wayslate learn -m` and `wayslate review list --inbox`, action-time rules card + fast solo learning loop, pre-rendered one-page-per-section docs site (`site/docs/*.html` + `.md` + `llms.txt` + 27B-budgeted `llms-full.txt` + `sitemap.xml`) with Level-0 beginner onboarding, automatic companion `<project>-context` layout for code repositories, workstation user-path privacy warnings, passive update detection, hardened MCP `2025-03-26` server with multi-client `--install`, single-file `wayslate.pyz` zipapp, Python reference drivers for `local_fs` + `webdav` storage, CJK + optional hybrid embeddings, 35 active skills + 99-skill MIT catalog, `CONTEXT.toml` `[aliases]` normalization, zero-CLI cloud start, and 3-OS CI (`ubuntu`, `macos`, `windows`).
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

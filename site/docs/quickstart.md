@@ -28,7 +28,7 @@ pip install -e .
 
 ## 2. Run the guided wizard
 
-For a trial without provider changes, use the [isolated exercise](first-answer.md). For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder with `visibility = "shared"` in the local index. This makes its Markdown eligible for shared packs. Review the contents before exporting one.
+For a trial without provider changes, use the [isolated exercise](first-answer.md). For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder in the local index. Solo mode (the default) registers it as `private` to your computer login, so `--shared` exports leave it out. `--mode team` registers it as `shared`, which makes its Markdown eligible for shared packs. Review the contents before exporting one.
 
 ```text
 wayslate start ~/my-project

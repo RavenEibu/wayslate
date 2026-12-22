@@ -15,10 +15,16 @@ AGENT_ENV_PREFIXES = ("CODEX_", "CLAUDE_CODE_", "T3CODE_")
 # Match exact names only: an unknown prefixed variable still counts as a session.
 STATIC_CONFIG_ENV = {"CODEX_HOME", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"}
 # Directories and files that configure agents or hooks inside a workspace.
-SETTINGS = (".git", ".claude", ".codex", ".gemini", ".cursor", ".vscode", ".mcp.json")
+SETTINGS = (".git", ".claude", ".codex", ".gemini", ".cursor", ".vscode", ".windsurf", ".opencode",
+            "opencode.json", "opencode.jsonc", ".mcp.json", ".github/copilot-instructions.md")
 READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch"}
 SHELL_HINTS = ("bash", "shell", "exec", "command", "terminal", "run")
-PATH_KEYS = ("file_path", "path", "notebook_path", "paths", "file", "files")
+# Compared without case or underscores: clients spell the same field as file_path, filePath or TargetFile.
+PATH_KEYS = {"filepath", "path", "notebookpath", "paths", "file", "files", "filename", "targetfile",
+             "absolutepath", "oldpath", "newpath", "destination"}
+# Hook payload fields per client. Only one spelling of each may appear in an event.
+NAME_KEYS = ("tool_name", "toolName", "tool", "agent_action_name")
+INPUT_KEYS = ("tool_input", "toolInput", "toolArgs", "tool_info", "arguments", "args", "input")
 DANGEROUS_COMMAND = re.compile(
     r"\bgate\s+approve\b|hookspath|--no-verify|\.git/hooks|core\.hooks", re.IGNORECASE
 )
@@ -52,24 +58,65 @@ def _strings(value):
             yield from _strings(item)
 
 
+def _path_values(value):
+    """Yield every string under a path-like key, at any depth (batched edits nest their targets)."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if str(key).replace("_", "").lower() in PATH_KEYS:
+                yield from _strings(item)
+            else:
+                yield from _path_values(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _path_values(item)
+
+
+def normalize(event):
+    """Return {tool_name, tool_input, cwd} from any supported client shape, or None if ambiguous."""
+    if not isinstance(event, dict):
+        return None
+    names = [event[key] for key in NAME_KEYS if key in event]
+    inputs = [event[key] for key in INPUT_KEYS if key in event]
+    if len(names) != 1 or len(inputs) > 1:
+        return None
+    event = {"tool_name": names[0], "tool_input": inputs[0] if inputs else None, "cwd": event.get("cwd")}
+    if not (isinstance(event.get("tool_name"), str) and event["tool_name"].strip()):
+        return None
+    if isinstance(event["tool_input"], str):  # Copilot sends its arguments as JSON text
+        try:
+            event["tool_input"] = json.loads(event["tool_input"])
+        except ValueError:
+            return None
+    if not inputs and event["tool_name"].strip().lower() in READ_ONLY:
+        event["tool_input"] = {}
+    if not isinstance(event["tool_input"], dict) or not isinstance(event["cwd"], (str, type(None))):
+        return None
+    event["tool_name"] = event["tool_name"].strip().lower()
+    return event
+
+
 def decide(event, root, state, extra=()):
     """Return a denial reason, or None when the call may proceed."""
-    if not isinstance(event, dict) or not isinstance(event.get("tool_input", {}), dict):
+    event = normalize(event)
+    if event is None:
         return "Unrecognized tool call"
-    name = str(event.get("tool_name", "")).lower()
+    name = event["tool_name"]
     if name in READ_ONLY:
         return None
-    root, tool_input = Path(root).resolve(), event.get("tool_input", {})
+    root, tool_input = Path(root).resolve(), event["tool_input"]
     blocked = protected_paths(root, state, extra)
-    base = Path(event.get("cwd") or root)
-    for key in PATH_KEYS:
-        for raw in _strings(tool_input.get(key)):
-            target = (base / raw).resolve()
-            if any(_inside(target, area) for area in blocked):
-                return "Protected path"
+    # Some clients put the directory inside the tool input. The agent controls that one,
+    # so it adds a reading of each relative path and never replaces the event's own.
+    bases = [Path(event["cwd"] or root)]
+    if isinstance(tool_input.get("cwd"), str):
+        bases.append(bases[0] / tool_input["cwd"])
+    for raw in _path_values(tool_input):
+        if any(_inside((base / raw).resolve(), area) for base in bases for area in blocked):
+            return "Protected path"
     texts = list(_strings(tool_input))
-    names = [re.compile(r"(?<![\w.-])" + re.escape(n) + r"(?![\w-])") for n in SETTINGS]
-    if any(hint in name for hint in SHELL_HINTS) or "command" in tool_input:
+    # A shell can change directory first, so match a nested file by its own name.
+    names = [re.compile(r"(?<![\w.-])" + re.escape(Path(n).name) + r"(?![\w-])") for n in SETTINGS]
+    if any(hint in name for hint in SHELL_HINTS) or not {"command", "command_line"}.isdisjoint(tool_input):
         for text in texts:
             if DANGEROUS_COMMAND.search(text):
                 return "Protected command"
@@ -86,7 +133,11 @@ def run(args):
         event = json.load(sys.stdin)
     except ValueError:
         event = None
-    reason = decide(event, args.root, args.state, args.protect)
+    try:
+        reason = decide(event, args.root, args.state, args.protect)
+    except (OSError, RuntimeError, TypeError, ValueError):
+        # A hook that crashes lets the call through, so an unreadable event is a denial.
+        reason = "Unrecognized tool call"
     if reason:
         print(reason + ": the gate surface is read-only for agents.", file=sys.stderr)
         return 2

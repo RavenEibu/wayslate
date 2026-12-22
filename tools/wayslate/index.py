@@ -11,7 +11,7 @@ _checkout_root = Path(__file__).resolve().parents[2]
 if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) not in sys.path:
     sys.path.insert(0, str(_checkout_root))
 from modules.knowledge.query import projection
-from modules.knowledge.store import database, roots, update
+from modules.knowledge.store import database, policy_outdated, roots, update
 
 
 def login():
@@ -34,6 +34,20 @@ def sources():
     return roots(root, config, owner)
 
 
+def refresh_policy(configured, *, read_only=False):
+    """Rebuild an index made under an older kit policy; owner configuration changes still ask first."""
+    path = home() / ".wayslate-state" / "index.sqlite"
+    if read_only or not path.is_file():
+        return False
+    with database(home(), readonly=True) as db:
+        if not policy_outdated(db, configured):
+            return False
+    with database(home()) as db:
+        update(db, configured)
+    print("knowledge: index rebuilt for the current retrieval policy", file=sys.stderr)
+    return True
+
+
 def register(commands):
     parser = commands.add_parser("index", help="maintain the local knowledge index")
     parser.add_argument("action", choices=("build", "update", "stats"))
@@ -53,9 +67,10 @@ def run(args):
     return 0
 
 
-def after_change(paths):
+def after_change(paths=None):
+    """Refresh after a home change; without paths, compare every source incrementally."""
     try:
         with database(home()) as db:
-            update(db, sources(), home_paths=set(paths))
+            update(db, sources(), home_paths=None if paths is None else set(paths))
     except Exception:
         print("warning: knowledge index needs an update", file=sys.stderr)

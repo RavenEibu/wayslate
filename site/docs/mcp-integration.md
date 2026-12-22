@@ -1,6 +1,6 @@
 # MCP server and AI clients
 
-> Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources.
+> Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources.
 
 HTML page: `mcp-integration.html`
 
@@ -12,9 +12,9 @@ Start with local stdio. The client launches the process and sends requests on st
 wayslate mcp --install vscode --dry-run
 ```
 
-Review the destination and entry before writing. The preview may display other settings, so keep its output private. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
+Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
 
-Other supported install targets are `copilot` (same as vscode), `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `codex`, `opencode` and `zed`. Use `--command` with the absolute executable path if the client cannot find Wayslate. Use the same `--config-path` override for install and removal.
+Other supported install targets are `copilot` (same as vscode), `claude-desktop`, `claude-code`, `codex`, `gemini-cli` (`~/.gemini/settings.json`), `antigravity` (`~/.gemini/config/mcp_config.json`), `cursor`, `windsurf`, `opencode` and `zed`. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal.
 
 ## Starting the MCP server
 
@@ -26,11 +26,24 @@ wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 
 Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and `Content-Type: application/json` on 415.
 
-For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. Start the server in a narrowly scoped directory. The shared search filter does not limit direct file reads.
+For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. Start the server in a narrowly scoped directory. The `shared` argument of a search does not limit direct file reads. Use `--shared-only` for that.
+
+## Limit what the server can do
+
+Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
+
+- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates or rebuilds the index. Run `wayslate index build` yourself first. Answers from the same session can still be checked.
+- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, home diagnostics, host details and the repository inventory. The working directory is readable only when it belongs to a shared root. A folder that contains a private root cannot be checked as a whole.
+
+```text
+wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
+```
+
+Direct reads of a shared file return its text as written. Search also drops passages that point to private roots, so keep private details out of shared prose.
 
 Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.
 
-## All 13 MCP tools exposed
+## All 15 MCP tools exposed
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
@@ -43,12 +56,14 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 | `wayslate_skills_list` | List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths. `{"include_catalog": true}` |
 | `wayslate_skill_read` | Read the full `SKILL.md` body of a specific skill on demand. Use an active name. Catalog entries need activation first. `{"name": "diagnose"}` |
 | `wayslate_learn` | Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op. `{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}` |
+| `wayslate_rules_list` | Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use `core` or `user` to read one file. `{"scope": "user"}` |
+| `wayslate_review_list` | List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal. `{"inbox": true}` |
 | `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails. `{}` |
 | `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output. `{}` |
 | `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry. `{}` |
 | `wayslate_team_status` | Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch. `{"repo": ".", "include_remote": true}` |
 
-Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE_RULES.md` and `wayslate://skills/diagnose`. Use the client’s resource list to see the available names.
+Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE_RULES.md` and `wayslate://skills/diagnose`. Your personal rules are at `wayslate://home/rules/user.md` unless the server runs with `--shared-only`. Use the client’s resource list to see the available names.
 
 ## Client configuration example (JSON)
 

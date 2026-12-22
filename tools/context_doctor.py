@@ -87,6 +87,19 @@ def digest_file(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def indexed_home_files(root):
+    """Use the index's own selection rules. The import stays lazy so this file runs alone."""
+    try:
+        from modules.knowledge.store import home_files
+    except ModuleNotFoundError:
+        bundle = Path(__file__).resolve().parents[1]
+        if not (bundle / "modules/knowledge/store.py").is_file() or str(bundle) in sys.path:
+            raise
+        sys.path.append(str(bundle))
+        from modules.knowledge.store import home_files
+    return home_files(root)
+
+
 def check_index(root, report):
     index = root / ".wayslate-state/index.sqlite"
     if not index.is_file():
@@ -123,8 +136,9 @@ def check_index(root, report):
         for repo in sorted(external):
             report("INDEX_UNVERIFIED", "index", index, "External source outside check scope", repo,
                    "INFO" if repo in registered else "WARN")
-        for rel, file in files(sources[0], {source.path for source in sources[1:]}):
-            if rel in indexed or file.stat().st_size > MAX_BYTES:
+        for rel in indexed_home_files(root):
+            file = root / rel
+            if rel in indexed or not file.resolve().is_relative_to(root) or file.stat().st_size > MAX_BYTES:
                 continue
             try:
                 text = file.read_text(encoding="utf-8")
@@ -132,6 +146,8 @@ def check_index(root, report):
                 continue
             if "\0" not in text and any(not has_secret(body) for _, _, body in sections(text.splitlines(True))):
                 report("STALE_INDEX", "index", index, "Home source absent from index", rel)
+    except ModuleNotFoundError:
+        report("INDEX_UNVERIFIED", "index", index, "Cannot verify index coverage", "knowledge module unavailable")
     except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError, ImportError):
         report("INDEX_UNVERIFIED", "index", index, "Cannot verify index", "invalid or unavailable database")
 

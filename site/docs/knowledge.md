@@ -23,7 +23,9 @@ visibility = "private"
 owner = "seat-a"
 ```
 
-Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes `skills/`, `learning/applied/`, and `library.md` under `$WAYSLATE_HOME`.
+Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes `rules/core.md`, `rules/user.md`, `skills/`, `learning/applied/`, and `library.md` under `$WAYSLATE_HOME`. Rules appear as `standing rule` evidence and lead the pack when they match the question.
+
+Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, `proposals/` and `candidates/` folders and a root `PROPOSALS.md` in projects, and every `*.patch` file. A project's own `decisions/` folder stays searchable.
 
 ## 2. Build, query, and check answers
 
@@ -48,13 +50,13 @@ Before checking, write `answer.txt` from the returned passages. Keep both files 
 
 ## What leaves your computer?
 
-With `WAYSLATE_EMBED_URL` unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. Review the destination before enabling it. A failed embedding request can fall back to lexical results.
+With `WAYSLATE_EMBED_URL` unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. A server on your local network works too, and prints a warning because the text leaves this computer. Private and excluded passages are filtered out before anything is sent. Review the destination before enabling it. A failed embedding request can fall back to lexical results.
 
 Use `--shared` for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.
 
 ## 3. How chunking, ranking, and 1-hop expansion work
 
-- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically.
+- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and reports that a rebuild is needed.
 - **Chunking rules:** Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.
 - **Ranker & 1-hop graph expansion:** Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (`relation: EXPLICIT`).
 - **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. `--tokens N` overrides `--budget` with an estimate of four bytes per token.

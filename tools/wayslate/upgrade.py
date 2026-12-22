@@ -200,6 +200,9 @@ def run(args):
                 refresh(root)
             except (OSError, ValueError, RuntimeError) as exc:
                 print(f"warning: provider links need a sync ({exc})", file=sys.stderr)
+    if not args.dry_run and (report["added"] or report["updated"]):
+        from .index import after_change
+        after_change()
     prefix = "would " if args.dry_run else ""
     print(
         f"upgrade: {prefix}add {len(report['added'])}, {prefix}update {len(report['updated'])}, "
