@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/learning-candidate.schema.json",
+  "title": "LearningCandidate",
+  "description": "Candidate lesson nominated for steward review, recording provenance, ownership scope, severity, and content SHA-256.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -9,6 +9,11 @@ from wayslate.common import atomic_write, git, home, kit_root, locked
 from wayslate.contracts import encoded, validate
 from wayslate.init_project import ADAPTER, CONTEXT_MD, RULES_MD, registry_text, surfaces
 
+if __package__:
+    from . import upstream_lock
+else:
+    import upstream_lock
+
 STAGES = {
     "UNINITIALIZED": (),
     "WORK_PROFILE_PENDING": ("project", "user_id", "language"),
@@ -74,21 +79,73 @@ def blueprint(values, root=None):
     }
     for name, profile in profiles.items():
         files[f"{name}.json"] = encoded(validate(name, dict(version=1, **profile)))
-    blobs = [dict(path="templates/task-context.md",
-                  sha256=hashlib.sha256(files[f"{tasks}task-context.md"]).hexdigest())]
+    blobs = [dict(
+        path=f"{tasks}task-context.md",
+        source="templates/task-context.md",
+        sha256=hashlib.sha256(files[f"{tasks}task-context.md"]).hexdigest(),
+        editable=True,
+    )]
     lock = dict(version=1, generation=values.get("generation", "local"), blobs=blobs)
-    files["upstream.lock"] = encoded(validate("upstream-lock", lock))
+    files[upstream_lock.CANONICAL_LOCK_PATH] = encoded(validate("upstream-lock", lock))
     return files
+
+
+def _equivalent_lock(root, existing_path, expected_bytes):
+    """Return True when an existing legacy lockfile has semantically equivalent lock content."""
+    try:
+        existing = json.loads(existing_path.read_text(encoding="utf-8"))
+        expected = json.loads(expected_bytes.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(existing, dict) or not isinstance(expected, dict):
+        return False
+    if existing.get("version") != expected.get("version"):
+        return False
+    if existing.get("generation") != expected.get("generation"):
+        return False
+
+    def _norm_blobs(doc):
+        blobs = doc.get("blobs")
+        if not isinstance(blobs, list):
+            return None
+        out = set()
+        for item in blobs:
+            resolved, err = upstream_lock.resolve_blob(root, item)
+            if err is not None or resolved is None:
+                return None
+            out.add((resolved.dest_rel, resolved.source_rel, resolved.expected_sha))
+        return out
+
+    existing_blobs = _norm_blobs(existing)
+    expected_blobs = _norm_blobs(expected)
+    return existing_blobs is not None and existing_blobs == expected_blobs
 
 
 def scaffold(root, values):
     files = blueprint(values, root)
     pending = []
-    for name, content in files.items():
+    for name in files:
         path = root / name
         if path.is_symlink() or path.parent.is_symlink() or (
                 path.parent.exists() and not path.parent.is_dir()):
             raise ValueError(f"unsafe path: {name}")
+    satisfied_by_legacy_lock = False
+    for legacy_lock in upstream_lock.LOCK_CANDIDATES:
+        if legacy_lock == upstream_lock.CANONICAL_LOCK_PATH:
+            continue
+        legacy_path = root / legacy_lock
+        if legacy_path.is_symlink():
+            raise ValueError(f"unsafe path: {legacy_lock}")
+        if legacy_path.exists():
+            if legacy_path.is_file() and _equivalent_lock(
+                    root, legacy_path, files[upstream_lock.CANONICAL_LOCK_PATH]):
+                satisfied_by_legacy_lock = True
+                continue
+            raise ValueError(f"refusing overwrite: {legacy_lock}")
+    for name, content in files.items():
+        if name == upstream_lock.CANONICAL_LOCK_PATH and satisfied_by_legacy_lock and not (root / name).exists():
+            continue
+        path = root / name
         if path.exists():
             if path.is_file() and name.casefold() in {"context.md", "rules.md"}:
                 continue

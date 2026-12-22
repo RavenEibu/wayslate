@@ -39,11 +39,13 @@ def run(args):
         )
         if args.json:
             print(json.dumps(info, indent=2, ensure_ascii=False))
+        elif info.get("error"):
+            print(f"{info['status']}: {info['error']}")
         elif info["update_available"]:
             print(info["notice"])
         else:
             print(f"{info['status']}: {info['installed_version'] or 'none'} (latest: {info['latest_version'] or '-'})")
-        return 0
+        return 1 if info.get("error") or info.get("status") in ("LOCK_ERROR", "LOCK_CONFLICT") else 0
     if not args.registry:
         raise ValueError("--registry is required unless --check-update is used")
     report = rollout_upgrade.run_rollout(
@@ -63,4 +65,4 @@ def run(args):
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         print(rollout_upgrade.format_markdown_report(report), end="")
-    return 0
+    return 1 if rollout_upgrade.has_failures(report) else 0

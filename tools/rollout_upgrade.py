@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import urllib.error
@@ -28,28 +29,36 @@ from pathlib import Path
 from typing import Any
 
 if __package__:
+    from . import upstream_lock
     from .wayslate._version import __version__
     from .wayslate.common import bundled_root
     from .wayslate.contracts import validate
 else:
+    import upstream_lock
     from wayslate._version import __version__
     from wayslate.common import bundled_root
     from wayslate.contracts import validate
 
-SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$")
+SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z0-9.-]+))?(?:\+[A-Za-z0-9.-]+)?$")
 CHANGELOG_HEADING_RE = re.compile(r"^##\s+(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)\b")
-LOCK_CANDIDATES = ("framework/upstream.lock.json", "upstream.lock.json")
+LOCK_CANDIDATES = upstream_lock.LOCK_CANDIDATES
 
 
-def parse_semver(version: str) -> tuple[int, int, int, int, str] | None:
-    """Parse a SemVer string into a comparable tuple (release sorts after prerelease)."""
+def parse_semver(version: str) -> tuple[int, int, int, int, tuple[tuple[int, int | str], ...]] | None:
+    """Parse a SemVer string into a comparable tuple (release sorts after prerelease;
+    numeric prerelease identifiers compare numerically so rc.2 < rc.10)."""
     match = SEMVER_RE.match(version.strip())
     if not match:
         return None
     major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
-    pre = match.group(4) or ""
-    is_release = 1 if not pre else 0
-    return (major, minor, patch, is_release, pre)
+    pre_raw = match.group(4)
+    if pre_raw is None:
+        return (major, minor, patch, 1, ())
+    parts = pre_raw.split(".")
+    if any(not part for part in parts):
+        return None
+    pre_key = tuple((0, int(part)) if part.isdigit() else (1, part) for part in parts)
+    return (major, minor, patch, 0, pre_key)
 
 
 def sha256_file(path: Path) -> str:
@@ -73,6 +82,16 @@ def git_cmd(repo: Path, *args: str, check: bool = False) -> subprocess.Completed
     return run_cmd(["git", "-C", str(repo), *args], check=check)
 
 
+def git_no_hooks(repo: Path, *args: str, check: bool = False) -> subprocess.CompletedProcess[str]:
+    return run_cmd(["git", "-C", str(repo), "-c", f"core.hooksPath={os.devnull}", *args], check=check)
+
+
+def _add_pending(res: "RepoResult", message: str) -> None:
+    cleaned = str(message or "").strip()
+    if cleaned and cleaned not in res.pending:
+        res.pending.append(cleaned)
+
+
 def resolve_target_release(
     kit_root: Path,
     *,
@@ -92,11 +111,20 @@ def resolve_target_release(
     if not resolved_version or not parse_semver(resolved_version):
         raise ValueError(f"invalid or missing target version: {resolved_version!r}")
 
-    resolved_commit = (commit or "").strip()
-    if not resolved_commit and (kit_root / ".git").exists():
+    resolved_commit = (commit or "").strip().lower()
+    if resolved_commit:
+        if not upstream_lock.COMMIT_RE.fullmatch(resolved_commit):
+            raise ValueError(f"invalid target commit SHA: {commit!r}")
+        if len(resolved_commit) < 40 and (kit_root / ".git").exists():
+            expanded = git_cmd(kit_root, "rev-parse", "--verify", f"{resolved_commit}^{{commit}}")
+            if expanded.returncode == 0:
+                candidate = expanded.stdout.strip().lower()
+                if upstream_lock.COMMIT_RE.fullmatch(candidate):
+                    resolved_commit = candidate
+    elif (kit_root / ".git").exists():
         proc = git_cmd(kit_root, "rev-parse", "HEAD")
         if proc.returncode == 0:
-            resolved_commit = proc.stdout.strip()
+            resolved_commit = proc.stdout.strip().lower()
     resolved_ref = resolved_commit[:7] if resolved_commit else ""
     return {
         "version": resolved_version,
@@ -133,7 +161,7 @@ def parse_changelog_upgrades(
                 continue
             sections[current_ver].append(line)
 
-    selected: list[tuple[tuple[int, int, int, int, str], str, list[str]]] = []
+    selected: list[tuple[tuple[Any, ...], str, list[str]]] = []
     for ver, body_lines in sections.items():
         key = parse_semver(ver)
         if key is None or key > target_key:
@@ -269,23 +297,46 @@ def derive_clone_url(entry: dict[str, Any]) -> str:
 
 def detect_installed_version(repo_dir: Path) -> dict[str, Any]:
     """Detect installed Wayslate version and commit from lockfile or CONTEXT.toml."""
-    for rel in LOCK_CANDIDATES:
-        lock_path = repo_dir / rel
-        if lock_path.is_file():
-            try:
-                data = json.loads(lock_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
-                return {"version": "", "commit": "", "ref": "", "source": rel, "error": f"invalid JSON: {exc}"}
-            adoption = data.get("adoption") if isinstance(data.get("adoption"), dict) else {}
-            version = str(
-                data.get("framework_version")
-                or adoption.get("framework_version")
-                or data.get("generation")
-                or ""
-            ).strip()
-            commit = str(data.get("upstream_commit") or "").strip()
-            ref = str(data.get("upstream_ref") or adoption.get("framework_ref") or commit[:7]).strip()
-            return {"version": version, "commit": commit, "ref": ref, "source": rel, "lock_data": data}
+    try:
+        doc = upstream_lock.load_lock(repo_dir)
+    except upstream_lock.UpstreamLockConflictError as exc:
+        return {
+            "version": "",
+            "commit": "",
+            "ref": "",
+            "source": "",
+            "error": str(exc),
+            "error_status": "PENDING_LOCK_CONFLICT",
+        }
+    except upstream_lock.UpstreamLockError as exc:
+        return {
+            "version": "",
+            "commit": "",
+            "ref": "",
+            "source": "",
+            "error": str(exc),
+            "error_status": "PENDING_INVALID_LOCK",
+        }
+
+    if doc is not None:
+        data = doc.data
+        adoption = data.get("adoption") if isinstance(data.get("adoption"), dict) else {}
+        version = str(
+            data.get("framework_version")
+            or adoption.get("framework_version")
+            or data.get("generation")
+            or ""
+        ).strip()
+        commit = str(data.get("upstream_commit") or data.get("commit") or "").strip()
+        ref = str(data.get("upstream_ref") or adoption.get("framework_ref") or commit[:7]).strip()
+        return {
+            "version": version,
+            "commit": commit,
+            "ref": ref,
+            "source": doc.rel_path,
+            "lock_paths": list(doc.all_rel_paths or (doc.rel_path,)),
+            "lock_data": data,
+        }
 
     context_toml = repo_dir / "CONTEXT.toml"
     if context_toml.is_file():
@@ -335,6 +386,17 @@ def check_workspace_update(
 ) -> dict[str, Any]:
     """Non-blocking passive update check for a single consumer workspace."""
     detected = detect_installed_version(repo_dir)
+    if detected.get("error"):
+        status = "LOCK_CONFLICT" if detected.get("error_status") == "PENDING_LOCK_CONFLICT" else "LOCK_ERROR"
+        return {
+            "repo": str(repo_dir),
+            "status": status,
+            "update_available": False,
+            "installed_version": "",
+            "latest_version": "",
+            "source": detected.get("source", ""),
+            "error": detected["error"],
+        }
     installed = detected.get("version", "")
     if not installed or not parse_semver(installed):
         return {
@@ -355,7 +417,9 @@ def check_workspace_update(
         upstream_repo = str(lock_data.get("upstream_repository") or "RavenEibu/wayslate").strip()
         upstream_branch = str(lock_data.get("upstream_branch") or "main").strip()
         remote_ver = fetch_upstream_version(upstream_repo, upstream_branch, timeout=timeout)
-        if remote_ver and (parse_semver(remote_ver) or (0,)) >= (parse_semver(latest) or (0,)):
+        remote_key = parse_semver(remote_ver) if remote_ver else None
+        local_key = parse_semver(latest)
+        if remote_ver and remote_key and local_key and remote_key >= local_key:
             latest = remote_ver
             latest_source = f"upstream:{upstream_repo}@{upstream_branch}"
 
@@ -406,6 +470,18 @@ def _update_lock_data(
             updated["adoption"]["updated_on"] = today
     elif "generation" in updated:
         updated["generation"] = target["version"]
+        if target["ref"]:
+            updated["upstream_ref"] = target["ref"]
+        if target["commit"]:
+            updated["upstream_commit"] = target["commit"]
+
+    if target["commit"]:
+        if "commit" in updated and updated["commit"] is not None:
+            updated["commit"] = target["commit"]
+        if isinstance(updated.get("genealogy"), list):
+            lineage = [c for c in updated["genealogy"] if c != target["commit"]]
+            lineage.append(target["commit"])
+            updated["genealogy"] = lineage
     return updated
 
 
@@ -459,7 +535,7 @@ def _check_managed_surfaces(
     *,
     dry_run: bool,
 ) -> tuple[list[str], list[str]]:
-    """Verify and update unmodified kit-managed blobs; preserve and flag local edits."""
+    """Verify and update unmodified kit-managed blobs; fail closed on missing sources or local edits."""
     updated_files: list[str] = []
     conflicts: list[str] = []
     if not isinstance(lock_data, dict):
@@ -467,45 +543,54 @@ def _check_managed_surfaces(
 
     blobs = lock_data.get("blobs")
     if isinstance(blobs, list):
+        repo_resolved = repo_dir.resolve()
+        kit_resolved = kit_root.resolve()
         for item in blobs:
-            if not isinstance(item, dict):
+            resolved, err = upstream_lock.resolve_blob(repo_dir, item, kit_root=kit_root)
+            if err is not None or resolved is None or resolved.source_rel is None:
+                conflicts.append(err or "Invalid managed blob entry")
                 continue
-            rel = str(item.get("path", "")).strip()
-            expected_sha = str(item.get("sha256", "")).strip()
-            if not rel or not expected_sha:
+            rel = resolved.dest_rel
+            source_rel = resolved.source_rel
+            expected_sha = resolved.expected_sha
+            raw_dst = repo_dir / rel
+            raw_src = kit_root / source_rel
+            if raw_dst.is_symlink() or raw_src.is_symlink():
+                conflicts.append(f"Unsafe symlink managed path skipped: {rel}")
                 continue
-            dst = (repo_dir / rel).resolve()
-            source = Path(rel)
-            if source.parts[:1] == ("framework",) and ".." not in source.parts:
-                embedded = source.relative_to("framework")
-                if embedded.parts[:1] in (("core",), ("templates",)) or embedded == Path("SKILLS_INDEX.md"):
-                    source = embedded
-                elif len(embedded.parts) == 3 and embedded.parts[0] == "skills" and embedded.name == "SKILL.md":
-                    candidates = [module / embedded for module in (kit_root / "modules").glob("*")
-                                  if (module / embedded).is_file()]
-                    if len(candidates) != 1:
-                        conflicts.append(f"Expected one managed skill source for {rel}")
-                        continue
-                    source = candidates[0].relative_to(kit_root)
-            src = (kit_root / source).resolve()
-            if not dst.is_relative_to(repo_dir.resolve()) or not src.is_relative_to(kit_root.resolve()):
+            dst = raw_dst.resolve()
+            src = raw_src.resolve()
+            if not dst.is_relative_to(repo_resolved) or not src.is_relative_to(kit_resolved):
                 conflicts.append(f"Unsafe managed path skipped: {rel}")
                 continue
             if not src.is_file():
+                conflicts.append(f"Managed kit source missing for `{rel}` (expected `{source_rel}`)")
                 continue
             src_sha = sha256_file(src)
             if not dst.is_file():
+                if resolved.editable:
+                    continue
                 conflicts.append(f"Managed file missing locally (review manually): {rel}")
                 continue
             cur_sha = sha256_file(dst)
             if cur_sha == src_sha:
-                item["sha256"] = src_sha
+                if not dry_run:
+                    item["sha256"] = src_sha
+                    if resolved.is_legacy:
+                        item["path"] = rel
+                        item["source"] = source_rel
                 continue
             if cur_sha == expected_sha:
                 if not dry_run:
                     shutil.copy2(src, dst)
                     item["sha256"] = src_sha
+                    if resolved.is_legacy:
+                        item["path"] = rel
+                        item["source"] = source_rel
                 updated_files.append(rel)
+            elif resolved.editable:
+                # Preserve user-editable starter template edits without blocking rollout.
+                continue
             else:
                 conflicts.append(
                     f"Local edits detected in managed file `{rel}` (hash differs from upstream lock); preserved untouched."
@@ -613,6 +698,35 @@ class RepoResult:
         }
 
 
+def _resolve_default_branch(repo_dir: Path, entry: dict[str, Any], orig_branch: str) -> str:
+    explicit = str(entry.get("default_branch", "")).strip()
+    if explicit:
+        return explicit
+    origin_head = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+    if origin_head.returncode == 0:
+        ref = origin_head.stdout.strip()
+        if ref.startswith("origin/"):
+            ref = ref[len("origin/"):]
+        if ref:
+            return ref
+    if orig_branch and not orig_branch.startswith("wayslate/upgrade-"):
+        return orig_branch
+    for candidate in ("main", "master"):
+        if git_cmd(repo_dir, "show-ref", "--verify", "--quiet", f"refs/heads/{candidate}").returncode == 0:
+            return candidate
+        if git_cmd(repo_dir, "show-ref", "--verify", "--quiet", f"refs/remotes/origin/{candidate}").returncode == 0:
+            return candidate
+    return ""
+
+
+def _resolve_branch_commit(repo_dir: Path, branch: str) -> str:
+    for ref in (f"refs/heads/{branch}^{{commit}}", f"refs/remotes/origin/{branch}^{{commit}}"):
+        proc = git_cmd(repo_dir, "rev-parse", "--verify", ref)
+        if proc.returncode == 0:
+            return proc.stdout.strip()
+    return ""
+
+
 def _process_checkout(
     entry: dict[str, Any],
     repo_dir: Path,
@@ -638,190 +752,315 @@ def _process_checkout(
     status_proc = git_cmd(repo_dir, "status", "--porcelain")
     if status_proc.returncode != 0:
         res.status = "PENDING_GIT_ERROR"
-        res.reason = status_proc.stderr.strip() or "git status failed"
-        res.pending.append(res.reason)
+        res.reason = (status_proc.stderr or status_proc.stdout).strip() or "git status failed"
+        _add_pending(res, res.reason)
         return res
     if status_proc.stdout.strip():
         res.status = "SKIPPED_DIRTY"
         res.reason = "working tree has uncommitted changes"
-        res.pending.append("Commit or stash local changes before upgrading.")
+        _add_pending(res, "Commit or stash local changes before upgrading.")
         return res
 
-    detected = detect_installed_version(repo_dir)
-    prev_ver = detected.get("version", "")
-    prev_commit = detected.get("commit", "")
-    prev_ref = detected.get("ref", "")
-    res.previous_version = prev_ver or entry.get("adopted_version", "")
+    # Record current branch/HEAD before switching.
+    orig_branch_proc = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD")
+    orig_branch = orig_branch_proc.stdout.strip() if orig_branch_proc.returncode == 0 else ""
+    orig_head_proc = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD")
+    orig_head = orig_head_proc.stdout.strip() if orig_head_proc.returncode == 0 else ""
 
-    if detected.get("error"):
-        res.status = "PENDING_INVALID_LOCK"
-        res.reason = detected["error"]
-        res.pending.append(detected["error"])
+    if orig_branch.startswith("wayslate/upgrade-"):
+        res.status = "PENDING_BRANCH_ERROR"
+        res.reason = f"refusing to run rollout from upgrade branch {orig_branch}"
+        _add_pending(res, res.reason)
         return res
 
-    if not res.previous_version:
-        res.status = "PENDING_NO_LOCK"
-        res.reason = "no upstream.lock.json or CONTEXT.toml [framework] version found"
-        res.pending.append(res.reason)
+    default_branch = _resolve_default_branch(repo_dir, entry, orig_branch)
+    if not default_branch:
+        res.status = "PENDING_BRANCH_ERROR"
+        res.reason = "could not determine default branch; set default_branch in registry"
+        _add_pending(res, res.reason)
+        return res
+    if default_branch.startswith("wayslate/upgrade-"):
+        res.status = "PENDING_BRANCH_ERROR"
+        res.reason = f"refusing to use upgrade branch {default_branch} as default branch"
+        _add_pending(res, res.reason)
         return res
 
-    same_ver = res.previous_version == target["version"]
-    same_commit = (
-        not target["commit"]
-        or prev_commit == target["commit"]
-        or (target["ref"] and prev_ref == target["ref"])
-    )
-    if same_ver and same_commit:
-        res.status = "UP_TO_DATE"
-        return res
+    switched_branch = False
+    created_branch = ""
+    made_commit = False
 
-    changelog_steps = parse_changelog_upgrades(changelog_path, res.previous_version, target["version"])
-    res.upgrade_notes = changelog_steps
-    for step in changelog_steps:
-        for note in step["upgrade_notes"]:
-            res.pending.append(f"[{step['version']}] {note}")
+    try:
+        if dry_run:
+            target_oid = _resolve_branch_commit(repo_dir, default_branch)
+            if not target_oid:
+                res.status = "PENDING_BRANCH_ERROR"
+                res.reason = f"could not resolve default branch {default_branch}"
+                _add_pending(res, res.reason)
+                return res
+            if orig_branch != default_branch or orig_head != target_oid:
+                co_base = git_no_hooks(repo_dir, "checkout", "--detach", target_oid)
+                head_after = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD").stdout.strip()
+                if co_base.returncode != 0 or head_after != target_oid:
+                    res.status = "PENDING_BRANCH_ERROR"
+                    detail = (co_base.stderr or co_base.stdout).strip() or "HEAD did not move to target commit"
+                    res.reason = f"could not inspect default branch {default_branch}: {detail}"
+                    _add_pending(res, res.reason)
+                    return res
+                switched_branch = True
+        elif orig_branch != default_branch:
+            co_base = git_no_hooks(repo_dir, "checkout", default_branch)
+            branch_after = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+            if co_base.returncode != 0 or branch_after != default_branch:
+                res.status = "PENDING_BRANCH_ERROR"
+                detail = (co_base.stderr or co_base.stdout).strip() or "HEAD did not move to default branch"
+                res.reason = f"could not checkout default branch {default_branch}: {detail}"
+                _add_pending(res, res.reason)
+                return res
+            switched_branch = True
 
-    lock_data = detected.get("lock_data")
-    managed_updated, conflicts = _check_managed_surfaces(repo_dir, lock_data, kit_root, dry_run=True)
-    prose_notes = _detect_prose_version_mentions(repo_dir, res.previous_version)
-    res.conflicts.extend(conflicts)
-    res.pending.extend(conflicts)
-    res.pending.extend(prose_notes)
+        detected = detect_installed_version(repo_dir)
+        prev_ver = detected.get("version", "")
+        prev_commit = detected.get("commit", "")
+        prev_ref = detected.get("ref", "")
 
-    planned_files: list[str] = []
-    if detected.get("source") in LOCK_CANDIDATES:
-        planned_files.append(detected["source"])
-    context_toml = repo_dir / "CONTEXT.toml"
-    if context_toml.is_file():
-        _, would_change_toml = _update_context_toml_framework(
-            context_toml.read_text(encoding="utf-8"),
-            target=target,
-        )
-        if would_change_toml:
-            planned_files.append("CONTEXT.toml")
-    planned_files.extend(managed_updated)
-    res.updated_files = planned_files
-
-    branch_name = f"wayslate/upgrade-{target['version']}"
-    res.branch = branch_name
-
-    if dry_run:
-        res.status = "WOULD_AUTO_MERGE" if (merge_policy == "auto_merge" and not conflicts) else "WOULD_OPEN_PR"
-        return res
-
-    # Apply mode: create branch from current default/HEAD
-    default_branch = str(entry.get("default_branch", "")).strip()
-    if default_branch:
-        co_base = git_cmd(repo_dir, "checkout", default_branch)
-        if co_base.returncode != 0:
-            res.status = "PENDING_BRANCH_ERROR"
-            res.reason = f"could not checkout default branch {default_branch}: {co_base.stderr.strip()}"
-            res.pending.append(res.reason)
+        if detected.get("error"):
+            res.previous_version = entry.get("adopted_version", "")
+            res.status = detected.get("error_status", "PENDING_INVALID_LOCK")
+            res.reason = detected["error"]
+            _add_pending(res, detected["error"])
             return res
 
-    branch_check = git_cmd(repo_dir, "rev-parse", "--verify", branch_name)
-    if branch_check.returncode == 0:
-        res.status = "PENDING_BRANCH_EXISTS"
-        res.reason = f"branch {branch_name} already exists"
-        res.pending.append(res.reason)
-        return res
+        # Only treat the repo as having a version if it was actually detected inside the repo.
+        if not prev_ver:
+            res.previous_version = entry.get("adopted_version", "")
+            res.status = "PENDING_NO_LOCK"
+            res.reason = "no upstream lockfile or CONTEXT.toml [framework] version found"
+            _add_pending(res, res.reason)
+            return res
 
-    mk_branch = git_cmd(repo_dir, "checkout", "-b", branch_name)
-    if mk_branch.returncode != 0:
-        res.status = "PENDING_BRANCH_ERROR"
-        res.reason = mk_branch.stderr.strip()
-        res.pending.append(res.reason)
-        return res
+        res.previous_version = prev_ver
 
-    today = dt.date.today().isoformat()
-    actually_updated: list[str] = []
-    actual_conflicts: list[str] = []
-
-    if lock_data is not None and detected.get("source") in LOCK_CANDIDATES:
-        managed_applied, actual_conflicts = _check_managed_surfaces(repo_dir, lock_data, kit_root, dry_run=False)
-        actually_updated.extend(managed_applied)
-        new_lock = _update_lock_data(lock_data, target=target, today=today)
-        lock_path = repo_dir / detected["source"]
-        lock_path.write_text(json.dumps(new_lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        actually_updated.append(detected["source"])
-
-    if context_toml.is_file():
-        new_toml, toml_changed = _update_context_toml_framework(
-            context_toml.read_text(encoding="utf-8"),
-            target=target,
+        same_ver = prev_ver == target["version"]
+        same_commit = (
+            not target["commit"]
+            or prev_commit == target["commit"]
+            or (target["ref"] and prev_ref == target["ref"])
         )
-        if toml_changed:
-            context_toml.write_text(new_toml, encoding="utf-8")
-            actually_updated.append("CONTEXT.toml")
+        if same_ver and same_commit:
+            res.status = "UP_TO_DATE"
+            return res
 
-    res.updated_files = actually_updated
-    res.conflicts = actual_conflicts
+        changelog_steps = parse_changelog_upgrades(changelog_path, res.previous_version, target["version"])
+        res.upgrade_notes = changelog_steps
+        for step in changelog_steps:
+            for note in step["upgrade_notes"]:
+                _add_pending(res, f"[{step['version']}] {note}")
 
-    if not actually_updated:
-        res.status = "UP_TO_DATE"
-        return res
+        lock_data = detected.get("lock_data")
+        lock_paths = list(detected.get("lock_paths") or ([detected["source"]] if detected.get("source") in LOCK_CANDIDATES else []))
+        managed_updated, conflicts = _check_managed_surfaces(repo_dir, lock_data, kit_root, dry_run=True)
+        prose_notes = _detect_prose_version_mentions(repo_dir, res.previous_version)
+        res.conflicts.extend(conflicts)
+        for item in conflicts:
+            _add_pending(res, item)
+        for item in prose_notes:
+            _add_pending(res, item)
 
-    git_cmd(repo_dir, "add", "--", *actually_updated, check=True)
-    commit_msg = f"chore: upgrade wayslate framework to {target['version']}"
-    commit_proc = git_cmd(repo_dir, "commit", "-m", commit_msg)
-    if commit_proc.returncode != 0:
-        res.status = "PENDING_COMMIT_ERROR"
-        res.reason = commit_proc.stderr.strip()
-        res.pending.append(res.reason)
-        return res
+        today = dt.date.today().isoformat()
+        planned_lock: dict[str, Any] | None = None
+        if lock_data is not None and detected.get("source") in LOCK_CANDIDATES:
+            planned_lock = _update_lock_data(lock_data, target=target, today=today)
+            try:
+                upstream_lock.validate_lock_data(planned_lock)
+            except upstream_lock.UpstreamLockConflictError as exc:
+                res.status = "PENDING_LOCK_CONFLICT"
+                res.reason = str(exc)
+                _add_pending(res, res.reason)
+                return res
+            except upstream_lock.UpstreamLockError as exc:
+                res.status = "PENDING_INVALID_LOCK"
+                res.reason = str(exc)
+                _add_pending(res, res.reason)
+                return res
 
-    if no_push:
-        res.status = "COMMITTED_LOCAL"
-        return res
+        planned_files: list[str] = []
+        if planned_lock is not None and planned_lock != lock_data:
+            planned_files.extend(lock_paths)
+        context_toml = repo_dir / "CONTEXT.toml"
+        if context_toml.is_file():
+            _, would_change_toml = _update_context_toml_framework(
+                context_toml.read_text(encoding="utf-8"),
+                target=target,
+            )
+            if would_change_toml:
+                planned_files.append("CONTEXT.toml")
+        planned_files.extend(managed_updated)
+        res.updated_files = planned_files
 
-    push_proc = git_cmd(repo_dir, "push", "-u", "origin", branch_name)
-    if push_proc.returncode != 0:
-        res.status = "PENDING_PUSH_ERROR"
-        res.reason = push_proc.stderr.strip()
-        res.pending.append(res.reason)
-        return res
+        branch_name = f"wayslate/upgrade-{target['version']}"
+        res.branch = branch_name
 
-    gh_path = shutil.which("gh")
-    if not gh_path or str(entry.get("provider", "github")).lower() != "github":
-        res.status = "BRANCH_PUSHED_NO_PR_CLI"
-        res.pending.append(f"Open PR manually from branch `{branch_name}`.")
-        return res
+        # Fail closed on missing kit sources or managed-surface conflicts.
+        if conflicts:
+            res.status = "PENDING_CONFLICT"
+            res.reason = "; ".join(conflicts)
+            return res
 
-    pr_body = build_pr_body(
-        repo_id=rid,
-        previous_version=res.previous_version,
-        target=target,
-        merge_policy=merge_policy,
-        updated_files=actually_updated,
-        conflicts=actual_conflicts,
-        manual_review=prose_notes,
-        changelog_steps=changelog_steps,
-    )
-    pr_title = f"chore: upgrade Wayslate to {target['version']}"
-    pr_cmd = [gh_path, "pr", "create", "--title", pr_title, "--body", pr_body]
-    if default_branch:
-        pr_cmd.extend(["--base", default_branch])
-    pr_proc = run_cmd(pr_cmd, cwd=repo_dir)
-    if pr_proc.returncode != 0:
-        res.status = "PENDING_PR_ERROR"
-        res.reason = pr_proc.stderr.strip()
-        res.pending.append(res.reason)
-        return res
+        if not planned_files and same_ver:
+            res.status = "UP_TO_DATE"
+            return res
 
-    pr_url = pr_proc.stdout.strip().splitlines()[-1].strip() if pr_proc.stdout.strip() else ""
-    res.pr = pr_url
+        if dry_run:
+            res.status = "WOULD_AUTO_MERGE" if merge_policy == "auto_merge" else "WOULD_OPEN_PR"
+            return res
 
-    if merge_policy == "auto_merge" and not actual_conflicts and pr_url:
-        merge_proc = run_cmd([gh_path, "pr", "merge", pr_url, "--merge"], cwd=repo_dir)
-        if merge_proc.returncode == 0:
-            res.status = "MERGED"
+        branch_check = git_cmd(repo_dir, "rev-parse", "--verify", f"refs/heads/{branch_name}")
+        if branch_check.returncode == 0:
+            res.status = "PENDING_BRANCH_EXISTS"
+            res.reason = f"branch {branch_name} already exists"
+            _add_pending(res, res.reason)
+            return res
+
+        mk_branch = git_no_hooks(repo_dir, "checkout", "-b", branch_name)
+        branch_now = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+        if mk_branch.returncode != 0 or branch_now != branch_name:
+            res.status = "PENDING_BRANCH_ERROR"
+            res.reason = (mk_branch.stderr or mk_branch.stdout).strip() or f"could not create branch {branch_name}"
+            _add_pending(res, res.reason)
+            return res
+        switched_branch = True
+        created_branch = branch_name
+
+        actually_updated: list[str] = []
+        actual_conflicts: list[str] = []
+
+        if lock_data is not None and detected.get("source") in LOCK_CANDIDATES:
+            managed_applied, actual_conflicts = _check_managed_surfaces(repo_dir, lock_data, kit_root, dry_run=False)
+            if actual_conflicts:
+                res.conflicts = actual_conflicts
+                res.status = "PENDING_CONFLICT"
+                res.reason = "; ".join(actual_conflicts)
+                for item in actual_conflicts:
+                    _add_pending(res, item)
+                return res
+            actually_updated.extend(managed_applied)
+            new_lock = _update_lock_data(lock_data, target=target, today=today)
+            written_paths = upstream_lock.write_lock(
+                repo_dir,
+                new_lock,
+                rel_path=detected["source"],
+                sync_duplicates=True,
+            )
+            repo_resolved = repo_dir.resolve()
+            for written in written_paths:
+                actually_updated.append(written.relative_to(repo_resolved).as_posix())
+
+        if context_toml.is_file():
+            new_toml, toml_changed = _update_context_toml_framework(
+                context_toml.read_text(encoding="utf-8"),
+                target=target,
+            )
+            if toml_changed:
+                context_toml.write_text(new_toml, encoding="utf-8")
+                actually_updated.append("CONTEXT.toml")
+
+        actually_updated = list(dict.fromkeys(actually_updated))
+        res.updated_files = actually_updated
+        res.conflicts = actual_conflicts
+
+        if not actually_updated:
+            res.status = "UP_TO_DATE"
+            return res
+
+        git_cmd(repo_dir, "add", "--", *actually_updated, check=True)
+        diff_proc = git_cmd(repo_dir, "diff", "--cached", "--quiet")
+        if diff_proc.returncode == 0:
+            res.updated_files = []
+            res.status = "UP_TO_DATE"
+            return res
+
+        commit_msg = f"chore: upgrade wayslate framework to {target['version']}"
+        commit_proc = git_cmd(repo_dir, "commit", "-m", commit_msg)
+        if commit_proc.returncode != 0:
+            res.status = "PENDING_COMMIT_ERROR"
+            res.reason = (commit_proc.stderr or commit_proc.stdout).strip() or "git commit failed"
+            _add_pending(res, res.reason)
+            return res
+        made_commit = True
+
+        if no_push:
+            res.status = "COMMITTED_LOCAL"
+            return res
+
+        push_proc = git_cmd(repo_dir, "push", "-u", "origin", branch_name)
+        if push_proc.returncode != 0:
+            res.status = "PENDING_PUSH_ERROR"
+            res.reason = (push_proc.stderr or push_proc.stdout).strip() or "git push failed"
+            _add_pending(res, res.reason)
+            return res
+
+        gh_path = shutil.which("gh")
+        if not gh_path or str(entry.get("provider", "github")).lower() != "github":
+            res.status = "BRANCH_PUSHED_NO_PR_CLI"
+            _add_pending(res, f"Open PR manually from branch `{branch_name}`.")
+            return res
+
+        pr_body = build_pr_body(
+            repo_id=rid,
+            previous_version=res.previous_version,
+            target=target,
+            merge_policy=merge_policy,
+            updated_files=actually_updated,
+            conflicts=actual_conflicts,
+            manual_review=prose_notes,
+            changelog_steps=changelog_steps,
+        )
+        pr_title = f"chore: upgrade Wayslate to {target['version']}"
+        pr_cmd = [gh_path, "pr", "create", "--title", pr_title, "--body", pr_body]
+        if default_branch:
+            pr_cmd.extend(["--base", default_branch])
+        pr_proc = run_cmd(pr_cmd, cwd=repo_dir)
+        if pr_proc.returncode != 0:
+            res.status = "PENDING_PR_ERROR"
+            res.reason = (pr_proc.stderr or pr_proc.stdout).strip() or "gh pr create failed"
+            _add_pending(res, res.reason)
+            return res
+
+        pr_url = pr_proc.stdout.strip().splitlines()[-1].strip() if pr_proc.stdout.strip() else ""
+        res.pr = pr_url
+
+        if merge_policy == "auto_merge" and not actual_conflicts and pr_url:
+            merge_proc = run_cmd([gh_path, "pr", "merge", pr_url, "--merge"], cwd=repo_dir)
+            if merge_proc.returncode == 0:
+                res.status = "MERGED"
+            else:
+                res.status = "PR_OPEN"
+                detail = (merge_proc.stderr or merge_proc.stdout).strip() or "unknown error"
+                _add_pending(res, f"Auto-merge failed ({detail}); review PR manually.")
         else:
             res.status = "PR_OPEN"
-            res.pending.append(f"Auto-merge failed ({merge_proc.stderr.strip()}); review PR manually.")
-    else:
-        res.status = "PR_OPEN"
 
-    return res
+        return res
+    finally:
+        if switched_branch and (dry_run or not made_commit):
+            restore_ok = False
+            restore_detail = ""
+            if orig_branch:
+                restore_proc = git_no_hooks(repo_dir, "checkout", orig_branch)
+                cur_branch = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+                restore_ok = restore_proc.returncode == 0 and cur_branch == orig_branch
+                restore_detail = (restore_proc.stderr or restore_proc.stdout).strip()
+            elif orig_head:
+                restore_proc = git_no_hooks(repo_dir, "checkout", "--detach", orig_head)
+                cur_head = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD").stdout.strip()
+                restore_ok = restore_proc.returncode == 0 and cur_head == orig_head
+                restore_detail = (restore_proc.stderr or restore_proc.stdout).strip()
+            if created_branch and not made_commit and restore_ok:
+                git_cmd(repo_dir, "branch", "-D", created_branch)
+            if not restore_ok:
+                res.status = "PENDING_GIT_ERROR"
+                res.reason = f"could not restore original branch/HEAD: {restore_detail or 'checkout failed'}"
+                _add_pending(res, res.reason)
 
 
 def run_rollout(
@@ -852,6 +1091,21 @@ def run_rollout(
     changelog = changelog_path or (kit_root / "CHANGELOG.md")
     projects_map = load_projects_map(projects_toml)
 
+    # Reject --no-push + temp clone + --update-registry cleanly before mutating any repo or registry.
+    if no_push and update_registry and not dry_run and not no_clone:
+        temp_clone_repos = [
+            entry["repository_id"]
+            for entry in registry["adoptions"]
+            if evaluate_eligibility(entry, policy)[0]
+            and resolve_local_path(entry, projects_map=projects_map, workspace_root=workspace_root) is None
+        ]
+        if temp_clone_repos:
+            joined = ", ".join(temp_clone_repos)
+            raise ValueError(
+                f"--no-push cannot be combined with temporary clones and --update-registry "
+                f"(temporary clone commits are discarded for: {joined}; pass --no-clone or provide local checkouts)"
+            )
+
     results: list[RepoResult] = []
     for entry in registry["adoptions"]:
         rid = entry["repository_id"]
@@ -872,16 +1126,30 @@ def run_rollout(
 
         local_dir = resolve_local_path(entry, projects_map=projects_map, workspace_root=workspace_root)
         if local_dir is not None:
-            result = _process_checkout(
-                entry,
-                local_dir,
-                target=target,
-                changelog_path=changelog,
-                kit_root=kit_root,
-                dry_run=dry_run,
-                no_push=no_push,
-                used_temp_clone=False,
-            )
+            try:
+                result = _process_checkout(
+                    entry,
+                    local_dir,
+                    target=target,
+                    changelog_path=changelog,
+                    kit_root=kit_root,
+                    dry_run=dry_run,
+                    no_push=no_push,
+                    used_temp_clone=False,
+                )
+            except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                reason = str(exc).strip() or exc.__class__.__name__
+                result = RepoResult(
+                    repository_id=rid,
+                    repository=entry["repository"],
+                    previous_version=entry.get("adopted_version", ""),
+                    target_version=target["version"],
+                    status="PENDING_ERROR",
+                    merge_policy=entry.get("merge_policy", "pr_only"),
+                    used_temp_clone=False,
+                    reason=reason,
+                    pending=[reason],
+                )
             results.append(result)
             continue
 
@@ -901,39 +1169,55 @@ def run_rollout(
             continue
 
         clone_url = derive_clone_url(entry)
-        with tempfile.TemporaryDirectory(prefix=f"wayslate-rollout-{rid}-") as tmp:
-            clone_dir = Path(tmp) / rid
-            clone_args = ["git", "clone"]
-            if dry_run:
-                clone_args.extend(["--depth", "1"])
-            clone_args.extend([clone_url, str(clone_dir)])
-            proc = run_cmd(clone_args)
-            if proc.returncode != 0:
-                reason = proc.stderr.strip() or f"git clone failed for {clone_url}"
-                results.append(
-                    RepoResult(
-                        repository_id=rid,
-                        repository=entry["repository"],
-                        previous_version=entry.get("adopted_version", ""),
-                        target_version=target["version"],
-                        status="PENDING_NO_CLONE",
-                        merge_policy=entry.get("merge_policy", "pr_only"),
-                        reason=reason,
-                        pending=[f"Could not clone {clone_url}: {reason}"],
+        try:
+            with tempfile.TemporaryDirectory(prefix=f"wayslate-rollout-{rid}-") as tmp:
+                clone_dir = Path(tmp) / rid
+                clone_args = ["git", "clone"]
+                if dry_run:
+                    clone_args.extend(["--depth", "1"])
+                clone_args.extend([clone_url, str(clone_dir)])
+                proc = run_cmd(clone_args)
+                if proc.returncode != 0:
+                    reason = (proc.stderr or proc.stdout).strip() or f"git clone failed for {clone_url}"
+                    results.append(
+                        RepoResult(
+                            repository_id=rid,
+                            repository=entry["repository"],
+                            previous_version=entry.get("adopted_version", ""),
+                            target_version=target["version"],
+                            status="PENDING_NO_CLONE",
+                            merge_policy=entry.get("merge_policy", "pr_only"),
+                            reason=reason,
+                            pending=[f"Could not clone {clone_url}: {reason}"],
+                        )
                     )
+                    continue
+                result = _process_checkout(
+                    entry,
+                    clone_dir,
+                    target=target,
+                    changelog_path=changelog,
+                    kit_root=kit_root,
+                    dry_run=dry_run,
+                    no_push=no_push,
+                    used_temp_clone=True,
                 )
-                continue
-            result = _process_checkout(
-                entry,
-                clone_dir,
-                target=target,
-                changelog_path=changelog,
-                kit_root=kit_root,
-                dry_run=dry_run,
-                no_push=no_push,
-                used_temp_clone=True,
+                results.append(result)
+        except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+            reason = str(exc).strip() or exc.__class__.__name__
+            results.append(
+                RepoResult(
+                    repository_id=rid,
+                    repository=entry["repository"],
+                    previous_version=entry.get("adopted_version", ""),
+                    target_version=target["version"],
+                    status="PENDING_ERROR",
+                    merge_policy=entry.get("merge_policy", "pr_only"),
+                    used_temp_clone=True,
+                    reason=reason,
+                    pending=[reason],
+                )
             )
-            results.append(result)
 
     if update_registry and not dry_run:
         today = dt.date.today().isoformat()
@@ -949,14 +1233,16 @@ def run_rollout(
             entry["last_status"] = res.status
             if res.pr:
                 entry["last_pr"] = res.pr
-            if res.status in ("MERGED", "UP_TO_DATE", "COMMITTED_LOCAL"):
+            # Advance adopted_version ONLY when the target default branch actually contains the update.
+            if res.status in ("MERGED", "UP_TO_DATE"):
                 entry["adopted_version"] = target["version"]
                 if target["ref"]:
                     entry["adopted_ref"] = target["ref"]
                 if target["commit"]:
                     entry["adopted_commit"] = target["commit"]
-            if res.pending:
-                entry["pending"] = res.pending
+            cleaned_pending = [item.strip() for item in res.pending if isinstance(item, str) and item.strip()]
+            if cleaned_pending:
+                entry["pending"] = cleaned_pending
             elif res.status in ("MERGED", "UP_TO_DATE"):
                 entry["pending"] = []
         validate_registry(registry, kit_root=kit_root)
@@ -968,6 +1254,14 @@ def run_rollout(
         "target": target,
         "results": [r.to_dict() for r in results],
     }
+
+
+def has_failures(report: dict[str, Any]) -> bool:
+    """Return True if any repository rollout result failed closed (PENDING_*)."""
+    return any(
+        str(row.get("status", "")).startswith("PENDING_")
+        for row in report.get("results", [])
+    )
 
 
 def format_markdown_report(report: dict[str, Any]) -> str:
@@ -1035,34 +1329,41 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    if args.check_update is not None:
-        info = check_workspace_update(args.check_update.expanduser().resolve(), online=args.online)
-        if args.json:
-            print(json.dumps(info, indent=2, ensure_ascii=False))
-        elif info["update_available"]:
-            print(info["notice"])
-        else:
-            print(f"{info['status']}: {info['installed_version'] or 'none'} (latest: {info['latest_version'] or '-'})")
-        return 0
-    if not args.registry:
-        raise SystemExit("error: --registry is required unless --check-update is used")
-    report = run_rollout(
-        args.registry.expanduser().resolve(),
-        projects_toml=args.projects.expanduser().resolve() if args.projects else None,
-        workspace_root=args.workspace_root.expanduser().resolve() if args.workspace_root else None,
-        target_version=args.target_version,
-        target_commit=args.target_commit,
-        changelog_path=args.changelog.expanduser().resolve() if args.changelog else None,
-        dry_run=args.dry_run,
-        no_push=args.no_push,
-        no_clone=args.no_clone,
-        update_registry=args.update_registry,
-    )
+    try:
+        if args.check_update is not None:
+            info = check_workspace_update(args.check_update.expanduser().resolve(), online=args.online)
+            if args.json:
+                print(json.dumps(info, indent=2, ensure_ascii=False))
+            elif info.get("error"):
+                print(f"{info['status']}: {info['error']}")
+            elif info["update_available"]:
+                print(info["notice"])
+            else:
+                print(f"{info['status']}: {info['installed_version'] or 'none'} (latest: {info['latest_version'] or '-'})")
+            return 1 if info.get("error") or info.get("status") in ("LOCK_ERROR", "LOCK_CONFLICT") else 0
+        if not args.registry:
+            print("error: --registry is required unless --check-update is used", file=sys.stderr)
+            return 2
+        report = run_rollout(
+            args.registry.expanduser().resolve(),
+            projects_toml=args.projects.expanduser().resolve() if args.projects else None,
+            workspace_root=args.workspace_root.expanduser().resolve() if args.workspace_root else None,
+            target_version=args.target_version,
+            target_commit=args.target_commit,
+            changelog_path=args.changelog.expanduser().resolve() if args.changelog else None,
+            dry_run=args.dry_run,
+            no_push=args.no_push,
+            no_clone=args.no_clone,
+            update_registry=args.update_registry,
+        )
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         print(format_markdown_report(report), end="")
-    return 0
+    return 1 if has_failures(report) else 0
 
 
 if __name__ == "__main__":

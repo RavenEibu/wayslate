@@ -4,7 +4,15 @@ import json
 from pathlib import Path
 
 from .common import atomic_write
-from modules.team.git_coordination import branch_receipt, classify_drift, local_git, make_receipt, user_branches, validate_receipt
+from modules.team.git_coordination import (
+    branch_receipt,
+    classify_drift,
+    local_git,
+    make_receipt,
+    max_history_receipt,
+    parse_historical_receipt,
+    user_branches,
+)
 
 
 def register(commands):
@@ -19,6 +27,9 @@ def register(commands):
     parser.add_argument("--write-receipt", type=Path, help="write a schema-validated receipt JSON file for the current branch")
     parser.add_argument("--user", help="user_id for --write-receipt")
     parser.add_argument("--task", default="active-work", help="active_task summary for --write-receipt")
+    parser.add_argument("--tasks", action="append", help="optional task identifier for --write-receipt (repeatable)")
+    parser.add_argument("--blocker", action="append", dest="blockers", help="optional blocker for --write-receipt (repeatable)")
+    parser.add_argument("--next-action", help="optional next_action summary for --write-receipt")
     parser.add_argument("--epoch", type=int, default=1, help="monotonic receipt epoch for --write-receipt")
     parser.add_argument("--json", action="store_true")
     parser.set_defaults(run=run)
@@ -36,15 +47,24 @@ def _write_branch_receipt(repo: Path, args) -> int:
     if (target.resolve() != target or not target.is_relative_to(repo)
             or ".git" in target.relative_to(repo).parts):
         raise ValueError("receipt must be inside the worktree")
-    previous = json.loads(target.read_bytes()) if target.is_file() else None
-    if previous is not None:
-        validate_receipt(previous)
-    committed = local_git(repo, "show", "HEAD:" + target.relative_to(repo).as_posix())
-    if committed.returncode == 0:
-        prior = json.loads(committed.stdout)
-        validate_receipt(prior)
+    rel_path = target.relative_to(repo).as_posix()
+    previous = None
+    if target.is_file():
+        previous, _ = parse_historical_receipt(json.loads(target.read_bytes()))
+    prior = max_history_receipt(repo, "HEAD", rel_path)
+    if prior is not None:
         if previous is None or prior["epoch"] > previous["epoch"]:
             previous = prior
+    tasks = getattr(args, "tasks", None)
+    if tasks is None and previous is not None and "tasks" in previous:
+        tasks = previous["tasks"]
+    blockers = getattr(args, "blockers", None)
+    if blockers is None and previous is not None and "blockers" in previous:
+        blockers = previous["blockers"]
+    next_action = getattr(args, "next_action", None)
+    if next_action is None and previous is not None and "next_action" in previous:
+        next_action = previous["next_action"]
+    learning_scopes = previous.get("learning_scopes") if previous is not None else None
     payload = make_receipt(
         previous=previous,
         user_id=user_id,
@@ -52,6 +72,10 @@ def _write_branch_receipt(repo: Path, args) -> int:
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         epoch=args.epoch,
         active_task=args.task,
+        learning_scopes=learning_scopes,
+        tasks=tasks,
+        blockers=blockers,
+        next_action=next_action,
     )
     atomic_write(target, (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     print(json.dumps(payload, indent=2, ensure_ascii=False) if args.json else f"receipt: wrote {target}")

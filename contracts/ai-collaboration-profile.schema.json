@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/ai-collaboration-profile.schema.json",
+  "title": "AICollaborationProfile",
+  "description": "Project AI collaboration preferences, response calibration, and mandatory human-approval declaration generated during onboarding.",
   "type": "object",
   "additionalProperties": false,
   "required": [

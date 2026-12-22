@@ -190,3 +190,78 @@ class BranchDriftTests(unittest.TestCase):
         self.assertEqual(1, rc2)
         payload2 = {row["branch"]: row for row in json.loads(buf2.getvalue())["branches"]}
         self.assertEqual("INVALID", payload2["user/member-3"]["receipt_status"])
+
+    def test_unified_optional_fields_historical_legacy_read_and_write_history_epoch(self):
+        import io
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        from tools.wayslate import team_status
+
+        self.git("switch", "user/member-1")
+        rdir = self.repo / "receipts"
+        rdir.mkdir()
+        rfile = rdir / "member-1.json"
+
+        # Commit a historical legacy activity envelope at revision 3
+        legacy_state = {
+            "schema": 1,
+            "login": "member-1",
+            "branch": "user/member-1",
+            "revision": 3,
+            "tasks": ["legacy-t1"],
+            "blockers": ["legacy-b1"],
+            "next_action": "Legacy handoff",
+        }
+        legacy_canonical = (json.dumps(legacy_state, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n").encode("utf-8")
+        legacy_env = {"activity": legacy_state, "sha256": hashlib.sha256(legacy_canonical).hexdigest()}
+        rfile.write_bytes(legacy_canonical if False else json.dumps(legacy_env).encode("utf-8"))
+        self.commit()
+
+        # branch_receipt reads the legacy receipt cleanly
+        loaded = team.branch_receipt(self.repo, self.git("rev-parse", "HEAD"), "receipts/member-1.json",
+                                     expected_branch="user/member-1")
+        self.assertEqual(loaded["receipt"]["epoch"], 3)
+        self.assertEqual(loaded["receipt"]["tasks"], ["legacy-t1"])
+
+        # Delete receipt in a commit, then verify --write-receipt enforces epoch > 3 from Git history
+        rfile.unlink()
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "higher epoch"):
+            team_status.run(SimpleNamespace(
+                repo=self.repo, write_receipt=Path("receipts/member-1.json"),
+                user="member-1", task="new-task", epoch=3, json=True,
+                tasks=None, blockers=None, next_action=None,
+            ))
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = team_status.run(SimpleNamespace(
+                repo=self.repo, write_receipt=Path("receipts/member-1.json"),
+                user="member-1", task="new-task", epoch=4, json=True,
+                tasks=None, blockers=None, next_action="Next unified step",
+            ))
+        self.assertEqual(rc, 0)
+        written = json.loads(buf.getvalue())
+        self.assertEqual(written["epoch"], 4)
+        self.assertEqual(written["tasks"], ["legacy-t1"])
+        self.assertEqual(written["blockers"], ["legacy-b1"])
+        self.assertEqual(written["next_action"], "Next unified step")
+
+    def test_malformed_historical_receipt_skipped_with_warning_in_git_coordination(self):
+        self.git("switch", "user/member-1")
+        path = self.repo / "receipt.json"
+        # Historical valid commit with different branch name at epoch 2
+        path.write_text(json.dumps(receipt(epoch=2, branch="user/member-1/old-name")), encoding="utf-8")
+        self.commit()
+        # Corrupt historical commit
+        path.write_text("{not valid json", encoding="utf-8")
+        self.commit()
+        # Current valid tip at epoch 3
+        tip_val = receipt(epoch=3, branch="user/member-1")
+        path.write_text(json.dumps(tip_val), encoding="utf-8")
+        self.commit()
+        result = team.branch_receipt(self.repo, self.git("rev-parse", "HEAD"), "receipt.json",
+                                     expected_branch="user/member-1")
+        self.assertEqual(result["receipt"], tip_val)
+        self.assertTrue(result.get("receipt_warnings"))
+        self.assertTrue(any("unparseable historical receipt" in w for w in result["receipt_warnings"]))

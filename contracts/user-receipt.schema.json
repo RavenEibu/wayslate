@@ -55,6 +55,35 @@
       "const": true,
       "description": "Writer's declaration that the receipt does not embed the hash of its own commit. Writers must also enforce this; the declaration alone proves nothing."
     },
+    "tasks": {
+      "type": "array",
+      "maxItems": 30,
+      "uniqueItems": true,
+      "description": "Optional list of self-reported active or touched task identifiers.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 250,
+        "pattern": "\\S"
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "maxItems": 30,
+      "uniqueItems": true,
+      "description": "Optional list of self-reported blockers awaiting resolution.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 250,
+        "pattern": "\\S"
+      }
+    },
+    "next_action": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Optional summary of the contributor's next planned action."
+    },
     "learning_scopes": {
       "type": "object",
       "additionalProperties": false,

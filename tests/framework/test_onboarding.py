@@ -69,6 +69,26 @@ class Onboarding(unittest.TestCase):
         self.assertEqual(scaffold(self.repo, VALUES), 0)
         for name, body in blueprint(VALUES).items():
             self.assertEqual((self.repo / name).read_bytes(), body)
+        lock = json.loads((self.repo / "framework/upstream.lock.json").read_text(encoding="utf-8"))
+        self.assertEqual(lock["blobs"][0]["path"], "tasks/task-context.md")
+        self.assertEqual(lock["blobs"][0]["source"], "templates/task-context.md")
+        self.assertTrue(lock["blobs"][0]["editable"])
+        from tools.context_doctor import diagnose
+        self.assertEqual([f for f in diagnose(self.repo) if f["id"] == "BROKEN_UPSTREAM_LOCK"], [])
+
+    def test_rerun_from_second_home_with_equivalent_legacy_lock_is_noop(self):
+        import hashlib
+        self.assertEqual(scaffold(self.repo, VALUES), len(blueprint(VALUES)))
+        # Replace canonical lock with equivalent legacy upstream.lock (pre-0.20 layout)
+        (self.repo / "framework/upstream.lock.json").unlink()
+        sha = hashlib.sha256((self.repo / "tasks/task-context.md").read_bytes()).hexdigest()
+        legacy = {"version": 1, "generation": "local", "blobs": [{"path": "templates/task-context.md", "sha256": sha}]}
+        (self.repo / "upstream.lock").write_text(json.dumps(legacy, indent=2) + "\n", encoding="utf-8")
+        # Re-running onboarding from a second home succeeds cleanly without duplicating or failing
+        second_home = self.home.parent / "second-state"
+        with patch.dict(os.environ, WAYSLATE_HOME=str(second_home)):
+            self.assertEqual(self.start(**VALUES), "READY")
+        self.assertFalse((self.repo / "framework/upstream.lock.json").exists())
 
     def test_no_partial_overwrite_or_redirect(self):
         self.repo.mkdir()

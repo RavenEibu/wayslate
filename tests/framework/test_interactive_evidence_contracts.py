@@ -82,7 +82,49 @@ class EvidenceTests(unittest.TestCase):
 
     def test_request_result_and_registry_validate(self):
         ec.validate_pair(make_request(), make_result())
+        read_only_req = make_request()
+        read_only_req["mode"] = "READ_ONLY"
+        ec.validate_pair(read_only_req, make_result())
         self.assertEqual(15, len(ec.catalog()))
+        self.assertIn("READ_ONLY", ec.REQUEST_MODES)
+        self.assertIn("READ_ONLY", ec.DEFAULT_MODES)
+        self.assertIn("AUDIT", ec.DEFAULT_MODES)
+
+        with tempfile.TemporaryDirectory() as td:
+            reg = Path(td) / "registry.toml"
+            lines = [
+                'version = 1',
+                'status = "ACTIVE"',
+                'default_mode = "READ_ONLY"',
+                '[policy]',
+                'source_mutation = false',
+                'remote_mutation = false',
+                'runtime_mutation = false',
+                'database_mutation = false',
+                'git_mutation = false',
+                'worker_analysis = false',
+                'prefer_deterministic = true',
+                'pointer_first = true',
+            ]
+            for probe in ec.DEFAULT_REGISTRY["probes"]:
+                lines.extend([
+                    '[[probes]]',
+                    f'id = "{probe["id"]}"',
+                    'preferred_executor = "deterministic"',
+                    f'fallback_allowed = {str(probe["fallback_allowed"]).lower()}',
+                    'mutates_source = false',
+                    'remote_mutation = false',
+                    'runtime_mutation = false',
+                    'database_mutation = false',
+                    'git_mutation = false',
+                    f'implementation = "{probe["implementation"]}"',
+                    'provenance = ["target_identity", "observed_at", "probe_identity", "command_or_tool", "artifact_hash", "cardinality"]',
+                ])
+            reg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            self.assertEqual(15, len(ec.catalog(reg)))
+            reg.write_text(reg.read_text(encoding="utf-8").replace('default_mode = "READ_ONLY"', 'default_mode = "WRITE"'), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                ec.catalog(reg)
 
     def test_every_mutation_permission_is_forbidden(self):
         for field in (

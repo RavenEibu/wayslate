@@ -38,9 +38,17 @@ def validate(name, data):
         kind = rule.get("type")
         if kind == "object":
             require(isinstance(value, dict))
-            require(set(rule["required"]) <= value.keys() <= rule["properties"].keys())
+            required = set(rule.get("required", ()))
+            properties = rule.get("properties", {})
+            require(required <= value.keys())
+            additional = rule.get("additionalProperties", True)
+            if additional is False:
+                require(value.keys() <= properties.keys())
             for field, item in value.items():
-                check(rule["properties"][field], item, f"{key}.{field}")
+                if field in properties:
+                    check(properties[field], item, f"{key}.{field}")
+                elif isinstance(additional, dict):
+                    check(additional, item, f"{key}.{field}")
         elif kind == "array":
             require(isinstance(value, list))
             require(rule.get("minItems", 0) <= len(value) <= rule.get("maxItems", len(value)))
@@ -56,7 +64,11 @@ def validate(name, data):
         elif kind == "boolean":
             require(type(value) is bool)
         elif kind == "integer":
-            require(type(value) is int and value >= rule["minimum"])
+            require(type(value) is int)
+            if "minimum" in rule:
+                require(value >= rule["minimum"])
+            if "maximum" in rule:
+                require(value <= rule["maximum"])
 
     check(root, data, name)
     if name == "deployment-v2" and ("coordination" in data) != (data["mode"] == "GIT_REVIEWED_TEAM"):

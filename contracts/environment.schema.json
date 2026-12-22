@@ -2,77 +2,176 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/environment.schema.json",
   "title": "ExecutionEnvironment",
-  "description": "Declaration of a user or deployment execution environment, its availability, and its capability references.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "version",
-    "deployment_id",
-    "seat_id",
-    "environment_id",
-    "environment_class",
-    "status",
-    "profile_ref",
-    "capability_refs",
-    "observed_at",
-    "freshness",
-    "authority"
-  ],
-  "properties": {
-    "version": {
-      "const": 1,
-      "description": "Schema contract version."
+  "description": "Declaration of a user or deployment execution environment, its availability, capability references, and execution-plan backend capabilities (either as an ExecutionEnvironment object or as the backend capability list consumed by tools/execution_plan.py).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/execution_environment"
     },
-    "deployment_id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
-      "description": "Identifier of the deployment."
-    },
-    "seat_id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
-      "description": "Identifier of the owning user or seat."
-    },
-    "environment_id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
-      "description": "Unique identifier for this execution environment."
-    },
-    "environment_class": {
-      "description": "Category of execution environment.",
-      "enum": ["LOCAL_DEVICE", "CLOUD_WORKSPACE", "REMOTE_RUNTIME", "OTHER"]
-    },
-    "status": {
-      "description": "Observed availability status of the environment.",
-      "enum": ["AVAILABLE", "STALE", "UNAVAILABLE", "RETIRED"]
-    },
-    "profile_ref": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 512,
-      "description": "Reference to the environment profile document or descriptor."
-    },
-    "capability_refs": {
+    {
       "type": "array",
-      "maxItems": 32,
-      "uniqueItems": true,
-      "description": "Unique references to capabilities exposed by this environment.",
-      "items": {"type": "string", "minLength": 1, "maxLength": 512}
+      "description": "List of environment backend capability entries consumed directly by tools/execution_plan.py.",
+      "items": {
+        "$ref": "#/$defs/backend_capability"
+      }
+    }
+  ],
+  "$defs": {
+    "backend_capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Single execution backend capability record evaluated by tools/execution_plan.py.",
+      "required": [
+        "backend",
+        "layer",
+        "cost_class",
+        "capabilities",
+        "available"
+      ],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Unique backend identifier referenced by ExecutionPolicy."
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Execution provider label (defaults to 'local' when omitted)."
+        },
+        "layer": {
+          "description": "Execution layer in the Wayslate execution hierarchy.",
+          "enum": [
+            "DIRECT_TOOL",
+            "LOCAL_SCRIPT",
+            "NATIVE_SUBAGENT",
+            "DELEGATED_WORKER",
+            "REMOTE_ENVIRONMENT"
+          ]
+        },
+        "cost_class": {
+          "description": "Cost/scarcity classification enforced against ExecutionPolicy.max_cost_class.",
+          "enum": [
+            "FREE",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "SCARCE"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "description": "Capabilities provided by this backend.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether this backend is currently available for execution."
+        },
+        "worker_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Optional explicit worker provenance identifier."
+        },
+        "attribution_verified": {
+          "type": "boolean",
+          "description": "Whether native subagent attribution has been verified."
+        },
+        "delegated_as_native": {
+          "type": "boolean",
+          "description": "Flag marking an external worker masquerading as a native subagent (blocked when true)."
+        }
+      }
     },
-    "observed_at": {
-      "type": "string",
-      "format": "date-time",
-      "description": "RFC 3339 timestamp when this environment state was observed."
-    },
-    "freshness": {
-      "description": "Freshness classification of the observation.",
-      "enum": ["STABLE", "REVISION_BOUND", "RUNTIME_SNAPSHOT", "VOLATILE", "UNKNOWN"]
-    },
-    "authority": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 512,
-      "description": "Canonical authority reference for this environment record."
+    "execution_environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Deployment/seat execution environment record with optional execution_plan backend capabilities.",
+      "required": [
+        "version",
+        "deployment_id",
+        "seat_id",
+        "environment_id",
+        "environment_class",
+        "status",
+        "profile_ref",
+        "capability_refs",
+        "observed_at",
+        "freshness",
+        "authority"
+      ],
+      "properties": {
+        "version": {
+          "const": 1,
+          "description": "Schema contract version."
+        },
+        "deployment_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "description": "Identifier of the deployment."
+        },
+        "seat_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "description": "Identifier of the owning user or seat."
+        },
+        "environment_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+          "description": "Unique identifier for this execution environment."
+        },
+        "environment_class": {
+          "description": "Category of execution environment.",
+          "enum": ["LOCAL_DEVICE", "CLOUD_WORKSPACE", "REMOTE_RUNTIME", "OTHER"]
+        },
+        "status": {
+          "description": "Observed availability status of the environment.",
+          "enum": ["AVAILABLE", "STALE", "UNAVAILABLE", "RETIRED"]
+        },
+        "profile_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Reference to the environment profile document or descriptor."
+        },
+        "capability_refs": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "description": "Unique references to capabilities exposed by this environment.",
+          "items": {"type": "string", "minLength": 1, "maxLength": 512}
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 timestamp when this environment state was observed."
+        },
+        "freshness": {
+          "description": "Freshness classification of the observation.",
+          "enum": ["STABLE", "REVISION_BOUND", "RUNTIME_SNAPSHOT", "VOLATILE", "UNKNOWN"]
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Canonical authority reference for this environment record."
+        },
+        "backends": {
+          "type": "array",
+          "description": "Optional execution backend capability entries exposed by this environment for tools/execution_plan.py.",
+          "items": {
+            "$ref": "#/$defs/backend_capability"
+          }
+        }
+      }
     }
   }
 }

@@ -16,9 +16,11 @@ from pathlib import Path
 if __package__:
     from . import context_lint as lint
     from . import storage_connector
+    from . import upstream_lock
 else:
     import context_lint as lint
     import storage_connector
+    import upstream_lock
 
 try:
     from wayslate.common import workspace_root
@@ -153,26 +155,33 @@ def check_index(root, report):
 
 
 def check_lock(root, report):
-    lock = root / "upstream.lock.json"
-    if not lock.is_file():
-        return
     try:
-        data = json.loads(lint.read(lock))
-        revision = data.get("commit", data.get("upstream_commit"))
-        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", revision):
-            raise ValueError
-        lineage = data.get("genealogy", [revision])
-        if (not isinstance(lineage, list) or not lineage or lineage[-1] != revision
-                or len(set(lineage)) != len(lineage)
-                or any(not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", v) for v in lineage)):
-            raise ValueError
-        for rel, digest in data.get("files", {}).items():
-            file = root / rel
-            if not file.resolve().is_relative_to(root) or not file.is_file() or digest_file(file) != digest:
-                raise ValueError
-    except (OSError, ValueError, TypeError, AttributeError, RuntimeError):
-        report("BROKEN_UPSTREAM_LOCK", "genealogy", lock, "Check revision, ancestry and file digests",
-               "inconsistent upstream lock", "ERROR")
+        found = upstream_lock.find_lockfiles(root)
+    except upstream_lock.UpstreamLockError as exc:
+        report("BROKEN_UPSTREAM_LOCK", "genealogy", root / upstream_lock.CANONICAL_LOCK_PATH,
+               "Check revision, ancestry and file digests", str(exc), "ERROR")
+        return
+    if not found:
+        return
+    primary_path = found[0][1]
+    try:
+        doc = upstream_lock.load_lock(root, check_files=True, check_blobs=False)
+    except upstream_lock.UnsupportedLockVersionError as exc:
+        report("UPSTREAM_LOCK_VERSION", "genealogy", primary_path,
+               "Upstream lock uses a newer schema version than this Wayslate release", str(exc), "WARN")
+        return
+    except upstream_lock.UpstreamLockConflictError as exc:
+        report("BROKEN_UPSTREAM_LOCK", "genealogy", primary_path,
+               "Conflicting duplicate upstream lockfiles", str(exc), "ERROR")
+        return
+    except (upstream_lock.UpstreamLockError, OSError, ValueError, TypeError, AttributeError, RuntimeError) as exc:
+        report("BROKEN_UPSTREAM_LOCK", "genealogy", primary_path,
+               "Check revision, ancestry and file digests", str(exc) or "inconsistent upstream lock", "ERROR")
+        return
+    if doc is not None:
+        for dest_rel, reason in upstream_lock.check_blob_drift(root, doc.data):
+            report("MANAGED_BLOB_DRIFT", "genealogy", root / dest_rel,
+                   "Managed file differs from upstream lock", reason, "WARN")
 
 
 def _is_connector_candidate(rel_parts, filename):

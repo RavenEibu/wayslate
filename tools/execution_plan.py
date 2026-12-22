@@ -103,10 +103,29 @@ def _check_native_subagent_attribution(
     return None
 
 
+def normalize_env_capabilities(env_capabilities: list[dict[str, Any]] | dict[str, Any]) -> list[dict[str, Any]]:
+    """Accept either a backend capability list or an ExecutionEnvironment object with `backends`."""
+    if isinstance(env_capabilities, list):
+        return env_capabilities
+    if isinstance(env_capabilities, dict):
+        backends = env_capabilities.get("backends")
+        if not isinstance(backends, list):
+            return []
+        env_status = env_capabilities.get("status")
+        if env_status in {"UNAVAILABLE", "RETIRED"}:
+            return [
+                {**item, "available": False}
+                for item in backends
+                if isinstance(item, dict)
+            ]
+        return [item for item in backends if isinstance(item, dict)]
+    return []
+
+
 def plan_execution(
     *,
     policy: dict[str, Any],
-    env_capabilities: list[dict[str, Any]],
+    env_capabilities: list[dict[str, Any]] | dict[str, Any],
     task_requirements: dict[str, Any],
     topology: list[str] | None = None,
     invariants: dict[str, Any] | None = None,
@@ -147,7 +166,8 @@ def plan_execution(
     host_provider = task_requirements.get("host_provider")
     confirmed_expensive = task_requirements.get("allow_expensive_fallback_confirmed") is True
 
-    by_backend = {c.get("backend"): c for c in env_capabilities if isinstance(c, dict) and c.get("backend")}
+    normalized_caps = normalize_env_capabilities(env_capabilities)
+    by_backend = {c.get("backend"): c for c in normalized_caps if isinstance(c, dict) and c.get("backend")}
     preferred_order = policy["preferred_backends"]
     fallback_map = {
         (fb["from_backend"], fb["to_backend"]): fb

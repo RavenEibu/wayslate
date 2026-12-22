@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/methodology-profile.schema.json",
+  "title": "MethodologyProfile",
+  "description": "Project delivery methodology and verification strategy profile created during onboarding.",
   "type": "object",
   "additionalProperties": false,
   "required": [

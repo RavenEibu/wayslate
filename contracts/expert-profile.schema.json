@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/expert-profile.schema.json",
+  "title": "ExpertProfile",
+  "description": "Specialist binding declaration establishing that advisory L3 specialist bindings never grant L4 execution authority.",
   "type": "object",
   "additionalProperties": false,
   "required": [

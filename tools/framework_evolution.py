@@ -30,8 +30,12 @@ def validate_manifest(value: Any) -> dict[str, Any]:
     if value.get("channel_id") not in {"wayslate-framework-evolution", "ai-context-framework-evolution"}:
         raise EvolutionError("unexpected evolution channel_id")
     generation = value.get("generation")
-    if not isinstance(generation, int) or generation < 1:
+    if isinstance(generation, bool) or not isinstance(generation, int) or generation < 1:
         raise EvolutionError("invalid evolution generation")
+    if "previous_generation" in value and value["previous_generation"] is not None:
+        previous_generation = value["previous_generation"]
+        if isinstance(previous_generation, bool) or not isinstance(previous_generation, int) or previous_generation < 0:
+            raise EvolutionError("invalid evolution previous_generation")
     source = value.get("source")
     if not isinstance(source, dict) or source.get("transport_ref") != DEFAULT_TRANSPORT_REF:
         raise EvolutionError("unexpected evolution transport_ref")
@@ -89,7 +93,7 @@ def observe_live(
         raise EvolutionError(f"unexpected transport_ref: {transport_ref}")
     if manifest_path != DEFAULT_MANIFEST:
         raise EvolutionError(f"unexpected manifest_path: {manifest_path}")
-    if timeout < 1:
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or timeout < 1:
         raise EvolutionError("timeout must be >= 1")
 
     with tempfile.TemporaryDirectory(prefix="wayslate-evolution-") as tmp:
@@ -132,8 +136,10 @@ def classify(
     *,
     freshness_state: str = "UNVERIFIED",
 ) -> dict[str, Any]:
-    observed = manifest["generation"]
-    if adopted_generation < 0:
+    observed = manifest.get("generation")
+    if isinstance(observed, bool) or not isinstance(observed, int) or observed < 1:
+        raise EvolutionError("invalid evolution generation")
+    if isinstance(adopted_generation, bool) or not isinstance(adopted_generation, int) or adopted_generation < 0:
         raise EvolutionError("adopted_generation must be >= 0")
     if freshness_state not in FRESHNESS_STATES:
         raise EvolutionError(f"invalid freshness_state: {freshness_state}")

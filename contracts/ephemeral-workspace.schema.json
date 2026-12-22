@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/ephemeral-workspace.schema.json",
+  "title": "EphemeralWorkspaceManifest",
+  "description": "Manifest recording ephemeral workspace artifacts, their SHA-256 digests, and explicit retention or deletion dispositions.",
   "type": "object",
   "additionalProperties": false,
   "required": [

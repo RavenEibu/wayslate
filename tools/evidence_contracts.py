@@ -30,7 +30,8 @@ PROVENANCE = [
 
 IDENTITY_DOMAINS = ("origin", "local_head", "local_index", "local_worktree", "runtime")
 FRESHNESS_VALUES = {"STABLE", "REVISION_BOUND", "RUNTIME_SNAPSHOT", "VOLATILE", "UNKNOWN"}
-REQUEST_MODES = {"AUDIT", "VERIFY", "INSPECT"}
+REQUEST_MODES = {"AUDIT", "READ_ONLY", "VERIFY", "INSPECT"}
+DEFAULT_MODES = {"AUDIT", "READ_ONLY"}
 TARGET_KINDS = {"local", "remote", "database", "dataset"}
 EXECUTORS = {"deterministic", "fallback"}
 RESULT_STATUSES = {"complete", "partial", "failed"}
@@ -94,6 +95,7 @@ DEFAULT_REGISTRY: dict[str, Any] = {
     "version": 1,
     "status": "ACTIVE",
     "default_mode": "AUDIT",
+    "accepted_default_modes": ["AUDIT", "READ_ONLY"],
     "policy": {
         "source_mutation": False,
         "remote_mutation": False,
@@ -178,6 +180,9 @@ def _validate_identities(identities: Any) -> None:
 
 def catalog(registry_path: Path | None = None) -> dict[str, dict[str, Any]]:
     data = tomllib.loads(registry_path.read_text(encoding="utf-8")) if registry_path else DEFAULT_REGISTRY
+    default_mode = data.get("default_mode", "AUDIT")
+    if default_mode not in DEFAULT_MODES:
+        raise ValueError("registry default_mode must be AUDIT or READ_ONLY")
     ids = [p["id"] for p in data["probes"]]
     if len(ids) != len(set(ids)) or set(ids) != set(PARAMS):
         raise ValueError("probe registry closure/uniqueness")
