@@ -4,7 +4,7 @@
 
 HTML page: `about.html`
 
-**MOTTO // TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE
+**MOTTO // TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE**
 
 **Your knowledge · Your laws · With any mind.** The value accumulates in your durable system, never inside a single model session.
 
@@ -33,7 +33,7 @@ AUTOLEARNING != ACCUMULATE_DATA
 
 ## Team safeguards in 0.17.0
 
-Wayslate is the primary generic framework. Its predecessor ai-context is historical. Work deployments may import reviewed releases internally. No work content, metadata or lessons flow back.
+Wayslate is the primary generic framework. Work deployments may import reviewed releases internally. No work content, metadata or lessons flow back.
 
 Use [wayslate rules explain](cli-reference.md) to check private methods such as report order. The project must permit each choice. The catalog covers report tone, length, detail level, step order, clarifying questions and language, and a project may declare its own closed-list methods. Project rules always win. Keep warnings private and require human review before promoting a method.
 

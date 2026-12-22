@@ -4,7 +4,7 @@
 
 HTML page: `proactive-loop.html`
 
-**Proactive inside your chats, never a hidden daemon
+**Proactive inside your chats, never a hidden daemon**
 
 Wayslate guides your assistant during active sessions. It does not run a background recorder while your computer is closed, and it never changes standing rules without your explicit “yes”. After a decision, ask the assistant to read back the changed lines in `CONTEXT` (or save the proposed edit yourself if the chat is read-only).
 

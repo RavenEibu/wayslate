@@ -191,6 +191,8 @@ class FragmentToMarkdown(HTMLParser):
         self.in_heading: int = 0
         self.heading_buf: list[str] = []
         self.in_blockquote = False
+        self.div_stack: list[bool] = []  # one entry per open <div>: is it a callout title?
+        self.callout_buf: list[str] | None = None
 
     def _emit(self, text: str) -> None:
         if self.skip_depth > 0:
@@ -201,6 +203,8 @@ class FragmentToMarkdown(HTMLParser):
             self.current_cell.append(text)
         elif self.in_heading:
             self.heading_buf.append(text)
+        elif self.callout_buf is not None:
+            self.callout_buf.append(text)
         else:
             self.out.append(text)
 
@@ -256,7 +260,8 @@ class FragmentToMarkdown(HTMLParser):
             if not self.in_pre:
                 self._emit("`")
         elif tag in ("strong", "b"):
-            self._emit("**")
+            if self.callout_buf is None:  # a callout title is already bold
+                self._emit("**")
         elif tag in ("em", "i"):
             self._emit("*")
         elif tag == "a":
@@ -271,8 +276,11 @@ class FragmentToMarkdown(HTMLParser):
             self.current_cell = []
         elif tag == "summary":
             self._emit("\n\n### ")
-        elif tag == "div" and "callout-title" in cls:
-            self._emit("\n\n**")
+        elif tag == "div":
+            is_title = "callout-title" in cls and self.callout_buf is None
+            self.div_stack.append(is_title)
+            if is_title:
+                self.callout_buf = []
 
     def handle_endtag(self, tag: str) -> None:
         if self.skip_depth > 0:
@@ -300,7 +308,8 @@ class FragmentToMarkdown(HTMLParser):
                 self._emit("`")
             self.in_code = False
         elif tag in ("strong", "b"):
-            self._emit("**")
+            if self.callout_buf is None:
+                self._emit("**")
         elif tag in ("em", "i"):
             self._emit("*")
         elif tag == "a" and self.link_href is not None:
@@ -335,6 +344,12 @@ class FragmentToMarkdown(HTMLParser):
             self.table_rows = []
         elif tag == "summary":
             self._emit("\n")
+        elif tag == "div" and self.div_stack:
+            if self.div_stack.pop() and self.callout_buf is not None:
+                title = re.sub(r"\s+", " ", "".join(self.callout_buf)).strip()
+                self.callout_buf = None
+                if title:
+                    self._emit(f"\n\n**{title}**\n")
 
     def handle_data(self, data: str) -> None:
         if self.skip_depth > 0:

@@ -40,6 +40,6 @@ When Git is available, initialization attempts to commit newly created home file
 └── .wayslate-state/         # Index, pack receipts, locks and goal state
 ```
 
-**IDEMPOTENT RE-RUNS
+**IDEMPOTENT RE-RUNS**
 
 Re-running `wayslate init-home` preserves your customized `rules/user.md` and custom skills. It creates only missing files.

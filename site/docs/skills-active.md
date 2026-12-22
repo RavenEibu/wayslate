@@ -4,7 +4,7 @@
 
 HTML page: `skills-active.html`
 
-**HOW TO INVOKE ANY SKILL
+**HOW TO INVOKE ANY SKILL**
 
 In Claude Code, Codex, or Antigravity after `wayslate sync`, invoke a skill by name or ask your assistant to follow it (for example: "use `plan-change` before editing"). In MCP clients, call `wayslate_skill_read`. In web chats, paste its raw URL from `SKILLS_INDEX.md`.
 

@@ -23,7 +23,31 @@ BUILTIN_FORBIDDEN = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|ya29\.[A-Za-z0-9._-]{10,}|AKIA[0-9A-Z]{16})\b"),
 )
-SKIP = {"MANIFEST.toml", "manifest_check.py", ".git", "catalog", "__pycache__"}  # catalog = vendored third-party text
+# Kit-only structural leaks: they describe the shape of a private inventory, never a real private name
+# (owner-supplied names belong in WAYSLATE_PRIVATE_MARKERS_FILE).
+_PRIVATE_CELL = r"[`*_]*private[`*_]*"
+KIT_MARKDOWN_FORBIDDEN = (
+    (
+        "private repository inventory row",
+        re.compile(rf"\|\s*{_PRIVATE_CELL}\s*\||^\s*\|.*\|\s*{_PRIVATE_CELL}\s*$", re.I),
+    ),
+    (
+        "private origin reference",  # `**Origin:** repo:path`; URLs and plain in-kit paths are allowed
+        re.compile(r"\*\*Origin(?::\*\*|\*\*:).*?(?<![\w./-])\w[\w./-]*:(?!//)[^\s`]", re.I),
+    ),
+)
+SKIP = {"manifest_check.py", ".git", "catalog", "__pycache__"}  # catalog = vendored third-party text
+
+
+def _is_wayslate_kit(root: Path) -> bool:
+    """True only for the Wayslate source tree, not for a user repository that has its own MANIFEST.toml."""
+    if not (root / "tools" / "wayslate" / "__init__.py").is_file():
+        return False
+    try:
+        project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project")
+    except (OSError, ValueError):
+        return False
+    return isinstance(project, dict) and project.get("name") == "wayslate"
 
 
 def _load_custom_patterns():
@@ -97,12 +121,14 @@ def check_root(root: Path) -> tuple[int, str]:
                 errors.append(f"gen10 {g.get('path')}: missing target on disk: {g['target']}")
 
     custom_patterns = _load_custom_patterns()
+    is_kit = _is_wayslate_kit(root)
     for f in root.rglob("*"):
         if f.is_symlink() or not f.is_file() or any(part in SKIP for part in f.relative_to(root).parts):
             continue
         is_test = f.relative_to(root).parts[:1] == ("tests",)
         active_patterns = custom_patterns if is_test else [*BUILTIN_FORBIDDEN, *custom_patterns]
-        if not active_patterns:
+        kit_patterns = KIT_MARKDOWN_FORBIDDEN if is_kit and not is_test and f.suffix.lower() == ".md" else ()
+        if not active_patterns and not kit_patterns:
             continue
         try:
             text = f.read_text(encoding="utf-8")
@@ -111,6 +137,9 @@ def check_root(root: Path) -> tuple[int, str]:
         for n, line in enumerate(text.splitlines(), 1):
             if any(pat.search(line) for pat in active_patterns):
                 errors.append(f"private or secret marker: {f.relative_to(root)}:{n}")
+            for label, pat in kit_patterns:
+                if pat.search(line):
+                    errors.append(f"{label}: {f.relative_to(root)}:{n}")
     lines = list(errors)
     lines.append(f"{'FAIL' if errors else 'OK'}: {len(ids)} surfaces, {len(m.get('gen10', []))} gen10 dispositions, {len(errors)} problems")
     return (1 if errors else 0), "\n".join(lines)

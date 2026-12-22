@@ -4,7 +4,7 @@
 
 HTML page: `skills-overview.html`
 
-**In plain words: what is a skill?
+**In plain words: what is a skill?**
 
 Think of a **skill** as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft, auditing a pull request). Unlike **Rules**, which apply on every turn, a skill stays out of the way until that specific job comes up. In chat mode, you can simply tell your assistant “we do this every month, save it as a skill”; see [New to AI? Start here](new-to-wayslate.md).
 

@@ -1,11 +1,10 @@
 # Wayslate kit manifest: what enters the kit, from where, and its disposition.
-# The kit is CUT from ai-context by this manifest; it is not a merge of repositories.
+# The kit is CUT from its pre-extraction source by this manifest; it is not a merge of repositories.
 # disposition: candidate | decided | core | module | adapter | dev-tool | history | deferred | excluded
-# Plan: RavenEibu/ai-framework-control extraction/kit-anexable-plan-20261216.md (lane K0 gives every
-# Gen10 surface a disposition; this list starts with the ~15 named in the plan).
+# Every framework generation 10 surface has a disposition in the [[gen10]] rows below.
 
 schema = 1
-source_repo = "RavenEibu/ai-context"
+source_repo = "pre-extraction-framework"
 source_ref = "f410dcb"          # observed main on 2026-12-17; pin the copied commit per surface
 base_generation = 10
 
@@ -221,7 +220,7 @@ source_commit = "f410dcb"
 [[surface]]
 id = "learning"
 layer = "module"
-source = "EVOLUTION_CAPTURE.md + agent-hub skills/CLI + full repository survey"
+source = "EVOLUTION_CAPTURE.md + generic skills/CLI + generalized learnings"
 target = "modules/skills-learning/"
 disposition = "module"
 source_commit = "f410dcb"
@@ -333,8 +332,8 @@ target = "tools/structured_index_check.py"
 disposition = "core"
 
 # ---------------------------------------------------------------------------
-# Lane K0: disposition of every surface published in framework generation 10
-# (ai-context framework-evolution 95afdf643968, 57 surfaces). Decided 2026-12-17 by the
+# Disposition of every surface published in framework generation 10
+# (framework-evolution 95afdf643968, 57 surfaces). Decided 2026-12-17 by the
 # integrator from the owner decisions of 2026-12-16/17; the owner can change any row.
 
 [[gen10]]

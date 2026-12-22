@@ -17,7 +17,7 @@ wayslate route --root examples/team --query "invoice-idempotency"
 
 ## Fail-closed exit codes
 
-**INVARIANT // NO GUESSING ON UNKNOWN OR AMBIGUOUS NAMES
+**INVARIANT // NO GUESSING ON UNKNOWN OR AMBIGUOUS NAMES**
 
 When a project ID is unknown or a query matches multiple entries, `wayslate route` exits with code `3` and lists the matching candidates.
 
