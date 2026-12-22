@@ -35,26 +35,41 @@ def verify_receipt(raw, config, login, *, containing_commit=None):
 
 
 def _max_committed_receipt(root, config, login, relative):
-    shallow = git(root, "rev-parse", "--is-shallow-repository", allowed=(0, 128)).strip()
+    shallow = git(root, "rev-parse", "--is-shallow-repository").strip()
     if shallow == "true":
         raise Blocked("Cannot verify monotonic receipt epoch in a shallow repository.")
-    head = git(root, "rev-parse", "--verify", "HEAD", allowed=(0, 128)).strip()
+    head = git(root, "rev-parse", "--verify", "HEAD^{commit}", allowed=(0, 128)).strip()
     if not head:
-        return None
+        return None, []
     commits = git(root, "--literal-pathspecs", "log", "--first-parent",
-                  "--format=%H", head, "--", relative, allowed=(0, 128)).splitlines()
+                  "--format=%H", head, "--", relative).splitlines()
     highest = None
+    warnings = []
     for oid in commits:
         commit_id = oid.strip()
         if not commit_id:
             continue
-        blob = git(root, "show", f"{commit_id}:{relative}", allowed=(0, 128))
-        if not blob:
+        tree_entry = git(root, "--literal-pathspecs", "ls-tree", "-z", commit_id, "--", relative)
+        if not tree_entry:
             continue
-        parsed = verify_receipt(blob, config, login, containing_commit=commit_id)
+        if not tree_entry.startswith(("100644 blob ", "100755 blob ")):
+            warnings.append(f"Skipped non-file historical receipt at {commit_id[:12]}.")
+            continue
+        blob = git(root, "show", f"{commit_id}:{relative}")
+        try:
+            record = read_json(blob)
+            parsed, _ = parse_receipt_record(
+                record,
+                expected_user=login,
+                expected_branch=None,
+                containing_commit=commit_id,
+            )
+        except (Blocked, ValueError, json.JSONDecodeError) as exc:
+            warnings.append(f"Skipped unparseable historical receipt at {commit_id[:12]}: {exc}")
+            continue
         if highest is None or parsed["epoch"] > highest["epoch"]:
             highest = parsed
-    return highest
+    return highest, warnings
 
 
 def update(root, config, login, *, init=False, tasks=None, blockers=None, next_action=None, active_task=None):
@@ -62,7 +77,7 @@ def update(root, config, login, *, init=False, tasks=None, blockers=None, next_a
     branch = config.own_branch(login)
     with state_lock(git_dir(root) / "wayslate-team-receipt.lock"):
         path = local_path(root, relative)
-        committed_max = _max_committed_receipt(root, config, login, relative)
+        committed_max, history_warnings = _max_committed_receipt(root, config, login, relative)
         local_prev = None
         if path.exists():
             if init:
@@ -123,7 +138,7 @@ def update(root, config, login, *, init=False, tasks=None, blockers=None, next_a
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = (json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
         atomic_write(path, payload)
-    return {
+    result = {
         "decision": "RECORDED",
         "path": relative,
         "schema": SCHEMA,
@@ -131,6 +146,9 @@ def update(root, config, login, *, init=False, tasks=None, blockers=None, next_a
         "revision": receipt["epoch"],
         "authority": "self-reported activity",
     }
+    if history_warnings:
+        result["warnings"] = history_warnings
+    return result
 
 
 def main():

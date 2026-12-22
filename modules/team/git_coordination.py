@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import tempfile
+import warnings
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -269,31 +270,75 @@ def user_branches(repo: Path, *, include_remote: bool = False, remote: str = "or
     return sorted(local)
 
 
-def max_history_receipt(repo: Path, head: str, path: str, *, skip_commits: set[str] | None = None):
-    """Scan first-parent Git history for the highest-epoch valid receipt at `path`."""
+def max_history_receipt(
+    repo: Path,
+    head: str,
+    path: str,
+    *,
+    skip_commits: set[str] | None = None,
+    warnings_out: list[str] | None = None,
+):
+    """Scan first-parent Git history for the highest-epoch valid receipt at `path`.
+
+    Skips unparseable historical commits with a warning instead of permanently blocking
+    a contributor, does not enforce expected_branch on historical commits, and distinguishes
+    absent paths from real Git command errors.
+    """
     relative = PurePosixPath(path)
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
         raise ValueError("receipt path must be relative to the Git worktree")
     ref = str(relative)
     shallow = local_git(repo, "rev-parse", "--is-shallow-repository")
-    if shallow.returncode == 0 and shallow.stdout.decode("ascii", errors="replace").strip() == "true":
+    if shallow.returncode != 0:
+        raise ValueError(f"cannot inspect repository depth: {os.fsdecode(shallow.stderr).strip()}")
+    if shallow.stdout.decode("ascii", errors="replace").strip() == "true":
         raise ValueError("cannot verify monotonic receipt epoch in a shallow repository")
-    hist_res = local_git(repo, "--literal-pathspecs", "log", "--first-parent", "--format=%H", head, "--", ref)
-    if hist_res.returncode != 0:
+    head_check = local_git(repo, "rev-parse", "--verify", f"{head}^{{commit}}")
+    if head_check.returncode != 0:
         return None
+    hist_out = _require(
+        local_git(repo, "--literal-pathspecs", "log", "--first-parent", "--format=%H", head, "--", ref),
+        "read receipt history",
+    )
     max_previous = None
     skip = skip_commits or set()
-    for prior_commit in hist_res.stdout.decode("ascii").splitlines():
+    for prior_commit in hist_out.decode("ascii").splitlines():
         commit_id = prior_commit.strip()
         if not commit_id or commit_id in skip:
             continue
-        prior_blob = local_git(repo, "show", f"{commit_id}:{ref}")
-        if prior_blob.returncode != 0:
+        tree_out = _require(
+            local_git(repo, "--literal-pathspecs", "ls-tree", "-z", commit_id, "--", ref),
+            f"inspect historical receipt tree at {commit_id[:12]}",
+        )
+        if not tree_out:
             continue
-        prior_raw = json.loads(prior_blob.stdout)
-        if not isinstance(prior_raw, dict):
-            raise ValueError("previous receipt must be an object")
-        prior_data, _ = parse_historical_receipt(prior_raw, containing_commit=commit_id)
+        if not tree_out.startswith((b"100644 blob ", b"100755 blob ")):
+            msg = f"skipped non-file historical receipt at {commit_id[:12]}"
+            if warnings_out is not None:
+                warnings_out.append(msg)
+            else:
+                warnings.warn(msg, UserWarning, stacklevel=2)
+            continue
+        prior_blob = _require(
+            local_git(repo, "show", f"{commit_id}:{ref}"),
+            f"read historical receipt at {commit_id[:12]}",
+        )
+        try:
+            prior_raw = json.loads(prior_blob)
+            if not isinstance(prior_raw, dict):
+                raise ValueError("previous receipt must be an object")
+            prior_data, _ = parse_historical_receipt(
+                prior_raw,
+                expected_branch=None,
+                containing_commit=commit_id,
+            )
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            msg = f"skipped unparseable historical receipt at {commit_id[:12]}: {exc}"
+            if warnings_out is not None:
+                warnings_out.append(msg)
+            else:
+                warnings.warn(msg, UserWarning, stacklevel=2)
+            continue
         prior_epoch = prior_data.get("epoch")
         if isinstance(prior_epoch, int) and not isinstance(prior_epoch, bool):
             if max_previous is None or prior_epoch > max_previous["epoch"]:
@@ -312,12 +357,17 @@ def branch_receipt(repo: Path, head: str, path: str, *, expected_branch: str | N
     if not history:
         raise ValueError(f"receipt {ref!r} is missing")
     containing = history[0].strip()
-    blob_result = local_git(repo, "show", f"{head}:{ref}")
-    if blob_result.returncode != 0:
+    tree_out = _require(
+        local_git(repo, "--literal-pathspecs", "ls-tree", "-z", head, "--", ref),
+        f"inspect receipt tree at {head}",
+    )
+    if not tree_out:
         raise ValueError(f"receipt {ref!r} is missing at {head}")
-    raw_receipt = json.loads(blob_result.stdout)
+    blob_bytes = _require(local_git(repo, "show", f"{head}:{ref}"), f"read receipt at {head}")
+    raw_receipt = json.loads(blob_bytes)
     receipt, is_legacy = parse_historical_receipt(raw_receipt, expected_branch=expected_branch, containing_commit=containing)
-    max_previous = max_history_receipt(repo, head, ref, skip_commits={containing})
+    history_warnings: list[str] = []
+    max_previous = max_history_receipt(repo, head, ref, skip_commits={containing}, warnings_out=history_warnings)
     if not is_legacy:
         validate_receipt(receipt, previous=max_previous, containing_commit=containing)
     elif max_previous is not None:
@@ -325,4 +375,7 @@ def branch_receipt(repo: Path, head: str, path: str, *, expected_branch: str | N
             raise ValueError("receipt owner differs from previous receipt")
         if receipt != max_previous and receipt["epoch"] <= max_previous["epoch"]:
             raise ValueError("changed receipt requires a higher epoch")
-    return {"containing_commit": containing, "receipt": receipt}
+    result = {"containing_commit": containing, "receipt": receipt}
+    if history_warnings:
+        result["receipt_warnings"] = history_warnings
+    return result

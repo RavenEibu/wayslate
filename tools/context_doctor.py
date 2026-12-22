@@ -165,13 +165,23 @@ def check_lock(root, report):
         return
     primary_path = found[0][1]
     try:
-        upstream_lock.load_lock(root, check_files=True)
+        doc = upstream_lock.load_lock(root, check_files=True, check_blobs=False)
+    except upstream_lock.UnsupportedLockVersionError as exc:
+        report("UPSTREAM_LOCK_VERSION", "genealogy", primary_path,
+               "Upstream lock uses a newer schema version than this Wayslate release", str(exc), "WARN")
+        return
     except upstream_lock.UpstreamLockConflictError as exc:
         report("BROKEN_UPSTREAM_LOCK", "genealogy", primary_path,
                "Conflicting duplicate upstream lockfiles", str(exc), "ERROR")
+        return
     except (upstream_lock.UpstreamLockError, OSError, ValueError, TypeError, AttributeError, RuntimeError) as exc:
         report("BROKEN_UPSTREAM_LOCK", "genealogy", primary_path,
                "Check revision, ancestry and file digests", str(exc) or "inconsistent upstream lock", "ERROR")
+        return
+    if doc is not None:
+        for dest_rel, reason in upstream_lock.check_blob_drift(root, doc.data):
+            report("MANAGED_BLOB_DRIFT", "genealogy", root / dest_rel,
+                   "Managed file differs from upstream lock", reason, "WARN")
 
 
 def _is_connector_candidate(rel_parts, filename):

@@ -432,6 +432,40 @@ class ReceiptTests(RepoCase):
         verified = verify_receipt(path.read_bytes(), self.config, "contributor")
         self.assertEqual(verified["epoch"], 3)
 
+    def test_malformed_historical_receipt_and_renamed_branch_do_not_permanently_block(self):
+        import json
+        from receipt_schema import make_unified_receipt
+
+        rel = f"{self.config.receipt_dir}/contributor.json"
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Historical commit 1: valid receipt under an older branch name at epoch 4
+        renamed = make_unified_receipt(
+            user_id="contributor",
+            epoch=4,
+            updated_at="2026-12-19T00:00:00Z",
+            active_task="old-work",
+            branch="user/contributor/old-topic",
+            tasks=["old-work"],
+            blockers=[],
+            next_action="",
+        )
+        path.write_text(json.dumps(renamed, indent=2) + "\n", encoding="utf-8")
+        self.git("add", rel)
+        self.git("commit", "-qm", "Historical renamed branch receipt")
+
+        # Historical commit 2: malformed/corrupted JSON receipt
+        path.write_text("{corrupt historical json\n", encoding="utf-8")
+        self.git("add", rel)
+        self.git("commit", "-qm", "Corrupt historical receipt")
+
+        # Remove local corrupt file and recreate -> skips corrupt commit with warning, continues above epoch 4
+        path.unlink()
+        res = update(self.root, self.config, "contributor", tasks=["recovered-task"])
+        self.assertEqual(res["epoch"], 5)
+        self.assertTrue(res.get("warnings"))
+        self.assertTrue(any("unparseable historical receipt" in w for w in res["warnings"]))
+
     def test_receipt_writes_refuse_symlinked_paths(self):
         outside = self.root.parent / "outside"
         outside.mkdir()

@@ -246,3 +246,22 @@ class BranchDriftTests(unittest.TestCase):
         self.assertEqual(written["tasks"], ["legacy-t1"])
         self.assertEqual(written["blockers"], ["legacy-b1"])
         self.assertEqual(written["next_action"], "Next unified step")
+
+    def test_malformed_historical_receipt_skipped_with_warning_in_git_coordination(self):
+        self.git("switch", "user/member-1")
+        path = self.repo / "receipt.json"
+        # Historical valid commit with different branch name at epoch 2
+        path.write_text(json.dumps(receipt(epoch=2, branch="user/member-1/old-name")), encoding="utf-8")
+        self.commit()
+        # Corrupt historical commit
+        path.write_text("{not valid json", encoding="utf-8")
+        self.commit()
+        # Current valid tip at epoch 3
+        tip_val = receipt(epoch=3, branch="user/member-1")
+        path.write_text(json.dumps(tip_val), encoding="utf-8")
+        self.commit()
+        result = team.branch_receipt(self.repo, self.git("rev-parse", "HEAD"), "receipt.json",
+                                     expected_branch="user/member-1")
+        self.assertEqual(result["receipt"], tip_val)
+        self.assertTrue(result.get("receipt_warnings"))
+        self.assertTrue(any("unparseable historical receipt" in w for w in result["receipt_warnings"]))

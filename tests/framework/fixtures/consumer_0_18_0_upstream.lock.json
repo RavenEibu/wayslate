@@ -22,9 +22,13 @@
   },
   "blobs": [
     {
-      "path": "tasks/task-context.md",
-      "source": "templates/task-context.md",
-      "sha256": "8657a6099907673c97e912d2ccb12682e0d5c5450001c4125b41ffa278c2a534",
+      "path": "framework/core/AUTHORITY.md",
+      "sha256": "334945cb8aa6089c6c5258e9acbea8c1e5c427595176540ea6b34285245981f3",
+      "managed_by": "wayslate-init"
+    },
+    {
+      "path": "framework/core/CONVENTIONS.md",
+      "sha256": "4790a83e2ebf637aa1dba1015450437674c8a99eea94f975370d261594d0c05c",
       "managed_by": "wayslate-init"
     }
   ]
