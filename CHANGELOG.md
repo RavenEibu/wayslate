@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.20.0
+
+There is no `0.19.0` release. This one covers everything since `0.18.0`.
+
+- **From a lesson to a live rule:**
+  - Added `wayslate rules list` and `wayslate rules add TEXT --global|--workspace PATH`. Team workspaces get a proposal instead of a direct edit.
+  - `wayslate apply` is one transaction. It checks each linked lesson against its digest, commits the patch, its archive and its lessons together, and restores all of them if the commit fails.
+  - `wayslate learn -m` never reads standard input, so it returns even when an agent leaves a pipe open.
+  - `wayslate review nominate --help` now lists the values the command accepts.
+- **One workspace layout:**
+  - `wayslate start` adopts existing folders and drives (`CONTEXT.md`, `RULES.md`, `Proposals/`) without adding a second state file. Two spellings of the same file are reported as `WORKSPACE_AMBIGUOUS`.
+  - `check`, `doctor`, `route` and `ask` find the companion `<project>-context` workspace from the code repository, its subdirectories and its linked worktrees.
+  - The read-only starting mode is now written `MODE = READ_ONLY`. `MODE = AUDIT` is still accepted.
+- **Retrieval you can rely on:**
+  - Times, ratios, image tags and links (`17:00`, `python:3.12`, `mailto:`) no longer hide the text around them.
+  - Standing rules are indexed and lead matching answers. Proposals, candidates, raw lessons and patches stay out of the index.
+  - New solo projects are private to your login. `--mode team` projects are shared.
+- **Every client treated the same:**
+  - Installed clients are detected instead of assumed. `gemini-cli` and `antigravity` are now separate.
+  - Added opt-in `wayslate sync --rules`, which copies your approved rules into each client's global file. It counts the clients that share a file, skips symbolic links and refuses blocks edited by hand.
+  - `wayslate mcp` gained `--read-only`, `--shared-only`, Gemini CLI and Antigravity installs, `wayslate_rules_list`, `wayslate_review_list` and redacted previews. An install from `wayslate.pyz` starts that same file.
+- **Safer storage writes:** `commit_approved` needs a single-use operator receipt for the exact proposal, target and revision. WebDAV listing is bounded, `offline_cache = false` is enforced, and the cache removes only files it created.
+- **Rollout and teams:**
+  - Lockfiles use `framework/upstream.lock.json`. Older names and fields are still read and kept.
+  - Rollout stops on missing kit files or conflicts, restores your branch, isolates errors per repository and exits non-zero on failure.
+  - Team receipts share one format, `wayslate-user-receipt/v1`.
+- **Skills:** Added the `audit` skill, fixed broken skill metadata, removed provider bias, and labeled the first-party catalog as Apache-2.0.
+- **Privacy, tests and packaging:**
+  - Removed private provenance from the published docs, and `tools/manifest_check.py` now rejects it.
+  - Tests run in a temporary profile and never touch your real home or client folders. Ten end-to-end journeys cover start, learning, retrieval, upgrade, storage, MCP and portable folders.
+  - The version has a single source, the wheel, sdist and `wayslate.pyz` carry the same runtime files, and all five examples pass `wayslate check`.
+  - Added `tools/dev/release_audit.py`. CI runs it in strict mode and now covers Python 3.13. Releases attach `wayslate.pyz` to the GitHub Release, separate from the PyPI files.
+- **Upgrade notes:**
+  - Run `wayslate upgrade`. It always refreshes `rules/core.md` and keeps `rules/user.md`, your own skills and kit files you edited.
+  - The search index rebuilds itself on the first question. An MCP server started with `--read-only` asks you to run `wayslate index update` instead.
+  - Existing search roots keep their visibility, and `0.18.0` registered solo projects as shared. Set `visibility = "private"` and `owner` in `config/knowledge.toml` to change one.
+  - `[providers.gemini]` still works and stands for both `gemini-cli` and `antigravity`. Skill links move from `~/.gemini/antigravity-cli/skills` to `~/.gemini/config/skills`.
+  - Scripts that call `commit_approved` need an approval first: `python3 tools/storage_connector.py approve MANIFEST PROPOSAL TARGET`.
+  - Update consumer repositories with `wayslate rollout`. Your `context.md`, decisions and custom rules stay untouched.
+
 ## 0.18.0
 
 - **Fast-learning CLI ergonomics:**

@@ -30,9 +30,9 @@ def register(commands):
     nominate = sub.add_parser("nominate")
     nominate.add_argument("lesson", help="captured inbox filename")
     nominate_help = {
-        "origin": "candidate origin (HUMAN_NOMINATED, AI_DETECTED, INCIDENT_DERIVED, REPLAY_DERIVED)",
-        "ownership_level": "scope level (PRIVATE_PREFERENCE, PROJECT_DOMAIN, GENERIC_FRAMEWORK)",
-        "severity": "impact severity (LOW, MEDIUM, HIGH, CRITICAL)",
+        "origin": "candidate origin (AI_DETECTED, HUMAN_NOMINATED, JOINT_CONFIRMED, REAL_REGRESSION)",
+        "ownership_level": "scope level (PROJECT, DOMAIN_GENERAL, FRAMEWORK)",
+        "severity": "impact severity (HIGH, LOW)",
     }
     for field in ("origin", "ownership_level", "severity"):
         nominate.add_argument("--" + field.replace("_", "-"), required=True,

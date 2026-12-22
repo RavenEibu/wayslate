@@ -37,7 +37,7 @@ jobs:
           PYTHON
 
       - name: Install build and test tools
-        run: python -m pip install --upgrade pip build twine ".[dev]"
+        run: python -m pip install --upgrade pip build twine "setuptools>=68" ".[dev]"
 
       - name: Run full test suite and gates
         run: |
@@ -52,10 +52,15 @@ jobs:
           ./tools/bin/wayslate doctor .
           ./tools/bin/wayslate replay
 
-      - name: Build sdist, wheel, and portable zipapp (wayslate.pyz)
-        run: |
-          python -m build
-          python tools/build_zipapp.py --output dist/wayslate.pyz
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Audit the built distributions
+        run: python tools/dev/release_audit.py --dist dist --strict-dist --require-jsonschema
+
+      # dist/ goes to PyPI, so the zipapp is always built outside it.
+      - name: Build portable zipapp (wayslate.pyz)
+        run: python tools/build_zipapp.py --output zipapp/wayslate.pyz
 
       - name: Validate distributions with twine
         run: python -m twine check dist/wayslate-*.whl dist/wayslate-*.tar.gz
@@ -68,8 +73,8 @@ jobs:
           /tmp/wayslate-wheel-smoke/bin/wayslate --version
           /tmp/wayslate-wheel-smoke/bin/wayslate --help > /dev/null
           /tmp/wayslate-wheel-smoke/bin/wayslate replay
-          python "${{ github.workspace }}/dist/wayslate.pyz" --version
-          python "${{ github.workspace }}/dist/wayslate.pyz" replay
+          python "${{ github.workspace }}/zipapp/wayslate.pyz" --version
+          python "${{ github.workspace }}/zipapp/wayslate.pyz" replay
 
       - name: Upload distribution artifacts
         uses: actions/upload-artifact@v4
@@ -78,6 +83,13 @@ jobs:
           path: |
             dist/wayslate-*.whl
             dist/wayslate-*.tar.gz
+          if-no-files-found: error
+
+      - name: Upload zipapp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zipapp
+          path: zipapp/wayslate.pyz
           if-no-files-found: error
 
   publish-pypi:
@@ -98,3 +110,27 @@ jobs:
 
       - name: Publish distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  zipapp:
+    name: Attach wayslate.pyz to the GitHub Release
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download zipapp artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: zipapp
+          path: zipapp/
+
+      - name: Upload release asset (into a draft when the tag has no release yet)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null; then
+            gh release create "$TAG" --draft --verify-tag --title "Wayslate $TAG" --notes "See CHANGELOG.md."
+          fi
+          gh release upload "$TAG" zipapp/wayslate.pyz --clobber
