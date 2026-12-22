@@ -124,16 +124,19 @@ def _entries(value, key=""):
             yield from _entries(item, key)
 
 
-def _tokens(text):
+def _tokens(text, posix=True):
     """Split a command into words and operators, or return None when its quoting is unusual."""
-    lexer = shlex.shlex(text.replace("\\\r\n", "").replace("\\\n", ""), posix=True, punctuation_chars="();<>|&\n")
+    lexer = shlex.shlex(text.replace("\\\r\n", "").replace("\\\n", ""), posix=posix, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
     try:
-        return list(lexer)
+        tokens = list(lexer)
     except ValueError:
         return None
+    if posix:
+        return tokens
+    return [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
 
 
 def _segments(tokens):
@@ -317,6 +320,10 @@ def _check_text(text, bases, blocked):
         tokens = re.sub(r"[\"']", " ", text).replace("\n", " \n ").split(" ")
         tokens = [token for token in tokens if token]
     reason = _check_command(tokens, bases, blocked)
+    if not reason and "\\" in text:
+        win_tokens = _tokens(text, posix=False)
+        if win_tokens:
+            reason = _check_command(win_tokens, bases, blocked)
     for match in () if reason else re.finditer(r"\$\(([^()]+)\)|`([^`]+)`", text):
         nested = _tokens(match[1] or match[2])
         reason = reason or (nested and _check_command(nested, bases, blocked))

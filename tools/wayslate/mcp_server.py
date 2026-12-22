@@ -547,7 +547,7 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
     if common.is_link(path) or not path.is_file():
         return None, "This workspace has no RULES.md file."
     raw = path.read_bytes()
-    text = raw.decode("utf-8", errors="replace")
+    text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if _POLICY.shared_only and not (_resolve_allowed_path(str(path)) and _shareable_text(path, [text])):
         return None, "This workspace's RULES.md is withheld by --shared-only."
     owner = _owner_root(path, index.sources())
@@ -568,7 +568,8 @@ def list_rules(scope: str | None = None) -> list[dict[str, Any]]:
             continue
         raw = path.read_bytes()
         rule = {"scope": name, "visibility": visibility,
-                "sha256": hashlib.sha256(raw).hexdigest(), "text": raw.decode("utf-8", errors="replace")}
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "text": raw.decode("utf-8", errors="replace").replace("\r\n", "\n")}
         # The home copy of the core rules can be older than the kit file behind the resource.
         kit_copy = common.kit_root() / uri
         if name == "user" or (kit_copy.is_file() and kit_copy.read_bytes() == raw):
