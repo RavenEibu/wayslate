@@ -3,11 +3,11 @@
 
 Lives under tools/dev/ so it is excluded from wheels, sdists, and wayslate.pyz.
 Verifies deterministically from a repository checkout:
-  1. Single-source version parity across code, CLI, MCP, upgrade, SKILLS_INDEX, and site.
-  2. Packaging leak gate (zipapp and MANIFEST.in/sdist exclude tools/dev/ and docs/batches/).
-  3. Isolated zipapp smoke checks with decoy provider-directory immutability guard.
+  1. Single-source version parity across code, CLI, MCP, upgrade, docs, SKILLS_INDEX, and site.
+  2. Packaging leak gate (wayslate.pyz, MANIFEST.in/sdist, and real .whl + .tar.gz archives).
+  3. Isolated zipapp smoke checks with whole-account immutability & enabled-provider --no-sync guard.
   4. All example workspaces under examples/* pass `wayslate check`.
-  5. All contracts/*.schema.json pass JSON Schema structural checks and README listing.
+  5. All contracts/*.schema.json pass JSON Schema checks and README listing.
   6. Static site build check (`tools/site/build.py --check`) and `tools/manifest_check.py`.
 """
 from __future__ import annotations
@@ -16,11 +16,14 @@ import argparse
 import ast
 import fnmatch
 import hashlib
+import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
@@ -29,11 +32,19 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "team")
-FORBIDDEN_PACKAGE_PREFIXES = ("tools/dev/", "dev/", "docs/batches/", "tools/site/")
+FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
+FORBIDDEN_ROOT_PREFIXES = ("dev/",)
 FORBIDDEN_PACKAGE_NAMES = {"release_audit.py", "context_budget_probe.py"}
+STAGE_SKIP_DIRS = {".git", "build", "dist", ".cache", "__pycache__", ".wayslate-state"}
+RAW_VERSION_RE = re.compile(r"raw\.githubusercontent\.com/RavenEibu/wayslate/v([^/\s`]+)/")
 
 
-def _isolated_env(tmp_dir: Path, *, wayslate_home: Path | None = None) -> dict[str, str]:
+def _isolated_env(
+    tmp_dir: Path,
+    *,
+    wayslate_home: Path | None = None,
+    enable_providers: tuple[str, ...] = (),
+) -> dict[str, str]:
     """Build an isolated environment matching tests/_env.isolated_env without touching real $HOME."""
     repo_root = str(ROOT)
     if repo_root not in sys.path:
@@ -41,7 +52,7 @@ def _isolated_env(tmp_dir: Path, *, wayslate_home: Path | None = None) -> dict[s
     try:
         from tests._env import isolated_env  # noqa: PLC0415
 
-        return isolated_env(tmp_dir, wayslate_home=wayslate_home)
+        return isolated_env(tmp_dir, wayslate_home=wayslate_home, enable_providers=enable_providers)
     except ImportError:
         base = Path(tmp_dir).resolve()
         account = base / "account"
@@ -50,7 +61,10 @@ def _isolated_env(tmp_dir: Path, *, wayslate_home: Path | None = None) -> dict[s
         config = home / "config" / "providers.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(
-            "".join(f"[providers.{name}]\nenabled = false\n" for name in ("claude", "codex", "gemini")),
+            "".join(
+                f"[providers.{name}]\nenabled = {str(name in enable_providers).lower()}\n"
+                for name in ("claude", "codex", "gemini")
+            ),
             encoding="utf-8",
         )
         keep = ("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT")
@@ -110,17 +124,32 @@ def _run_subprocess(
     input_text: str | None = None,
     timeout: int = 120,
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        argv,
-        cwd=str(cwd),
-        env=env,
-        input=input_text,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-    )
+    try:
+        return subprocess.run(
+            argv,
+            cwd=str(cwd),
+            env=env,
+            input=input_text,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return subprocess.CompletedProcess(
+            args=argv,
+            returncode=124,
+            stdout=exc.stdout if isinstance(exc.stdout, str) else "",
+            stderr=f"TimeoutExpired after {timeout}s",
+        )
+    except OSError as exc:
+        return subprocess.CompletedProcess(
+            args=argv,
+            returncode=127,
+            stdout="",
+            stderr=f"OSError: {exc}",
+        )
 
 
 def _snapshot_tree(directory: Path) -> dict[str, tuple[str, str]]:
@@ -140,14 +169,48 @@ def _snapshot_tree(directory: Path) -> dict[str, tuple[str, str]]:
     return snap
 
 
+def unexpected_account_changes(
+    before: dict[str, tuple[str, str]],
+    after: dict[str, tuple[str, str]],
+    *,
+    allowed_prefixes: tuple[str, ...] = (".cache/wayslate-zipapp",),
+) -> list[str]:
+    """Compare full account/ snapshots and flag any mutation outside allowed cache prefixes."""
+    allowed_parents: set[str] = set()
+    for prefix in allowed_prefixes:
+        parts = prefix.strip("/").split("/")
+        for idx in range(1, len(parts)):
+            allowed_parents.add("/".join(parts[:idx]))
+
+    def is_allowed_new_path(rel: str, kind: str) -> bool:
+        if any(rel == p or rel.startswith(p + "/") for p in allowed_prefixes):
+            return True
+        return kind == "dir" and rel in allowed_parents
+
+    violations: list[str] = []
+    for rel in sorted(set(before) | set(after)):
+        b = before.get(rel)
+        a = after.get(rel)
+        if b == a:
+            continue
+        if b is None and a is not None:
+            if is_allowed_new_path(rel, a[0]):
+                continue
+            violations.append(f"added:{rel}")
+        elif a is None and b is not None:
+            violations.append(f"removed:{rel}")
+        else:
+            if a is not None and is_allowed_new_path(rel, a[0]):
+                continue
+            violations.append(f"modified:{rel}")
+    return violations
+
+
 def _build_temp_zipapp(root: Path, output: Path) -> Path:
-    proc = subprocess.run(
+    proc = _run_subprocess(
         [sys.executable, str(root / "tools" / "build_zipapp.py"), "--output", str(output)],
-        cwd=str(root),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        cwd=root,
+        env=dict(os.environ, PYTHONUTF8="1"),
         timeout=120,
     )
     if proc.returncode != 0 or not output.is_file():
@@ -155,8 +218,20 @@ def _build_temp_zipapp(root: Path, output: Path) -> Path:
     return output
 
 
+def _check_raw_url_versions(path: Path, expected: str, label: str, errors: list[str], checked: list[str]) -> None:
+    if not path.is_file():
+        errors.append(f"missing {label}")
+        return
+    checked.append(label)
+    raw_versions = sorted(set(RAW_VERSION_RE.findall(path.read_text(encoding="utf-8"))))
+    if not raw_versions:
+        errors.append(f"{label} has no versioned raw.githubusercontent.com URLs")
+    elif raw_versions != [expected]:
+        errors.append(f"{label} references versions {raw_versions}, expected [{expected!r}]")
+
+
 def check_version_parity(root: Path) -> dict[str, Any]:
-    """Verify single-source version parity across code, CLI, MCP, upgrade, SKILLS_INDEX, and site."""
+    """Verify single-source version parity across code, CLI, MCP, upgrade, docs, SKILLS_INDEX, and site."""
     root = root.resolve()
     errors: list[str] = []
     checked: list[str] = []
@@ -173,9 +248,13 @@ def check_version_parity(root: Path) -> dict[str, Any]:
         errors.append("missing tools/wayslate/_version.py")
     else:
         checked.append("tools/wayslate/_version.py")
-        parsed = _parse_version_constant(version_py)
-        if parsed != expected:
-            errors.append(f"tools/wayslate/_version.py has __version__={parsed!r}, expected {expected!r}")
+        try:
+            parsed = _parse_version_constant(version_py)
+        except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+            errors.append(f"failed to parse tools/wayslate/_version.py: {type(exc).__name__}: {exc}")
+        else:
+            if parsed != expected:
+                errors.append(f"tools/wayslate/_version.py has __version__={parsed!r}, expected {expected!r}")
 
     with tempfile.TemporaryDirectory() as td:
         env = _isolated_env(Path(td))
@@ -217,19 +296,31 @@ def check_version_parity(root: Path) -> dict[str, Any]:
             except json.JSONDecodeError as exc:
                 errors.append(f"invalid version probe JSON: {exc}")
 
-    # 5. SKILLS_INDEX.md
-    skills_index = root / "SKILLS_INDEX.md"
-    if not skills_index.is_file():
-        errors.append("missing SKILLS_INDEX.md")
-    else:
-        checked.append("SKILLS_INDEX.md")
-        raw_versions = sorted(set(re.findall(r"raw\.githubusercontent\.com/RavenEibu/wayslate/v([^/\s`]+)/", skills_index.read_text(encoding="utf-8"))))
-        if not raw_versions:
-            errors.append("SKILLS_INDEX.md has no versioned raw.githubusercontent.com URLs")
-        elif raw_versions != [expected]:
-            errors.append(f"SKILLS_INDEX.md references versions {raw_versions}, expected [{expected!r}]")
+    # 5. SKILLS_INDEX.md, START_WITH_AI.md, README.md raw URL pins + README release line
+    _check_raw_url_versions(root / "SKILLS_INDEX.md", expected, "SKILLS_INDEX.md", errors, checked)
+    _check_raw_url_versions(root / "START_WITH_AI.md", expected, "START_WITH_AI.md", errors, checked)
+    _check_raw_url_versions(root / "README.md", expected, "README.md", errors, checked)
+    readme_path = root / "README.md"
+    if readme_path.is_file():
+        readme_text = readme_path.read_text(encoding="utf-8")
+        rel_matches = sorted(set(re.findall(r"\*\*Release `(\d+\.\d+\.\d+)`", readme_text)))
+        if rel_matches != [expected]:
+            errors.append(f"README.md release badge versions {rel_matches}, expected [{expected!r}]")
 
-    # 6. site/index.html
+    # 6. CHANGELOG.md top release heading
+    changelog = root / "CHANGELOG.md"
+    if not changelog.is_file():
+        errors.append("missing CHANGELOG.md")
+    else:
+        checked.append("CHANGELOG.md")
+        changelog_text = changelog.read_text(encoding="utf-8")
+        headings = re.findall(r"^##\s+(\d+\.\d+\.\d+)\b", changelog_text, re.M)
+        if not headings:
+            errors.append("CHANGELOG.md has no versioned '## X.Y.Z' heading")
+        elif headings[0] != expected:
+            errors.append(f"CHANGELOG.md top release heading is '## {headings[0]}', expected '## {expected}'")
+
+    # 7. site/index.html
     site_index = root / "site" / "index.html"
     if not site_index.is_file():
         errors.append("missing site/index.html")
@@ -240,7 +331,7 @@ def check_version_parity(root: Path) -> dict[str, Any]:
         if byline_versions != [expected]:
             errors.append(f"site/index.html release byline versions {byline_versions}, expected [{expected!r}]")
 
-    # 7. site/js/app.js
+    # 8. site/js/app.js
     app_js = root / "site" / "js" / "app.js"
     if not app_js.is_file():
         errors.append("missing site/js/app.js")
@@ -253,7 +344,7 @@ def check_version_parity(root: Path) -> dict[str, Any]:
         elif m.group(1) != expected:
             errors.append(f"site/js/app.js setupRef fallback is v{m.group(1)}, expected v{expected}")
 
-    # 8. site/src/pages/about.html
+    # 9. site/src/pages/about.html
     about_html = root / "site" / "src" / "pages" / "about.html"
     if not about_html.is_file():
         errors.append("missing site/src/pages/about.html")
@@ -326,19 +417,141 @@ def resolve_manifest_in_files(root: Path, manifest_text: str) -> set[str]:
     return included
 
 
-def _is_forbidden_packaged_path(rel_path: str) -> bool:
-    norm = rel_path.lstrip("./")
-    if any(norm.startswith(prefix) or f"/{prefix}" in norm for prefix in FORBIDDEN_PACKAGE_PREFIXES):
+def is_forbidden_packaged_path(rel_path: str) -> bool:
+    """Return True for dev/internal paths that must never leak into shipped artifacts.
+
+    Matches `tools/dev/`, `docs/batches/`, and `tools/site/` anywhere, but matches
+    `dev/` only at the archive root (so skill folders like `.../catalog/foo/dev/SKILL.md`
+    are never falsely flagged).
+    """
+    norm = rel_path.replace("\\", "/").lstrip("./")
+    if any(norm.startswith(prefix) or f"/{prefix}" in norm for prefix in FORBIDDEN_ANYWHERE_PREFIXES):
+        return True
+    if any(norm.startswith(prefix) for prefix in FORBIDDEN_ROOT_PREFIXES):
         return True
     return Path(norm).name in FORBIDDEN_PACKAGE_NAMES
 
 
-def check_packaging_leaks(root: Path, *, zipapp_path: Path | None = None) -> dict[str, Any]:
-    """Verify neither wayslate.pyz nor MANIFEST.in/sdist leaks tools/dev/ or docs/batches/."""
+def _strip_sdist_root(member_name: str) -> str:
+    norm = member_name.replace("\\", "/").lstrip("./")
+    if "/" in norm:
+        return norm.split("/", 1)[1]
+    return norm
+
+
+def inspect_dist_archives(dist_dir: Path) -> dict[str, Any]:
+    """Inspect real .whl and .tar.gz archives under dist_dir for forbidden leaked paths."""
+    dist_dir = dist_dir.resolve()
+    errors: list[str] = []
+    wheel_entries = 0
+    sdist_archive_entries = 0
+
+    if not dist_dir.is_dir():
+        return {
+            "ok": False,
+            "wheels": [],
+            "sdists": [],
+            "wheel_entries": 0,
+            "sdist_archive_entries": 0,
+            "errors": [f"dist directory does not exist: {dist_dir}"],
+        }
+
+    wheels = sorted(dist_dir.glob("*.whl"))
+    sdists = sorted(dist_dir.glob("*.tar.gz"))
+    if not wheels:
+        errors.append(f"no .whl archive found in {dist_dir}")
+    if not sdists:
+        errors.append(f"no .tar.gz sdist archive found in {dist_dir}")
+
+    for whl in wheels:
+        try:
+            with zipfile.ZipFile(whl) as zf:
+                names = zf.namelist()
+                wheel_entries += len(names)
+                leaked = sorted(n for n in names if is_forbidden_packaged_path(n))
+                if leaked:
+                    errors.append(f"{whl.name} leaked forbidden files: {', '.join(leaked)}")
+        except (OSError, zipfile.BadZipFile) as exc:
+            errors.append(f"failed to read wheel {whl.name}: {type(exc).__name__}: {exc}")
+
+    for sdist in sdists:
+        try:
+            with tarfile.open(sdist, "r:gz") as tf:
+                members = [m.name for m in tf.getmembers() if m.isfile() or m.issym()]
+                sdist_archive_entries += len(members)
+                leaked = sorted(m for m in members if is_forbidden_packaged_path(_strip_sdist_root(m)))
+                if leaked:
+                    errors.append(f"{sdist.name} leaked forbidden files: {', '.join(leaked)}")
+        except (OSError, tarfile.TarError) as exc:
+            errors.append(f"failed to read sdist {sdist.name}: {type(exc).__name__}: {exc}")
+
+    return {
+        "ok": not errors,
+        "wheels": [p.name for p in wheels],
+        "sdists": [p.name for p in sdists],
+        "wheel_entries": wheel_entries,
+        "sdist_archive_entries": sdist_archive_entries,
+        "errors": errors,
+    }
+
+
+def _stage_checkout_for_build(root: Path, dst: Path) -> None:
+    """Copy checkout into a temp directory so setuptools never writes build/ or egg-info into root."""
+    for item in sorted(root.iterdir()):
+        if item.name in STAGE_SKIP_DIRS or item.name.endswith(".egg-info"):
+            continue
+        target = dst / item.name
+        if item.is_symlink():
+            continue
+        if item.is_dir():
+            shutil.copytree(
+                item,
+                target,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", "*.egg-info", ".DS_Store"),
+                symlinks=False,
+            )
+        elif item.is_file():
+            shutil.copy2(item, target)
+
+
+def build_dist_archives(root: Path, out_dir: Path) -> tuple[str, str]:
+    """Build real wheel and sdist into out_dir via setuptools.build_meta without dirtying root."""
+    if importlib.util.find_spec("setuptools.build_meta") is None:
+        return "SKIPPED", "setuptools.build_meta is unavailable"
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        stage = Path(td) / "src"
+        stage.mkdir()
+        _stage_checkout_for_build(root, stage)
+        script = (
+            "import sys; from setuptools import build_meta; "
+            "out = sys.argv[1]; "
+            "print(build_meta.build_sdist(out)); "
+            "print(build_meta.build_wheel(out))"
+        )
+        env = dict(os.environ, PYTHONUTF8="1", TMPDIR=td, TEMP=td, TMP=td)
+        res = _run_subprocess([sys.executable, "-c", script, str(out_dir)], cwd=stage, env=env, timeout=180)
+        if res.returncode != 0:
+            return "ERROR", f"setuptools.build_meta failed (exit {res.returncode}): {res.stderr.strip() or res.stdout.strip()}"
+    return "OK", ""
+
+
+def check_packaging_leaks(
+    root: Path,
+    *,
+    zipapp_path: Path | None = None,
+    dist_dir: Path | None = None,
+    strict_dist: bool = False,
+) -> dict[str, Any]:
+    """Verify wayslate.pyz, MANIFEST.in, and real .whl/.tar.gz archives exclude tools/dev/ and docs/batches/."""
     root = root.resolve()
     errors: list[str] = []
     zipapp_entries = 0
     sdist_entries = 0
+    wheel_entries = 0
+    sdist_archive_entries = 0
+    dist_status = "UNCHECKED"
 
     with tempfile.TemporaryDirectory() as td:
         pyz = zipapp_path
@@ -351,39 +564,72 @@ def check_packaging_leaks(root: Path, *, zipapp_path: Path | None = None) -> dic
                     "ok": False,
                     "zipapp_entries": 0,
                     "sdist_entries": 0,
+                    "wheel_entries": 0,
+                    "sdist_archive_entries": 0,
+                    "dist_status": "FAIL",
                     "errors": [str(exc)],
                 }
-        with zipfile.ZipFile(pyz) as zf:
-            names = zf.namelist()
-            zipapp_entries = len(names)
-            leaked_zip = sorted(n for n in names if _is_forbidden_packaged_path(n))
-            if leaked_zip:
-                errors.append(f"wayslate.pyz leaked forbidden files: {', '.join(leaked_zip)}")
+        try:
+            with zipfile.ZipFile(pyz) as zf:
+                names = zf.namelist()
+                zipapp_entries = len(names)
+                leaked_zip = sorted(n for n in names if is_forbidden_packaged_path(n))
+                if leaked_zip:
+                    errors.append(f"wayslate.pyz leaked forbidden files: {', '.join(leaked_zip)}")
+        except (OSError, zipfile.BadZipFile) as exc:
+            errors.append(f"failed to inspect zipapp {pyz}: {type(exc).__name__}: {exc}")
 
-    manifest_in = root / "MANIFEST.in"
-    if not manifest_in.is_file():
-        errors.append("missing MANIFEST.in")
-    else:
-        manifest_text = manifest_in.read_text(encoding="utf-8")
-        lines = [line.strip() for line in manifest_text.splitlines() if line.strip() and not line.strip().startswith("#")]
-        if "prune tools/dev" not in lines:
-            errors.append("MANIFEST.in must explicitly contain 'prune tools/dev'")
-        if any(
-            re.match(r"^(?:include|recursive-include|graft)\s+docs(?:/batches)?(?:\s|$)", line)
-            for line in lines
-        ) and "prune docs/batches" not in lines:
-            errors.append("MANIFEST.in includes docs/ without pruning docs/batches")
-        sdist_files = resolve_manifest_in_files(root, manifest_text)
-        sdist_entries = len(sdist_files)
-        leaked_sdist = sorted(f for f in sdist_files if _is_forbidden_packaged_path(f))
-        if leaked_sdist:
-            errors.append(f"MANIFEST.in/sdist file list leaked forbidden files: {', '.join(leaked_sdist)}")
+        manifest_in = root / "MANIFEST.in"
+        if not manifest_in.is_file():
+            errors.append("missing MANIFEST.in")
+        else:
+            manifest_text = manifest_in.read_text(encoding="utf-8")
+            lines = [line.strip() for line in manifest_text.splitlines() if line.strip() and not line.strip().startswith("#")]
+            if "prune tools/dev" not in lines:
+                errors.append("MANIFEST.in must explicitly contain 'prune tools/dev'")
+            if any(
+                re.match(r"^(?:include|recursive-include|graft)\s+docs(?:/batches)?(?:\s|$)", line)
+                for line in lines
+            ) and "prune docs/batches" not in lines:
+                errors.append("MANIFEST.in includes docs/ without pruning docs/batches")
+            sdist_files = resolve_manifest_in_files(root, manifest_text)
+            sdist_entries = len(sdist_files)
+            leaked_sdist = sorted(f for f in sdist_files if is_forbidden_packaged_path(f))
+            if leaked_sdist:
+                errors.append(f"MANIFEST.in/sdist file list leaked forbidden files: {', '.join(leaked_sdist)}")
+
+        # Real wheel + sdist inspection
+        if dist_dir is not None:
+            dist_res = inspect_dist_archives(dist_dir)
+            wheel_entries = dist_res["wheel_entries"]
+            sdist_archive_entries = dist_res["sdist_archive_entries"]
+            dist_status = "OK" if dist_res["ok"] else "FAIL"
+            errors.extend(dist_res["errors"])
+        else:
+            temp_dist = Path(td) / "dist"
+            status, detail = build_dist_archives(root, temp_dist)
+            if status == "SKIPPED":
+                dist_status = "SKIPPED"
+                if strict_dist:
+                    errors.append(f"real wheel/sdist build skipped (--strict-dist): {detail}")
+            elif status == "ERROR":
+                dist_status = "FAIL"
+                errors.append(detail)
+            else:
+                dist_res = inspect_dist_archives(temp_dist)
+                wheel_entries = dist_res["wheel_entries"]
+                sdist_archive_entries = dist_res["sdist_archive_entries"]
+                dist_status = "OK" if dist_res["ok"] else "FAIL"
+                errors.extend(dist_res["errors"])
 
     return {
         "name": "packaging_leaks",
         "ok": not errors,
         "zipapp_entries": zipapp_entries,
         "sdist_entries": sdist_entries,
+        "wheel_entries": wheel_entries,
+        "sdist_archive_entries": sdist_archive_entries,
+        "dist_status": dist_status,
         "errors": errors,
     }
 
@@ -394,12 +640,22 @@ def check_zipapp_smoke(
     *,
     zipapp_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run isolated zipapp smoke checks while proving decoy provider directories stay untouched."""
+    """Run isolated zipapp smoke checks while proving the entire account/ stays untouched."""
     root = root.resolve()
-    version = expected_version or _read_expected_version(root)
     errors: list[str] = []
     steps: list[str] = []
     decoy_unchanged = False
+
+    try:
+        version = expected_version or _read_expected_version(root)
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        return {
+            "name": "zipapp_smoke",
+            "ok": False,
+            "decoy_unchanged": False,
+            "steps": steps,
+            "errors": [f"cannot determine expected version: {exc}"],
+        }
 
     with tempfile.TemporaryDirectory() as td:
         base = Path(td).resolve()
@@ -418,12 +674,6 @@ def check_zipapp_smoke(
 
         env = _isolated_env(base)
         account = Path(env["HOME"])
-        decoy_roots = [
-            account / ".claude",
-            account / ".codex",
-            account / "codex",
-            account / ".gemini",
-        ]
         decoy_files = [
             account / ".claude" / "CLAUDE.md",
             account / ".claude" / "skills" / "decoy-skill" / "SKILL.md",
@@ -436,7 +686,7 @@ def check_zipapp_smoke(
             decoy.parent.mkdir(parents=True, exist_ok=True)
             decoy.write_text(f"decoy-canary-{idx}\n", encoding="utf-8")
 
-        before_decoys = {str(d): _snapshot_tree(d) for d in decoy_roots}
+        before_account = _snapshot_tree(account)
 
         # 1. --version
         ver = _run_subprocess([sys.executable, str(pyz), "--version"], cwd=base, env=env)
@@ -497,6 +747,43 @@ def check_zipapp_smoke(
             except json.JSONDecodeError as exc:
                 errors.append(f"zipapp doctor --home invalid JSON: {exc}")
 
+        # 2b. start --yes --no-sync with providers ENABLED in providers.toml (proves --no-sync is obeyed)
+        enabled_home = base / "home-providers-enabled"
+        env_enabled = _isolated_env(
+            base,
+            wayslate_home=enabled_home,
+            enable_providers=("claude", "codex", "gemini"),
+        )
+        proj_nosync = base / "smoke-nosync-enabled"
+        proj_nosync.mkdir()
+        nosync_res = _run_subprocess(
+            [
+                sys.executable,
+                str(pyz),
+                "start",
+                str(proj_nosync),
+                "--name",
+                "NoSync Providers",
+                "--owner",
+                "Sam",
+                "--language",
+                "auto",
+                "--mode",
+                "solo",
+                "--yes",
+                "--no-sync",
+            ],
+            cwd=base,
+            env=env_enabled,
+        )
+        if nosync_res.returncode == 0 and "WAYSLATE_CHECK=PASS" in nosync_res.stdout:
+            steps.append("start --no-sync (providers enabled)")
+        else:
+            errors.append(
+                f"zipapp start --no-sync with enabled providers failed: rc={nosync_res.returncode} "
+                f"{nosync_res.stdout} {nosync_res.stderr}"
+            )
+
         # 3. storage-connector.json schema validation (valid + invalid)
         gdrive_example = root / "examples" / "personal-gdrive"
         valid_conn = _run_subprocess(
@@ -515,10 +802,14 @@ def check_zipapp_smoke(
             cwd=base,
             env=env,
         )
+        try:
+            valid_findings = json.loads(valid_conn.stdout).get("findings") if valid_conn.returncode == 0 else None
+        except json.JSONDecodeError:
+            valid_findings = None
         valid_ok = (
             valid_conn.returncode == 0
             and "STORAGE_CONNECTOR_UNVERIFIED" not in (valid_conn.stdout + valid_conn.stderr)
-            and json.loads(valid_conn.stdout).get("findings") == []
+            and valid_findings == []
         )
         invalid_ok = invalid_conn.returncode == 1 and "STORAGE_CONNECTOR_INVALID" in invalid_conn.stdout
         if valid_ok and invalid_ok:
@@ -573,10 +864,13 @@ def check_zipapp_smoke(
         else:
             errors.append(f"zipapp replay failed: rc={rep.returncode} {rep.stdout} {rep.stderr}")
 
-        after_decoys = {str(d): _snapshot_tree(d) for d in decoy_roots}
-        decoy_unchanged = before_decoys == after_decoys
+        after_account = _snapshot_tree(account)
+        account_violations = unexpected_account_changes(before_account, after_account)
+        decoy_unchanged = not account_violations
         if not decoy_unchanged:
-            errors.append("decoy inherited provider directories were modified during isolated zipapp smoke checks")
+            errors.append(
+                "isolated account/ directory had unexpected mutations: " + ", ".join(account_violations)
+            )
 
     return {
         "name": "zipapp_smoke",
@@ -619,26 +913,17 @@ def check_examples(root: Path) -> dict[str, Any]:
     }
 
 
-def check_contracts(root: Path, *, check_readme: bool = True) -> dict[str, Any]:
+def check_contracts(
+    root: Path,
+    *,
+    check_readme: bool = True,
+    require_jsonschema: bool = False,
+) -> dict[str, Any]:
     """Validate all contracts/*.schema.json structurally and verify contracts/README.md listing."""
     root = root.resolve()
     contracts_dir = root / "contracts"
     errors: list[str] = []
     missing_from_readme: list[str] = []
-
-    if not contracts_dir.is_dir():
-        return {
-            "name": "contracts",
-            "ok": False,
-            "schema_count": 0,
-            "check_readme": check_readme,
-            "missing_from_readme": [],
-            "errors": ["missing contracts/ directory"],
-        }
-
-    schemas = sorted(contracts_dir.glob("*.schema.json"))
-    if not schemas:
-        errors.append("no *.schema.json files found in contracts/")
 
     validator_cls = None
     try:
@@ -648,10 +933,29 @@ def check_contracts(root: Path, *, check_readme: bool = True) -> dict[str, Any]:
     except ImportError:
         validator_cls = None
 
+    validator_name = "jsonschema" if validator_cls is not None else "stdlib-structural"
+    if require_jsonschema and validator_cls is None:
+        errors.append("jsonschema package is required (--require-jsonschema) but not installed")
+
+    if not contracts_dir.is_dir():
+        return {
+            "name": "contracts",
+            "ok": False,
+            "schema_count": 0,
+            "validator": validator_name,
+            "check_readme": check_readme,
+            "missing_from_readme": [],
+            "errors": [*errors, "missing contracts/ directory"],
+        }
+
+    schemas = sorted(contracts_dir.glob("*.schema.json"))
+    if not schemas:
+        errors.append("no *.schema.json files found in contracts/")
+
     for schema_path in schemas:
         try:
             data = json.loads(schema_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
             errors.append(f"{schema_path.name}: invalid JSON ({exc})")
             continue
         if not isinstance(data, dict):
@@ -691,6 +995,7 @@ def check_contracts(root: Path, *, check_readme: bool = True) -> dict[str, Any]:
         "name": "contracts",
         "ok": not errors,
         "schema_count": len(schemas),
+        "validator": validator_name,
         "check_readme": check_readme,
         "missing_from_readme": missing_from_readme,
         "errors": errors,
@@ -723,12 +1028,30 @@ def check_site_and_manifest(root: Path) -> dict[str, Any]:
     }
 
 
-def run_audit(root: Path = ROOT, *, skip_contracts_readme: bool = False) -> dict[str, Any]:
+def _safe_check(name: str, fn, *args, **kwargs) -> dict[str, Any]:
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "name": name,
+            "ok": False,
+            "errors": [f"{type(exc).__name__}: {exc}"],
+        }
+
+
+def run_audit(
+    root: Path = ROOT,
+    *,
+    skip_contracts_readme: bool = False,
+    dist_dir: Path | None = None,
+    strict_dist: bool = False,
+    require_jsonschema: bool = False,
+) -> dict[str, Any]:
     """Execute all 6 release audit checks deterministically from a repo checkout."""
     root = root.resolve()
     checks: list[dict[str, Any]] = []
 
-    version_result = check_version_parity(root)
+    version_result = _safe_check("version_parity", check_version_parity, root)
     checks.append(version_result)
     expected_version = version_result.get("version")
 
@@ -736,20 +1059,45 @@ def run_audit(root: Path = ROOT, *, skip_contracts_readme: bool = False) -> dict
         shared_pyz: Path | None = None
         try:
             shared_pyz = _build_temp_zipapp(root, Path(td) / "wayslate.pyz")
-        except RuntimeError:
+        except Exception:  # noqa: BLE001
             shared_pyz = None
 
-        checks.append(check_packaging_leaks(root, zipapp_path=shared_pyz))
-        checks.append(check_zipapp_smoke(root, expected_version=expected_version, zipapp_path=shared_pyz))
+        checks.append(
+            _safe_check(
+                "packaging_leaks",
+                check_packaging_leaks,
+                root,
+                zipapp_path=shared_pyz,
+                dist_dir=dist_dir,
+                strict_dist=strict_dist,
+            )
+        )
+        checks.append(
+            _safe_check(
+                "zipapp_smoke",
+                check_zipapp_smoke,
+                root,
+                expected_version=expected_version,
+                zipapp_path=shared_pyz,
+            )
+        )
 
-    checks.append(check_examples(root))
-    checks.append(check_contracts(root, check_readme=not skip_contracts_readme))
-    checks.append(check_site_and_manifest(root))
+    checks.append(_safe_check("examples", check_examples, root))
+    checks.append(
+        _safe_check(
+            "contracts",
+            check_contracts,
+            root,
+            check_readme=not skip_contracts_readme,
+            require_jsonschema=require_jsonschema,
+        )
+    )
+    checks.append(_safe_check("site_and_manifest", check_site_and_manifest, root))
 
     return {
         "root": str(root),
         "version": expected_version,
-        "status": "PASS" if all(c["ok"] for c in checks) else "FAIL",
+        "status": "PASS" if all(c.get("ok") for c in checks) else "FAIL",
         "checks": checks,
     }
 
@@ -758,6 +1106,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Wayslate checkout/CI maintainer release audit gate.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Wayslate repository checkout root")
     parser.add_argument(
+        "--dist",
+        type=Path,
+        default=None,
+        help="directory containing built .whl and .tar.gz archives to inspect (default: build in a temp dir via setuptools.build_meta)",
+    )
+    parser.add_argument(
+        "--strict-dist",
+        action="store_true",
+        help="fail if real wheel/sdist build is skipped because setuptools.build_meta is unavailable",
+    )
+    parser.add_argument(
+        "--require-jsonschema",
+        action="store_true",
+        help="fail if the jsonschema package is not installed for Draft 2020-12 schema validation",
+    )
+    parser.add_argument(
         "--skip-contracts-readme",
         action="store_true",
         help="validate all contracts/*.schema.json structurally without requiring contracts/README.md to list every schema",
@@ -765,14 +1129,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="emit JSON report")
     args = parser.parse_args(argv)
 
-    report = run_audit(args.root, skip_contracts_readme=args.skip_contracts_readme)
+    report = run_audit(
+        args.root,
+        skip_contracts_readme=args.skip_contracts_readme,
+        dist_dir=args.dist,
+        strict_dist=args.strict_dist,
+        require_jsonschema=args.require_jsonschema,
+    )
     if args.json:
         print(json.dumps(report, indent=2))
     else:
         print(f"RELEASE_AUDIT={report['status']} (version {report['version']})")
         for check in report["checks"]:
             mark = "OK" if check["ok"] else "FAIL"
-            print(f"- {check['name']}: {mark}")
+            extra = ""
+            if check["name"] == "packaging_leaks" and check.get("dist_status"):
+                extra = f" (dist={check['dist_status']})"
+            elif check["name"] == "contracts" and check.get("validator"):
+                extra = f" (validator={check['validator']})"
+            print(f"- {check['name']}: {mark}{extra}")
             for err in check["errors"]:
                 print(f"  ERROR: {err}")
     return 0 if report["status"] == "PASS" else 1

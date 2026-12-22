@@ -226,7 +226,7 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 
 ## Diagnostics, governance, onboarding, and lifecycle
 
-- `wayslate upgrade [--dry-run] [--force] [--no-sync]`: refresh kit-managed core rules, catalog, and unmodified skills inside `$WAYSLATE_HOME` while preserving `rules/user.md` and local edits unless `--force` is passed.
+- `wayslate upgrade [--dry-run] [--force] [--no-sync]`: always refreshes `rules/core.md` inside `$WAYSLATE_HOME`, never touches `rules/user.md`, and keeps other locally modified kit files unless `--force` is passed (preview with `--dry-run` and review changes to your home before updating).
 - `wayslate where [--config FILE] [--no-network] [--json]`: read-only host and environment awareness using optional user-configured `hosts.toml` probes (no hardcoded hosts or shell commands).
 - `wayslate fleet [--registry FILE] [--check] [--json | --markdown]`: read-only multi-repository Git inventory and disk coverage check (`FETCH != PULL`).
 - `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts.

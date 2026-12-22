@@ -140,5 +140,5 @@ ENVIRONMENT_A_QUALIFIED != ENVIRONMENT_B_QUALIFIED
 - `core/EVIDENCE.md` — evidence-layer claim ceiling
 - `core/SOURCE_COHERENCE.md` — Git checkout/remote/mirror preflight
 - `core/EVOLUTION.md` — semantic framework evolution channel (observed vs. adopted)
-- `core/CONTEXT_COMPILER.md` — Gen11 adaptive context compiler and rule cards
+- `core/CONTEXT_COMPILER.md` — adaptive context compiler and rule cards
 - `core/TOOLING_BASELINE.md` — cross-platform UTF-8, LF, pathlib, and OS qualification baseline

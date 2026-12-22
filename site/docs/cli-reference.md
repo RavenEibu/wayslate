@@ -23,7 +23,7 @@ These are independent examples. Substitute your own paths, project IDs and confi
 | --- | --- |
 | `wayslate init-home` | Create `$WAYSLATE_HOME` layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit. `wayslate init-home` |
 | `wayslate init` | Attach `AI_BOOTSTRAP.md`, provider adapters, and `CONTEXT.toml` to a project. Adds project files without registering a search root. `wayslate init ./atlas --name Atlas --owner Sam` |
-| `wayslate upgrade` | Refresh kit-managed core rules, catalog, and unmodified skills inside `$WAYSLATE_HOME` while preserving `rules/user.md` and local edits unless `--force` is passed. Preview changes with `--dry-run`. `wayslate upgrade --dry-run` |
+| `wayslate upgrade` | Always refreshes `rules/core.md`; never touches `rules/user.md`; keeps other locally modified kit files unless `--force` is passed. Preview changes with `--dry-run` and review changes to your home before updating. `wayslate upgrade --dry-run` |
 | `wayslate rollout` | Propagate a Wayslate release across allowlisted consumer repositories (`--registry`, `--dry-run`, `--update-registry`). Inspect one workspace without propagating changes. `wayslate rollout --check-update .` |
 | `wayslate gov` | Grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`). The grouped and direct forms run identically. `wayslate gov replay --json` |
 | `wayslate sync` | Symlink active skills into configured AI providers (supports `--dry-run`). Check destinations and conflicts before linking. `wayslate sync --only codex --dry-run` |

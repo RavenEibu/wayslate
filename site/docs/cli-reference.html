@@ -174,7 +174,7 @@
             </tr>
             <tr id="sec-upgrade" data-entry="upgrade">
               <td><code>wayslate upgrade</code></td>
-              <td>Refresh kit-managed core rules, catalog, and unmodified skills inside <code>$WAYSLATE_HOME</code> while preserving <code>rules/user.md</code> and local edits unless <code>--force</code> is passed. Preview changes with <code>--dry-run</code>.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
+              <td>Always refreshes <code>rules/core.md</code>; never touches <code>rules/user.md</code>; keeps other locally modified kit files unless <code>--force</code> is passed. Preview changes with <code>--dry-run</code> and review changes to your home before updating.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
             </tr>
             <tr id="sec-rollout" data-entry="rollout">
               <td><code>wayslate rollout</code></td>

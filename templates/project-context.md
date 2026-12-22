@@ -7,7 +7,7 @@ source_snapshot: {}
 
 # Current state — <project-name>
 
-Keep this L1 startup capsule compact (target <= 12 KB). Core sections (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`) match `wayslate init` and `examples/*`; keep optional sections brief or move detail to routed files (`decisions/`, `Tasks/`).
+Keep this L1 startup capsule compact (target <= 12 KB). Core sections (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`) match `wayslate init` and `examples/*`; keep optional sections brief or move detail to routed files (`decisions/`, `tasks/`).
 
 ## GOAL
 

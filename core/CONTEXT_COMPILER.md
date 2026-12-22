@@ -1,4 +1,4 @@
-# Gen11 Adaptive Context Compiler
+# Adaptive Context Compiler
 
 `tools/context_compiler.py` is a pure, non-authorizing context planner over host-bound snapshots. It validates a bounded dependency graph and typed intent parameters, closes mandatory dependencies in deterministic topological order, selects optional dependency groups atomically within a budget envelope, and optionally attaches contextual **Rule Cards** and **rules-only recovery** guidance when mandatory context overflows.
 

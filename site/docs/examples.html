@@ -180,7 +180,7 @@
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md">Courtyard House</a>. “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.</li>
       </ul>
       <h2 id="sec-try-an-example-locally">Try an example locally</h2>
-      <p>Run these from a Wayslate checkout. All five sample folders ship in the repository and pass <code>wayslate check</code> cleanly.</p>
+      <p>Run these from a Wayslate checkout. All five sample folders ship in the repository and pass <code>wayslate check</code> (exit 0); <code>examples/personal-gdrive</code> runs as a portable 5-file workspace and emits only the expected <code>WARN</code> about <code>CONTEXT.toml</code> until adopted via <code>wayslate start</code>.</p>
       <div class="code-block">
         <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Run unified read-only checks on any of the five examples

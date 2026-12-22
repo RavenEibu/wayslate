@@ -66,7 +66,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | `#22` | Sufficient & fresh context retrieval | `modules/knowledge/`, `tools/route_context.py`, `tools/work_context_freshness.py`, `tools/context_compiler.py` | `modules/knowledge/tests/test_knowledge.py` |
 | `#23` | Output token profiles & compaction verifier | `tools/output_profile.py`, `compact-capsule` skill | `tests/framework/test_output_profile.py` |
 | `#33` | Context Epoch (`uint64`) | `tools/context_epoch.py`, `contracts/work-context.schema.json` (`epoch`) | `tests/framework/test_context_epoch.py` |
-| `#46` | Gen11 adaptive context compiler + P1 Rule Cards / fidelity / recovery | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
+| `#46` | Adaptive context compiler + P1 Rule Cards / fidelity / recovery | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
 
 ## Adoption, BYO-Storage, diagnostics, and packaging (PR #4)
 
