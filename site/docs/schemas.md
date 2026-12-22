@@ -42,7 +42,7 @@ wayslate replay --json
 | Schema | Validates |
 | --- | --- |
 | `learning-candidate.schema.json` | Governed learning proposals staged in `learning/inbox/` or `candidates/` before review. |
-| `steward-decision.schema.json` | Signed human steward accept/reject receipts bound to a patch digest. |
+| `steward-decision.schema.json` | Recorded human steward accept/reject decisions with sequence numbers, rationale, and an optional patch digest. |
 | `evolution.schema.json` | Framework evolution channel metadata, pinned surface blob SHAs, and compatibility class. |
 | `upstream-lock.schema.json` | Pinned upstream Wayslate version and surface digests inside a consumer repository. |
 | `adoption-registry.schema.json` | Allowlist registry of consumer repositories managed by `wayslate rollout`. |

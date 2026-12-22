@@ -52,7 +52,7 @@ path = "../atlas"
 role = "code_repository"
 ```
 
-The code repository itself gets no new files. `check`, `doctor`, `route` and `ask` find the companion from the code repository, its subfolders and its linked worktrees. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
+The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
 
 ## 2. `providers.toml` (AI client skill mounts)
 

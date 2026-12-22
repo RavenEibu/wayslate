@@ -18,8 +18,8 @@ Core invariants: `SEAT = AUTHENTICATED_USER`; `FETCH != MUTATE`; `SOURCE_HEAD + 
    - Run `git fetch` into remote-tracking refs only (never pull, reset, rebase, merge, or checkout). Without a fresh fetch, label observations `CACHED_REMOTE_REFS_ONLY` or `UNVERIFIED`.
    - Run `wayslate team-status --include-remote` (add `--receipt <repo-relative-path>` with optional `{user}` placeholder to validate peer receipts at each remote tip, and `--json` for structured output). Under the hood this tests real merge conflicts with non-mutating `git merge-tree --write-tree` (never judge conflict or completeness by commit count):
      - `CONFLICT` / `CONFIRMED_MERGE_CONFLICT` or `SHARED_CONTRACT_DRIFT` -> stop and coordinate with teammates before editing or integrating.
-     - `OVERLAP` / `SHARED_FILE_DRIFT` or `SAME_TASK_DRIFT` -> inspect exact diffs (advisory).
-     - Disjoint paths -> no conflict alert.
+     - `MATERIAL_OVERLAP` / `SHARED_FILE_DRIFT` or `SAME_TASK_DRIFT` -> inspect exact diffs (advisory).
+     - `COMPATIBLE_PARALLEL` / `CLEAN` -> no conflict alert.
 3. **Verify and update unified `wayslate-user-receipt/v1` receipts at exact tip SHA**:
    - Read each peer's receipt from their exact remote tip (`wayslate team-status --include-remote --receipt ...` or `git show <tip>:...`), never from the caller's worktree.
    - Refresh your own receipt on your user branch using the unified `wayslate-user-receipt/v1` schema (`contracts/user-receipt.schema.json`) via:

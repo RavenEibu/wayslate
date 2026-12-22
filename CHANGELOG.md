@@ -11,7 +11,7 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
   - `wayslate review nominate --help` now lists the values the command accepts.
 - **One workspace layout:**
   - `wayslate start` adopts existing folders and drives (`CONTEXT.md`, `RULES.md`, `Proposals/`) without adding a second state file. Two spellings of the same file are reported as `WORKSPACE_AMBIGUOUS`.
-  - `check`, `doctor`, `route` and `ask` find the companion `<project>-context` workspace from the code repository, its subdirectories and its linked worktrees.
+  - `check`, `doctor`, `route`, `ask`, and `rules` find the companion `<project>-context` workspace from the code repository, its subdirectories, and its linked worktrees.
   - The read-only starting mode is now written `MODE = READ_ONLY`. `MODE = AUDIT` is still accepted.
 - **Retrieval you can rely on:**
   - Times, ratios, image tags and links (`17:00`, `python:3.12`, `mailto:`) no longer hide the text around them.

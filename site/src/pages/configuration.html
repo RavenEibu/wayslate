@@ -47,7 +47,7 @@ repository = "atlas"
 path = "../atlas"
 role = "code_repository"</code></pre>
       </div>
-      <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code> and <code>ask</code> find the companion from the code repository, its subfolders and its linked worktrees. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
+      <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
 
       <h2>2. <code>providers.toml</code> (AI client skill mounts)</h2>
       <p>Most people never edit this file. Wayslate finds installed clients and treats them all the same. These are the built-in locations, in alphabetical order:</p>

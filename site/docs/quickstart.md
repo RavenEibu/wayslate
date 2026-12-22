@@ -61,7 +61,7 @@ To see it on sample data, [adopt a copy of the example budget](examples.md).
 
 ## Code projects keep a clean history
 
-For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route` and `ask` then find that folder on their own from the code repository, its subfolders and its linked worktrees.
+For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.
 
 - `--link-code-pointer` adds a local `AGENTS.md` that points to the context folder. Git ignores it.
 - `--layout inline` keeps everything in one folder. `--context-repo PATH` chooses another location.

@@ -174,7 +174,7 @@ wayslate replay --json</code></pre>
           <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
           <tbody>
             <tr><td><code>learning-candidate.schema.json</code></td><td>Governed learning proposals staged in <code>learning/inbox/</code> or <code>candidates/</code> before review.</td></tr>
-            <tr><td><code>steward-decision.schema.json</code></td><td>Signed human steward accept/reject receipts bound to a patch digest.</td></tr>
+            <tr><td><code>steward-decision.schema.json</code></td><td>Recorded human steward accept/reject decisions with sequence numbers, rationale, and an optional patch digest.</td></tr>
             <tr><td><code>evolution.schema.json</code></td><td>Framework evolution channel metadata, pinned surface blob SHAs, and compatibility class.</td></tr>
             <tr><td><code>upstream-lock.schema.json</code></td><td>Pinned upstream Wayslate version and surface digests inside a consumer repository.</td></tr>
             <tr><td><code>adoption-registry.schema.json</code></td><td>Allowlist registry of consumer repositories managed by <code>wayslate rollout</code>.</td></tr>
