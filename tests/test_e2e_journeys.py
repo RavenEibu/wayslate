@@ -171,7 +171,7 @@ class SoloJourneys(Journey):
 
         rules = self.home / "rules/user.md"
         proposal = self.proposal("rainwater.patch", lambda: self.append(rules, "\n- Log rainwater in litres.\n"))
-        self.cli("review", "decide", digest, "KEEP_LOCAL", "--patch", proposal, "--reason", "Checked twice")
+        self.cli("review", "decide", digest, "KEEP_LOCAL", "--patch", proposal, "--reason", "Checked twice", "--yes")
         apply = ("apply", proposal.name, "--candidate", digest, "--yes", "--no-sync")
 
         # A lesson edited after the decision stops the patch, and nothing moves.

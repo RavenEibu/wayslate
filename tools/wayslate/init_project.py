@@ -4,10 +4,16 @@ import json
 import re
 from pathlib import Path
 
+from . import floor
 from ._version import __version__
 from .common import is_portable, kit_root, workspace_entries
 
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
+# Claude Code expands an @import again after it compacts a conversation. A plain mention would be summarized away.
+CLAUDE_ADAPTER = (
+    "# Adapter\n\n@AI_BOOTSTRAP.md\n\n"
+    "Follow `AI_BOOTSTRAP.md`, imported above. Do not add rules here.\n"
+)
 CURSOR_MDC_ADAPTER = (
     "---\n"
     "description: Wayslate project bootstrap adapter\n"
@@ -154,9 +160,17 @@ def adopt_bootstrap(repo, state, rules):
         additions.append("Start in `MODE = READ_ONLY` (formerly `MODE = AUDIT`).")
     if "EVIDENCE != AUTHORIZATION" not in text:
         additions.append("EVIDENCE != AUTHORIZATION")
+    if "wayslate rules list" not in text:
+        additions.append("Core and user rules: run `wayslate rules list`, or read `$WAYSLATE_HOME/rules/core.md` "
+                         "and `$WAYSLATE_HOME/rules/user.md`. Reread them after context compaction.")
+    sections = []
     if additions:
+        sections.append("## Wayslate entry points\n\n" + "\n".join(additions) + "\n")
+    if floor.TRIGGERS_HEADING not in text:
+        sections.append(floor.bootstrap_section(state))
+    if sections:
         with path.open("a", encoding="utf-8") as stream:
-            stream.write("\n\n## Wayslate entry points\n\n" + "\n".join(additions) + "\n")
+            stream.write("\n\n" + "\n".join(sections))
 
 
 def run(args):
@@ -182,7 +196,7 @@ def run(args):
         ("README.md", README_MD.format(name=args.name, owner=args.owner, state=state)),
         ("AI_BOOTSTRAP.md", bootstrap),
         ("AGENTS.md", ADAPTER),
-        ("CLAUDE.md", ADAPTER),
+        ("CLAUDE.md", CLAUDE_ADAPTER),
         ("GEMINI.md", ADAPTER),
         ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes)),
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),

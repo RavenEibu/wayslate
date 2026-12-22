@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-from . import rule_blocks
+from . import floor, rule_blocks
 from .common import author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file, workspace_root
 
 from modules.knowledge.secrets import has_secret
@@ -23,14 +23,17 @@ def read(path):
 
 def show(workspace, *, global_only):
     root = home()
+    directory = None if global_only else project_directory(workspace)
     sections = []
-    if not global_only:
-        sections.append(("Project rules", project_directory(workspace) / "RULES.md"))
+    if directory is not None:
+        sections.append(("Project rules", directory / "RULES.md"))
     sections += [("User rules (every project)", root / "rules" / "user.md"),
                  ("Core rules (Wayslate baseline)", root / "rules" / "core.md")]
     for index, (label, path) in enumerate(sections):
         print(f"{chr(10) if index else ''}=== {label}: {path} ===\n")
         print(read(path).strip() if path.is_file() else "(none)")
+    print(f"\n=== Automatic triggers (opt out in {root / floor.CONFIG_FILE}) ===\n")
+    print("\n".join(floor.trigger_lines(floor.disabled_triggers(directory, root))))
     return 0
 
 

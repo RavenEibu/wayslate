@@ -277,7 +277,7 @@ class Rules(Base):
             self.cli("review", "nominate", first["lesson"], "--origin", "HUMAN_NOMINATED",
                      "--ownership-level", "PROJECT", "--severity", "LOW")
         with patch.dict(self.env, {"WAYSLATE_HUMAN": "Zoé"}):
-            self.cli("review", "decide", first["sha256"], "KEEP_LOCAL", "--reason", "Reviewed")
+            self.cli("review", "decide", first["sha256"], "KEEP_LOCAL", "--reason", "Reviewed", "--yes")
         inbox = json.loads(self.cli("review", "list", "--inbox").stdout)
         record = next(item for item in inbox["candidates"] if item["candidate"]["candidate_id"] == first["sha256"])
         self.assertEqual(record["candidate"]["nominated_by"], "Zoë")
@@ -614,7 +614,7 @@ class Apply(Base):
         proposal = self.patch()
         candidate = json.loads(self.cli("review", "nominate", self.lesson.name, "--origin", "HUMAN_NOMINATED",
                                         "--ownership-level", "PROJECT", "--severity", "LOW").stdout)["candidate_id"]
-        self.cli("review", "decide", candidate, "KEEP_LOCAL", "--patch", proposal, "--reason", "Checked")
+        self.cli("review", "decide", candidate, "KEEP_LOCAL", "--patch", proposal, "--reason", "Checked", "--yes")
         original = self.lesson.read_bytes()
         self.git("rm", "-q", "--cached", f"learning/inbox/{self.lesson.name}")
         self.git("commit", "-qm", "leave the lesson untracked")

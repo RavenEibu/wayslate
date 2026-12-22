@@ -8,6 +8,7 @@ from .common import commit, git, git_root, home, kit_root, locked
 
 SEED = (                                           # (kit source, home destination)
     ("core/CORE_RULES.md", "rules/core.md"),
+    ("core/PROACTIVE_LOOP.md", "rules/proactive-loop.md"),
     ("modules/skills-learning/skills", "skills"),
     ("modules/team/skills", "skills"),
     ("modules/skills-learning/catalog", "catalog"),
@@ -29,9 +30,15 @@ CONFIG = {
 # session_log_dirs = ["~/.claude/projects"]
 # enabled = true
 """,
+    "config/autonomy.toml": """# Every automatic learning and review trigger is on by default.
+# List the ones you want to run only on request. Core rules and your own rules always apply.
+# [autonomy]
+# disabled_triggers = ["agent-retro", "audit"]
+""",
     "rules/AGENTS.md": """# Global agent rules
 
 Read `rules/core.md` (universal Wayslate baseline) and `rules/user.md` (rules grown and approved for you) first.
+`rules/proactive-loop.md` explains the per-turn loop and the automatic triggers. Read it when you need the details.
 When a project repository defines stricter rules in its own `AI_BOOTSTRAP.md`, the stricter rule wins.
 """,
     "rules/user.md": """# User rules

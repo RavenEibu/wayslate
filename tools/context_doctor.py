@@ -49,6 +49,8 @@ except ModuleNotFoundError:
         return result
 
 CONNECTOR_FILENAMES = {"storage-connector.json", "connector.json"}
+HOME_GOVERNED = ("rules", "skills", "library.md")
+TRIGGERS_HEADING = "## Automatic triggers"  # Repeated from wayslate.floor because this file also runs alone.
 TEAM_HOOKS = ("pre-commit", "pre-push", "post-checkout")
 TEAM_HOOK_MARKER = "# Wayslate team guard"
 
@@ -238,17 +240,17 @@ def check_storage_connectors(root, report):
                    "Storage connector manifest violates schema", err, "ERROR")
 
 
-def _git_readonly(root, *args):
+def _git_readonly(root, *args, strip=True):
     try:
         proc = subprocess.run(
             ["git", "--no-optional-locks", "-c", "gc.auto=0", "--literal-pathspecs", "-C", str(root), *args],
-            capture_output=True, text=True, check=False,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
     except FileNotFoundError:
         return None
     if proc.returncode != 0:
         return None
-    return proc.stdout.strip()
+    return proc.stdout.strip() if strip else proc.stdout
 
 
 def check_team_state(root, report):
@@ -399,6 +401,28 @@ def check_providers(home_dir, report):
                        f"{provider_name}: {raw_target}", "WARN")
 
 
+def check_home_learning(home_dir, report):
+    """Report lessons nobody reviewed and edits that block or bypass `wayslate apply`."""
+    inbox = home_dir / "learning" / "inbox"
+    if inbox.is_dir() and not inbox.is_symlink():
+        pending = sum(1 for path in inbox.glob("*.md") if path.is_file() and not path.is_symlink())
+        if pending:
+            report("HOME_PENDING_LESSONS", "home", "home/learning/inbox",
+                   f"{pending} pending {'lesson waits' if pending == 1 else 'lessons wait'} for review",
+                   "run the improve skill, or wayslate review list --inbox", "INFO")
+    top = _git_readonly(home_dir, "rev-parse", "--show-toplevel")
+    if not top or Path(top).resolve() != home_dir:
+        return
+    status = _git_readonly(home_dir, "-c", "core.fsmonitor=false", "status", "--porcelain", "-z", "--no-renames",
+                           "--", *HOME_GOVERNED, strip=False)
+    edited = sorted({entry[3:] for entry in (status or "").split("\0") if entry})
+    if edited:
+        shown = ", ".join(edited[:5]) + (f" and {len(edited) - 5} more" if len(edited) > 5 else "")
+        report("HOME_UNCOMMITTED_EDITS", "home", "home",
+               "Rules, skills or library.md have uncommitted edits, so wayslate apply may refuse to run. "
+               "Review and commit them", shown, "WARN")
+
+
 def diagnose_home(home_path=None):
     """Read-only diagnostics for $WAYSLATE_HOME (rules, config, connectors, index, provider symlinks)."""
     if home_path is None:
@@ -458,7 +482,7 @@ def diagnose_home(home_path=None):
             report_rel("HOME_HUMANS_CONFIG_INVALID", "home", "home/config/humans.toml",
                        "Invalid humans.toml configuration", str(exc), "ERROR")
 
-    for cfg_name in ("providers.toml", "knowledge.toml"):
+    for cfg_name in ("providers.toml", "knowledge.toml", "autonomy.toml"):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
@@ -471,6 +495,7 @@ def diagnose_home(home_path=None):
     check_index(home_dir, report_path)
 
     check_providers(home_dir, report_rel)
+    check_home_learning(home_dir, report_rel)
 
     return sorted(findings, key=lambda f: (f["path"], f["id"], str(f["evidence"])))
 
@@ -534,6 +559,13 @@ def diagnose(root):
                     report("DANGLING_REFERENCE", "links", path, "Missing local reference", value)
 
     registry = root / "CONTEXT.toml"
+    bootstrap = root / "AI_BOOTSTRAP.md"
+    # `wayslate start` adds the section when it adopts a portable workspace, which has no registry yet.
+    if registry.is_file() and bootstrap.is_file() and TRIGGERS_HEADING not in lint.read(bootstrap):
+        report("BOOTSTRAP_TRIGGERS_MISSING", "autonomy", bootstrap,
+               "Learning skills will not start on their own here. Copy the Automatic triggers section "
+               "from core/AI_BOOTSTRAP.template.md", TRIGGERS_HEADING, "INFO")
+
     if registry.is_file():
         data, errors = lint.load_registry(root)
         for error in errors:

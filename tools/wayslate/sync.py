@@ -2,8 +2,10 @@
 
 With --rules, also manage the opt-in copy of the approved user rules (see rule_blocks).
 """
+import errno
 import hashlib
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -43,6 +45,19 @@ def link_target(link: Path) -> Path | None:
         return link.resolve()
     except (OSError, RuntimeError):
         return None
+
+
+def dangling(link: Path) -> bool:
+    """Whether a symbolic link leads nowhere. A target that merely cannot be read is not dangling."""
+    if not link.is_symlink():
+        return False
+    try:
+        link.stat()
+    except OSError as error:
+        return error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP)
+    except RuntimeError:  # Python 3.12 and older can report a link loop this way.
+        return True
+    return False
 
 
 def _copy_digest(directory):
@@ -220,6 +235,15 @@ def refresh(root, only=None, dry_run=False, force_copy=False):
                     with staged_replacement(link) as staged:
                         _install_skill(skill, staged, force_copy=True)
                 print(f"{name}/{skill.name}: {'would refresh copy' if dry_run else 'refreshed copy'}")
+                continue
+            if link not in pruned and dangling(link):
+                # An active skill needs this name and the old target is gone, so no working link is lost.
+                stale = os.readlink(link)
+                mode = "would link"
+                if not dry_run:
+                    link.unlink()
+                    mode = _install_skill(skill, link, force_copy=force_copy)
+                print(f"{name}/{skill.name}: {mode}, replacing a broken link to {stale}")
                 continue
             if link not in pruned and (link.exists() or link.is_symlink()):
                 print(f"{name}/{skill.name}: destination already exists, skipped", file=sys.stderr)

@@ -125,6 +125,8 @@ class ContextPlan:
     executed: bool = False
     checkpoint_persisted: bool = False
     measured_scope: str = "FRAMED_CONTEXT_ONLY_RESERVE_SUPPLIED_BY_HOST"
+    # (rule card id, reason) for every applicable card that recovery could not keep.
+    recovery_omitted: tuple[tuple[str, str], ...] = ()
 
     @property
     def route_ready(self) -> bool:
@@ -290,18 +292,38 @@ def _read(module, allowed, reader):
     return snap.content
 
 
-def _framed_size(keys, contents):
+def _recover_rule_cards(cards, available, budget, counter):
+    """Keep the cards that fit, by priority. Return (kept, omitted with reasons, cost).
+
+    Cards arrive ordered by priority, where 0 matters most. Once one is left out, no card of a
+    lower priority may take its place: a partial payload must not hide a more important rule.
+    """
+    kept, omitted, cost, blocked_at = (), [], 0, None
+    for card in cards:
+        if blocked_at is not None and card.priority > blocked_at:
+            omitted.append((card.id, "HIGHER_PRIORITY_OMITTED"))
+            continue
+        card_cost = _measure_rule_cards((*kept, card), budget, counter)
+        if card_cost <= available:
+            kept, cost = (*kept, card), card_cost
+        else:
+            omitted.append((card.id, "RECOVERY_BUDGET"))
+            blocked_at = card.priority
+    return kept, tuple(omitted), cost
+
+
+def _framed_size(keys, contents, prefix=b""):
     # Exact byte length of the framing emitted by _render. No prompt allocation
     # while accumulating sources or measuring in byte mode.
-    size = sum(len(k) + 11 + len(contents[k]) for k in keys)
+    size = len(prefix) + sum(len(k) + 11 + len(contents[k]) for k in keys)
     if size > MAX_CONTEXT_BYTES:
         raise PlanError("CONTEXT_BYTES_LIMIT")
     return size
 
 
-def _render(keys, contents):
-    _framed_size(keys, contents)
-    return b"".join(b"=== " + key.encode("ascii") + b" ===\n" + contents[key] + b"\n\n" for key in keys)
+def _render(keys, contents, prefix=b""):
+    _framed_size(keys, contents, prefix)
+    return prefix + b"".join(b"=== " + key.encode("ascii") + b" ===\n" + contents[key] + b"\n\n" for key in keys)
 
 
 def _budget(b, counter):
@@ -315,12 +337,12 @@ def _budget(b, counter):
     if b.unit == "bytes" and (counter is not None or b.measurement_id != "utf8-framed-v1"):
         raise PlanError("INVALID_BYTE_MEASUREMENT")
 
-    def cost(keys, contents):
-        size = _framed_size(keys, contents)
+    def cost(keys, contents, prefix=b""):
+        size = _framed_size(keys, contents, prefix)
         if b.unit == "bytes":
             return size
         try:
-            n = counter(_render(keys, contents))
+            n = counter(_render(keys, contents, prefix))
         except Exception:
             raise PlanError("MEASUREMENT_FAILED") from None
         if type(n) is not int or n < 0 or (size and n == 0):
@@ -362,7 +384,9 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
     Candidate ordering/identity/allowed sources are host inputs, never model grants.
     Required-first selection follows E0.6 phase planner semantics; optional closure
     is atomic. Budget costs refer to exact framed content, not the whole host prompt.
-    Rule cards are pure, non-authorizing contextual constraints. When mandatory
+    Rule cards are pure, non-authorizing contextual constraints. Applicable cards
+    are mandatory: they are charged to the budget first, and materialize() puts them
+    before the modules, so a full budget blocks instead of dropping rules. When mandatory
     context overflows and allow_rules_only_recovery is True, the plan remains
     BLOCKED (never advancing the operation) while attaching applicable rule cards
     that fit within available_budget for host recovery guidance.
@@ -394,7 +418,8 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
         for k in required:
             contents[k] = _read(mods[k], allowed_sources, reader)
             _framed_size(tuple(contents), contents)
-        mandatory = cost(required, contents)
+        rules = render_rule_cards(applicable_cards)
+        mandatory = cost(required, contents, rules)
         suggestion = max(budget.default, mandatory)
         # The suggestion is the mandatory/default floor, not an automatic cap.
         # A trusted host's actual envelope permits relevant optional groups to
@@ -410,21 +435,16 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
                       fidelity=fidelity)
         if mandatory > available:
             if allow_rules_only_recovery:
-                picked: list[RuleCard] = []
-                recovery_cost = 0
-                for card in applicable_cards:
-                    candidate = tuple([*picked, card])
-                    card_cost = _measure_rule_cards(candidate, budget, counter)
-                    if card_cost <= available:
-                        picked.append(card)
-                        recovery_cost = card_cost
+                picked, omitted, recovery_cost = _recover_rule_cards(
+                    applicable_cards, available, budget, counter)
                 mode = "RULES_ONLY" if picked else "RULES_ONLY_EMPTY"
                 return ContextPlan(
                     "BLOCKED",
                     "BUDGET_INSUFFICIENT",
                     recovery_mode=mode,
-                    recovery_rule_cards=tuple(picked),
+                    recovery_rule_cards=picked,
                     recovery_cost=recovery_cost,
+                    recovery_omitted=omitted,
                     **common,
                 )
             return ContextPlan("BLOCKED", "BUDGET_INSUFFICIENT", **common)
@@ -440,7 +460,7 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
                     if k not in contents:
                         contents[k] = _read(mods[k], allowed_sources, reader)
                         _framed_size(tuple(contents), contents)
-                if cost((*selected, *group), contents) > available:
+                if cost((*selected, *group), contents, rules) > available:
                     raise PlanError("OPTIONAL_BUDGET")
                 selected.extend(group)
             except PlanError as exc:
@@ -448,7 +468,7 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
                     raise
                 deferred.append((key, str(exc)))
                 contents = {k: contents[k] for k in selected}
-        selected_cost = cost(selected, contents)
+        selected_cost = cost(selected, contents, rules)
         if selected_cost > available:
             raise PlanError("MEASUREMENT_CHANGED")
         return ContextPlan("PLAN_REQUIRES_AUTHORIZATION", selected=tuple(mods[k] for k in selected),
@@ -464,7 +484,9 @@ def compile_context(registry: Registry, *, intent_candidates: tuple[str, ...],
 def materialize(plan: ContextPlan, *, current_registry_revision: str,
                 allowed_sources: frozenset[Source], reader: Reader,
                 counter: Counter | None = None) -> bytes:
-    """Re-read exact selected bytes; trusted host must still check current authority
+    """Render the plan's rule cards, then the exact selected bytes read again.
+
+    The trusted host must still check current authority
     and use its existing response finalizer. This is not an execution receipt.
     """
     if (not isinstance(plan, ContextPlan) or not plan.route_ready
@@ -475,12 +497,15 @@ def materialize(plan: ContextPlan, *, current_registry_revision: str,
         raise PlanError("INVALID_HOST_INPUT")
     if any(m.source not in allowed_sources for m in plan.selected):
         raise PlanError("SOURCE_SCOPE_DENIED")
+    if any(card.source is not None and card.source not in allowed_sources for card in plan.rule_cards):
+        raise PlanError("SOURCE_SCOPE_DENIED")
+    rules = render_rule_cards(plan.rule_cards)
     contents = {m.id: _read(m, allowed_sources, reader) for m in plan.selected}
     keys = tuple(m.id for m in plan.selected)
-    measured = cost(keys, contents)
+    measured = cost(keys, contents, rules)
     if measured != plan.selected_cost or measured > plan.available_budget:
         raise PlanError("PLAN_COST_CHANGED")
-    return _render(keys, contents)
+    return _render(keys, contents, rules)
 
 
 def materialize_recovery(plan: ContextPlan) -> bytes:
@@ -539,7 +564,10 @@ def check_fidelity(plan: ContextPlan, *, rendered: bytes | None = None,
                         violations.append("STRICT_BYTE_COST_MISMATCH")
                     if plan.available_budget is not None and len(rendered) > plan.available_budget:
                         violations.append("STRICT_BUDGET_EXCEEDED")
-                cursor = 0
+                rules = render_rule_cards(plan.rule_cards)
+                if not rendered.startswith(rules):
+                    violations.append("STRICT_MISSING_RULE_CARDS")
+                cursor = len(rules)
                 for mod in plan.selected:
                     marker = b"=== " + mod.id.encode("ascii") + b" ===\n"
                     pos = rendered.find(marker, cursor)

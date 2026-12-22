@@ -12,7 +12,7 @@ from typing import Literal
 
 from . import check as check_cmd
 from . import index as index_cmd
-from . import init_home, init_project, lang, sync as sync_cmd
+from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
 from .common import atomic_write, commit, companion_for, git, git_root, home, human, locked, register_companion
 
 BANNER = r"""
@@ -272,6 +272,29 @@ def _link_pointer(code, target):
     atomic_write(pointer, body.encode("utf-8"))
 
 
+def _has_link_pointer(code):
+    pointer = code / "AGENTS.md"
+    try:
+        return pointer.is_file() and _OWN_POINTER_RE.fullmatch(pointer.read_text(encoding="utf-8")) is not None
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def _can_link_pointer(code, target):
+    try:
+        _check_link_pointer(code, target)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return False
+    return True
+
+
+def _rules_are_copied(home_dir):
+    try:
+        return bool(rule_blocks.recorded_owners(home_dir))
+    except (OSError, ValueError):
+        return False
+
+
 def _register_knowledge_root(home_dir, slug, repo, mode="solo"):
     cfg = home_dir / "config" / "knowledge.toml"
     if not cfg.is_file():
@@ -457,6 +480,18 @@ def run(args):
         print(f"  Code repository (kept clean): {code_repo}")
         print(f"  Companion context workspace: {target_dir}")
     print(f"  Project entry point: {target_dir / 'AI_BOOTSTRAP.md'}")
-    print("\nNext step: open any AI client (web chat, CLI agent, IDE assistant, MCP client, or local model) in this folder and start working.")
+    if code_repo and not link_pointer and not _has_link_pointer(code_repo):
+        print("\nAI clients opened in the code repository do not find this context on their own.")
+        linkable = _can_link_pointer(code_repo, target_dir)
+        print(f"  Open them in {target_dir}" + (", or run:" if linkable else "."))
+        if linkable:
+            print(f'    wayslate start "{code_repo}" --link-code-pointer')
+            print("  It adds an AGENTS.md that points to the context and that Git ignores.")
+    if not _rules_are_copied(home_dir):
+        print("\nTo load your rules in every AI client, in any folder and after context compaction:")
+        print("  Preview: wayslate sync --rules --dry-run")
+        print("  Apply:   wayslate sync --rules")
+    print("\nNext step: open any AI client (web chat, CLI agent, IDE assistant, MCP client, or local model) "
+          f"in {target_dir} and start working.")
     print('Try: wayslate ask "What is the current goal?"')
     return 0

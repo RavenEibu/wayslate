@@ -6,6 +6,8 @@
 
 Read `RULES.md` first. Apply the owner's optional user rules when available and compatible with project policy. Respect stricter local limits. If instructions conflict, stay read-only and surface the conflict.
 
+Core and user rules apply in every project. Run `wayslate rules list`, or read `$WAYSLATE_HOME/rules/core.md` and `$WAYSLATE_HOME/rules/user.md` (default home `~/.wayslate`). After context compaction, reread this file and those rules before acting.
+
 ## Action-time rules card
 
 Recheck before a write, commit, push, pull request, external message or handoff.
@@ -19,6 +21,26 @@ Recheck before a write, commit, push, pull request, external message or handoff.
 7. Scan outgoing changes for secrets, private data and forbidden markers (`CORE_RULES` #7).
 8. Run deterministic checks and read back the result before claiming success (`CORE_RULES` #8).
 9. Choose the lowest sufficient model tier and ask before escalating (`CORE_RULES` #9).
+
+## Automatic triggers
+
+Run these skills without being asked. Skip any listed under `[autonomy] disabled_triggers` in `CONTEXT.toml` or `$WAYSLATE_HOME/config/autonomy.toml`.
+
+- user corrects you: `epistemic-reconcile`, `learn`
+- procedure repeats or skill misfires: `skill-forge`
+- 5+ inbox lessons: `improve`
+- mistake repeats: `agent-retro`
+- risky edit: `plan-change`
+- before commit: `review-change`
+- before sharing: `privacy-gate`
+- bug: `diagnose`
+- blocked: `unblock-handoff`
+- compaction or agent switch: `handoff`
+- readiness check: `audit`
+
+Seen once: record a new multi-step procedure as `Seen once: <name>` in `context.md`. When it returns in any chat, offer `skill-forge`.
+
+Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 
 ## Default entry files
 
@@ -45,6 +67,6 @@ Resume from canonical state. Check freshness against the authoritative source be
 
 On material turns, update the active state within the authorized scope. Record the objective, decisions, blockers, exact evidence references, failed approaches and one next action. Keep transcripts, secrets and stale plans out. In read-only sessions leave files untouched. If a needed checkpoint is blocked, report `TASK_CHECKPOINT_BLOCKED` and provide a copy-ready update.
 
-Offer reusable improvements in the user's language and batch related proposals at close (`save / tweak / skip`). When a workflow repeats or a skill causes friction, suggest a skill or a specific correction. Require human review before promoting rules or activating skills. Keep private evidence out of shared proposals.
+Offer reusable improvements in the user's language and batch related proposals at close (`save / tweak / skip`). Require human review before promoting rules or activating skills. Keep private evidence out of shared proposals.
 
 Report host enforcement as `NOT_ENFORCED` unless interception and readback have been verified.

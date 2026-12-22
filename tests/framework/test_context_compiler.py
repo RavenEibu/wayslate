@@ -422,6 +422,63 @@ class CompilerTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "RECOVERY_NOT_AVAILABLE"):
             materialize_recovery(p_empty)
 
+    def test_rule_cards_are_materialized_first_and_charged(self):
+        cards = (
+            RuleCard("scope", "Scope", ("Stay within the garden plan.",), priority=0),
+            RuleCard("other", "Other", ("Never shown here.",), applies_to_intents=("other",)),
+        )
+        bare = self.plan()
+        plan = self.plan(rule_cards=cards)
+        rules = render_rule_cards((cards[0],))
+        self.assertEqual(plan.mandatory_cost, bare.mandatory_cost + len(rules))
+        self.assertEqual(plan.selected_cost, bare.selected_cost + len(rules))
+        raw = materialize(plan, current_registry_revision=REV, allowed_sources=self.allowed, reader=self.read)
+        modules = materialize(bare, current_registry_revision=REV, allowed_sources=self.allowed, reader=self.read)
+        self.assertEqual(raw, rules + modules)
+        self.assertEqual(len(raw), plan.selected_cost)
+        self.assertTrue(check_fidelity(plan, rendered=raw, expected_mode="strict").ok)
+        self.assertIn("STRICT_MISSING_RULE_CARDS", check_fidelity(plan, rendered=modules).violations)
+
+        # Rules never disappear to make modules fit: the plan blocks, and optional context gives way first.
+        self.blocked(self.plan(rule_cards=cards, budget=Budget(0, bare.mandatory_cost)), "BUDGET_INSUFFICIENT")
+        room = self.plan(optional=("optional",)).selected_cost
+        self.assertEqual(self.plan(optional=("optional",), budget=Budget(0, room)).deferred, ())
+        tight = self.plan(rule_cards=cards, optional=("optional",), budget=Budget(0, room))
+        self.assertEqual(tight.deferred, (("optional", "OPTIONAL_BUDGET"),))
+
+        counter = lambda data: len(data.split())
+        budget = Budget(1, hard_limit=500, unit="tokens", measurement_id="synthetic-words")
+        counted = self.plan(rule_cards=cards, budget=budget, counter=counter)
+        self.assertEqual(counted.selected_cost, counter(raw))
+
+    def test_materialize_rechecks_rule_card_scope(self):
+        source = self.mods[4].source
+        plan = self.plan(rule_cards=(RuleCard("bound", "Bound", ("Keep.",), source=source),))
+        with self.assertRaisesRegex(PlanError, "SOURCE_SCOPE_DENIED"):
+            materialize(plan, current_registry_revision=REV, allowed_sources=self.allowed - {source}, reader=self.read)
+
+    def test_recovery_never_prefers_a_lower_priority_and_records_omissions(self):
+        big, small = "x" * 400, "Short."
+
+        def recover(*cards, room=150):
+            plan = self.plan(budget=Budget(0, room), rule_cards=cards, allow_rules_only_recovery=True)
+            self.blocked(plan, "BUDGET_INSUFFICIENT")
+            self.assertLessEqual(plan.recovery_cost, room)
+            return plan
+
+        plan = recover(RuleCard("core", "Core", (big,)), RuleCard("minor", "Minor", (small,), priority=5))
+        self.assertEqual(plan.recovery_mode, "RULES_ONLY_EMPTY")
+        self.assertEqual(plan.recovery_omitted, (("core", "RECOVERY_BUDGET"), ("minor", "HIGHER_PRIORITY_OMITTED")))
+
+        # Cards of equal priority do not outrank each other.
+        plan = recover(RuleCard("a", "A", (big,)), RuleCard("b", "B", (small,)), RuleCard("c", "C", (small,), priority=1))
+        self.assertEqual([card.id for card in plan.recovery_rule_cards], ["b"])
+        self.assertEqual(plan.recovery_omitted, (("a", "RECOVERY_BUDGET"), ("c", "HIGHER_PRIORITY_OMITTED")))
+        self.assertEqual(materialize_recovery(plan), render_rule_cards(plan.recovery_rule_cards))
+
+        plan = recover(RuleCard("a", "A", (small,)), RuleCard("b", "B", (small,), priority=1), room=70)
+        self.assertEqual((len(plan.recovery_rule_cards), plan.recovery_omitted), (2, ()))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -42,8 +42,8 @@ class StewardReview(unittest.TestCase):
         candidate = self.nominate()
         key = candidate["candidate_id"]
         self.assertEqual(self.invoke("list"), [dict(candidate=candidate, decisions=[])])
-        first = self.invoke("decide", key, "NEEDS_MORE_EVIDENCE", "--reason", "repeat")
-        second = self.invoke("decide", key, "APPROVE_FOR_PROMOTION", "--reason", "reproduced")
+        first = self.invoke("decide", key, "NEEDS_MORE_EVIDENCE", "--reason", "repeat", "--yes")
+        second = self.invoke("decide", key, "APPROVE_FOR_PROMOTION", "--reason", "reproduced", "--yes")
         self.assertEqual(self.invoke("history", key), dict(candidate=candidate, decisions=[first, second]))
         self.assertEqual(second["sequence"], 2)
         self.assertTrue(self.lesson.is_file())

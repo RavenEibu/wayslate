@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Compact the current thread into a handoff document stored in a clear out-of-repo location so another agent or a new session can continue. Use when cutting a long thread (around 500 messages), when switching agents, or for "write the handoff".
+description: Compact the current thread into a handoff document stored in a clear out-of-repo location so another agent or a new session can continue. Use when context is being compacted, the agent changes, or work ends unfinished, and for "write the handoff".
 ---
 
 # Handoff
