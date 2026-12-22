@@ -390,7 +390,8 @@ class BrokenLinks(Base):
         self.assertNotIn("alpha", result.stderr)
         for name in ("alpha", "gamma"):
             self.assertTrue((skills / name / "SKILL.md").is_file(), name)
-        self.assertEqual(os.readlink(skills / "beta"), str(mine))
+        self.assertTrue((skills / "beta").is_symlink())
+        self.assertEqual((skills / "beta").resolve(), mine.resolve())
         self.assertTrue((skills / "personal").is_symlink())
         (skills / "beta").unlink()
         self.cli("sync")
