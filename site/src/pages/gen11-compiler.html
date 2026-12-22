@@ -1,5 +1,5 @@
-<h2>1. Gen11 Adaptive Context Compiler (<code>tools/context_compiler.py</code>)</h2>
-      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Gen11 Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
+<h2 data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Adaptive Context Compiler (<code>tools/context_compiler.py</code>)</h2>
+      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
       <ul>
         <li><strong>Mandatory closure:</strong> Closes <code>registry.kernel</code>, <code>intent.required</code>, and <code>explicit</code> modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with <code>status="BLOCKED"</code>.</li>
         <li><strong>Atomic optional selection:</strong> Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.</li>

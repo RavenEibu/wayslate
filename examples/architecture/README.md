@@ -4,6 +4,7 @@ Synthetic building-architecture (CAD) project demonstrating how Wayslate pairs t
 
 ## Layout
 
-- `CONTEXT.toml` — routing registry with a `skills` route for CAD checks.
+- `AI_BOOTSTRAP.md` — entry point and safety boundaries for any AI assistant.
+- `CONTEXT.toml` — routing registry with a `[projects.routes]` `skills` route for CAD checks.
 - `context.md` — active permit-set capsule.
 - `skills/cad-layer-audit/SKILL.md` — project-local skill for checking layer naming and scale before exporting PDFs.

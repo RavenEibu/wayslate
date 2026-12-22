@@ -23,9 +23,9 @@ These are independent examples. Substitute your own paths, project IDs and confi
 | --- | --- |
 | `wayslate init-home` | Create `$WAYSLATE_HOME` layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit. `wayslate init-home` |
 | `wayslate init` | Attach `AI_BOOTSTRAP.md`, provider adapters, and `CONTEXT.toml` to a project. Adds project files without registering a search root. `wayslate init ./atlas --name Atlas --owner Sam` |
-| `wayslate upgrade` | Refresh managed content. Preview changes with `--dry-run`. Review changes to your home before updating. `wayslate upgrade --dry-run` |
+| `wayslate upgrade` | Refresh kit-managed core rules, catalog, and unmodified skills inside `$WAYSLATE_HOME` while preserving `rules/user.md` and local edits unless `--force` is passed. Preview changes with `--dry-run`. `wayslate upgrade --dry-run` |
 | `wayslate rollout` | Propagate a Wayslate release across allowlisted consumer repositories (`--registry`, `--dry-run`, `--update-registry`). Inspect one workspace without propagating changes. `wayslate rollout --check-update .` |
-| `wayslate gov` | Run a governance command such as `gov replay`. The grouped and direct forms run the same fixtures. `wayslate gov replay --json` |
+| `wayslate gov` | Grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`). The grouped and direct forms run identically. `wayslate gov replay --json` |
 | `wayslate sync` | Symlink active skills into configured AI providers (supports `--dry-run`). Check destinations and conflicts before linking. `wayslate sync --only codex --dry-run` |
 | `wayslate gate` | Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately, or guard agent tool calls with `gate guard`. `wayslate gate message COMMIT_EDITMSG` |
 | `wayslate apply` | Verify and apply a reviewed proposal. Non-interactive runs require `--yes`. Review the diff before confirming a home commit. `wayslate apply reviewed.patch` |
@@ -44,7 +44,7 @@ These are independent examples. Substitute your own paths, project IDs and confi
 | `wayslate route` | Deterministic `CONTEXT.toml` project, `[[topics]]`, `[[specialists]]`, and task routing (exit 3 on unknown or ambiguous). Validate the registry before routing a question. `wayslate route --root . --check` |
 | `wayslate where` | Read-only host/environment awareness using optional user-configured `hosts.toml` probes (no hardcoded hosts or shell commands). Skip peer probes and inspect the local observations. `wayslate where --no-network --json` |
 | `wayslate fleet` | Read-only multi-repo dashboard, disk coverage `--check`, and drift status (`FETCH != PULL`). Look for repositories missing from your inventory. `wayslate fleet --registry projects.toml --check` |
-| `wayslate team-status` | Compare local `user/*` branches against `main` and verify monotonic per-user receipts (supports `{user}` placeholder). Uses your local remote-tracking refs. `wayslate team-status --include-remote --remote origin` |
+| `wayslate team-status` | Compare local (and optionally remote-tracking) `user/*` branches against `main`, detect divergent namesakes, and read or write schema-validated monotonic per-user receipts (`--receipt`, `--write-receipt`, `--epoch`; supports `{user}` placeholder). `wayslate team-status --include-remote --remote origin` |
 | `wayslate slice` | Deterministic Markdown outline and exact literal section/line extraction with fail-closed `--max-bytes`. Use --outline first if the section name is unknown. `wayslate slice context.md --section NEXT` |
 | `wayslate doctor` | Read-only semantic doctor (links, duplicates, storage connectors, team state, `--home` health, UTF-8/LF). Inspect findings before repairing files. `wayslate doctor . --home` |
 | `wayslate discover` | Bounded approved-root discovery emitting enrollment candidates only. Run only in a folder you intend to scan. `wayslate discover --root . --max-depth 2 --max-files 100` |

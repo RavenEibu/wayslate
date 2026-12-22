@@ -9,4 +9,6 @@ id = "garden-log"
 label = "Home Garden Log"
 readme = "README.md"
 context = "context.md"
+
+[projects.routes]
 decisions = "decisions/"

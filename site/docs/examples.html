@@ -180,26 +180,27 @@
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md">Courtyard House</a>. “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.</li>
       </ul>
       <h2 id="sec-try-an-example-locally">Try an example locally</h2>
-      <p>Run these from a Wayslate checkout. The sample folders ship in the repository. The first two checks should report zero findings and the last should print <code>ROUTING_CHECK=PASS</code>.</p>
+      <p>Run these from a Wayslate checkout. All five sample folders ship in the repository and pass <code>wayslate check</code> cleanly.</p>
       <div class="code-block">
         <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Validate a non-Git Google Drive connector manifest
-wayslate doctor examples/personal-gdrive
+        <pre><code># Run unified read-only checks on any of the five examples
+wayslate check examples/personal-gdrive
+wayslate check examples/team
 
-# Run semantic diagnostics on the team example
-wayslate doctor examples/team
+# Validate a non-Git Google Drive connector manifest
+wayslate doctor examples/personal-gdrive
 
 # Test deterministic routing on the individual example
 wayslate route --root examples/individual --check</code></pre>
       </div>
 
       <h2 id="sec-starter-templates-templates">Starter templates (<code>templates/</code>)</h2>
-      <p>When you run <code>wayslate init</code>, Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:</p>
+      <p>When you run <code>wayslate init --full</code> or <code>wayslate init --mode team</code> (without <code>--minimal</code>), Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:</p>
       <ul>
-        <li><code>templates/project-readme.md</code>: Project front door listing purpose, authority boundaries, and entry points.</li>
-        <li><code>templates/project-context.md</code>: L1 startup capsule (Goal, Current State, Active Tasks, Decisions, Next Steps).</li>
-        <li><code>templates/task-context.md</code>: L2 bounded task capsule for resuming a single task without loading full history.</li>
-        <li><code>templates/task-artifacts.md</code>: Index of evidence, diffs, and outputs linked from a task.</li>
+        <li><code>templates/project-readme.md</code>: Project front door listing role, priorities, evidence discipline, and safety boundaries.</li>
+        <li><code>templates/project-context.md</code>: L1 startup capsule aligned with <code>wayslate init</code> and <code>examples/*</code> (<code>GOAL</code>, <code>CURRENT</code>, <code>CONSTRAINTS</code>, <code>NEXT</code>, plus optional <code>ACTIVE TASKS</code>, <code>DECISIONS</code>, and environment notes).</li>
+        <li><code>templates/task-context.md</code>: L2 bounded task capsule (<code>tasks/&lt;id&gt;/current.md</code> or <code>projects/&lt;project&gt;/tasks/&lt;id&gt;.md</code>) covering <code>GOAL</code>, <code>CURRENT</code>, <code>NEXT</code>, <code>CONSTRAINTS</code>, provenance, and blockers.</li>
+        <li><code>templates/task-artifacts.md</code>: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.</li>
       </ul>
 
       <nav class="pager" aria-label="Page navigation">

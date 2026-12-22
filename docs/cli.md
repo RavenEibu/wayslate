@@ -101,7 +101,7 @@ name = "Sam"
 language = "es-AR"
 ```
 
-`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language.
+`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language.
 
 Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`.
 
@@ -226,6 +226,11 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 
 ## Diagnostics, governance, onboarding, and lifecycle
 
+- `wayslate upgrade [--dry-run] [--force] [--no-sync]`: refresh kit-managed core rules, catalog, and unmodified skills inside `$WAYSLATE_HOME` while preserving `rules/user.md` and local edits unless `--force` is passed.
+- `wayslate where [--config FILE] [--no-network] [--json]`: read-only host and environment awareness using optional user-configured `hosts.toml` probes (no hardcoded hosts or shell commands).
+- `wayslate fleet [--registry FILE] [--check] [--json | --markdown]`: read-only multi-repository Git inventory and disk coverage check (`FETCH != PULL`).
+- `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts.
+- `wayslate gov <subcommand>`: grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`); each subcommand also runs directly at the top level.
 - `wayslate onboard`: resumable multi-stage project onboarding emitting `deployment-v2` and deterministic `L0-L4` blueprints (F-015, #15).
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
@@ -242,7 +247,7 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
-## Team safeguards (0.17.0)
+## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
   reports rejected methods. Use `explain` to inspect permitted choices privately.

@@ -40,7 +40,7 @@ Wayslate is **not** an instant magic assistant that already knows your habits on
 
 Start with zero setup in any AI chat (portable 5-file convention), or install the CLI when you want local offline indexing, deterministic checks, and team guards (adding `CONTEXT.toml`, `$WAYSLATE_HOME`, and reviewable patches on top of the same core rules).
 
-### Option A: Start in 30 seconds (any web chat, no terminal)
+### Option A: Start in any web chat (no terminal required)
 
 Paste this **general-purpose prompt** (in **any language**) into **any AI client** connected to Google Drive, Dropbox, Notion, or a local folder. Add your topic and storage, or let the AI ask you:
 

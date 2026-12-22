@@ -20,7 +20,7 @@ Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the an
 
 ### CLI quickstart (`docs/quickstart.md`)
 One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
-Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Non-interactive setup; The four daily commands
+Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
@@ -36,7 +36,7 @@ Sections: Command not found or unrecognized arguments; My project looks empty; N
 
 ### About Wayslate (`docs/about.md`)
 Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends.
-Sections: The original problem Wayslate solved; One framework across every domain; Team safeguards in 0.17.0; Status and licensing; Support and enterprise contact
+Sections: The original problem Wayslate solved; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ## Core concepts
 
@@ -104,7 +104,7 @@ Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check
 
 ### Context slicing for long files (`docs/gen11-compiler.md`)
 Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models.
-Sections: 1. Gen11 Adaptive Context Compiler (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context Epochs (tools/context_epoch.py)
+Sections: 1. Adaptive Context Compiler (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context Epochs (tools/context_epoch.py)
 
 ### Working with a team (`docs/team-mode.md`)
 Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.

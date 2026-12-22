@@ -6,6 +6,8 @@ Synthetic multi-contributor repository using `modules/team/` for per-user branch
 
 Each concurrent workstream lives in its own folder so contributors do not collide on a single status file:
 
+- `AI_BOOTSTRAP.md` — entry point and team review boundaries for any AI assistant.
+- `CONTEXT.toml` — project registry, `task_glob`, and `[projects.routes]` `tasks` route.
 - `tasks/invoice-idempotency/current.md` + `candidates/` (owned by `user/dana`)
 - `tasks/webhook-backoff/current.md` + `candidates/` (owned by `user/omar`)
 

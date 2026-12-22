@@ -174,7 +174,7 @@
             </tr>
             <tr id="sec-upgrade" data-entry="upgrade">
               <td><code>wayslate upgrade</code></td>
-              <td>Refresh managed content. Preview changes with <code>--dry-run</code>. Review changes to your home before updating.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
+              <td>Refresh kit-managed core rules, catalog, and unmodified skills inside <code>$WAYSLATE_HOME</code> while preserving <code>rules/user.md</code> and local edits unless <code>--force</code> is passed. Preview changes with <code>--dry-run</code>.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
             </tr>
             <tr id="sec-rollout" data-entry="rollout">
               <td><code>wayslate rollout</code></td>
@@ -182,7 +182,7 @@
             </tr>
             <tr id="sec-gov" data-entry="gov">
               <td><code>wayslate gov</code></td>
-              <td>Run a governance command such as <code>gov replay</code>. The grouped and direct forms run the same fixtures.<br><code class="cli-example">wayslate gov replay --json</code></td>
+              <td>Grouped entry point for the 10 governance and advanced deterministic checks (<code>plan</code>, <code>thread</code>, <code>handoff-check</code>, <code>preflight</code>, <code>onboard</code>, <code>privacy-check</code>, <code>discover</code>, <code>clean</code>, <code>replay</code>, <code>route-log</code>). The grouped and direct forms run identically.<br><code class="cli-example">wayslate gov replay --json</code></td>
             </tr>
             <tr id="sec-sync" data-entry="sync">
               <td><code>wayslate sync</code></td>
@@ -244,7 +244,7 @@
             </tr>
             <tr id="sec-team-status" data-entry="team-status">
               <td><code>wayslate team-status</code></td>
-              <td>Compare local <code>user/*</code> branches against <code>main</code> and verify monotonic per-user receipts (supports <code>{user}</code> placeholder). Uses your local remote-tracking refs.<br><code class="cli-example">wayslate team-status --include-remote --remote origin</code></td>
+              <td>Compare local (and optionally remote-tracking) <code>user/*</code> branches against <code>main</code>, detect divergent namesakes, and read or write schema-validated monotonic per-user receipts (<code>--receipt</code>, <code>--write-receipt</code>, <code>--epoch</code>; supports <code>{user}</code> placeholder).<br><code class="cli-example">wayslate team-status --include-remote --remote origin</code></td>
             </tr>
             <tr id="sec-slice" data-entry="slice">
               <td><code>wayslate slice</code></td>

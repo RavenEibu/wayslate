@@ -4,7 +4,8 @@ Minimal single-user Wayslate repository: one person tracking seasonal notes, dec
 
 ## Layout
 
-- `CONTEXT.toml` — routing registry for the repository.
+- `AI_BOOTSTRAP.md` — entry point and safety boundaries for any AI assistant.
+- `CONTEXT.toml` — routing registry for the repository with a `[projects.routes]` `decisions` route.
 - `context.md` — current state (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`).
 - `decisions/001-drip-schedule.md` — a durable decision linked on demand.
 

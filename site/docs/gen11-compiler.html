@@ -128,8 +128,8 @@
       <h1 tabindex="-1">Context slicing for long files</h1>
       <p class="doc-lead">Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models.</p>
       <p class="doc-alt-link"><a class="inline-link" href="gen11-compiler.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Gen11 Adaptive Context Compiler (<code>tools/context_compiler.py</code>)</h2>
-      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Gen11 Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
+<h2 id="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Adaptive Context Compiler (<code>tools/context_compiler.py</code>)</h2>
+      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
       <ul>
         <li><strong>Mandatory closure:</strong> Closes <code>registry.kernel</code>, <code>intent.required</code>, and <code>explicit</code> modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with <code>status="BLOCKED"</code>.</li>
         <li><strong>Atomic optional selection:</strong> Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.</li>
@@ -165,7 +165,7 @@ wayslate slice docs/cli.md --section "Installation" --shallow --json</code></pre
     <nav class="toc" aria-label="On this page">
       <div class="toc-title">ON THIS PAGE</div>
       <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" class="" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Gen11 Adaptive Context Compiler (tools/context_compiler.py)</a></li>
+        <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" class="" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Adaptive Context Compiler (tools/context_compiler.py)</a></li>
         <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" class="" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown Slicing (wayslate slice)</a></li>
         <li><a href="#sec-3-context-epochs-tools-context-epoch-py" class="" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context Epochs (tools/context_epoch.py)</a></li>
       </ul>
