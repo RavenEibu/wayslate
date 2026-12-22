@@ -97,7 +97,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Neutral client detection | Installed clients are detected and none is preferred; `gemini-cli` and `antigravity` are separate | `tools/wayslate/common.py`, `config/providers.toml` | `tests/test_closed_loop_rules.py` |
 | Release audit | Version parity, packaging leaks, zipapp smoke, examples, schemas and site | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |
 
-## Added after `0.20.0`
+## Added in `0.21.0`
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|

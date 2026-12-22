@@ -115,9 +115,9 @@ Paste this **general-purpose prompt** (in **any language**) into **any AI client
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.21.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.21.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.21.0/SKILLS_INDEX.md
 ```
 
 > Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
@@ -241,7 +241,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.20.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with three profiles over one file format (Portable, Lite, Full), a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that refreshes itself and puts your standing rules first, `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.21.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with three profiles over one file format (Portable, Lite, Full), a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that refreshes itself and puts your standing rules first, `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).
