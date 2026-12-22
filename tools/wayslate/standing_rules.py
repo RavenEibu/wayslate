@@ -10,7 +10,7 @@ import sys
 
 from . import floor, rule_blocks
 from .common import (author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file,
-                     require_working_companion, workspace_entries)
+                     require_working_companion, workspace_entries, workspace_profile)
 
 from modules.knowledge.secrets import has_secret
 
@@ -34,7 +34,8 @@ def show(workspace, *, global_only):
         print(f"{chr(10) if index else ''}=== {label}: {path} ===\n")
         print(read(path).strip() if path.is_file() else "(none)")
     print(f"\n=== Automatic triggers (opt out in {root / floor.CONFIG_FILE}) ===\n")
-    print("\n".join(floor.trigger_lines(floor.disabled_triggers(directory, root))))
+    profile = (workspace_profile(directory) or "full") if directory is not None else "full"
+    print("\n".join(floor.trigger_lines(floor.disabled_triggers(directory, root), profile=profile)))
     return 0
 
 

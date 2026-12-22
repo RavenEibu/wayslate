@@ -1,6 +1,6 @@
 # Example workspaces and templates
 
-> Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.
+> Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.
 
 HTML page: `examples.html`
 

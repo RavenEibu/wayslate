@@ -19,7 +19,7 @@ Wayslate keeps what an AI needs to work with you (context, standing rules, decis
 
 <p align="center">
   <sub>
-    <a href="https://raveneibu.github.io/wayslate/#demos"><strong>Explore five fictional workspaces</strong></a> to see how preferences, decisions, skills, and handoffs carry over between assistants.
+    <a href="https://raveneibu.github.io/wayslate/#demos"><strong>Explore six fictional workspaces</strong></a> to see how preferences, decisions, skills, and handoffs carry over between assistants.
   </sub>
 </p>
 

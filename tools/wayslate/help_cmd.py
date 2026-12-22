@@ -176,6 +176,10 @@ def run(args, commands, parser):
         print(GUIDE.format(topics=", ".join(TOPIC_NAMES)), end="")
     elif args.subcommand and topic in commands.choices:
         commands.choices[topic].parse_args([*args.subcommand, "--help"])  # prints the help and exits
+    elif args.subcommand and topic in TOPIC_NAMES:
+        print(f"wayslate help: topic {topic!r} does not take extra arguments: {' '.join(args.subcommand)}",
+              file=sys.stderr)
+        return 2
     elif topic == "all":
         parser.print_help()
     elif topic in TOPICS:

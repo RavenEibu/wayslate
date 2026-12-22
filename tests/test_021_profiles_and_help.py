@@ -381,6 +381,35 @@ class Help(Base):
         self.cli("help", "autonomy")
         self.assertEqual(sorted(os.fspath(p) for p in self.base.rglob("*")), before)
 
+    def test_extra_arguments_on_non_command_topic_fail(self):
+        for extra in (("lite", "extra"), ("rag", "foo"), ("all", "bogus")):
+            result = self.cli("help", *extra, code=2)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("does not take extra arguments", result.stderr)
+
+    def test_rules_list_respects_lite_profile_and_bom_and_crlf_upgrade(self):
+        lite_rules = self.cli("rules", "list", "--workspace", str(ROOT / "examples/personal-lite")).stdout
+        triggers_section = lite_rules.split("=== Automatic triggers", 1)[1]
+        for skill in floor.LITE_SKILLS:
+            self.assertIn(skill, triggers_section)
+        for full_only in ("improve", "agent-retro", "review-change", "privacy-gate", "unblock-handoff", "audit"):
+            self.assertNotIn(full_only, triggers_section)
+
+        # UTF-8 BOM in Lite AI_BOOTSTRAP.md and CRLF in CONTEXT.toml survive upgrade cleanly.
+        ws = self.base / "bom-crlf-lite"
+        ws.mkdir()
+        self.cli("start", str(ws), "--yes", "--no-sync", "--profile", "lite")
+        bootstrap = ws / "AI_BOOTSTRAP.md"
+        bootstrap.write_bytes(b"\xef\xbb\xbf" + bootstrap.read_bytes() + b"\nCustom note to preserve.\n")
+        reg = ws / "CONTEXT.toml"
+        reg.write_bytes(reg.read_bytes().replace(b"\n", b"\r\n"))
+        self.cli("start", str(ws), "--yes", "--no-sync", "--profile", "full")
+        self.assertIn("Custom note to preserve.", bootstrap.read_text(encoding="utf-8-sig"))
+        self.assertNotIn("# Wayslate Lite", bootstrap.read_text(encoding="utf-8-sig"))
+        upgraded_raw = reg.read_bytes()
+        self.assertIn(b'readme = "README.md"\r\n', upgraded_raw)
+        self.assertNotIn(b'readme = "README.md"\n', upgraded_raw.replace(b"\r\n", b""))
+
 
 if __name__ == "__main__":
     unittest.main()

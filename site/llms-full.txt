@@ -27,7 +27,7 @@ Where Wayslate stores rules, active skills, the optional skill catalog, lessons,
 Sections: Setting WAYSLATE_HOME; Home directory structure
 
 ### Example workspaces and templates (`docs/examples.md`)
-Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.
+Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.
 Sections: Why start from an example; The 6 reference workspaces; Try a question in each workspace; Try an example locally; Turn a chat workspace into a local one; Starter templates (templates/)
 
 ### Troubleshooting (`docs/troubleshooting.md`)
