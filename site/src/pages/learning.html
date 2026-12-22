@@ -46,8 +46,8 @@ wayslate rules add "Cite the source of every figure" --global</code></pre>
         <li><strong>A person confirms.</strong> The command asks in the terminal. Without a terminal it stops unless <code>--yes</code> is present. An agent should pass <code>--yes</code> only after you approved that exact text.</li>
         <li><strong>Teams review.</strong> In a team workspace, <code>--workspace</code> writes a proposal under <code>learning/proposals/</code> and leaves <code>RULES.md</code> alone.</li>
         <li><strong>Safe to repeat.</strong> A rule that already exists changes nothing. A suspected password or token stops the command with exit code <code>3</code>.</li>
-        <li><strong>Commits.</strong> <code>--global</code> commits <code>rules/user.md</code> alone. <code>--workspace</code> leaves the commit to you. Run <code>wayslate index update</code> afterward so search finds the new project rule.</li>
-        <li><strong>Code projects.</strong> <code>rules</code> does not look for the companion folder. Name it with <code>--workspace ../atlas-context</code>. With <code>--workspace .</code> the rule goes into the code repository, and a team gets no proposal.</li>
+        <li><strong>Commits and search.</strong> <code>--global</code> commits <code>rules/user.md</code> alone; <code>--workspace</code> leaves the commit to you. Both refresh an existing search index automatically.</li>
+        <li><strong>Code projects.</strong> When you run <code>rules list</code> or <code>rules add --workspace .</code> inside a code repository, Wayslate resolves its companion <code>&lt;project&gt;-context</code> folder automatically (including team proposal routing) so the code repo stays clean.</li>
       </ul>
 
       <h2>Copy your rules into each AI client (optional)</h2>

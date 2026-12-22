@@ -45,8 +45,8 @@ wayslate rules add "Cite the source of every figure" --global
 - **A person confirms.** The command asks in the terminal. Without a terminal it stops unless `--yes` is present. An agent should pass `--yes` only after you approved that exact text.
 - **Teams review.** In a team workspace, `--workspace` writes a proposal under `learning/proposals/` and leaves `RULES.md` alone.
 - **Safe to repeat.** A rule that already exists changes nothing. A suspected password or token stops the command with exit code `3`.
-- **Commits.** `--global` commits `rules/user.md` alone. `--workspace` leaves the commit to you. Run `wayslate index update` afterward so search finds the new project rule.
-- **Code projects.** `rules` does not look for the companion folder. Name it with `--workspace ../atlas-context`. With `--workspace .` the rule goes into the code repository, and a team gets no proposal.
+- **Commits and search.** `--global` commits `rules/user.md` alone; `--workspace` leaves the commit to you. Both refresh an existing search index automatically.
+- **Code projects.** When you run `rules list` or `rules add --workspace .` inside a code repository, Wayslate resolves its companion `<project>-context` folder automatically (including team proposal routing) so the code repo stays clean.
 
 ## Copy your rules into each AI client (optional)
 

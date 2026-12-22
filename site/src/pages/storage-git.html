@@ -13,10 +13,9 @@
         </table>
       </div>
 
-      <p>With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so <code>check</code>, <code>doctor</code>, <code>route</code> and <code>ask</code> work from the code repository, its subfolders and its linked worktrees. Two things to know:</p>
+      <p>With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:</p>
       <ul>
         <li>An AI client that opens only the code folder will not see the companion by itself. Run <code>wayslate start ~/my-repo --link-code-pointer</code> to add a local <code>AGENTS.md</code> that Git ignores.</li>
-        <li><code>wayslate rules</code> needs the folder by name: <code>wayslate rules list --workspace ../my-repo-context</code>. Without it, a new rule goes into the code repository.</li>
       </ul>
 
       <h2>Example connector manifest</h2>

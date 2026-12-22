@@ -17,7 +17,7 @@ HTML page: `cli-reference.html`
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Check that a workspace is healthy | `wayslate check DIR` |
 
-The examples below are independent. Substitute your own paths, project IDs and configuration files. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route` and `ask` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
+The examples below are independent. Substitute your own paths, project IDs and configuration files. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route`, `ask`, and `rules` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
 
 ## Daily & MCP commands
 
