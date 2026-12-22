@@ -53,6 +53,25 @@ jobs:
         shell: bash
         run: python -m pip install --upgrade "jsonschema>=4.20" "setuptools>=68"
 
+      - name: Verify piped UTF-8 on Windows without PYTHONUTF8
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          PYTHONUTF8: "0"
+          PYTHONPATH: tools
+        run: |
+          export WAYSLATE_HOME="$RUNNER_TEMP/utf8-home"
+          echo | python -c "import sys; assert 'utf' not in sys.stdin.encoding.lower(), 'expected a legacy code page'"
+          python -m wayslate start "$RUNNER_TEMP/utf8-project" --name "UTF-8 demo" --owner "CI" --yes --no-sync > "$RUNNER_TEMP/utf8-start.txt"
+          printf 'Se\xc3\xb1al \xe2\x9c\x93 \xe0\xa4\xae\xe0\xa5\x80\n' > "$RUNNER_TEMP/utf8-lesson.txt"
+          cat "$RUNNER_TEMP/utf8-lesson.txt" | python -m wayslate learn utf8-smoke | cat
+          python - <<'PY'
+          import os, pathlib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          lesson, = (temp / "utf8-home/learning/inbox").glob("*-utf8-smoke.md")
+          assert lesson.read_bytes().endswith((temp / "utf8-lesson.txt").read_bytes()), "piped lesson was garbled"
+          PY
+
       - name: Run core and framework unit tests
         shell: bash
         run: python -m unittest discover -s tests -p "test_*.py"

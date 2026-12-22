@@ -26,7 +26,7 @@ def register(commands):
     parser.add_argument("--receipt", help="read a committed receipt at this repository-relative path (supports {user} placeholder)")
     parser.add_argument("--write-receipt", type=Path, help="write a schema-validated receipt JSON file for the current branch")
     parser.add_argument("--user", help="user_id for --write-receipt")
-    parser.add_argument("--task", default="active-work", help="active_task summary for --write-receipt")
+    parser.add_argument("--task", help="active_task summary for --write-receipt (default: keep the previous one)")
     parser.add_argument("--tasks", action="append", help="optional task identifier for --write-receipt (repeatable)")
     parser.add_argument("--blocker", action="append", dest="blockers", help="optional blocker for --write-receipt (repeatable)")
     parser.add_argument("--next-action", help="optional next_action summary for --write-receipt")
@@ -55,6 +55,9 @@ def _write_branch_receipt(repo: Path, args) -> int:
     if prior is not None:
         if previous is None or prior["epoch"] > previous["epoch"]:
             previous = prior
+    active_task = args.task
+    if active_task is None:
+        active_task = previous["active_task"] if previous is not None else "active-work"
     tasks = getattr(args, "tasks", None)
     if tasks is None and previous is not None and "tasks" in previous:
         tasks = previous["tasks"]
@@ -71,7 +74,7 @@ def _write_branch_receipt(repo: Path, args) -> int:
         branch=branch,
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         epoch=args.epoch,
-        active_task=args.task,
+        active_task=active_task,
         learning_scopes=learning_scopes,
         tasks=tasks,
         blockers=blockers,
@@ -96,11 +99,16 @@ def run(args):
         for row in rows:
             branch_name = row["branch"]
             logical = branch_name.split("/", 1)[1] if "/" in branch_name and not branch_name.startswith("user/") else branch_name
-            user_slug = logical.removeprefix("user/")
+            # user/<id>/<topic> branches belong to <id>, as in --write-receipt.
+            user_slug = logical.removeprefix("user/").split("/", 1)[0]
             receipt_path = args.receipt.replace("{user}", user_slug)
             row["receipt_path"] = receipt_path
             try:
-                row.update(branch_receipt(repo, row["user_head"], receipt_path, expected_branch=logical))
+                found = branch_receipt(repo, row["user_head"], receipt_path, expected_branch=logical)
+                if found["receipt"]["user_id"] != user_slug:
+                    raise ValueError(
+                        f"receipt user_id {found['receipt']['user_id']!r} does not match branch owner {user_slug!r}")
+                row.update(found)
                 row["receipt_status"] = "OK"
             except ValueError as exc:
                 msg = str(exc)

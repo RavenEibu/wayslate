@@ -9,6 +9,7 @@ import site
 import stat
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import tomllib
 import unicodedata
@@ -20,6 +21,26 @@ from tempfile import NamedTemporaryFile
 
 
 _ZIPAPP_KIT_CACHE: Path | None = None
+
+# Git exports these to hooks and `rebase --exec` commands, where they override `git -C <root>`.
+GIT_LOCATION_VARS = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_QUARANTINE_PATH",
+    "GIT_SUPER_PREFIX",
+})
+
+
+def clean_git_env():
+    """Return the environment without the variables that redirect Git to another repository."""
+    return {key: value for key, value in os.environ.items() if key.upper() not in GIT_LOCATION_VARS}
+
+
+def _login():
+    try:
+        return getpass.getuser()
+    except (ImportError, KeyError, OSError):
+        # Minimal containers can run under a user ID that has no passwd entry.
+        return os.environ.get("USER") or (f"uid-{os.getuid()}" if hasattr(os, "getuid") else "user")
 
 
 def _is_owned_by_current_user(path: Path) -> bool:
@@ -51,7 +72,7 @@ def _zipapp_cache_root() -> Path:
             return candidate
     except OSError:
         pass
-    uid_tag = str(os.getuid()) if hasattr(os, "getuid") else re.sub(r"[^A-Za-z0-9_-]", "_", getpass.getuser())
+    uid_tag = str(os.getuid()) if hasattr(os, "getuid") else re.sub(r"[^A-Za-z0-9_-]", "_", _login())
     fallback = Path(tempfile.gettempdir()) / f"wayslate-zipapp-{uid_tag}"
     fallback.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not _is_owned_by_current_user(fallback):
@@ -177,15 +198,21 @@ def bundled_root():
     checkout = Path(__file__).resolve().parents[2]
     if (checkout / "core" / "CORE_RULES.md").is_file():
         return checkout
-    installed = Path(sys.prefix) / "share" / "wayslate"
-    if (installed / "core" / "CORE_RULES.md").is_file():
-        return installed
-    user_base = getattr(site, "USER_BASE", None)
-    if user_base:
-        user_installed = Path(user_base) / "share" / "wayslate"
-        if (user_installed / "core" / "CORE_RULES.md").is_file():
-            return user_installed
+    for prefix in _install_prefixes():
+        installed = prefix / "share" / "wayslate"
+        if (installed / "core" / "CORE_RULES.md").is_file():
+            return installed
     return checkout
+
+
+def _install_prefixes():
+    """List the prefixes an installer may have used, starting with the one that holds this package."""
+    # <prefix>/lib/pythonX.Y/site-packages/wayslate: covers `--prefix`, `--user`, and `--target`.
+    prefixes = [*Path(__file__).resolve().parents[1:5]]
+    # System pip on Debian and Ubuntu installs into /usr/local while sys.prefix stays /usr.
+    prefixes += [Path(base) for base in (sysconfig.get_path("data"), sys.prefix, getattr(site, "USER_BASE", None))
+                 if base]
+    return prefixes
 
 
 def home():
@@ -193,12 +220,14 @@ def home():
 
 
 def human():
-    return os.environ.get("WAYSLATE_HUMAN") or os.environ.get("AGENT_HUMAN") or getpass.getuser()
+    return os.environ.get("WAYSLATE_HUMAN") or os.environ.get("AGENT_HUMAN") or _login()
 
 
 def author():
     normalized = unicodedata.normalize("NFC", human().strip())
-    cleaned = re.sub(r"[^\w.-]", "_", normalized)[:32]
+    # Combining marks carry the vowels of many scripts, and \w does not match them.
+    cleaned = "".join(ch if re.match(r"[\w.-]", ch) or unicodedata.category(ch).startswith("M") else "_"
+                      for ch in normalized)[:32]
     return cleaned if any(ch.isalnum() for ch in cleaned) else "user"
 
 
@@ -347,9 +376,10 @@ def expand_path(value, root=None):
 
 
 def git(root, *args, check=True, input=None, env=None):
+    """Run Git in root. An explicit env is used as given, so build it from clean_git_env()."""
     return subprocess.run(
         ["git", "--literal-pathspecs", "-C", str(root), *args],
-        capture_output=True, check=check, input=input, env=env,
+        capture_output=True, check=check, input=input, env=clean_git_env() if env is None else env,
     )
 
 

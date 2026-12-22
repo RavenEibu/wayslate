@@ -3,32 +3,49 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 from ._version import __version__
-from .common import atomic_write, commit, git, git_root, home, kit_root, locked, staged_replacement
+from .common import (atomic_write, commit, git, git_paths, git_root, home, is_link, kit_root, locked,
+                     staged_replacement)
 from .init_home import SEED
 from .sync import refresh
 
 STAMP_FILE = ".wayslate-kit-manifest.json"
+JUNK = {".DS_Store", "__pycache__"}  # written by the system or by running a skill, never by the kit
 
 
 def _file_digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _tree_digest(directory: Path) -> str:
+def _tree_digest(directory: Path) -> str | None:
+    """Hash the files of a tree, or return None when it contains links, which cannot be replaced safely."""
     h = hashlib.sha256()
     for item in sorted(directory.rglob("*")):
-        if item.is_symlink():
-            raise ValueError(f"refusing to replace tree containing a symbolic link: {item}")
+        rel = item.relative_to(directory)
+        if JUNK.intersection(rel.parts):
+            continue
+        if is_link(item):
+            return None
         if item.is_file():
-            rel = item.relative_to(directory).as_posix().encode("utf-8")
-            h.update(rel + b"\0" + item.read_bytes() + b"\0")
+            h.update(rel.as_posix().encode("utf-8") + b"\0" + item.read_bytes() + b"\0")
     return h.hexdigest()
+
+
+def _copy_tree(source: Path, destination: Path) -> None:
+    shutil.copytree(source, destination, ignore=shutil.ignore_patterns(*JUNK))
+
+
+def _uncommitted(root: Path, keys: list[str]) -> list[str]:
+    """List the changed files under the given kit-managed paths, new and removed ones included."""
+    status = git(root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", *keys).stdout
+    paths = [os.fsdecode(entry[3:]) for entry in status.split(b"\0") if entry]
+    return [path for path in paths if not JUNK.intersection(Path(path).parts)]
 
 
 def load_manifest(root: Path) -> dict:
@@ -67,7 +84,7 @@ def record_seed_manifest(root: Path, version: str = __version__) -> bool:
                 continue
             digest = _tree_digest if item.is_dir() else _file_digest
             expected = digest(item)
-            if digest(dst) == expected:
+            if expected is not None and digest(dst) == expected:
                 entries[key] = expected
     if entries == manifest["entries"] and (root / STAMP_FILE).exists():
         return False
@@ -97,6 +114,7 @@ def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_
     added: list[str] = []
     skipped_modified: list[str] = []
     skipped_retired: list[str] = []
+    current: list[str] = []  # paths that already matched this kit
 
     for src_rel, dst_rel in SEED:
         src = kit / src_rel
@@ -118,6 +136,7 @@ def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_
                 cur_hash = _file_digest(dst)
                 if cur_hash == src_hash:
                     recorded[dst_rel] = src_hash
+                    current.append(dst_rel)
                     continue
                 prev = recorded.get(dst_rel)
                 # rules/core.md is always kit-owned; other files preserve local edits unless --force
@@ -142,19 +161,27 @@ def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_
                 skipped_modified.append(rel_key)
                 continue
             src_hash = _tree_digest(entry) if entry.is_dir() else _file_digest(entry)
+            if src_hash is None:
+                skipped_modified.append(rel_key)
+                continue
             if not dst.exists():
                 added.append(rel_key)
                 if not dry_run:
                     if entry.is_dir():
-                        shutil.copytree(entry, dst)
+                        _copy_tree(entry, dst)
                     else:
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(entry, dst)
                     recorded[rel_key] = src_hash
                 continue
             cur_hash = _tree_digest(dst) if dst.is_dir() else _file_digest(dst)
+            if cur_hash is None:
+                # Even --force keeps a linked tree: replacing it would drop links the user made.
+                skipped_modified.append(rel_key)
+                continue
             if cur_hash == src_hash:
                 recorded[rel_key] = src_hash
+                current.append(rel_key)
                 continue
             prev = recorded.get(rel_key)
             if force or (prev is not None and cur_hash == prev):
@@ -162,7 +189,7 @@ def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_
                 if not dry_run:
                     with staged_replacement(dst) as staged:
                         if entry.is_dir():
-                            shutil.copytree(entry, staged)
+                            _copy_tree(entry, staged)
                         else:
                             shutil.copy2(entry, staged)
                     recorded[rel_key] = src_hash
@@ -171,14 +198,19 @@ def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_
 
     if not dry_run:
         save_manifest(root, kit_version, recorded)
-        if (updated or added) and git_root(root) == root:
+        if git_root(root) == root:
+            paths: list[str] = []
             try:
-                paths = [*added, *updated, STAMP_FILE]
-                git(root, "add", "--", *paths)
-                if git(root, "diff", "--cached", "--name-only", "--", *paths).stdout:
+                # Paths that already match can still be uncommitted if an earlier upgrade could not commit.
+                paths = _uncommitted(root, [*added, *updated, *current, STAMP_FILE])
+                if paths:
+                    git_paths(root, "add", "-A", paths=paths)
                     commit(root, f"upgrade: wayslate kit {kit_version}", *paths)
-            except (FileNotFoundError, OSError, subprocess.CalledProcessError) as exc:
-                print(f"warning: upgraded files not committed ({exc})", file=sys.stderr)
+            except (OSError, subprocess.CalledProcessError) as exc:
+                if paths:
+                    git_paths(root, "reset", "-q", paths=paths, check=False)
+                print(f"warning: upgraded files not committed ({exc}). Run `wayslate upgrade` again to retry",
+                      file=sys.stderr)
 
     return {
         "dry_run": dry_run,

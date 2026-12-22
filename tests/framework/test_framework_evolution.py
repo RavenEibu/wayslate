@@ -83,7 +83,7 @@ class FrameworkEvolutionTests(unittest.TestCase):
         self.assertEqual(fe.read_manifest(repo), self.manifest)
 
     def test_legacy_channel_id_remains_compatible(self):
-        self.manifest["channel_id"] = "ai-context-framework-evolution"
+        self.manifest["channel_id"] = "legacy-framework-evolution"
         self.assertEqual(fe.validate_manifest(self.manifest), self.manifest)
 
     def test_positive_upstream_knowledge_survives_stale_snapshot(self):

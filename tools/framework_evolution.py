@@ -10,13 +10,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from typing import Any
 
 DEFAULT_MANIFEST = "framework/evolution.json"
 DEFAULT_TRANSPORT_REF = "framework-evolution"
+# Channels published before the project was renamed keep the suffix under an older name.
+CHANNEL_ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*-framework-evolution")
+# Inherited from hooks, these would point the temporary observer at the consumer repository.
+GIT_LOCATION_VARS = {"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+                     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+                     "GIT_PREFIX", "GIT_QUARANTINE_PATH", "GIT_SUPER_PREFIX"}
 FRESHNESS_STATES = {"LIVE_VERIFIED", "UNVERIFIED"}
 
 
@@ -24,10 +32,18 @@ class EvolutionError(RuntimeError):
     pass
 
 
+def _features(manifest: dict[str, Any]) -> list[str]:
+    features = manifest.get("features", [])
+    if not isinstance(features, list) or any(not isinstance(item, str) or not item.strip() for item in features):
+        raise EvolutionError("evolution features must be a list of non-empty strings")
+    return features
+
+
 def validate_manifest(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise EvolutionError("evolution manifest root must be an object")
-    if value.get("channel_id") not in {"wayslate-framework-evolution", "ai-context-framework-evolution"}:
+    channel_id = value.get("channel_id")
+    if not isinstance(channel_id, str) or not CHANNEL_ID_RE.fullmatch(channel_id):
         raise EvolutionError("unexpected evolution channel_id")
     generation = value.get("generation")
     if isinstance(generation, bool) or not isinstance(generation, int) or generation < 1:
@@ -39,6 +55,7 @@ def validate_manifest(value: Any) -> dict[str, Any]:
     source = value.get("source")
     if not isinstance(source, dict) or source.get("transport_ref") != DEFAULT_TRANSPORT_REF:
         raise EvolutionError("unexpected evolution transport_ref")
+    _features(value)
     return value
 
 
@@ -60,6 +77,7 @@ def _git(args: list[str], *, cwd: Path, timeout: int) -> str:
         proc = subprocess.run(
             ["git", *args],
             cwd=cwd,
+            env={key: value for key, value in os.environ.items() if key not in GIT_LOCATION_VARS},
             check=False,
             capture_output=True,
             text=True,
@@ -152,7 +170,7 @@ def classify(
             "freshness_state": freshness_state,
         }
 
-    features = set(manifest.get("features", []))
+    features = set(_features(manifest))
     if candidate_feature and candidate_feature in features:
         classification = "ALREADY_SOLVED_UPSTREAM"
         status = "PASS"

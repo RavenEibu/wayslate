@@ -97,8 +97,7 @@
           "repository",
           "status",
           "scope",
-          "excluded",
-          "merge_policy"
+          "excluded"
         ],
         "properties": {
           "repository_id": {

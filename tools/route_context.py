@@ -13,7 +13,7 @@ import re
 import sys
 import tomllib
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,6 +247,14 @@ def _nonempty(value: Any) -> bool:
 
 def _string_list(value: Any) -> bool:
     return isinstance(value, list) and all(_nonempty(item) for item in value)
+
+
+def escapes_root(root: Path, rel: str) -> bool:
+    """Whether a registered path is absolute or resolves outside the repository, links included."""
+    # PureWindowsPath also recognizes POSIX absolute paths, so the verdict is the same on every platform.
+    if PureWindowsPath(rel).anchor or PureWindowsPath(rel).drive:
+        return True
+    return not (root / rel).resolve().is_relative_to(root.resolve())
 
 
 def extension_errors(registry: dict[str, Any], *, root: Path | None = None) -> list[str]:
@@ -496,6 +504,9 @@ def result_for(
     startup = meta.get("startup", []) if isinstance(meta.get("startup", []), list) else []
     if not startup:
         startup = [meta[k] for k in ("readme", "context") if isinstance(meta.get(k), str) and meta[k]]
+    escaping = [rel for rel in (*startup, *routes.values()) if isinstance(rel, str) and escapes_root(root, rel)]
+    if escaping:
+        raise RuntimeError(f"project {project_id} registers paths outside the repository: {', '.join(escaping)}")
     return {
         "status": "RESOLVED",
         "project": project_id,
@@ -511,13 +522,32 @@ def result_for(
     }
 
 
+def _claim_alias(alias_owner: dict[str, str], alias: str, owner: str) -> list[str]:
+    previous = alias_owner.setdefault(normalize(alias), owner)
+    return [f"duplicate alias {alias!r}: {previous} and {owner}"] if previous != owner else []
+
+
+def _claim_topic_aliases(registry: dict[str, Any], alias_owner: dict[str, str]) -> list[str]:
+    """Topics share the alias namespace with projects: resolve_project ranks both alike."""
+    errors: list[str] = []
+    topics = registry.get("topics", [])
+    for topic in topics if isinstance(topics, list) else []:
+        if not isinstance(topic, dict) or not _nonempty(topic.get("id")) or not _string_list(topic.get("aliases", [])):
+            continue  # already reported by extension_errors
+        for alias in topic.get("aliases", []):
+            if normalize(alias):
+                errors.extend(_claim_alias(alias_owner, alias, topic["id"]))
+    return errors
+
+
 def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
     errors = extension_errors(registry, root=root)
+    alias_owner: dict[str, str] = {}
     parsed = _projects_map(registry)
     if parsed is None:
         if "projects" in registry or not registry.get("topics"):
             errors.append("missing [projects] registry")
-        return errors
+        return errors + _claim_topic_aliases(registry, alias_owner)
     projects, is_compact = parsed
 
     if not projects and not registry.get("topics"):
@@ -533,10 +563,11 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
             rel = registry.get(key)
             if not _nonempty(rel):
                 errors.append(f"top-level {key} path is missing")
+            elif escapes_root(root, rel):
+                errors.append(f"{key} target is outside the repository: {rel}")
             elif not (root / rel).is_file():
                 errors.append(f"{key} target does not exist: {rel}")
 
-    alias_owner: dict[str, str] = {}
     for project_id, meta in projects.items():
         if not isinstance(meta, dict):
             errors.append(f"projects.{project_id} is not a table")
@@ -549,16 +580,14 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
             if not isinstance(alias, str) or not normalize(alias):
                 errors.append(f"projects.{project_id}.aliases contains an invalid value")
                 continue
-            key = normalize(alias)
-            previous = alias_owner.get(key)
-            if previous is not None and previous != project_id:
-                errors.append(f"duplicate alias {alias!r}: {previous} and {project_id}")
-            alias_owner[key] = project_id
+            errors.extend(_claim_alias(alias_owner, alias, project_id))
 
         for field in ("readme", "context"):
             if field in meta:
                 rel = meta[field]
-                if not _nonempty(rel) or not (root / rel).is_file():
+                if _nonempty(rel) and escapes_root(root, rel):
+                    errors.append(f"{field} target for project {project_id} is outside the repository: {rel}")
+                elif not _nonempty(rel) or not (root / rel).is_file():
                     errors.append(f"missing {field} target for project {project_id}: {rel}")
         if "startup" in meta:
             startup = meta["startup"]
@@ -566,17 +595,22 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
                 errors.append(f"projects.{project_id}.startup must be a non-empty array of paths")
             else:
                 for rel in startup:
-                    if not (root / rel).is_file():
+                    if escapes_root(root, rel):
+                        errors.append(f"startup target for project {project_id} is outside the repository: {rel}")
+                    elif not (root / rel).is_file():
                         errors.append(f"missing startup target for project {project_id}: {rel}")
         routes = meta.get("routes", {})
         if not isinstance(routes, dict):
             errors.append(f"projects.{project_id}.routes must be a table")
             continue
         for route_name, rel in routes.items():
-            if not _nonempty(rel) or not (root / rel).exists():
+            if _nonempty(rel) and escapes_root(root, rel):
+                errors.append(
+                    f"route target projects.{project_id}.routes.{route_name} is outside the repository: {rel}")
+            elif not _nonempty(rel) or not (root / rel).exists():
                 errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
 
-    return errors
+    return errors + _claim_topic_aliases(registry, alias_owner)
 
 
 def print_specialists(result: dict[str, Any], *, stream=None) -> None:
