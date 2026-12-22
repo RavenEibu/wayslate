@@ -33,6 +33,16 @@ Every storage connector implements six minimal, deterministic operations so Ways
 | `commit_approved(proposal_id, expected_revision)` | Apply a human-approved change with compare-and-swap on `expected_revision` and read back the new revision token. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
 | `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/` so `wayslate index build` and `wayslate ask` run offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
 
+### Included reference drivers
+
+`tools/storage_connector.py` contains the manifest validator and two hardened Python **reference drivers**: `LocalFsConnector` (`local_fs`, `obsidian_vault`, a checked-out `git` folder) and `WebDavConnector` (`nextcloud_webdav`). Use them from Python or as a model for your own. They are not a sync service, no `wayslate` command writes through them, and every other backend needs your own client or MCP server.
+
+- **Operator approval:** `commit_approved` writes nothing without a receipt for the exact connector, storage root, operation, target path, expected target revision, proposal SHA-256 and decision. Each receipt works once and expires after five minutes. An operator issues it from a terminal with `python3 tools/storage_connector.py approve MANIFEST PROPOSAL TARGET`, or a trusted adapter calls `issue_approval_receipt`. Both refuse to run inside a detected agent session.
+- **Approval state:** receipts live outside the storage root, in `--state`, `$WAYSLATE_STORAGE_APPROVALS` or `.wayslate-state/storage-approvals` under the Wayslate home. This is a file, not a signature: a process with write access to that directory can forge one. Run agents under an account without that access when the approval must hold against them.
+- **Recovery:** the driver archives the approved bytes under `applied/` after reading the target back. If it stops in between, the same call finishes the archive without writing the target again. A proposal edited after approval is kept.
+- **WebDAV:** writes use strong ETags. Listing walks one level at a time within limits for depth, collections, bytes and time, and fails rather than return a partial result.
+- **Cache:** `sync_cache` requires `capabilities.offline_cache: true`. It removes files that disappeared from the source only when it copied them itself and nobody edited the copy.
+
 ### Storage boundary policy
 
 The optional `storage_boundary` field declares where content handled by a connector may physically reside:

@@ -4,13 +4,22 @@ import re
 import tomllib
 
 
+def _complete(text):
+    try:
+        tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return False
+    return True
+
+
 def _servers(data, key):
     if not isinstance(data, dict) or not isinstance(data.get(key, {}), dict):
         raise ValueError(f"expected a configuration object with an optional {key} object")
     return data.get(key, {})
 
 
-def edit_toml(raw, command, uninstall):
+def edit_toml(raw, command, uninstall, args=("mcp",)):
+    args = list(args)
     data = tomllib.loads(raw)
     servers = _servers(data, "mcp_servers")
     if uninstall and "wayslate" not in servers:
@@ -20,8 +29,14 @@ def edit_toml(raw, command, uninstall):
     in_server = False
     in_parent = False
     inserted = False
-    settings = newline.join(("command = " + json.dumps(command, ensure_ascii=False), 'args = ["mcp"]', ""))
+    replaced = ""  # a command or args value being dropped, possibly an array over several lines
+    settings = newline.join(("command = " + json.dumps(command, ensure_ascii=False), "args = " + json.dumps(args, ensure_ascii=False), ""))
     for line in raw.splitlines(keepends=True):
+        if replaced:
+            replaced += line
+            if _complete(replaced):
+                replaced = ""
+            continue
         if line.lstrip().startswith("["):
             try:
                 header = tomllib.loads(line)
@@ -38,6 +53,7 @@ def edit_toml(raw, command, uninstall):
         if in_server and uninstall:
             continue
         if in_parent and re.match(r'^\s*(?:command|args)\s*=', line):
+            replaced = "" if _complete(line) else line
             continue
         kept.append(line)
     updated = "".join(kept)
@@ -49,7 +65,7 @@ def edit_toml(raw, command, uninstall):
         server = servers.setdefault("wayslate", {})
         if not isinstance(server, dict):
             raise ValueError("expected a Wayslate server table")
-        server.update(command=command, args=["mcp"])
+        server.update(command=command, args=args)
         data["mcp_servers"] = servers
         if not inserted:
             if updated and not updated.endswith("\n"):
@@ -116,7 +132,11 @@ def edit_json(raw, section, entry, *, jsonc):
         updated = raw[:left] + raw[right:]
     else:
         if isinstance(servers.get("wayslate"), dict):
-            entry = {**servers["wayslate"], **entry}
+            existing_entry = servers["wayslate"]
+            merged = {**existing_entry, **entry}
+            if isinstance(existing_entry.get("command"), dict) and isinstance(entry.get("command"), dict):
+                merged["command"] = {**existing_entry["command"], **entry["command"]}
+            entry = merged
         servers["wayslate"] = entry
         data[section] = servers
         encoded = json.dumps(entry if key == "wayslate" else servers, ensure_ascii=False)
@@ -130,3 +150,29 @@ def edit_json(raw, section, entry, *, jsonc):
     if json.loads(_mask(updated) if jsonc else updated) != data:
         raise ValueError("cannot safely edit this JSON layout")
     return updated
+
+
+def _redact_command(value):
+    if isinstance(value, dict):
+        return {k: v if k in ("path", "args") else "<not shown>" for k, v in value.items()}
+    return value
+
+
+def entry_view(raw, section, *, fmt, jsonc=False):
+    """Show only the Wayslate entry. Settings this tool does not manage are named, never printed."""
+    if fmt == "toml":
+        data = tomllib.loads(raw)
+    else:
+        data = json.loads(_mask(raw) if jsonc else raw) if raw.strip() else {}
+    entry = _servers(data, section).get("wayslate")
+    if entry is None:
+        return ""
+    if isinstance(entry, dict):
+        entry = {
+            key: (_redact_command(value) if key == "command" else value)
+            if key in ("type", "command", "args") else "<not shown>"
+            for key, value in entry.items()
+        }
+    else:
+        entry = "<not shown>"
+    return json.dumps({section: {"wayslate": entry}}, indent=2, ensure_ascii=False) + "\n"

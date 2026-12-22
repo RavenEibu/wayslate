@@ -2,15 +2,20 @@
 
 Exposes Wayslate's deterministic tools and canonical resources over:
   - stdio (default): newline-delimited JSON-RPC 2.0 and Content-Length framing
-    for Claude Desktop, Cursor, Windsurf, Zed, Codex, Antigravity, OpenCode, T3 Code.
+    for Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed and others.
   - Streamable HTTP (--http host:port): JSON-RPC 2.0 POST endpoint for remote
     MCP clients, Open WebUI, or self-hosted servers (requires --token-env for
     non-loopback binds unless --allow-unauthenticated is explicitly passed).
+
+``--read-only`` refuses every write. ``--shared-only`` serves only the kit and roots
+configured as shared, never the private home, private roots or host diagnostics.
 """
 from __future__ import annotations
 
 import argparse
 import contextlib
+import difflib
+import hashlib
 import hmac
 import io
 import json
@@ -20,6 +25,7 @@ import socketserver
 import sys
 import tempfile
 import threading
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -34,6 +40,35 @@ SERVER_VERSION = __version__
 
 _SAFE_SKILL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 _SUBCOMMAND_LOCK = threading.Lock()
+
+USER_RULES_URI = "home/rules/user.md"
+MAX_FRAME_BYTES = 10_000_000
+MAX_HEADER_LINE = 8_192
+
+
+@dataclass(frozen=True)
+class ServerPolicy:
+    """What the operator allowed when starting the server. Clients cannot change it."""
+    read_only: bool = False
+    shared_only: bool = False
+
+    def denial(self, tool: str) -> str | None:
+        if self.read_only and tool == "wayslate_learn":
+            return "disabled by --read-only"
+        # Lessons, reviews, host probes and the repository inventory all come from the private home.
+        if self.shared_only and tool in ("wayslate_learn", "wayslate_review_list",
+                                         "wayslate_where", "wayslate_fleet"):
+            return "disabled by --shared-only"
+        return None
+
+
+_POLICY = ServerPolicy()
+
+
+def set_policy(*, read_only: bool = False, shared_only: bool = False) -> ServerPolicy:
+    global _POLICY
+    _POLICY = ServerPolicy(read_only=read_only, shared_only=shared_only)
+    return _POLICY
 
 
 def _extract_skill_description(skill_md: Path) -> str:
@@ -60,7 +95,11 @@ def _iter_active_skills() -> list[tuple[str, Path, str]]:
     found: dict[str, tuple[Path, str]] = {}
     home_dir = common.home()
     retired_dir = home_dir / "catalog" / "retired"
-    retired = {p.name for p in retired_dir.iterdir() if p.is_dir()} if retired_dir.is_dir() else set()
+    retired = (
+        {p.name for p in retired_dir.iterdir() if p.is_dir()}
+        if not _POLICY.shared_only and retired_dir.is_dir()
+        else set()
+    )
     kit = common.kit_root()
     for rel, label in (
         ("modules/skills-learning/skills", "kit-active"),
@@ -76,7 +115,7 @@ def _iter_active_skills() -> list[tuple[str, Path, str]]:
                     found.setdefault(child.name, (md, label))
     # User home active skills override kit defaults when present
     home_skills = home_dir / "skills"
-    if home_skills.is_dir():
+    if not _POLICY.shared_only and home_skills.is_dir():
         for child in sorted(home_skills.iterdir()):
             md = child / "SKILL.md"
             if child.name not in retired and child.is_dir() and md.is_file() and md.resolve().is_relative_to(home_dir):
@@ -86,7 +125,9 @@ def _iter_active_skills() -> list[tuple[str, Path, str]]:
 
 def _iter_catalog_skills() -> list[tuple[str, Path]]:
     found: list[tuple[str, Path]] = []
-    roots = [common.home() / "catalog", common.kit_root() / "modules/skills-learning/catalog"]
+    roots = [common.kit_root() / "modules/skills-learning/catalog"]
+    if not _POLICY.shared_only:
+        roots.insert(0, common.home() / "catalog")
     seen: set[str] = set()
     for root in roots:
         if not root.is_dir():
@@ -102,7 +143,8 @@ def _iter_catalog_skills() -> list[tuple[str, Path]]:
 def _allowed_path_roots() -> list[Path]:
     """Return resolved root directories that MCP file-reading tools may access."""
     roots: list[Path] = []
-    for candidate in (Path.cwd(), common.home(), common.kit_root()):
+    shared_only = _POLICY.shared_only
+    for candidate in ((common.kit_root(),) if shared_only else (Path.cwd(), common.home(), common.kit_root())):
         try:
             resolved = candidate.expanduser().resolve()
         except OSError:
@@ -113,7 +155,8 @@ def _allowed_path_roots() -> list[Path]:
     if isinstance(knowledge_cfg, dict):
         home_dir = common.home()
         for spec in knowledge_cfg.values():
-            if isinstance(spec, dict) and isinstance(spec.get("path"), str) and spec["path"].strip():
+            if (isinstance(spec, dict) and isinstance(spec.get("path"), str) and spec["path"].strip()
+                    and (not shared_only or spec.get("visibility") == "shared")):
                 try:
                     resolved = (home_dir / Path(spec["path"]).expanduser()).resolve()
                 except OSError:
@@ -140,10 +183,31 @@ def _resolve_allowed_path(raw_path: str) -> Path | None:
         candidate = Path(raw_path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return None
-    for root in _allowed_path_roots():
-        if candidate == root or candidate.is_relative_to(root):
-            return candidate
+    if any(candidate.is_relative_to(root) for root in _allowed_path_roots()):
+        return candidate if not _POLICY.shared_only or _is_shared(candidate) else None
     return None
+
+
+def _is_shared(candidate: Path) -> bool:
+    """Apply the retrieval boundary to a direct file or directory read."""
+    from . import index
+
+    sources = index.sources()
+    private = [root.path for root in sources if root.visibility != "shared"]
+    # A directory that contains private material cannot be checked as a whole.
+    if any(path.is_relative_to(candidate) for path in private):
+        return False
+    owner = max((root for root in sources if candidate.is_relative_to(root.path)),
+                key=lambda root: len(root.path.parts), default=None)
+    if owner is None:
+        return True  # the kit, or a directory the operator listed explicitly
+    if owner.visibility != "shared":
+        return False
+    relative = candidate.relative_to(owner.path)
+    if any(part.startswith(".") for part in relative.parts):
+        return False
+    text = relative.as_posix()
+    return not relative.parts or not (owner.excluded(text) or owner.omits(text))
 
 
 def _run_subcommand(module, argv: list[str], stdin_text: str | None = None) -> tuple[int, str, str]:
@@ -282,6 +346,26 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "wayslate_rules_list",
+        "description": "List the standing rules in force: the universal core rules and your approved personal rules.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scope": {"type": "string", "enum": ["core", "user"], "description": "Return only one rules file (default: both)."},
+            },
+        },
+    },
+    {
+        "name": "wayslate_review_list",
+        "description": "List nominated lesson candidates with their decisions, and optionally lessons still waiting in the inbox. Never decides or applies anything.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "inbox": {"type": "boolean", "description": "Also list lessons that nobody has nominated yet."},
+            },
+        },
+    },
+    {
         "name": "wayslate_replay",
         "description": "Run all 8 deterministic Wayslate behavioral replay invariants (authority, freshness, evidence gate, privacy, ACL isolation).",
         "inputSchema": {
@@ -299,11 +383,11 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "wayslate_fleet",
-        "description": "Read the configured host/machine fleet inventory and capabilities.",
+        "description": "Read the Git inventory of the repositories registered in projects.toml.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config": {"type": "string", "description": "Optional path to hosts.toml."},
+                "config": {"type": "string", "description": "Optional path to a projects.toml registry."},
             },
         },
     },
@@ -322,6 +406,41 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def available_tools() -> list[dict[str, Any]]:
+    return [tool for tool in TOOLS if _POLICY.denial(tool["name"]) is None]
+
+
+def _rules_file(scope: str) -> Path | None:
+    home_dir = common.home()
+    candidates = []
+    if not _POLICY.shared_only:
+        candidates.append(home_dir / "rules" / f"{scope}.md")
+    if scope == "core":
+        candidates.append(common.kit_root() / "core" / "CORE_RULES.md")
+    for path in candidates:
+        if path.is_file() and not path.is_symlink() and (
+                path.parent.name != "rules" or path.resolve().is_relative_to(home_dir)):
+            return path
+    return None
+
+
+def list_rules(scope: str | None = None) -> list[dict[str, Any]]:
+    rules = []
+    for name, uri, visibility in (("core", "core/CORE_RULES.md", "shared"), ("user", USER_RULES_URI, "private")):
+        path = _rules_file(name)
+        if path is None or scope not in (None, name):
+            continue
+        raw = path.read_bytes()
+        rule = {"scope": name, "visibility": visibility,
+                "sha256": hashlib.sha256(raw).hexdigest(), "text": raw.decode("utf-8", errors="replace")}
+        # The home copy of the core rules can be older than the kit file behind the resource.
+        kit_copy = common.kit_root() / uri
+        if name == "user" or (kit_copy.is_file() and kit_copy.read_bytes() == raw):
+            rule["uri"] = f"wayslate://{uri}"
+        rules.append(rule)
+    return rules
+
+
 def _text_result(text: str, is_error: bool = False) -> dict[str, Any]:
     return {
         "content": [{"type": "text", "text": text}],
@@ -332,11 +451,14 @@ def _text_result(text: str, is_error: bool = False) -> dict[str, Any]:
 def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
     # Direct library callers may never have built the CLI parser.
     _ensure_runtime_paths()
-    from . import ask, check, doctor, fleet, learn, replay, route, slice_cmd, team_status, where
+    from . import ask, check, doctor, fleet, learn, replay, review, route, slice_cmd, team_status, where
 
     args = arguments or {}
     if not isinstance(args, dict):
         return _text_result("arguments must be a JSON object", is_error=True)
+    denied = _POLICY.denial(name)
+    if denied:
+        return _text_result(f"{name} is {denied}", is_error=True)
 
     path_key = {"wayslate_route": "root", "wayslate_check": "repo",
                 "wayslate_doctor": "repo", "wayslate_team_status": "repo"}.get(name)
@@ -353,8 +475,10 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         argv = ["ask"]
         if args.get("budget"):
             argv.extend(["--budget", str(int(args["budget"]))])
-        if args.get("shared"):
+        if args.get("shared") or _POLICY.shared_only:
             argv.append("--shared")
+        if _POLICY.read_only:
+            argv.append("--read-only")
         argv.extend(["--", q])
         rc, out, err = _run_subcommand(ask, argv)
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
@@ -377,8 +501,10 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
                     tmp_path = Path(tf.name)
                 target = str(tmp_path)
             argv = ["ask", "--check", target]
-            if args.get("shared"):
+            if args.get("shared") or _POLICY.shared_only:
                 argv.append("--shared")
+            if _POLICY.read_only:
+                argv.append("--read-only")
             rc, out, err = _run_subcommand(ask, argv)
             text = (out + ("\n" + err if err else "")).strip() or ("EVIDENCE_GATE=PASS" if rc == 0 else "EVIDENCE_GATE=FAIL")
             return _text_result(text, is_error=(rc != 0))
@@ -427,6 +553,8 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
 
     if name == "wayslate_doctor":
         argv = ["doctor"]
+        if args.get("home") and _POLICY.shared_only:
+            return _text_result("home diagnostics are disabled by --shared-only", is_error=True)
         if args.get("home"):
             argv.append("--home")
         argv.extend(["--", str(args.get("repo") or ".")])
@@ -465,6 +593,17 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         rc, out, err = _run_subcommand(learn, ["learn", "--", slug], stdin_text=note + "\n")
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
 
+    if name == "wayslate_rules_list":
+        scope = args.get("scope")
+        if scope not in (None, "core", "user"):
+            return _text_result("scope must be core or user", is_error=True)
+        return _text_result(json.dumps({"rules": list_rules(scope)}, indent=2, ensure_ascii=False))
+
+    if name == "wayslate_review_list":
+        # Called without the home lock, which would create a file on a read.
+        listed = review.review(argparse.Namespace(action="list", inbox=bool(args.get("inbox"))))
+        return _text_result(json.dumps(listed, indent=2, ensure_ascii=False))
+
     if name == "wayslate_replay":
         rc, out, err = _run_subcommand(replay, ["replay"])
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
@@ -479,7 +618,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
             resolved_cfg = _resolve_allowed_path(str(args["config"]))
             if resolved_cfg is None:
                 return _text_result(f"config outside allowed workspace roots: {args['config']}", is_error=True)
-            argv.extend(["--hosts", str(resolved_cfg)])
+            argv.extend(["--registry", str(resolved_cfg)])
         rc, out, err = _run_subcommand(fleet, argv)
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
 
@@ -511,6 +650,13 @@ def list_resources() -> list[dict[str, Any]]:
                 "name": title,
                 "mimeType": "text/markdown",
             })
+    if _rules_file("user") is not None:
+        resources.append({
+            "uri": f"wayslate://{USER_RULES_URI}",
+            "name": "Your Standing Rules",
+            "description": "Personal rules you approved. Private to this Wayslate home.",
+            "mimeType": "text/markdown",
+        })
     for s_name, md, _ in _iter_active_skills():
         resources.append({
             "uri": f"wayslate://skills/{s_name}",
@@ -533,6 +679,11 @@ def read_resource(uri: str) -> dict[str, Any]:
             if name == s_name:
                 return {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": md.read_text(encoding="utf-8", errors="replace")}]}
         raise ValueError(f"skill resource not found: {uri}")
+    if rel == USER_RULES_URI:
+        rules = _rules_file("user")
+        if rules is None:
+            raise ValueError(f"resource not available: {uri}")
+        return {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": rules.read_text(encoding="utf-8", errors="replace")}]}
     allowed = {
         "START_WITH_AI.md",
         "SKILLS_INDEX.md",
@@ -570,7 +721,7 @@ def handle_rpc(msg: dict[str, Any]) -> dict[str, Any] | None:
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            result = {"tools": available_tools()}
         elif method == "tools/call":
             result = call_tool(params.get("name", ""), params.get("arguments"))
         elif method == "resources/list":
@@ -603,31 +754,76 @@ class _FrameError(ValueError):
     """Malformed Content-Length frame."""
 
 
+def _read_line(stream, limit: int) -> tuple[bytes, bool]:
+    """Return one line and whether it fits. Drop the rest of a longer one without storing it."""
+    line = stream.readline(limit + 1)
+    if len(line) <= limit:
+        return line, True
+    tail = line
+    while tail and not tail.endswith(b"\n"):
+        tail = stream.readline(65_536)
+    return line[:limit], False
+
+
+def _discard(stream, size: int) -> None:
+    while size > 0:
+        chunk = stream.read(min(size, 65_536))
+        if not chunk:
+            return
+        size -= len(chunk)
+
+
+def _parse_json(raw: bytes) -> Any:
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except RecursionError:
+        raise ValueError("JSON is nested too deeply") from None
+
+
+def _read_framed_body(stream, header: bytes, fits: bool) -> bytes:
+    """Consume the whole frame before reporting an error, so the next message stays readable."""
+    lengths = []
+    line_fits = fits
+    while header.strip():
+        name, _, value = header.partition(b":")
+        if name.strip().lower() == b"content-length":
+            lengths.append((value.strip(), line_fits))
+        header, line_fits = _read_line(stream, MAX_HEADER_LINE)
+        fits = fits and line_fits
+    if not fits:
+        if len(lengths) == 1 and lengths[0][1] and re.fullmatch(rb"[0-9]{1,18}", lengths[0][0]):
+            _discard(stream, int(lengths[0][0]))
+        raise ValueError(f"header line exceeds {MAX_HEADER_LINE} bytes")
+    if len(lengths) != 1 or not re.fullmatch(rb"[0-9]{1,18}", lengths[0][0]):
+        raise ValueError("invalid Content-Length")
+    length = int(lengths[0][0])
+    if length > MAX_FRAME_BYTES:
+        _discard(stream, length)
+        raise ValueError(f"frame exceeds {MAX_FRAME_BYTES} bytes")
+    body = stream.read(length)
+    if len(body) != length:
+        raise ValueError("truncated Content-Length frame")
+    return body
+
+
 def _read_stdio_message(stream) -> tuple[Any, str]:
     """Read either a Content-Length framed or newline-delimited JSON-RPC message."""
     while True:
-        raw_line = stream.readline()
+        raw_line, fits = _read_line(stream, MAX_FRAME_BYTES)
         if not raw_line:
             return None, "eof"
         stripped = raw_line.strip()
         if not stripped:
             continue
-        if stripped.lower().startswith(b"content-length:"):
+        if stripped[:16].lower().startswith((b"content-length:", b"content-type:")):
             try:
-                length = int(stripped.split(b":", 1)[1].strip())
-                if length < 0 or length > 10_000_000:
-                    raise ValueError("invalid Content-Length")
-                while True:
-                    hdr = stream.readline()
-                    if not hdr or hdr in (b"\r\n", b"\n"):
-                        break
-                body = stream.read(length)
-                if len(body) != length:
-                    raise ValueError("truncated Content-Length frame")
-                return json.loads(body.decode("utf-8")), "lsp"
+                body = _read_framed_body(stream, stripped, fits and len(raw_line) <= MAX_HEADER_LINE)
+                return _parse_json(body), "lsp"
             except ValueError as exc:
                 raise _FrameError(str(exc)) from exc
-        return json.loads(stripped.decode("utf-8")), "jsonl"
+        if not fits:
+            raise ValueError(f"message exceeds {MAX_FRAME_BYTES} bytes")
+        return _parse_json(stripped), "jsonl"
 
 
 def _write_stdio_message(stream, payload: dict[str, Any], framing: str) -> None:
@@ -774,8 +970,8 @@ def serve_http(
                 return
             raw = self.rfile.read(length)
             try:
-                msg = json.loads(raw.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                msg = _parse_json(raw)
+            except ValueError as exc:
                 self._send_json(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}})
                 return
             resp = handle_rpc(msg)
@@ -810,9 +1006,11 @@ def serve_http(
 MCP_CLIENTS = (
     "claude-desktop",
     "claude-code",
+    "codex",
+    "gemini-cli",
+    "antigravity",
     "cursor",
     "windsurf",
-    "codex",
     "vscode",
     "copilot",
     "opencode",
@@ -837,6 +1035,10 @@ def _client_config_spec(client: str, override: Path | None = None) -> tuple[Path
         fmt, key = "json", "mcpServers"
     elif name == "claude-code":
         path, fmt, key = home_dir / ".claude.json", "json", "mcpServers"
+    elif name == "gemini-cli":
+        path, fmt, key = home_dir / ".gemini" / "settings.json", "json", "mcpServers"
+    elif name == "antigravity":
+        path, fmt, key = home_dir / ".gemini" / "config" / "mcp_config.json", "json", "mcpServers"
     elif name == "cursor":
         path, fmt, key = home_dir / ".cursor" / "mcp.json", "json", "mcpServers"
     elif name == "windsurf":
@@ -855,37 +1057,61 @@ def _client_config_spec(client: str, override: Path | None = None) -> tuple[Path
     return (override.expanduser().resolve() if override else path), fmt, key
 
 
+# These clients accept comments in their JSON settings.
+_JSONC_CLIENTS = {"vscode", "copilot", "zed", "opencode", "gemini-cli"}
+
+
+def default_launcher() -> tuple[str, list[str]]:
+    """Command and arguments that start this same installation from any directory."""
+    archive = common._archive()
+    if archive is not None:
+        return sys.executable, [str(archive.resolve()), "mcp"]
+    return "wayslate", ["mcp"]
+
+
 def install_mcp_client(
     client: str,
     *,
     uninstall: bool = False,
     config_path: Path | None = None,
-    command: str = "wayslate",
+    command: str | None = None,
+    args: list[str] | None = None,
     dry_run: bool = False,
 ) -> Path:
-    """Install or remove Wayslate's stdio MCP server entry in a client's config file."""
+    """Install or remove Wayslate's stdio MCP server entry in a client's config file.
+
+    ``args`` is the complete argument list. Without a command, the entry starts the
+    running installation, including a single-file zipapp.
+    """
+    launcher, launcher_args = default_launcher() if command is None else (command, ["mcp"])
+    command = launcher
+    args = list(launcher_args if args is None else args)
     target, fmt, section_key = _client_config_spec(client, override=config_path)
     name = client.strip().lower()
-    from .client_config import edit_json, edit_toml
+    from .client_config import edit_json, edit_toml, entry_view
     raw = target.read_bytes().decode("utf-8") if target.is_file() else ""
     if uninstall and not raw.strip():
         return target
     if fmt == "toml":
-        rendered = edit_toml(raw, command, uninstall)
+        rendered = edit_toml(raw, command, uninstall, args)
     else:
         if name == "opencode":
-            entry: dict[str, Any] = {"type": "local", "command": [command, "mcp"]}
+            entry: dict[str, Any] = {"type": "local", "command": [command, *args]}
         elif name == "zed":
-            entry = {"command": {"path": command, "args": ["mcp"]}}
+            entry = {"command": {"path": command, "args": args}}
         elif name in ("vscode", "copilot"):
-            entry = {"type": "stdio", "command": command, "args": ["mcp"]}
+            entry = {"type": "stdio", "command": command, "args": args}
         else:
-            entry = {"command": command, "args": ["mcp"]}
+            entry = {"command": command, "args": args}
 
         rendered = edit_json(raw, section_key, None if uninstall else entry,
-                             jsonc=name in {"vscode", "copilot", "zed", "opencode"})
+                             jsonc=name in _JSONC_CLIENTS)
     if dry_run:
-        print(f"[dry-run] {target}:\n{rendered}")
+        # Other entries may hold credentials, so the preview never includes them.
+        before, after = (entry_view(text, section_key, fmt=fmt, jsonc=name in _JSONC_CLIENTS).splitlines()
+                         for text in (raw, rendered))
+        diff = "\n".join(difflib.unified_diff(before, after, "current", "proposed", lineterm="", n=99))
+        print(f"[dry-run] {target} (Wayslate entry only)\n{diff or 'no change'}")
         return target
     common.atomic_write(target, rendered.encode("utf-8"))
     action = "removed Wayslate from" if uninstall else "installed Wayslate in"
@@ -896,19 +1122,21 @@ def install_mcp_client(
 def register(commands):
     parser = commands.add_parser(
         "mcp",
-        help="run Wayslate's stdlib MCP server or install it into a client (Claude, Cursor, Codex, VS Code, Windsurf, OpenCode, Zed)",
+        help="run Wayslate's stdlib MCP server or install it into a client (Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed)",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    access = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--http",
         metavar="HOST:PORT",
         help="serve MCP over Streamable HTTP instead of stdio (e.g. 127.0.0.1:8765)",
     )
-    parser.add_argument(
+    access.add_argument(
         "--token-env",
         metavar="ENV_VAR",
         help="require Authorization: Bearer $<ENV_VAR> on HTTP requests",
     )
-    parser.add_argument(
+    access.add_argument(
         "--allow-unauthenticated",
         action="store_true",
         help="explicitly allow non-loopback HTTP bind without a bearer token",
@@ -920,12 +1148,22 @@ def register(commands):
         help="allow an explicit Origin header on HTTP requests (repeatable)",
     )
     parser.add_argument(
+        "--read-only",
+        action="store_true",
+        help="refuse every write: no lessons, no pack receipts, and never create or rebuild the index",
+    )
+    parser.add_argument(
+        "--shared-only",
+        action="store_true",
+        help="serve only the kit and shared roots: no personal rules, private roots, inbox or host diagnostics",
+    )
+    mode.add_argument(
         "--install",
         metavar="CLIENT",
         choices=MCP_CLIENTS,
         help=f"install Wayslate MCP config into client ({', '.join(MCP_CLIENTS)})",
     )
-    parser.add_argument(
+    mode.add_argument(
         "--uninstall",
         metavar="CLIENT",
         choices=MCP_CLIENTS,
@@ -938,24 +1176,52 @@ def register(commands):
     )
     parser.add_argument(
         "--command",
-        default="wayslate",
-        help="executable command written into MCP client config (default: wayslate)",
+        help="executable written into MCP client config (default: wayslate, or this Python and zipapp when run from wayslate.pyz)",
+    )
+    parser.add_argument(
+        "--command-arg",
+        action="append",
+        default=[],
+        metavar="ARG",
+        help="argument placed before 'mcp' in MCP client config, with --command (repeatable; use --command-arg=-m for flags)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="preview --install / --uninstall without writing files",
     )
-    parser.set_defaults(run=run)
+    parser.set_defaults(run=lambda args: run(args, parser))
 
 
-def run(args):
+def _reject_unused_flags(args, reject) -> None:
+    """Refuse a flag that the selected mode would silently ignore."""
+    installing, removing = bool(args.install), bool(args.uninstall)
+    problems = (
+        (not args.http, "--http", {"--token-env": args.token_env, "--allow-unauthenticated": args.allow_unauthenticated,
+                                   "--allow-origin": args.allow_origin}),
+        (not (installing or removing), "--install or --uninstall",
+         {"--dry-run": args.dry_run, "--config-path": args.config_path}),
+        (not installing, "--install", {"--command": args.command, "--command-arg": args.command_arg}),
+        (not args.command, "--command", {"--command-arg": args.command_arg}),
+        (removing, "a running or installed server", {"--read-only": args.read_only, "--shared-only": args.shared_only}),
+    )
+    for misplaced, needed, flags in problems:
+        for flag, value in flags.items():
+            if misplaced and value:
+                reject(f"{flag} requires {needed}")
+
+
+def run(args, parser):
+    _reject_unused_flags(args, parser.error)
     if getattr(args, "install", None):
+        launcher, launcher_args = (args.command, [*args.command_arg, "mcp"]) if args.command else default_launcher()
+        limits = [flag for flag, on in (("--read-only", args.read_only), ("--shared-only", args.shared_only)) if on]
         install_mcp_client(
             args.install,
             uninstall=False,
             config_path=args.config_path,
-            command=args.command,
+            command=launcher,
+            args=[*launcher_args, *limits],
             dry_run=args.dry_run,
         )
         return 0
@@ -964,10 +1230,10 @@ def run(args):
             args.uninstall,
             uninstall=True,
             config_path=args.config_path,
-            command=args.command,
             dry_run=args.dry_run,
         )
         return 0
+    set_policy(read_only=args.read_only, shared_only=args.shared_only)
     if args.http:
         return serve_http(args.http, args.token_env, args.allow_unauthenticated, getattr(args, "allow_origin", []))
     return serve_stdio()

@@ -23,7 +23,13 @@ def register(commands):
     parser.add_argument("--tokens", type=positive_int, help="approximate token budget (converted at ~4 chars/token; overrides --budget)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
+    parser.add_argument("--read-only", action="store_true",
+                        help="never write the index or the pack receipt; fail if the index needs a rebuild")
     parser.set_defaults(run=run)
+
+
+# Packs assembled read-only by this process, so a long-lived server can still check answers.
+_read_only_packs = {}
 
 
 def lesson(question):
@@ -34,6 +40,9 @@ def lesson(question):
 
 def run(args):
     question = args.question
+    read_only = getattr(args, "read_only", False)
+    if read_only and (args.feedback or getattr(args, "record_gap", False)):
+        raise ValueError("--read-only cannot record a retrieval gap")
     if args.feedback:
         if not question or not question.strip():
             raise ValueError("provide the question that missed")
@@ -41,15 +50,18 @@ def run(args):
     who = index.login()
     audience = None if args.shared else who
     cwd = Path.cwd()
-    companion = companion_for(cwd)
-    scoped_context = companion[1] if companion else companion_context_root(cwd)
+    scoped_context = None
+    if not args.shared:
+        companion = companion_for(cwd)
+        scoped_context = companion[1] if companion else companion_context_root(cwd)
     scope = [who, audience]
     if scoped_context:
         scope.append(str(scoped_context))
     key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     receipt = home() / ".wayslate-state" / f"last-pack-{key}.json"
     configured = index.sources()
-    with database(home(), readonly=bool(args.check)) as db:
+    index.refresh_policy(configured, read_only=read_only)
+    with database(home(), readonly=read_only or bool(args.check)) as db:
         if scoped_context:
             # Keep the full source signature and access policy. Limit both retrieval
             # and citation verification to the companion and home on this connection only.
@@ -59,13 +71,15 @@ def run(args):
             db.execute("CREATE TEMP TABLE scope(repo TEXT)")
             db.execute("INSERT INTO scope VALUES (?), ('home')", (name,))
             db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope")
-            if not args.check and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
+            if not args.check and not read_only and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
                 db.execute("CREATE VIRTUAL TABLE temp.lexical USING fts5(text)")
                 db.execute("INSERT INTO temp.lexical(rowid,text) SELECT id,text FROM chunks")
         if args.check:
             if question:
                 raise ValueError("use --check with an answer file only")
-            saved = json.loads(receipt.read_text(encoding="utf8"))
+            saved = _read_only_packs.get(receipt) if read_only else None
+            if saved is None:
+                saved = json.loads(receipt.read_text(encoding="utf8"))
             rows, _ = projection(db, configured, audience)
             by_name = {r.name: r for r in configured}
             revisions = {}
@@ -88,7 +102,10 @@ def run(args):
             result = pack(db, configured, audience, question, effective_budget)
             saved = {"question": question, "citations": [c["citation"] for c in result["chunks"]
                                                         if c["status"] == "CURRENT"]}
-            atomic_write(receipt, json.dumps(saved).encode())
+            if read_only:
+                _read_only_packs[receipt] = saved
+            else:
+                atomic_write(receipt, json.dumps(saved).encode())
     if args.check:
         if not passed and getattr(args, "record_gap", False):
             lesson(saved["question"])

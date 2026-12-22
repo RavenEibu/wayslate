@@ -14,7 +14,8 @@ path = "../notes"
 visibility = "private"
 owner = "seat-a"</code></pre>
       </div>
-      <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>skills/</code>, <code>learning/applied/</code>, and <code>library.md</code> under <code>$WAYSLATE_HOME</code>.</p>
+      <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>rules/core.md</code>, <code>rules/user.md</code>, <code>skills/</code>, <code>learning/applied/</code>, and <code>library.md</code> under <code>$WAYSLATE_HOME</code>. Rules appear as <code>standing rule</code> evidence and lead the pack when they match the question.</p>
+      <p>Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, <code>proposals/</code> and <code>candidates/</code> folders and a root <code>PROPOSALS.md</code> in projects, and every <code>*.patch</code> file. A project's own <code>decisions/</code> folder stays searchable.</p>
 
       <h2>2. Build, query, and check answers</h2>
       <div class="code-block">
@@ -37,11 +38,11 @@ wayslate ask --feedback miss "Where are the reference rules?"</code></pre>
 
       <p>Before checking, write <code>answer.txt</code> from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add <code>--record-gap</code> to the check to save the original question on failure, or use <code>--feedback miss</code> for an explicit miss.</p>
       <h2>What leaves your computer?</h2>
-      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
+      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. A server on your local network works too, and prints a warning because the text leaves this computer. Private and excluded passages are filtered out before anything is sent. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
       <p>Use <code>--shared</code> for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.</p>
       <h2>3. How chunking, ranking, and 1-hop expansion work</h2>
       <ul>
-        <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically.</li>
+        <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and reports that a rebuild is needed.</li>
         <li><strong>Chunking rules:</strong> Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.</li>
         <li><strong>Ranker &amp; 1-hop graph expansion:</strong> Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (<code>relation: EXPLICIT</code>).</li>
         <li><strong>Byte budget:</strong> Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>

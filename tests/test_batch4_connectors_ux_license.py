@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tests._env import isolated_env
 
@@ -49,6 +51,8 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
                 },
                 "auth": {"mode": "none"},
             }
+            self.enterContext(patch.dict(os.environ, isolated_env(base / "operator"), clear=True))
+            os.environ.pop("CODEX_HOME")  # the CODEX_ prefix marks an agent session
             conn = storage_connector.open_connector(manifest)
 
             # 1. list
@@ -71,6 +75,10 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
             # 5. commit_approved (rejects stale expected_revision, commits matching revision)
             with self.assertRaises(storage_connector.StorageConnectorError):
                 conn.commit_approved("update-01.md", "context.md", expected_revision="sha256:stale")
+            with self.assertRaisesRegex(storage_connector.StorageConnectorError, "APPROVAL_REQUIRED"):
+                conn.commit_approved("update-01.md", "context.md", expected_revision=rev)
+            storage_connector.issue_approval_receipt(
+                conn, "update-01.md", "context.md", expected_revision=rev, confirm=lambda request, preview: True)
             committed = conn.commit_approved("update-01.md", "context.md", expected_revision=rev)
             self.assertEqual(committed["committed"], "context.md")
             new_raw, _ = conn.read("context.md")

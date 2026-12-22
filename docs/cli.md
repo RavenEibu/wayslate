@@ -29,7 +29,7 @@ Use `team-status --include-remote --remote NAME` to compare local and remote-tra
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Antigravity, OpenCode, or Open WebUI directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`):
+Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed, or Open WebUI directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -39,7 +39,9 @@ wayslate mcp
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
 
-To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview can include other settings. Keep it private. Use `--uninstall vscode` to remove the entry. See `wayslate mcp --help` for client names, executable and config path overrides.
+To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides.
+
+`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. Both apply to every tool and resource, and an install accepts them too.
 
 ## Run from a single portable file (`wayslate.pyz`)
 
@@ -62,7 +64,7 @@ wayslate start ~/my-project
 
 `wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, and `ask` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
-New search roots created by `start` have shared visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
+New search roots created by `start` are private to your OS login in solo mode and shared with `--mode team`. Existing entries keep their visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
 
 ## Initialize and configure a home
 

@@ -21,7 +21,7 @@
       </div>
 
       <h2>2. Run the guided wizard</h2>
-      <p>For a trial without provider changes, use the <a href="#first-answer">isolated exercise</a>. For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder with <code>visibility = "shared"</code> in the local index. This makes its Markdown eligible for shared packs. Review the contents before exporting one.</p>
+      <p>For a trial without provider changes, use the <a href="#first-answer">isolated exercise</a>. For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder in the local index. Solo mode (the default) registers it as <code>private</code> to your computer login, so <code>--shared</code> exports leave it out. <code>--mode team</code> registers it as <code>shared</code>, which makes its Markdown eligible for shared packs. Review the contents before exporting one.</p>
       <div class="code-block">
         <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>wayslate start ~/my-project</code></pre>

@@ -272,7 +272,7 @@ def _link_pointer(code, target):
     atomic_write(pointer, body.encode("utf-8"))
 
 
-def _register_knowledge_root(home_dir, slug, repo):
+def _register_knowledge_root(home_dir, slug, repo, mode="solo"):
     cfg = home_dir / "config" / "knowledge.toml"
     if not cfg.is_file():
         return None
@@ -293,10 +293,13 @@ def _register_knowledge_root(home_dir, slug, repo):
             key = f"{key}-{suffix}"
             while key in roots:
                 key = f"{key}-x"
+        # Retrieval compares the owner with the operating system login, never a display name.
+        access = 'visibility = "shared"\n' if mode == "team" else (
+            f'visibility = "private"\nowner = {json.dumps(index_cmd.login(), ensure_ascii=False)}\n')
         block = (
             f"\n[roots.{key}]\n"
             f"path = {json.dumps(str(repo_resolved), ensure_ascii=False)}\n"
-            'visibility = "shared"\n'
+            f"{access}"
             'include = ["*.md", "templates/*.md", "decisions/*.md", "docs/*.md"]\n'
             'exclude = ["node_modules/*", "venv/*", "dist/*", "build/*", "target/*", "vendor/*"]\n'
         )
@@ -425,10 +428,11 @@ def run(args):
         raise ValueError(f"cannot link {code_repo} in {target_dir / 'CONTEXT.toml'}; "
                          "check write access, project IDs and [[sources]] tables, then retry start")
 
-    registered_key = _register_knowledge_root(home_dir, slug, target_dir)
+    registered_key = _register_knowledge_root(home_dir, slug, target_dir, mode)
     if registered_key:
         config_changed.append("config/knowledge.toml")
-        print(f"knowledge: registered {registered_key} in {home_dir / 'config' / 'knowledge.toml'}")
+        scope = "shared with your team" if mode == "team" else "private to you"
+        print(f"knowledge: registered {registered_key} ({scope}) in {home_dir / 'config' / 'knowledge.toml'}")
 
     if config_changed:
         _commit_home_config(home_dir, f"start: configure {slug}", *config_changed)

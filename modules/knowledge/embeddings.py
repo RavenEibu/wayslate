@@ -1,11 +1,14 @@
 """Optional local or OpenAI-compatible embedding adapter. Lexical retrieval needs no provider."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
 import os
+import sys
 import urllib.request
 from typing import Protocol, Sequence
+from urllib.parse import urlsplit
 
 try:
     from tools.wayslate_http import open_direct
@@ -55,6 +58,14 @@ class OpenAICompatibleEmbeddings:
         return vectors
 
 
+def _is_loopback(endpoint: str) -> bool:
+    try:
+        host = urlsplit(endpoint).hostname or ""
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def from_env() -> OpenAICompatibleEmbeddings | None:
     """Return an adapter when WAYSLATE_EMBED_URL is explicitly configured; None by default."""
     endpoint = os.environ.get("WAYSLATE_EMBED_URL", "").strip()
@@ -62,6 +73,14 @@ def from_env() -> OpenAICompatibleEmbeddings | None:
         return None
     model = os.environ.get("WAYSLATE_EMBED_MODEL", "nomic-embed-text").strip() or "nomic-embed-text"
     api_key = os.environ.get("WAYSLATE_EMBED_API_KEY", "").strip() or None
+    if not _is_loopback(endpoint):
+        # Allowed on purpose: a model server on the local network is a normal setup.
+        try:
+            host = urlsplit(endpoint).hostname or "an unrecognized host"
+        except ValueError:
+            host = "an unrecognized host"
+        print(f"warning: WAYSLATE_EMBED_URL sends the question and visible passages to {host}, "
+              "outside this machine", file=sys.stderr)
     return OpenAICompatibleEmbeddings(endpoint=endpoint, model=model, api_key=api_key)
 
 

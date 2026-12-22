@@ -14,6 +14,14 @@ The Python `open_connector` function handles `local_fs`, `obsidian_vault` and ch
 
 A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.
 
+These drivers are hardened Python reference code, not a background sync service. No `wayslate` command writes through them. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
+
+```text
+python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md
+```
+
+The receipt covers those exact proposal bytes, that target and its current revision. It expires after five minutes and lives outside the storage folder. An agent running under your own account could still write files there, so deny it access to the approval directory when the approval must hold against the agent itself.
+
 ## Six connector primitives
 
 Every storage backend is declared with `contracts/storage-connector.schema.json` (`wayslate-storage-connector/v1`) and maps six deterministic operations:
@@ -25,7 +33,7 @@ Every storage backend is declared with `contracts/storage-connector.schema.json`
 | `stat_revision(locator)` | Return backend revision token (`SHA`, `revisionId`, `ETag`, `sha256`). | Freshness gate blocks stale writes. |
 | `stage_proposal(proposal)` | Write candidate edits or lessons into a staging surface. | Live files stay untouched until approved. |
 | `commit_approved(id, rev)` | Apply a human-approved change with expected revision check and readback. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
-| `sync_cache(dir)` | Mirror read-only exports into `.wayslate-state/` for local FTS5 search. | Derived index stays rebuildable. |
+| `sync_cache(dir)` | Mirror read-only exports into `.wayslate-state/` for local FTS5 search. Needs `capabilities.offline_cache: true`. | Removes only unedited copies it made itself. |
 
 ## MCP convergence and storage analogues
 

@@ -133,8 +133,8 @@ All 35 top-level CLI commands and the built-in MCP server.
 Sections: Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
-Connect Claude Desktop, Cursor, Windsurf, Zed, Codex, Copilot, OpenCode, Antigravity, or Open WebUI to Wayslate's 13 MCP tools and resources.
-Sections: Connect a desktop client; Starting the MCP server; All 13 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
+Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources.
+Sections: Connect a desktop client; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
 ### Tools and safety guards (`docs/tools-reference.md`)
 Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.

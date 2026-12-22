@@ -136,6 +136,12 @@
       <h2 id="sec-what-works-with-the-included-drivers">What works with the included drivers?</h2>
       <p>The Python <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
       <p>A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
+      <p>These drivers are hardened Python reference code, not a background sync service. No <code>wayslate</code> command writes through them. <code>commit_approved</code> refuses to write until an operator records a single-use receipt from a terminal:</p>
+      <div class="code-block">
+        <div class="code-head"><span>Approve one staged proposal (from a source checkout)</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></pre>
+      </div>
+      <p>The receipt covers those exact proposal bytes, that target and its current revision. It expires after five minutes and lives outside the storage folder. An agent running under your own account could still write files there, so deny it access to the approval directory when the approval must hold against the agent itself.</p>
       <h2 id="sec-six-connector-primitives">Six connector primitives</h2>
       <p>Every storage backend is declared with <code>contracts/storage-connector.schema.json</code> (<code>wayslate-storage-connector/v1</code>) and maps six deterministic operations:</p>
       <div class="doc-table-wrap">
@@ -147,7 +153,7 @@
             <tr><td><code>stat_revision(locator)</code></td><td>Return backend revision token (<code>SHA</code>, <code>revisionId</code>, <code>ETag</code>, <code>sha256</code>).</td><td>Freshness gate blocks stale writes.</td></tr>
             <tr><td><code>stage_proposal(proposal)</code></td><td>Write candidate edits or lessons into a staging surface.</td><td>Live files stay untouched until approved.</td></tr>
             <tr><td><code>commit_approved(id, rev)</code></td><td>Apply a human-approved change with expected revision check and readback.</td><td><code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</td></tr>
-            <tr><td><code>sync_cache(dir)</code></td><td>Mirror read-only exports into <code>.wayslate-state/</code> for local FTS5 search.</td><td>Derived index stays rebuildable.</td></tr>
+            <tr><td><code>sync_cache(dir)</code></td><td>Mirror read-only exports into <code>.wayslate-state/</code> for local FTS5 search. Needs <code>capabilities.offline_cache: true</code>.</td><td>Removes only unedited copies it made itself.</td></tr>
           </tbody>
         </table>
       </div>
