@@ -28,6 +28,10 @@ GOLDEN = {
         ' see <a href="#gates">gates</a>\n</div><p>Body.</p></div>',
         "**Run `check` now, see [gates](gates.md)**\n\nBody.\n",
     ),
+    "nested em with whitespace inside the title": (
+        '<div class="callout"><div class="callout-title">Run <em> now </em></div><p>Body.</p></div>',
+        "**Run now**\n\nBody.\n",
+    ),
     "nested div inside the title": (
         '<div class="callout"><div class="callout-title"><div>Inner</div> title</div><p>Body.</p></div><p>After.</p>',
         "**Inner title**\n\nBody.\n\nAfter.\n",

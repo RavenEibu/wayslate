@@ -509,7 +509,7 @@ path = "tools/route_context.py"
 features = ["F-024", "F-002"]
 disposition = "core"
 target = "tools/"
-reason = "Deterministic router (compare with the team proving-ground version first)."
+reason = "Deterministic router."
 
 [[gen10]]
 path = "tools/synthetic_answer_citation_gate.py"

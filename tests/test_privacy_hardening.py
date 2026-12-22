@@ -132,6 +132,8 @@ class TestManifestCheckKitLeakDetectors(unittest.TestCase):
             "| example-app | GitLab | **private** |",
             "| example-app | GitLab | private",
             "example-app | GitLab | private | code",
+            "| example-app | local | local / private | code |",
+            "| example-app | GitHub | private (archived) | code |",
         ]
         for row in rows:
             with self.subTest(row=row):
@@ -146,6 +148,7 @@ class TestManifestCheckKitLeakDetectors(unittest.TestCase):
             "  **Origin:** `example-notes:AI_BOOTSTRAP.md`",
             "  **Origin:** `docs/i18n.md`, `example-notes:decisions/ADR-001`",
             "  **Origin**: example-owner/example-notes:docs/<redacted-note>",
+            "Origin: example-notes:README.md",
         ]
         for line in lines:
             with self.subTest(line=line):
@@ -158,8 +161,8 @@ class TestManifestCheckKitLeakDetectors(unittest.TestCase):
     def test_kit_allows_ordinary_mentions(self):
         rc, output = self._check(
             "Keep the private repository private.\n\n"
-            "| Store | Boundary |\n|---|---|\n| Seat | Private state only |\n| `private-state` | adapter |\n\n"
-            "**Origin:** `core/CORE_RULES.md`, https://example.com/spec\n"
+            "| Store | Boundary |\n|---|---|\n| Seat | Private |\n| Seat | Private state only |\n| `private-state` | adapter |\n\n"
+            "**Origin:** `core/CORE_RULES.md`, docs/guide.md:42, https://example.com/spec\n"
         )
         self.assertEqual(rc, 0, output)
 

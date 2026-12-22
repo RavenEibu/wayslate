@@ -263,7 +263,8 @@ class FragmentToMarkdown(HTMLParser):
             if self.callout_buf is None:  # a callout title is already bold
                 self._emit("**")
         elif tag in ("em", "i"):
-            self._emit("*")
+            if self.callout_buf is None:
+                self._emit("*")
         elif tag == "a":
             self.link_href = self._rewrite_link(attr_map.get("href") or "")
             self.link_buf = []
@@ -311,7 +312,8 @@ class FragmentToMarkdown(HTMLParser):
             if self.callout_buf is None:
                 self._emit("**")
         elif tag in ("em", "i"):
-            self._emit("*")
+            if self.callout_buf is None:
+                self._emit("*")
         elif tag == "a" and self.link_href is not None:
             label = re.sub(r"\s+", " ", "".join(self.link_buf)).strip()
             href = self.link_href
