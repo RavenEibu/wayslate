@@ -9,6 +9,9 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
@@ -81,6 +84,7 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
             proj = Path(td) / "multi-ide"
             subprocess.run(
                 [sys.executable, str(BIN), "init", str(proj), "--name", "Multi IDE", "--owner", "Sam", "--adapters", "all"],
+                env=isolated_env(td),
                 check=True,
                 capture_output=True,
                 text=True,
@@ -102,7 +106,7 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
             provider_dir = base / "provider-skills"
             (ws_home / "skills" / "alpha").mkdir(parents=True)
             (ws_home / "skills" / "alpha" / "SKILL.md").write_text("---\nname: alpha\n---\n", encoding="utf-8")
-            (ws_home / "config").mkdir(parents=True)
+            env = isolated_env(base, wayslate_home=ws_home)
             (ws_home / "config" / "providers.toml").write_text(
                 f'[providers.claude]\nenabled = false\n'
                 f'[providers.gemini]\nenabled = false\n'
@@ -113,9 +117,7 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
             (provider_dir / "user-owned").mkdir(parents=True)
             (provider_dir / "user-owned" / "SKILL.md").write_text("custom\n", encoding="utf-8")
 
-            old_home = os.environ.get("WAYSLATE_HOME")
-            os.environ["WAYSLATE_HOME"] = str(ws_home)
-            try:
+            with patch.dict(os.environ, env, clear=True):
                 rc = sync.refresh(ws_home, only="codex", force_copy=True)
                 self.assertEqual(rc, 0)
                 copied = provider_dir / "alpha"
@@ -126,24 +128,12 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
                 self.assertEqual(rc_un, 0)
                 self.assertFalse(copied.exists())
                 self.assertTrue((provider_dir / "user-owned" / "SKILL.md").is_file())
-            finally:
-                if old_home is None:
-                    os.environ.pop("WAYSLATE_HOME", None)
-                else:
-                    os.environ["WAYSLATE_HOME"] = old_home
 
     def test_upgrade_refreshes_core_preserves_user_and_retired(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             ws_home = base / "ws-home"
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(ws_home),
-                HOME=str(base / "u"),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
-            (base / "u").mkdir()
+            env = isolated_env(base, wayslate_home=ws_home)
             subprocess.run([sys.executable, str(BIN), "init-home"], env=env, check=True, capture_output=True)
 
             # Simulate outdated core.md, custom user.md, locally modified skill, and retired skill
@@ -166,14 +156,7 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             ws_home = base / "ws-home"
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(ws_home),
-                HOME=str(base / "u"),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
-            (base / "u").mkdir()
+            env = isolated_env(base, wayslate_home=ws_home)
             subprocess.run([sys.executable, str(BIN), "init-home", "--no-seed"], env=env, check=True, capture_output=True)
 
             # External skill with secret is rejected

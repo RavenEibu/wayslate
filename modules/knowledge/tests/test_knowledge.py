@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests._env import isolated_env
+
 KIT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(KIT / "tools"))
 from wayslate import index
@@ -25,8 +27,8 @@ class Knowledge(unittest.TestCase):
         self.private = base / "vault"
         self.public.mkdir()
         self.private.mkdir()
-        self.env = {**os.environ, "WAYSLATE_HOME": str(self.home), "GIT_CONFIG_GLOBAL": os.devnull,
-                    "GIT_CONFIG_NOSYSTEM": "1", "PYTHONPATH": str(KIT / "tools")}
+        self.env = isolated_env(base)
+        self.env["PYTHONPATH"] = str(KIT / "tools")
         self.cli("init-home", "--no-seed")
         (self.home / "config/knowledge.toml").write_text(
             f'[roots.manual]\npath="../manual"\nvisibility="shared"\nexclude=["omit*"]\n'
@@ -119,7 +121,7 @@ class Knowledge(unittest.TestCase):
         db = sqlite3.connect(":memory:", factory=NoFTS)
         self.addCleanup(db.close)
         db.row_factory = sqlite3.Row
-        with patch.dict(os.environ, self.env):
+        with patch.dict(os.environ, self.env, clear=True):
             roots = index.sources()
             self.assertEqual(store.update(db, roots)["backend"], "python")
             result = query.pack(db, roots, None, "Compass", 4096)
@@ -136,8 +138,6 @@ class Knowledge(unittest.TestCase):
         patch_file = self.home.parent / "update.patch"
         patch_file.write_bytes(subprocess.check_output(["git", "-C", self.home, "diff"], env=self.env))
         library.write_text("Before edits.\n")
-        self.env["HOME"] = str(self.home.parent / "account")
-        self.env["CODEX_HOME"] = str(self.home.parent / "account/codex")
         self.cli("apply", "--yes", patch_file)
         self.assertEqual(self.ask("applying")["chunks"][0]["path"], "library.md")
         (self.home / ".wayslate-state/index.sqlite").unlink()

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from .common import kit_root
 
-KIT = kit_root()
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 CURSOR_MDC_ADAPTER = (
     "---\n"

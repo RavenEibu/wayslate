@@ -12,6 +12,9 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
@@ -21,6 +24,10 @@ from wayslate import mcp_server  # noqa: E402
 
 
 class McpServerUnitTests(unittest.TestCase):
+    def setUp(self):
+        self.env = isolated_env(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(os.environ, self.env, clear=True))
+
     def test_initialize_tools_and_resources(self) -> None:
         init = mcp_server.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         assert init is not None
@@ -85,6 +92,7 @@ class McpServerUnitTests(unittest.TestCase):
 
         proc = subprocess.run(
             [sys.executable, str(BIN), "mcp"],
+            env=self.env,
             input=req1.encode("utf-8") + req2,
             capture_output=True,
             timeout=15,
@@ -100,7 +108,7 @@ class McpServerUnitTests(unittest.TestCase):
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
 
-        env = dict(os.environ, TEST_MCP_SECRET="s3cr3t-test-token")
+        env = dict(self.env, TEST_MCP_SECRET="s3cr3t-test-token")
         proc = subprocess.Popen(
             [sys.executable, str(BIN), "mcp", "--http", f"127.0.0.1:{port}", "--token-env", "TEST_MCP_SECRET"],
             stdout=subprocess.PIPE,
@@ -160,22 +168,13 @@ class McpServerUnitTests(unittest.TestCase):
             mcp_server.serve_http("0.0.0.0:9999", token_env=None, allow_unauthenticated=False)
 
     def test_learn_tool_writes_to_isolated_home(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            old_home = os.environ.get("WAYSLATE_HOME")
-            os.environ["WAYSLATE_HOME"] = td
-            try:
-                res = mcp_server.call_tool("wayslate_learn", {
-                    "slug": "mcp-capture-check",
-                    "note": "Always verify MCP responses before claiming persistence.",
-                })
-                self.assertFalse(res["isError"], res)
-                inbox = list((Path(td) / "learning" / "inbox").glob("*-mcp-capture-check.md"))
-                self.assertEqual(len(inbox), 1)
-            finally:
-                if old_home is None:
-                    os.environ.pop("WAYSLATE_HOME", None)
-                else:
-                    os.environ["WAYSLATE_HOME"] = old_home
+        res = mcp_server.call_tool("wayslate_learn", {
+            "slug": "mcp-capture-check",
+            "note": "Always verify MCP responses before claiming persistence.",
+        })
+        self.assertFalse(res["isError"], res)
+        inbox = list((Path(self.env["WAYSLATE_HOME"]) / "learning" / "inbox").glob("*-mcp-capture-check.md"))
+        self.assertEqual(len(inbox), 1)
 
 
 if __name__ == "__main__":

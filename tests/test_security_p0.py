@@ -17,6 +17,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from tests._env import isolated_env
+
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
 TOOLS = ROOT / "tools"
@@ -38,8 +40,11 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
                 f"from pathlib import Path\nPath({str(marker)!r}).write_text('PWNED')\nprint('OK')\n",
                 encoding="utf-8",
             )
+            env = isolated_env(td)
+            self.enterContext(patch.dict(os.environ, env, clear=True))
             proc = subprocess.run(
                 [sys.executable, str(BIN), "check", str(repo), "--json"],
+                env=env,
                 capture_output=True,
                 text=True,
                 timeout=15,
@@ -69,11 +74,8 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
 
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(base / "home"),
-                WAYSLATE_MCP_ALLOWED_ROOTS=str(base),
-            )
+            env = isolated_env(base)
+            env["WAYSLATE_MCP_ALLOWED_ROOTS"] = str(base)
             proc = subprocess.Popen(
                 [sys.executable, str(BIN), "mcp", "--http", f"127.0.0.1:{port}"],
                 stdout=subprocess.PIPE,
@@ -173,7 +175,7 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
 
     def test_mcp_stdio_help_arg_and_invalid_bytes_do_not_corrupt_stream(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            env = dict(os.environ, WAYSLATE_HOME=str(Path(td) / "home"))
+            env = isolated_env(td)
             req_help = json.dumps({
                 "jsonrpc": "2.0",
                 "id": 1,
@@ -203,14 +205,7 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
             base = Path(td).resolve()
             home_dir = base / "home"
             proj = base / "demo"
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(home_dir),
-                HOME=str(base / "userhome"),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
-            (base / "userhome").mkdir()
+            env = isolated_env(base)
             subprocess.run(
                 [sys.executable, str(BIN), "start", str(proj), "--name", "Demo", "--owner", "Alex", "--yes", "--no-sync"],
                 env=env,
@@ -244,15 +239,7 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             home_dir = base / "ws-home"
-            user_home = base / "u"
-            user_home.mkdir()
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(home_dir),
-                HOME=str(user_home),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
+            env = isolated_env(base, wayslate_home=home_dir)
             for folder, title in (("home", "home"), ("jp", "日本語プロジェクト"), ("ru", "Русский проект")):
                 proj = base / folder
                 res = subprocess.run(
@@ -278,7 +265,8 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
             (dest / ".extracted").write_text("abc:000000\n", encoding="utf-8")
             self.assertFalse(common._verified_extracted_kit(dest, "abc"))
             if os.name != "nt":
-                cache_root = common._zipapp_cache_root()
+                with patch.dict(os.environ, isolated_env(td), clear=True):
+                    cache_root = common._zipapp_cache_root()
                 mode = stat.S_IMODE(cache_root.lstat().st_mode)
                 self.assertEqual(mode & 0o077, 0, f"zipapp cache dir is group/world accessible: {oct(mode)}")
 

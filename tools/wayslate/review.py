@@ -1,4 +1,5 @@
 """Local shadow learning. A decision never applies or moves a lesson."""
+import argparse
 import hashlib
 import json
 import re
@@ -9,6 +10,16 @@ from .common import atomic_write, author, home, locked
 from .contracts import encoded, schema, validate
 
 
+def _enum(contract, field):
+    """Load choices only when this review argument is actually supplied."""
+    def parse(value):
+        choices = schema(contract)["properties"][field]["enum"]
+        if value not in choices:
+            raise argparse.ArgumentTypeError(f"expected one of {', '.join(choices)}")
+        return value
+    return parse
+
+
 def register(commands):
     p = commands.add_parser("review", help="triage captured lessons")
     p.set_defaults(run=run)
@@ -17,12 +28,21 @@ def register(commands):
     list_cmd.add_argument("--inbox", action="store_true", help="include un-nominated inbox lessons alongside nominated candidates")
     nominate = sub.add_parser("nominate")
     nominate.add_argument("lesson", help="captured inbox filename")
+    nominate_help = {
+        "origin": "candidate origin (HUMAN_NOMINATED, AI_DETECTED, INCIDENT_DERIVED, REPLAY_DERIVED)",
+        "ownership_level": "scope level (PRIVATE_PREFERENCE, PROJECT_DOMAIN, GENERIC_FRAMEWORK)",
+        "severity": "impact severity (LOW, MEDIUM, HIGH, CRITICAL)",
+    }
     for field in ("origin", "ownership_level", "severity"):
-        choices = schema("learning-candidate")["properties"][field]["enum"]
-        nominate.add_argument("--" + field.replace("_", "-"), required=True, choices=choices)
+        nominate.add_argument("--" + field.replace("_", "-"), required=True,
+                              type=_enum("learning-candidate", field), help=nominate_help[field])
     decide = sub.add_parser("decide")
     decide.add_argument("candidate_id")
-    decide.add_argument("decision", choices=schema("steward-decision")["properties"]["decision"]["enum"])
+    decide.add_argument(
+        "decision",
+        type=_enum("steward-decision", "decision"),
+        help="steward disposition (APPROVE_FOR_PROMOTION, KEEP_LOCAL, DOMAIN_SPECIFIC, ALREADY_SOLVED_UPSTREAM, NEEDS_MORE_EVIDENCE, REWORK_GENERALIZATION, REJECT)",
+    )
     decide.add_argument("--patch", type=Path, help="bind this decision to the exact proposal bytes")
     decide.add_argument("--reason", required=True)
     sub.add_parser("history").add_argument("candidate_id")

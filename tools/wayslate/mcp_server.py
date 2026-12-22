@@ -25,11 +25,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from . import ask, check, common, doctor, fleet, learn, replay, route, slice_cmd, team_status, where
+from . import _ensure_runtime_paths, common
+from ._version import __version__
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_NAME = "wayslate"
-SERVER_VERSION = "0.17.1"
+SERVER_VERSION = __version__
 
 _SAFE_SKILL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 _SUBCOMMAND_LOCK = threading.Lock()
@@ -329,6 +330,10 @@ def _text_result(text: str, is_error: bool = False) -> dict[str, Any]:
 
 
 def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
+    # Direct library callers may never have built the CLI parser.
+    _ensure_runtime_paths()
+    from . import ask, check, doctor, fleet, learn, replay, route, slice_cmd, team_status, where
+
     args = arguments or {}
     if not isinstance(args, dict):
         return _text_result("arguments must be a JSON object", is_error=True)

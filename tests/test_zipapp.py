@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+from wayslate._version import __version__  # noqa: E402
 
 
 class ZipappTests(unittest.TestCase):
@@ -22,10 +25,12 @@ class ZipappTests(unittest.TestCase):
             self.assertTrue(pyz.is_file())
             self.assertLess(pyz.stat().st_size, 2_000_000, "zipapp should remain compact (<2 MB)")
 
+            with zipfile.ZipFile(pyz) as archive:
+                self.assertFalse(any(name.startswith(("dev/", "tools/dev/")) for name in archive.namelist()))
+                self.assertEqual(archive.read("share/wayslate/CHANGELOG.md"), (ROOT / "CHANGELOG.md").read_bytes())
+
             # Run from an isolated temp directory with clean environment (no repo on PYTHONPATH)
-            env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "WAYSLATE_KIT")}
-            env["WAYSLATE_HOME"] = str(base / "home")
-            env["XDG_CACHE_HOME"] = str(base / "cache")
+            env = isolated_env(base)
 
             ver = subprocess.run(
                 [sys.executable, str(pyz), "--version"],
@@ -35,8 +40,26 @@ class ZipappTests(unittest.TestCase):
                 text=True,
                 check=True,
             )
-            self.assertIn("wayslate", ver.stdout)
-            index = next((base / "cache/wayslate-zipapp").glob("kit-*/SKILLS_INDEX.md"))
+            self.assertEqual(ver.stdout.strip(), f"wayslate {__version__}")
+            cache = Path(env["XDG_CACHE_HOME"]) / "wayslate-zipapp"
+            self.assertFalse(cache.exists(), "--version should not extract the kit")
+            example = ROOT / "examples/personal-gdrive"
+            self.assertTrue((example / "storage-connector.json").is_file())
+            doctor = subprocess.run([sys.executable, str(pyz), "doctor", str(example)],
+                                    cwd=base, env=env, text=True, capture_output=True, check=True)
+            self.assertNotIn("STORAGE_CONNECTOR_UNVERIFIED", doctor.stdout + doctor.stderr)
+            self.assertIn("0 findings", doctor.stdout)
+
+            consumer = base / "consumer"
+            consumer.mkdir()
+            (consumer / "upstream.lock.json").write_text('{"framework_version":"0.1.0"}', encoding="utf-8")
+            update = subprocess.run([sys.executable, str(pyz), "rollout", "--check-update", str(consumer), "--json"],
+                                    cwd=base, env=env, text=True, capture_output=True, check=True)
+            info = json.loads(update.stdout)
+            self.assertEqual(info["status"], "UPDATE_AVAILABLE")
+            self.assertEqual(info["latest_version"], __version__)
+
+            index = next(cache.glob("kit-*/SKILLS_INDEX.md"))
             index.unlink()
             invalid = base / "invalid"
             invalid.mkdir()
@@ -95,7 +118,8 @@ class ZipappTests(unittest.TestCase):
             self.assertIn("0 findings", doc.stdout)
 
             # Verify MCP stdio also works directly from the single-file zipapp
-            mcp_req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n"
+            mcp_req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}) + "\n"
+            mcp_req += json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n"
             mcp = subprocess.run(
                 [sys.executable, str(pyz), "mcp"],
                 cwd=base,
@@ -105,7 +129,8 @@ class ZipappTests(unittest.TestCase):
                 text=True,
                 check=True,
             )
-            resp = json.loads(mcp.stdout.strip())
+            initialized, resp = map(json.loads, mcp.stdout.splitlines())
+            self.assertEqual(initialized["result"]["serverInfo"]["version"], __version__)
             tool_names = {t["name"] for t in resp["result"]["tools"]}
             self.assertIn("wayslate_ask", tool_names)
             self.assertIn("wayslate_replay", tool_names)

@@ -1,4 +1,4 @@
-include README.md LICENSE NOTICE.md THIRD_PARTY_NOTICES.md START_WITH_AI.md SKILLS_INDEX.md AI_BOOTSTRAP.md MANIFEST.toml pyproject.toml setup.py
+include README.md CHANGELOG.md LICENSE NOTICE.md THIRD_PARTY_NOTICES.md START_WITH_AI.md SKILLS_INDEX.md AI_BOOTSTRAP.md MANIFEST.toml pyproject.toml setup.py
 recursive-include core *
 recursive-include contracts *
 recursive-include templates *
@@ -7,9 +7,11 @@ recursive-include modules/team/skills *
 include modules/knowledge/*.py
 include modules/team/*.py
 include modules/private-state/reconcile.py modules/private-state/acl_gateway.py modules/private-state/seat_state.py
+include tests/_env.py
 recursive-include tests/replay_fixtures *
 recursive-include tools *.py
 prune tools/site
+prune tools/dev
 global-exclude __pycache__ *.py[cod] .DS_Store
 
 recursive-include modules/product-guard *

@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from tests._env import isolated_env
+
 from tools.wayslate.agent_guard import decide, in_agent_session
 from tools.wayslate import write_gate
 
@@ -73,7 +75,7 @@ class AgentGuard(unittest.TestCase):
         self.assertTrue(decide(call("Write", file_path=str(extra / "x")), self.root, self.state, [extra]))
 
     def test_cli_exit_codes(self):
-        env = {k: v for k, v in os.environ.items()}
+        env = isolated_env(self.tmp.name)
         base = [sys.executable, "-m", "tools.wayslate", "gate", "guard", "--root", str(self.root),
                 "--state", str(self.state)]
         bad = subprocess.run(base, input=json.dumps(call("Write", file_path=str(self.state / "r"))),

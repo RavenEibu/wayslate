@@ -1,46 +1,11 @@
 """Entry point for python -m wayslate."""
 import argparse
-from importlib.metadata import PackageNotFoundError, version as pkg_version
 import sqlite3
 import subprocess
 import sys
 
-from . import (
-    apply,
-    ask,
-    check,
-    clean,
-    discover,
-    doctor,
-    fleet,
-    goal,
-    handoff,
-    index,
-    init_home,
-    init_project,
-    lang,
-    learn,
-    mcp_server,
-    onboard,
-    plan,
-    preflight,
-    privacy,
-    replay,
-    review,
-    rollout,
-    rules,
-    route,
-    route_log,
-    skills,
-    slice_cmd,
-    start,
-    sync,
-    team_status,
-    thread,
-    upgrade,
-    where,
-    write_gate,
-)
+from . import _ensure_runtime_paths
+from ._version import __version__
 
 EVERYDAY_COMMANDS = ("start", "ask", "learn", "apply", "check", "skills", "goal", "mcp")
 
@@ -62,21 +27,7 @@ governance & advanced (also grouped under `wayslate gov <cmd>`):
 """
 
 
-def _wayslate_version():
-    try:
-        return pkg_version("wayslate")
-    except PackageNotFoundError:
-        return "0.18.0"
-
-
-def _register_gov_group(commands):
-    gov = commands.add_parser("gov", help="governance and advanced deterministic checks")
-    gov_sub = gov.add_subparsers(required=True, metavar="<gov-command>")
-    for mod in (plan, thread, handoff, preflight, onboard, privacy, discover, clean, replay, route_log):
-        mod.register(gov_sub)
-
-
-def build_parser():
+def build_parser(*, version_only=False):
     parser = argparse.ArgumentParser(
         prog="wayslate",
         description="Wayslate: your knowledge, rules, and learning system for any AI.",
@@ -86,8 +37,49 @@ def build_parser():
     parser.add_argument(
         "--version",
         action="version",
-        version=f"%(prog)s {_wayslate_version()}",
+        version=f"%(prog)s {__version__}",
     )
+    if version_only:
+        return parser
+
+    _ensure_runtime_paths()
+    from . import (
+        apply,
+        ask,
+        check,
+        clean,
+        discover,
+        doctor,
+        fleet,
+        goal,
+        handoff,
+        index,
+        init_home,
+        init_project,
+        lang,
+        learn,
+        mcp_server,
+        onboard,
+        plan,
+        preflight,
+        privacy,
+        replay,
+        review,
+        rollout,
+        rules,
+        route,
+        route_log,
+        skills,
+        slice_cmd,
+        start,
+        sync,
+        team_status,
+        thread,
+        upgrade,
+        where,
+        write_gate,
+    )
+
     commands = parser.add_subparsers(required=True, metavar="<command>")
     for command in (
         start,
@@ -126,14 +118,17 @@ def build_parser():
         route_log,
     ):
         command.register(commands)
-    _register_gov_group(commands)
+    gov = commands.add_parser("gov", help="governance and advanced deterministic checks")
+    gov_sub = gov.add_subparsers(required=True, metavar="<gov-command>")
+    for mod in (plan, thread, handoff, preflight, onboard, privacy, discover, clean, replay, route_log):
+        mod.register(gov_sub)
     return parser
 
 
 def main():
-    parser = build_parser()
-    args = parser.parse_args()
     try:
+        parser = build_parser(version_only=sys.argv[1:] == ["--version"])
+        args = parser.parse_args()
         return args.run(args)
     except subprocess.CalledProcessError as error:
         if error.stderr:

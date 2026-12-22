@@ -13,6 +13,7 @@ ASSET_TREES = (
     "tests/replay_fixtures",
 )
 EXTRA_FILES = (
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE.md",
     "THIRD_PARTY_NOTICES.md",

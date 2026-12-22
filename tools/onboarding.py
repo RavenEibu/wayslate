@@ -5,9 +5,9 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from wayslate.common import atomic_write, git, home, locked
+from wayslate.common import atomic_write, git, home, kit_root, locked
 from wayslate.contracts import encoded, validate
-from wayslate.init_project import ADAPTER, CONTEXT, CONTEXT_MD, KIT
+from wayslate.init_project import ADAPTER, CONTEXT, CONTEXT_MD
 
 STAGES = {
     "UNINITIALIZED": (),
@@ -57,7 +57,7 @@ def blueprint(values):
         "context.md": CONTEXT_MD.format(slug=project).encode(),
         "CONTEXT.toml": registry.encode(),
         "deployment.json": encoded(data),
-        "tasks/task-context.md": (KIT / "templates/task-context.md").read_bytes(),
+        "tasks/task-context.md": (kit_root() / "templates/task-context.md").read_bytes(),
         "sources.md": f"# Sources\n\n{values['source']}\n".encode(),
         "history/index.md": b"# History\n\nConsult on demand.\n",
     }
@@ -154,7 +154,7 @@ def preflight(path, user, branch):
         raise ValueError("duplicate repository or context")
     root = path.resolve().parent
     registry = (root / data["context_registry"]).resolve()
-    framework = KIT if data["framework_root"] == "wayslate:kit" else root / data["framework_root"]
+    framework = kit_root() if data["framework_root"] == "wayslate:kit" else root / data["framework_root"]
     if not registry.is_relative_to(root) or not (framework / "contracts/deployment-v2.schema.json").is_file():
         raise ValueError("invalid registry or framework boundary")
     config = tomllib.loads(registry.read_text(encoding="utf-8"))

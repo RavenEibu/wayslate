@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ._version import __version__
 from .common import atomic_write, commit, git, git_root, home, kit_root, locked, staged_replacement
 from .init_home import SEED
 from .sync import refresh
@@ -48,7 +49,7 @@ def save_manifest(root: Path, version: str, entries: dict[str, str]) -> None:
     atomic_write(root / STAMP_FILE, (json.dumps(payload, indent=2) + "\n").encode("utf-8"))
 
 
-def record_seed_manifest(root: Path, version: str = "0.17.1") -> bool:
+def record_seed_manifest(root: Path, version: str = __version__) -> bool:
     """Record checksums of seeded kit files so future upgrades preserve user edits."""
     kit = kit_root()
     manifest = load_manifest(root)
@@ -85,7 +86,7 @@ def register(commands):
     p.set_defaults(run=run)
 
 
-def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_version: str = "0.17.1") -> dict:
+def upgrade_home(root: Path, *, dry_run: bool = False, force: bool = False, kit_version: str = __version__) -> dict:
     kit = kit_root()
     manifest = load_manifest(root)
     recorded: dict[str, str] = dict(manifest.get("entries", {}))

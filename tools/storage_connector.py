@@ -28,20 +28,28 @@ FORBIDDEN_SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 
 def _schema_path() -> Path:
+    relative = Path("contracts/storage-connector.schema.json")
     env_kit = os.environ.get("WAYSLATE_KIT")
-    candidates = []
     if env_kit:
-        candidates.append(Path(env_kit).expanduser().resolve())
+        override = Path(env_kit).expanduser().resolve() / relative
+        if override.is_file():
+            return override
     here = Path(__file__).resolve()
-    candidates.extend([
-        here.parents[1],
-        Path(sys.prefix) / "share" / "wayslate",
-    ])
-    for root in candidates:
-        candidate = root / "contracts" / "storage-connector.schema.json"
+    for base in (here.parents[1], Path(sys.prefix) / "share" / "wayslate"):
+        candidate = base / relative
         if candidate.is_file():
             return candidate
-    return here.parents[1] / "contracts" / "storage-connector.schema.json"
+    try:
+        if __package__:
+            from .wayslate.common import bundled_root
+        else:
+            from wayslate.common import bundled_root
+        candidate = bundled_root() / relative
+        if candidate.is_file():
+            return candidate
+    except ImportError:
+        pass
+    return here.parents[1] / relative
 
 
 @cache

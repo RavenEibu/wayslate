@@ -3,8 +3,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+
+from tests._env import isolated_env
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
@@ -14,15 +17,9 @@ class CLI(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name).resolve()
-        self.account = self.directory / "account"
-        self.account.mkdir()
         self.root = self.directory / "wayslate home"
-        self.env = {
-            **os.environ, "HOME": str(self.account), "USERPROFILE": str(self.account),
-            "CODEX_HOME": str(self.account / "codex"), "WAYSLATE_HOME": str(self.root),
-            "WAYSLATE_HUMAN": "sam", "PYTHONPATH": str(TOOLS), "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
-        }
+        self.env = isolated_env(self.directory, wayslate_home=self.root)
+        self.env["PYTHONPATH"] = str(TOOLS)
         self.cli("init-home")
 
     def cli(self, *args, data="", code=0, cwd=None):
@@ -49,6 +46,19 @@ class CLI(unittest.TestCase):
         self.git("add", "-A")
         if self.git("status", "--porcelain"):
             self.git("commit", "-qm", "Initial home")
+
+    def test_stale_metadata_and_missing_schemas_do_not_block_cli_startup(self):
+        from tools.wayslate._version import __version__
+
+        stale = self.directory / "wayslate.egg-info"
+        stale.mkdir()
+        (stale / "PKG-INFO").write_text("Name: wayslate\nVersion: 0.0.1\n", encoding="utf-8")
+        self.env["WAYSLATE_KIT"] = str(self.directory / "missing")
+        self.assertEqual(self.cli("--version").stdout.strip(), f"wayslate {__version__}")
+        self.assertIn("everyday commands", self.cli("--help").stdout)
+        failure = self.cli("review", "decide", "candidate", "REJECT", "--reason", "test", code=1)
+        self.assertIn("steward-decision.schema.json", failure.stderr)
+        self.assertNotIn("Traceback", failure.stderr)
 
     def test_secret_values_are_rejected_without_echoing_matches(self):
         samples = (
@@ -125,7 +135,8 @@ class CLI(unittest.TestCase):
 
     def test_sync_links_and_only_prunes_owned_direct_children(self):
         active = self.write("skills/current/SKILL.md", "---\nname: current\n---\n").parent
-        destination = self.account / "codex/skills"
+        self.write("config/providers.toml", "[providers.claude]\nenabled=false\n[providers.gemini]\nenabled=false\n")
+        destination = Path(self.env["CODEX_HOME"]) / "skills"
         destination.mkdir(parents=True)
         links = {
             "retired": self.root / "skills/retired",
@@ -259,11 +270,9 @@ if __name__ == "__main__":
 
 class InitHomeSeedTest(unittest.TestCase):
     def test_init_home_seeds_skills_catalog_and_library(self):
-        import os, subprocess, sys, tempfile
-        from pathlib import Path
-        root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
-            env = dict(os.environ, WAYSLATE_HOME=str(Path(tmp) / "home"), PYTHONPATH=str(root / "tools"), HOME=tmp)
+            env = isolated_env(tmp)
+            env["PYTHONPATH"] = str(TOOLS)
             subprocess.run([sys.executable, "-m", "wayslate", "init-home"], env=env, check=True, capture_output=True)
             h = Path(tmp) / "home"
             self.assertTrue((h / "skills" / "learn" / "SKILL.md").is_file())
@@ -282,11 +291,9 @@ class InitHomeSeedTest(unittest.TestCase):
 
 class InitProjectTest(unittest.TestCase):
     def test_init_writes_bootstrap_adapters_and_is_idempotent(self):
-        import os, subprocess, sys, tempfile, tomllib
-        from pathlib import Path
-        root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
-            env = dict(os.environ, PYTHONPATH=str(root / "tools"), HOME=tmp)
+            env = isolated_env(tmp)
+            env["PYTHONPATH"] = str(TOOLS)
             repo = Path(tmp) / "proj"
             cmd = [sys.executable, "-m", "wayslate", "init", str(repo), "--name", 'Garden "Log"', "--owner", "Sam", "--language", "en-US"]
             subprocess.run(cmd, env=env, check=True, capture_output=True)
@@ -305,14 +312,12 @@ class InitProjectTest(unittest.TestCase):
 
 class StartWizardTest(unittest.TestCase):
     def test_start_sets_up_home_project_deployment_index_and_passes_check(self):
-        import json, os, subprocess, sys, tempfile
-        from pathlib import Path
-        root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
             h = t / "home"
             proj = t / "demo-garden"
-            env = dict(os.environ, WAYSLATE_HOME=str(h), PYTHONPATH=str(root / "tools"), HOME=tmp, CODEX_HOME=str(t / ".codex"))
+            env = isolated_env(tmp)
+            env["PYTHONPATH"] = str(TOOLS)
             cmd = [
                 sys.executable, "-m", "wayslate", "start", str(proj),
                 "--name", "Demo Garden", "--owner", "Alex", "--language", "es-AR", "--mode", "solo", "--yes",

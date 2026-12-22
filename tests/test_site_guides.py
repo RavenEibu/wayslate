@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 
+from tests._env import isolated_env
 from tools.storage_connector import validate_connector_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,6 +71,7 @@ for example in json.load(sys.stdin):
 print(parser.format_help())
 """
         help_text = subprocess.check_output([sys.executable, "-c", script], cwd=ROOT,
+                                            env=isolated_env(self.enterContext(tempfile.TemporaryDirectory())),
                                             input=json.dumps(examples), text=True)
         commands = re.findall(r"^    ([a-z-]+)\s", help_text, re.M)
         self.assertCountEqual(commands, re.findall(r'data-entry="([^"]+)"', self.pages["cli-reference"]))
@@ -78,7 +80,8 @@ print(parser.format_help())
     def test_mcp_arguments(self):
         rpc = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'
         reply = subprocess.check_output([sys.executable, "tools/bin/wayslate", "mcp"],
-                                        cwd=ROOT, input=rpc, text=True)
+                                        cwd=ROOT, input=rpc, text=True,
+                                        env=isolated_env(self.enterContext(tempfile.TemporaryDirectory())))
         schemas = {t["name"]: t["inputSchema"] for t in json.loads(reply)["result"]["tools"]}
         rows = re.findall(r'<tr data-entry="(wayslate_\w+)">.*?<code>({.*?})</code>', self.pages["mcp-integration"])
         self.assertCountEqual(schemas.keys(), [name for name, _ in rows])
@@ -101,7 +104,7 @@ print(parser.format_help())
             manifest.pop("root_locator")
             (Path(tmp) / "storage-connector.json").write_text(json.dumps(manifest), encoding="utf-8")
             result = subprocess.run([sys.executable, "tools/bin/wayslate", "doctor", tmp],
-                                    cwd=ROOT, capture_output=True, text=True)
+                                    cwd=ROOT, env=isolated_env(Path(tmp) / "sandbox"), capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn("STORAGE_CONNECTOR_INVALID", result.stdout)
             self.assertIn("root_locator", result.stdout)
@@ -111,8 +114,8 @@ print(parser.format_help())
         examples = dict(re.findall(r'data-example="(\w+)".*?<pre><code>(.*?)</code>',
                                    "\n".join(self.pages.values()), re.S))
         with tempfile.TemporaryDirectory() as tmp:
-            env = dict(os.environ, HOME=tmp, TMPDIR=tmp, CODEX_HOME=tmp + "/codex",
-                       PATH=str(ROOT / "tools/bin") + os.pathsep + os.environ["PATH"])
+            env = isolated_env(tmp)
+            env["PATH"] = str(ROOT / "tools/bin") + os.pathsep + env["PATH"]
             # Keep the same shell variables as a reader copying the blocks in sequence.
             script = "set -eu\n"
             for key in ("demo", "setup", "query", "check", "stale", "recover", "thread", "billing"):

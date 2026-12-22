@@ -11,6 +11,3 @@ def _ensure_runtime_paths() -> None:
             text = str(candidate)
             if text not in sys.path:
                 sys.path.insert(0, text)
-
-
-_ensure_runtime_paths()
