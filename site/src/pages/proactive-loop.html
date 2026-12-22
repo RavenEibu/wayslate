@@ -4,6 +4,7 @@
       </div>
 
       <h2>Automatic vs. always-ask boundary</h2>
+      <p>The rule is simple: the assistant keeps <em>where we left off</em> up to date by itself. Anything that changes <em>how it works</em> or <em>your real files</em> needs your yes.</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Runs automatically in your session</th><th>Always waits for your explicit approval</th></tr></thead>
@@ -17,6 +18,7 @@
       </div>
 
       <h2>How every turn works</h2>
+      <p>This is the instruction assistants follow. You do not need to learn it:</p>
       <div class="code-block">
         <div class="code-head"><span>LOOP // PER-TURN CONTINUITY</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>1. ENTRY       Read AI_BOOTSTRAP + RULES + CONTEXT (only the active scope)
@@ -35,7 +37,7 @@
           <thead><tr><th>Case</th><th>Setup</th><th>How Wayslate behaves</th></tr></thead>
           <tbody>
             <tr><td><strong>Single provider</strong></td><td>One web chat, one IDE assistant, or one local Ollama model</td><td>When a thread hits its limit or you return tomorrow, a new chat reads yesterday&rsquo;s last turn delta from <code>CONTEXT</code> and continues immediately.</td></tr>
-            <tr><td><strong>Multiple providers</strong></td><td>Web chat + OpenCode + Copilot + OpenRouter + local 27B model</td><td>Switch providers between morning and afternoon or switch models per task. Give each assistant access to the same <code>AI_BOOTSTRAP</code>, <code>CONTEXT</code>, <code>RULES</code>, and <code>SKILLS</code>.</td></tr>
+            <tr><td><strong>Multiple providers</strong></td><td>For example, a web chat, a code editor and a local 27B model</td><td>Switch providers between morning and afternoon or switch models per task. Give each assistant access to the same <code>AI_BOOTSTRAP</code>, <code>CONTEXT</code>, <code>RULES</code>, and <code>SKILLS</code>.</td></tr>
             <tr><td><strong>Any language</strong></td><td>English, Spanish, Chinese, Japanese, French, or multilingual teams</td><td>Global core rules stay in English. Write in Spanish and the agent works in Spanish; write in Chinese and it works in Chinese, with zero manual setup.</td></tr>
             <tr><td><strong>Easy solo default</strong></td><td>Everyday personal or solo work</td><td>Self-learning and auto-skills run proactively in plain conversation. After approval, verify the saved file or copy the proposed text into it.</td></tr>
             <tr><td><strong>Advanced &amp; teams</strong></td><td>Power users, shared repos, or regulated teams</td><td>Turn on promotion gates: candidates enter <code>learning/inbox/</code>, pass steward review or PR (<code>wayslate review</code> / <code>wayslate apply</code>), and can promote into shared or upstream repositories.</td></tr>

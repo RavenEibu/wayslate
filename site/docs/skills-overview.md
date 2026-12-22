@@ -1,12 +1,25 @@
 # How skills work
 
-> Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.
+> A skill is a saved recipe for a task you repeat. Any AI assistant can follow it.
 
 HTML page: `skills-overview.html`
 
 **In plain words: what is a skill?**
 
-Think of a **skill** as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft, auditing a pull request). Unlike **Rules**, which apply on every turn, a skill stays out of the way until that specific job comes up. In chat mode, you can simply tell your assistant “we do this every month, save it as a skill”; see [New to AI? Start here](new-to-wayslate.md).
+Think of a **skill** as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft). **Rules** apply to every conversation. A skill stays out of the way until its job comes up. To make one, tell your assistant, “We do this every month. Turn this into a skill.” New here? See [New to AI? Start here](new-to-wayslate.md).
+
+## Skills you can ask for today
+
+You do not need to know their names. Ask for the result, or name the skill if you prefer:
+
+| You say | Skill | What you get |
+| --- | --- | --- |
+| “Audit this before we ship.” | [audit](skills-active.md#audit) | Each promise tested, with evidence. Works for software, documents, finances and agent instructions. Changes nothing. |
+| “Plan this change before touching anything.” | [plan-change](skills-active.md#plan-change) | Checked facts, a preview and a way back. |
+| “Go through these with me one at a time.” | [one-by-one-triage](skills-active.md#one-by-one-triage) | One clear decision per message, with a recommendation. |
+| “Explain that simply.” | [explain-simply](skills-active.md#explain-simply) | The same answer without jargon. |
+| “Prepare this for someone else to continue.” | [handoff](skills-active.md#handoff) | A short document another person or AI can pick up. |
+| “Turn this into a skill.” | [skill-forge](skills-active.md#skill-forge) | A new recipe, drafted for your approval. |
 
 ## What is a Wayslate skill?
 
@@ -21,7 +34,7 @@ Wayslate ships with two tiers:
 
 | Mode | How skills are discovered & loaded |
 | --- | --- |
-| **CLI (`pipx` / `uv`)** | `wayslate init-home` seeds skills into `$WAYSLATE_HOME/skills/`. `wayslate sync` symlinks them into Claude Code, Codex, and Gemini/Antigravity skill directories. |
+| **CLI (`pipx` / `uv`)** | `wayslate init-home` seeds skills into `$WAYSLATE_HOME/skills/`. `wayslate sync` links them into every AI client installed on your computer (Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf) or listed in [providers.toml](configuration.md). |
 | **MCP Server (`wayslate mcp`)** | Any MCP client calls `wayslate_skills_list` to discover skills and `wayslate_skill_read` to load the exact `SKILL.md` on demand. |
 | **Portable Zipapp (`wayslate.pyz`)** | Initialize a home with `python3 wayslate.pyz init-home`, then run `python3 wayslate.pyz skills list`. |
 | **Web Chat (No CLI)** | Paste the 5-URL setup prompt (which includes `SKILLS_INDEX.md`). When a task needs a specific skill, paste its direct `raw.githubusercontent.com` URL from `SKILLS_INDEX.md`. |

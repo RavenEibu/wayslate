@@ -4,7 +4,9 @@
 
 HTML page: `knowledge.html`
 
-New to citations? [Try a complete example](first-answer.md). If you used `start`, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace `seat-a` with the private owner’s OS login.
+Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model.
+
+New to citations? [Try a complete example](first-answer.md). From a code repository, `ask` also finds its companion `<project>-context` folder. If you used `start`, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace `seat-a` with the private owner’s OS login.
 
 ## 1. Configure source roots (`knowledge.toml`)
 

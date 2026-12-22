@@ -23,22 +23,67 @@ Wayslate keeps what an AI needs to work with you (context, standing rules, decis
   </sub>
 </p>
 
+**Find your starting point:**
+
+| You are... | Start here | You need |
+|---|---|---|
+| New to AI tools or terminals | [What to expect](#new-to-ai-or-wayslate-what-to-expect), then [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat and a folder |
+| Already using AI chats every day | [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat that can open links |
+| A developer or operator | [Option B](#option-b-run-the-full-engine-anywhere-cli-mcp-server-or-single-file-zipapp), then [Fast paths](#fast-paths-for-developers-and-operators) | Python 3.11+ |
+
 ## New to AI or Wayslate? What to expect
 
-Wayslate is **not** an instant magic assistant that already knows your habits on Day 1. On Day 1 it gives any AI a clean structure, safety guardrails, and a place to remember where you left off. As you correct the assistant and repeat tasks, every confirmed preference or routine compounds into rules and skills so you explain less and more runs smoothly on its own.
+A new AI chat usually starts from zero. It does not know what you decided yesterday or how you like things done, and what one app remembers stays inside that app. Wayslate keeps that knowledge in a few files you own, so any assistant can read them before it starts.
 
-- **Day 1 -> Week 1 -> Month 1:** Day 1 starts with universal guardrails (plus an optional 3-question quick profile); by Week 1 new chats resume without copying old threads; by Month 1 repeated tasks run as approved step-by-step checklists.
-- **Four simple building blocks:**
-  - **`CONTEXT`** (*"Where we left off"*): current goal, decisions, blockers, and next step. Updated automatically after material progress; untouched on quick Q&A.
-  - **`RULES`** (*"How I always want you to work"*): permanent boundaries and preferences checked in every chat (e.g., *"give me a hint first"*, *"use metric units"*, *"never edit the original file without asking"*).
-  - **`SKILLS`** (*"How to do a recurring job step by step"*): saved recipes or checklists pulled out only when that specific job comes up (e.g., *"monthly budget check"*, *"review a draft"*).
-  - **`PROPOSALS`** (*"Waiting room for your OK"*): suggested live-file edits or team rule changes waiting for your confirmation.
-- **Automatic vs. always-ask:** Wayslate works proactively *inside your chats* (it is not a background daemon). It reads context, matches your language, updates `CONTEXT` after real progress, and drafts one-tap proposals (*save / tweak / skip*, bundled at session close) when it spots corrections or repeated routines. It **never** edits standing `RULES`, creates/changes `SKILLS`, or mutates important live files without your explicit yes.
-- **How to talk to it (no commands needed):** say *"Save this as a rule: always..."*, *"We do this every month, draft a reusable skill for SKILLS"*, *"Fix this and propose a rule so it does not repeat"*, or *"What rules and skills are active right now?"*. See the full beginner guide at [New to AI? Start here](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html).
+**Day 1 does not feel like magic.** You get a clear structure and safety rules, but the assistant does not know your habits yet. You still correct it, like in any chat. The difference is what happens to the correction:
+
+| | Ordinary chat | With Wayslate |
+|---|---|---|
+| **You say** | "Give me a hint before the answer." | "Give me a hint before the answer." |
+| **Right now** | The assistant does it. | The assistant does it, then offers: *"Save as a rule: always give one hint before the full answer? (save / tweak / skip)"* |
+| **Next week, in a new chat or a different AI** | You explain it again. | It reads your rule and starts with a hint. |
+
+Repeat that for a month and the payoff compounds: you explain less, and more of the work runs the way you want. By **Week 1**, new chats pick up where you left off. By **Month 1**, tasks you repeat run from checklists you approved.
+
+### Three pieces and a waiting room
+
+| File | In plain words | Example | When it changes |
+|---|---|---|---|
+| **`CONTEXT`** | *"Where we left off"* | "Hall booked for Friday. Next: choose a caterer." | By itself, after real progress |
+| **`RULES`** | *"How I always want you to work"* | "Use metric units." | Only when you say yes |
+| **`SKILLS`** | *"How to repeat a task, step by step"* | "Monthly budget check" | Only when you say yes |
+| **`PROPOSALS`** | *"Drafts waiting for your yes or no"* | "Move 40 from travel to food?" | Whenever something needs your decision |
+
+Rule or skill? If it applies to **every** conversation, it is a rule. If it is a recipe for **one kind of job**, it is a skill.
+
+### What to say
+
+No commands to learn. Use your own words, in any language:
+
+| You say | What happens |
+|---|---|
+| "Check where we left off." | It reads `CONTEXT` and tells you the last decision and the next step. |
+| "Save this as a rule: always use metric units." | It shows you the exact line and saves it to `RULES`. |
+| "We do this every month. Turn this into a skill." | It drafts the steps and checks, and saves them once you approve. |
+| "Audit this before we ship." | It checks every promise against evidence and changes nothing. |
+| "Which rules and skills are active?" | It lists them in plain language. |
+
+### What it does alone, and what always waits for you
+
+| Automatic, during your chats | Always needs your yes |
+|---|---|
+| Reading your rules and context at the start | Adding, changing or removing a rule |
+| Replying in the language you write in | Creating, changing or retiring a skill |
+| Updating `CONTEXT` after real progress | Editing your live documents, spreadsheets or code |
+| Drafting a proposal when you correct it or repeat a task | Changing anything shared with a team |
+
+Nothing runs in the background while your chat is closed. If the chat cannot write to your folder, it gives you the exact text to save yourself. An assistant can still miss a rule in a long chat: say *"Check RULES and try again."*
+
+The [beginner guide](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) has more examples and prompts you can copy.
 
 ## Quick Start
 
-Start with zero setup in any AI chat (portable 5-file convention), or install the CLI when you want local offline indexing, deterministic checks, and team guards (adding `CONTEXT.toml`, `$WAYSLATE_HOME`, and reviewable patches on top of the same core rules).
+Two ways to start, one set of files. Begin with either and [move between them](#one-workspace-both-ways) later.
 
 ### Option A: Start in any web chat (no terminal required)
 
@@ -53,9 +98,9 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNEC
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 `raw.githubusercontent.com` URLs? Web chats (Gemini, ChatGPT, Claude) often cannot read `github.com` HTML pages and block recursive secondary links for security; pasting the 5 raw URLs directly lets any cloud AI read the core protocol and the directory of all 36 active skills on Turn 1.
+> Why five links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the rules and the directory of all 36 active skills in its first reply.
 
-The AI detects your language automatically and creates domain-tailored `AI_BOOTSTRAP`, `RULES`, `CONTEXT`, `SKILLS` (with a starter skill), and `PROPOSALS` (with a staging queue). Tomorrow, in the same AI or a different one, point it to `AI_BOOTSTRAP`.
+The assistant creates five items in your language: `AI_BOOTSTRAP` (where any assistant starts reading), `RULES`, `CONTEXT`, `SKILLS` with one starter skill, and `PROPOSALS`. Tomorrow, in the same AI or a different one, say: *"Read AI_BOOTSTRAP in my project folder and tell me where we left off."*
 
 ### Option B: Run the full engine anywhere (CLI, MCP server, or single-file zipapp)
 
@@ -64,25 +109,69 @@ The AI detects your language automatically and creates domain-tailored `AI_BOOTS
 pipx install wayslate          # or: uv tool install wayslate
 wayslate start ~/my-project
 
-# 2. Any MCP client (Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed, Open WebUI)
-wayslate mcp                   # stdio (default)
+# 2. MCP server for any MCP client
+wayslate mcp --install CLIENT --dry-run  # preview the entry; `wayslate mcp --help` lists the client names
+wayslate mcp                             # stdio (default)
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN  # Streamable HTTP
 
-# 3. Single-file portable zipapp (no install; works in Python sandboxes, Colab, air-gapped hosts)
-python3 tools/build_zipapp.py --output dist/wayslate.pyz
-python3 dist/wayslate.pyz start ~/my-project
+# 3. Single file, nothing to install (Python sandboxes, Colab, air-gapped hosts)
+python3 wayslate.pyz start ~/my-project
 ```
 
-*(Developing on Wayslate itself? Run `pip install -e .` or `./tools/bin/wayslate --help` inside a local checkout.)*
+Download [`wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) from the latest release, or build it from a checkout with `python3 tools/build_zipapp.py --output dist/wayslate.pyz`. *(Developing on Wayslate itself? Run `pip install -e .` or `./tools/bin/wayslate --help` inside a local checkout.)*
 
-Everyday commands are eight (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`) out of 35 total CLI commands. For MCP integration, diagnostics, and bounded reading on 27B/local models, use `wayslate mcp`, `wayslate doctor --home`, and `wayslate slice`.
+Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 35 in total.
+
+### One workspace, both ways
+
+Started in a chat and want the tools later? Run `wayslate start` on the same folder. It adopts the files you have:
+
+- Your `CONTEXT.md`, `RULES.md`, `SKILLS.md` and `PROPOSALS.md` stay as they are. `CONTEXT.md` remains the only state file, with no duplicate `context.md`.
+- It adds `CONTEXT.toml` (routing), a `README.md` if you have none, and short `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. If `AI_BOOTSTRAP.md` lacks the entry points, it gets a short note at the end.
+- It works on Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
+
+You gain offline search with citations, secret checks and health checks. The same folder still works in a web chat.
+
+## Fast paths for developers and operators
+
+**From a correction to a rule every client follows:**
+
+```sh
+wayslate rules list                                                    # project, personal and core rules
+wayslate rules add "Cite the source of every figure" --workspace .     # this project
+wayslate rules add "Cite the source of every figure" --global          # every project
+wayslate learn cite-sources -m "Reports without sources were sent back twice."   # not a rule yet: keep the lesson
+wayslate apply reviewed.patch --no-sync                                # apply a reviewed patch, leave client folders alone
+wayslate sync --rules --dry-run                                        # opt-in: copy personal rules into each client
+```
+
+- `rules add` asks in the terminal. An agent without one must show you the exact rule and pass `--yes` only after you agree. In a team workspace, it writes a proposal and leaves `RULES.md` alone.
+- `sync --rules` is off unless you ask for it. It writes one marked block per client file, keeps your own text and skips symbolic links. `gemini-cli` and `antigravity` share `GEMINI.md`, so disconnecting one keeps the block for the other.
+
+**Code repositories stay clean.** `wayslate start` on a code project creates a sibling `<project>-context` folder. `check`, `doctor`, `route` and `ask` then find it from the code repository, its subdirectories and its linked worktrees. The mapping stays in your private home (`companions.toml`). Add `--link-code-pointer` for an untracked local `AGENTS.md` pointer, or `--layout inline` to keep everything together. `rules` does not follow that mapping, so name the folder (`--workspace ../<project>-context`) or the rule lands in the code repository.
+
+**Read-only until you approve.** Workspaces start in `MODE = READ_ONLY` (called `MODE = AUDIT` before `0.20.0`). The `audit` skill goes further: it tests the promises of software, documents, finances or agent instructions and reports evidence, without touching the target.
+
+**Go deeper:**
+
+| You want | Go to |
+|---|---|
+| All 35 commands | [`docs/cli.md`](docs/cli.md) |
+| MCP tools, `--read-only` and `--shared-only` | [MCP guide (site)](https://raveneibu.github.io/wayslate/docs/mcp-integration.html) |
+| Offline cited search | [`docs/knowledge.md`](docs/knowledge.md) |
+| Long files on 27B and other local models | [`wayslate slice`](docs/cli.md#deterministic-slicing-for-long-capsules-wayslate-slice) |
+| Team branches, review gates and receipts | [`modules/team/README.md`](modules/team/README.md) |
+| JSON schemas | [`contracts/`](contracts/README.md) |
+| Upgrades across many repositories | [`docs/rollout.md`](docs/rollout.md) |
+| Release checks (from a checkout) | `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` |
 
 ## How Wayslate Works
 
-- **BYO-AI, BYO-Storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV; other services connect through your own client or MCP server. Any AI reads the same contract through thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+- **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all read the same files. Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
+- **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV; other services connect through your own client or MCP server.
 - **Deterministic first.** Routing (`CONTEXT.toml`), freshness, privacy projection, slicing, and replay invariants are code and schemas, not prompts.
-- **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them; in team mode changes go through review and explicit promotion.
-- **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in).
+- **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them. In team mode changes go through review first.
+- **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in). Names work in any script: set `WAYSLATE_HUMAN` to choose who is working ([details](docs/i18n.md)).
 
 ## Examples
 

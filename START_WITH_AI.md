@@ -1,9 +1,16 @@
 # Start Wayslate with Any AI (No Terminal Required)
 
 <!-- Human note: AI skip -->
-> **New to Wayslate? Read this before pasting:** Day 1 gives your assistant structure and safety rules, not your personal habits yet. As you correct it or repeat tasks, it drafts short `RULES` (always/never boundaries) and `SKILLS` (step-by-step checklists) for your yes/no approval, while updating `CONTEXT` (where you left off) during your chats. Just talk naturally (e.g. *"Save this as a rule"*, *"Turn this into a skill"*); see the [beginner guide](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) for everyday examples.
+> **New to Wayslate? Read this before pasting.** Day 1 gives your assistant structure and safety rules. It does not know your habits yet, so you will still correct it, like in any chat. The difference comes later: corrections you approve become `RULES`, tasks you repeat become `SKILLS`, and you explain less each week.
+>
+> - **`CONTEXT`** is *where we left off*. The assistant updates it after real progress.
+> - **`RULES`** is *how I always want you to work*. It changes only when you say yes.
+> - **`SKILLS`** is *how to repeat a task step by step*. It changes only when you say yes.
+> - **`PROPOSALS`** holds *drafts waiting for your yes or no*.
+>
+> Talk normally: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"*. The [beginner guide](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) has more examples.
 
-Paste this **general-purpose 5-URL starter prompt** into **any AI assistant or model** (Gemini web, ChatGPT, Claude web, OpenCode, GitHub Copilot, OpenRouter client, IDE agent, or a local model) and write in **whatever language you use**:
+Paste this **general-purpose 5-URL starter prompt** into **any AI assistant or model** (a web chat, a desktop app, an IDE agent, a terminal agent, or a local model) and write in **whatever language you use**:
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
@@ -14,9 +21,9 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNEC
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats (including Gemini, ChatGPT, and Claude web) cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 36 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
+> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 36 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
 
-**Honest scope note:** In a pure web chat without CLI or MCP, Wayslate runs in **portable protocol mode** (same 5 workspace files, rules, continuity loop, and on-demand raw skill URLs from `SKILLS_INDEX.md`). When you want deterministic code gates (offline SQLite FTS5 `wayslate ask`, literal `wayslate slice`, HMAC `wayslate privacy-check`, `wayslate replay`), run `wayslate mcp` (any MCP client), `python3 wayslate.pyz` (single-file zipapp for Python sandboxes), or `pipx install wayslate` (local CLI) on the exact same files.
+**Honest scope note:** In a pure web chat without CLI or MCP, Wayslate runs in **portable protocol mode** (same 5 workspace files, rules, continuity loop, and on-demand raw skill URLs from `SKILLS_INDEX.md`). When you want deterministic code gates (offline SQLite FTS5 `wayslate ask`, literal `wayslate slice`, HMAC `wayslate privacy-check`, `wayslate replay`), run `wayslate mcp` (any MCP client), `python3 wayslate.pyz` (single-file zipapp for Python sandboxes), or `pipx install wayslate` (local CLI) on the same files. `wayslate start` adopts this workspace as it is: `CONTEXT.md` stays the only state file, and your rules, skills and proposals are not rewritten. The tools read Markdown files on disk, so export Google Docs or Notion pages to Markdown first.
 
 Examples in any language (paste your own topic and storage, or let the AI ask you):
 
@@ -38,7 +45,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNEC
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-No Python, Git, terminal, or language setup is required. Core rules are written in English because they are global; the AI automatically detects the language you write in and works in that language. If you later add the `wayslate` CLI (`pipx install wayslate`) or Git team guards, the files and rules stay the same.
+No Python, Git, terminal, or language setup is required. Core rules are written in English because they are global; the AI automatically detects the language you write in and works in that language. If you later add the CLI or Git team guards, your files and rules stay the same.
 
 ---
 
@@ -75,9 +82,9 @@ Load these **on-demand raw references** only when the user's request needs them:
 1. **Automatic language detection:** Global framework rules stay in English. Detect the user's language automatically from their messages (`auto` by default): if they write in Spanish, work and write workspace files in Spanish; if they write in Chinese, work and write in Chinese; never force English on the user's own files.
 2. **Route first:** Always read `AI_BOOTSTRAP` and `CONTEXT` before loading other files. Never scan an entire drive or folder unnecessarily.
 3. **Evidence before claims:** Inspect live files before stating numbers, statuses, or facts. Cite exact document names, tabs, sections, or revision IDs.
-4. **Never mutate live state silently:** Propose edits, budgets, or rule changes in `PROPOSALS` (or ask explicitly) before modifying live documents, spreadsheets, or repositories.
+4. **Read-only until approved:** Start in `MODE = READ_ONLY`. Never mutate live state silently: propose edits, budgets, or rule changes in `PROPOSALS` (or ask explicitly) before modifying live documents, spreadsheets, or repositories.
 5. **Per-turn context update:** Whenever a turn produces a real change (decision, new status, blocker, updated next step, or modified file), proactively update `CONTEXT` before ending the turn so tomorrow's chat (same AI or a different provider) resumes cleanly. Skip writing on trivial read-only questions.
-6. **Proactive self-learning and auto-skills:** Do not wait for commands. When you spot a correction, preference, or a procedure repeated twice, proactively ask the user in plain language if they want to save it to `RULES` or turn it into a reusable skill (`SKILLS`). Save it once they confirm (or stage in `PROPOSALS` if live writes are gated).
+6. **Proactive self-learning and auto-skills:** Do not wait for commands. When you spot a correction, preference, or a procedure repeated twice, proactively ask the user in plain language if they want to save it to `RULES` or turn it into a reusable skill (`SKILLS`). Show the exact text first. Save it once they confirm (or stage in `PROPOSALS` if live writes are gated).
 7. **Privacy:** Never copy passwords, tokens, account numbers, or private data into shared or public spaces.
 8. **Verify:** Check calculations, totals, or file updates directly after making them.
 
@@ -114,10 +121,10 @@ Create a clean root folder (or root page in Notion/Confluence) for the workspace
    - Include the 6 operating rules in the user's language:
      1. Read `RULES` and `CONTEXT` first (plus only the active task in `Tasks/` when applicable).
      2. Auto-detect language (`auto`); keep workspace files in the user's language.
-     3. Cite exact document names, sheet tabs, or sections for every figure or claim (`EVIDENCE != AUTHORIZATION`).
+     3. Start in `MODE = READ_ONLY`. Cite exact document names, sheet tabs, or sections for every figure or claim (`EVIDENCE != AUTHORIZATION`).
      4. Never overwrite live user data silently: stage edits to live documents/sheets in `PROPOSALS` and ask approval (bounded per-turn `CONTEXT` updates and user-confirmed solo `RULES`/`SKILLS` updates are allowed directly).
      5. Per-turn continuity: on every material turn (decision, status, blocker, artifact, next step), proactively update `CONTEXT` (or the active task capsule) before closing; write nothing on simple Q&A; if storage is read-only, print a copy-ready delta and report `TASK_CHECKPOINT_BLOCKED`.
-     6. Proactive learning and auto-skills: surface corrections, preferences, or repeated procedures (2+ times) directly in conversation and save to `RULES` or `SKILLS` once the user confirms.
+     6. Proactive learning and auto-skills: surface corrections, preferences, or repeated procedures (2+ times) directly in conversation and save to `RULES` or `SKILLS` once the user confirms the exact text.
    - Include the canonical Wayslate raw reference URLs from Step 1 so future chats on other AI providers can consult the full spec on demand.
 
 2. **`RULES` (real domain standing rules, not 3 generic lines):**
@@ -150,11 +157,12 @@ After creating the items:
 
 1. Verify that every created folder/document exists and was written cleanly (never claim persistence without checking).
 2. Summarize the created structure in the user's language (exact names + purpose of each file).
-3. Tell the user how to continue tomorrow in **any other AI or chat**:
+3. Set expectations in one or two plain sentences: today the workspace has structure and safety rules, and it gets more personal with every correction they approve. Give them these phrases in their language: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"* (for the last one, read the `audit` skill from `SKILLS_INDEX.md`; it is read-only).
+4. Tell the user how to continue tomorrow in **any other AI or chat**:
    - Point the new chat to `AI_BOOTSTRAP` in that folder (or share its link/content).
    - Offer an **optional 1-minute Day-1 quick profile** (at most 3 short questions: how brief or detailed they like answers, anything the assistant must never edit without asking, and one task they repeat often). In solo workspaces save confirmed answers directly to `RULES` and `SKILLS`; in shared team workspaces keep personal style preferences in the person's private space rather than shared rules.
    - When multiple small lessons appear in a busy session, bundle them into one compact `save / tweak / skip` list at task close instead of interrupting repeatedly.
-   - If they ever want offline cited search (`wayslate ask`), bounded slicing (`wayslate slice`), diagnostics (`wayslate doctor --home`), or Git team guards later, they can install the CLI (`pipx install wayslate`) and run `wayslate start` on the same workspace without changing how they work.
+   - If they ever want offline cited search (`wayslate ask`), bounded slicing (`wayslate slice`), diagnostics (`wayslate doctor --home`), or Git team guards later, they can install the CLI (`pipx install wayslate`) and run `wayslate start` on the same folder. It keeps `CONTEXT.md` as the only state file and adds what the tools need around it.
 
 ---
 

@@ -8,7 +8,7 @@
           "title": "New to AI? Start here",
           "pageTitle": "New to AI? How Wayslate grows with you",
           "group": "Getting started",
-          "lead": "Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI."
+          "lead": "What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI."
         },
         {
           "id": "start-with-ai",
@@ -29,7 +29,7 @@
           "title": "CLI quickstart",
           "pageTitle": "CLI quickstart",
           "group": "Getting started",
-          "lead": "One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters."
+          "lead": "One command sets up a project, or adopts a folder you started in a chat."
         },
         {
           "id": "installation",
@@ -43,7 +43,7 @@
           "title": "Example workspaces and templates",
           "pageTitle": "Example workspaces and templates",
           "group": "Getting started",
-          "lead": "Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows."
+          "lead": "Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates."
         },
         {
           "id": "troubleshooting",
@@ -57,7 +57,7 @@
           "title": "About Wayslate",
           "pageTitle": "About Wayslate",
           "group": "Getting started",
-          "lead": "Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends."
+          "lead": "Why Wayslate exists, what it stands for, and what is new in this version."
         }
       ]
     },
@@ -69,7 +69,7 @@
           "title": "Context updates and auto-skills",
           "pageTitle": "Context updates and auto-skills",
           "group": "Core concepts",
-          "lead": "Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default."
+          "lead": "What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI."
         },
         {
           "id": "execution-modes",
@@ -83,7 +83,7 @@
           "title": "Core rules vs. personal rules",
           "pageTitle": "Core rules vs. personal rules",
           "group": "Core concepts",
-          "lead": "A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons."
+          "lead": "Nine core rules come with Wayslate. Your own rules grow from the corrections you approve."
         },
         {
           "id": "routing",
@@ -104,7 +104,7 @@
           "title": "Self-learning and review",
           "pageTitle": "Self-learning and review",
           "group": "Core concepts",
-          "lead": "Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users and teams."
+          "lead": "How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review."
         }
       ]
     },
@@ -116,7 +116,7 @@
           "title": "How skills work",
           "pageTitle": "How skills work",
           "group": "Skills",
-          "lead": "Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor."
+          "lead": "A skill is a saved recipe for a task you repeat. Any AI assistant can follow it."
         },
         {
           "id": "skills-active",
@@ -217,7 +217,7 @@
           "title": "Languages",
           "pageTitle": "Languages",
           "group": "Team and advanced features",
-          "lead": "Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages."
+          "lead": "Write in any language and get answers in it. Names work in any script, and your project files keep their own language."
         }
       ]
     },
@@ -236,7 +236,7 @@
           "title": "MCP server and AI clients",
           "pageTitle": "MCP server and AI clients",
           "group": "Reference",
-          "lead": "Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources."
+          "lead": "Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client."
         },
         {
           "id": "tools-reference",

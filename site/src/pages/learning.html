@@ -1,6 +1,21 @@
 <div class="callout">
         <div class="callout-title">In plain words: how Wayslate learns without feeling tedious</div>
-        <p>Day 1 gives you structure, not personal habits. As you work, every correction or repeated task becomes a short draft right in chat so you can reply <em>save</em>, <em>tweak</em>, or <em>skip</em>. Minor observations are bundled at the end of a session instead of interrupting you mid-task (batching delays only the draft, never your approval). <strong>Chat-only users</strong> never need CLI commands; <strong>CLI and team users</strong> can add reviewable patches and approval gates below.</p>
+        <p>You correct the assistant. It drafts one short rule. You reply <em>save</em>, <em>tweak</em> or <em>skip</em>. The next chat starts with what you saved, so you explain less each time. Small lessons wait and arrive in one list when the task is done.</p>
+        <p><strong>Using a chat?</strong> That is all you need. The rest of this page is for people who use the command line or work in a team.</p>
+      </div>
+
+      <h2>A correction becomes a rule</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Step</th><th>In a chat</th><th>In a terminal</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Something is off</strong></td><td>&ldquo;That figure has no source.&rdquo;</td><td>Same.</td></tr>
+            <tr><td><strong>2. Draft</strong></td><td>&ldquo;Save as a rule: cite the source of every figure?&rdquo;</td><td>You or the assistant write the same line.</td></tr>
+            <tr><td><strong>3. Your yes</strong></td><td>&ldquo;Save.&rdquo;</td><td><code>wayslate rules add "Cite the source of every figure" --global</code></td></tr>
+            <tr><td><strong>4. Proof</strong></td><td>&ldquo;Show me the line you saved.&rdquo;</td><td><code>wayslate rules list</code></td></tr>
+            <tr><td><strong>5. Every client</strong></td><td>Any assistant that reads your folder follows it.</td><td>Optional: <code>wayslate sync --rules</code></td></tr>
+          </tbody>
+        </table>
       </div>
 
       <h2>Easy default vs. advanced promotion</h2>
@@ -9,17 +24,55 @@
           <thead><tr><th>Mode</th><th>How learning applies</th><th>Who uses it</th></tr></thead>
           <tbody>
             <tr><td><strong>Default (Easy / Solo)</strong></td><td>Proactive in natural conversation (<code>SHADOW != HIDDEN</code>). The agent spots a lesson, preference, or repeated task and asks in plain language; saying &ldquo;yes&rdquo; saves it to <code>RULES</code> or <code>SKILLS</code>.</td><td>Everyday users, chat-only setups, solo workspaces.</td></tr>
-            <tr><td><strong>Advanced / Team (Promotion)</strong></td><td><code>wayslate learn</code> writes to <code>learning/inbox/</code>, <code>wayslate review</code> triages inbox lessons into <code>learning/decisions/</code>, distilled patches enter <code>learning/proposals/*.patch</code>, humans apply via <code>wayslate apply</code> or PR merge, and steward review promotes reusable findings upward.</td><td>Power users, multi-user teams, shared repositories.</td></tr>
+            <tr><td><strong>Advanced / Team (Promotion)</strong></td><td><code>wayslate learn</code> saves a lesson in <code>learning/inbox/</code>. <code>wayslate review</code> records decisions. A patch in <code>learning/proposals/</code> waits for a person, who runs <code>wayslate apply</code> or merges a pull request.</td><td>Power users, multi-user teams, shared repositories.</td></tr>
           </tbody>
         </table>
       </div>
 
+      <h2>Save an approved rule (<code>wayslate rules</code>)</h2>
+      <p>Use this for one short rule you already agree with:</p>
+      <div class="code-block">
+        <div class="code-head"><span>List and add rules</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code># See the project, personal and core rules
+wayslate rules list
+
+# One project
+wayslate rules add "Cite the source of every figure" --workspace .
+
+# Every project
+wayslate rules add "Cite the source of every figure" --global</code></pre>
+      </div>
+      <ul>
+        <li><strong>A person confirms.</strong> The command asks in the terminal. Without a terminal it stops unless <code>--yes</code> is present. An agent should pass <code>--yes</code> only after you approved that exact text.</li>
+        <li><strong>Teams review.</strong> In a team workspace, <code>--workspace</code> writes a proposal under <code>learning/proposals/</code> and leaves <code>RULES.md</code> alone.</li>
+        <li><strong>Safe to repeat.</strong> A rule that already exists changes nothing. A suspected password or token stops the command with exit code <code>3</code>.</li>
+        <li><strong>Commits.</strong> <code>--global</code> commits <code>rules/user.md</code> alone. <code>--workspace</code> leaves the commit to you. Run <code>wayslate index update</code> afterward so search finds the new project rule.</li>
+        <li><strong>Code projects.</strong> <code>rules</code> does not look for the companion folder. Name it with <code>--workspace ../atlas-context</code>. With <code>--workspace .</code> the rule goes into the code repository, and a team gets no proposal.</li>
+      </ul>
+
+      <h2>Copy your rules into each AI client (optional)</h2>
+      <p>Some clients cannot read files outside the open project. <code>wayslate sync --rules</code> copies your approved personal rules into the global rules file of each installed client. It never runs unless you ask for it. Preview it first:</p>
+      <div class="code-block">
+        <div class="code-head"><span>Preview, copy, disconnect one client</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate sync --rules --dry-run
+wayslate sync --rules
+wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
+      </div>
+      <ul>
+        <li>The copy sits between two markers. Everything else in that file stays as it was. If you edited the block by hand, Wayslate leaves it alone and says so.</li>
+        <li>Symbolic links are skipped with a warning, so a shared or linked file is never overwritten.</li>
+        <li><code>gemini-cli</code> and <code>antigravity</code> read the same <code>GEMINI.md</code>. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client&rsquo;s links to your skills.</li>
+        <li>Later global rules refresh the copies you already opted into. See <a href="#configuration">which file each client uses</a>.</li>
+      </ul>
+
       <h2>The CLI promotion lifecycle (Advanced)</h2>
+      <p>Use this path for lessons that need thought, changes with several lines, or new skills. Nothing becomes a rule until a person approves it.</p>
       <div class="code-block">
         <div class="code-head"><span>FLOW</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>Work &rarr; wayslate learn &rarr; learning/inbox/
      &rarr; review / distill &rarr; learning/proposals/*.patch
      &rarr; human approval &rarr; wayslate apply &rarr; rules/user.md or skills/
+     &rarr; optional &rarr; wayslate sync --rules &rarr; each client's global rules file
      &rarr; optional promotion &rarr; shared team repo or upstream framework
      &rarr; wayslate skills usage &rarr; retire unused skills to catalog/retired/</code></pre>
       </div>
@@ -38,7 +91,8 @@ wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PR
 wayslate review list</code></pre>
       </div>
       <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"</code>, then <code>wayslate apply PATCH --candidate ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
+      <p><code>apply</code> commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add <code>--no-sync</code> to leave client folders alone. Run <code>wayslate sync</code> when you are ready.</p>
       <p>For a worked example of proposing and applying a skill, see <a href="#skills-overview">skill management</a>.</p>
 
       <h2>Secret scanning on lesson capture</h2>
-      <p><code>wayslate learn</code> scans stdin before writing to <code>learning/inbox/</code>. Suspected tokens, API keys, or private keys fail closed with exit code <code>3</code> and line numbers.</p>
+      <p><code>wayslate learn</code> checks the text before it writes anything. Suspected tokens, API keys or private keys stop it with exit code <code>3</code> and the line numbers.</p>

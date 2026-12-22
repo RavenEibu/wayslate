@@ -1,12 +1,14 @@
 # Example workspaces and templates
 
-> Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.
+> Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.
 
 HTML page: `examples.html`
 
 ## Why start from an example
 
-Every workspace in `examples/` is synthetic, privacy-clean, and validated by Wayslate's test suite. Inspecting them shows how the exact same core protocol adapts from a zero-CLI Google Drive folder to a multi-user Git team repository with branch guards.
+Reading a finished workspace is the quickest way to see what `CONTEXT`, `RULES` and `SKILLS` look like in real use. All five are fictional and tested with every release. The same files work for a household budget and for an engineering team.
+
+**Not sure where to look?** Without a technical background, open the [household budget](https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md). For code, open the [billing API task](https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md).
 
 ## The 5 reference workspaces
 
@@ -43,6 +45,20 @@ wayslate doctor examples/personal-gdrive
 # Test deterministic routing on the individual example
 wayslate route --root examples/individual --check
 ```
+
+## Turn a chat workspace into a local one
+
+This copies the household budget, adopts it and checks it. It uses temporary folders and leaves your AI clients alone:
+
+```text
+trial=$(mktemp -d)
+export WAYSLATE_HOME="$trial/home"
+cp -R examples/personal-gdrive "$trial/budget"
+wayslate start "$trial/budget" --name "Household budget" --owner Sam --yes --no-sync
+ls "$trial/budget"
+```
+
+Look for `WAYSLATE_CHECK=PASS`. The folder still has one `CONTEXT.md` and no `context.md`. New files include `CONTEXT.toml` and the `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. Close the terminal afterward to restore your usual home.
 
 ## Starter templates (`templates/`)
 

@@ -1,6 +1,8 @@
 # Ask a repository question
 
-Run `wayslate init-home` and edit `$WAYSLATE_HOME/config/knowledge.toml`. Give each repository a stable name for citations. Paths are relative to the home or absolute. Each directory has one configured name. Nested roots own their subtrees and apply their own visibility policy.
+Ask a question and get the passages that answer it, each with a citation you can check. Search runs on your machine by default. Your standing rules are indexed too and lead the answer when they match. Drafts and proposals stay out.
+
+If you used `wayslate start`, your project is already registered: private to your login in solo mode, shared with `--mode team`. From a code repository, `ask` finds its companion `<project>-context` folder. To add other sources, run `wayslate init-home` and edit `$WAYSLATE_HOME/config/knowledge.toml`. Give each repository a stable name for citations. Paths are relative to the home or absolute. Each directory has one configured name. Nested roots own their subtrees and apply their own visibility policy.
 
 ```toml
 [roots.manual]
@@ -31,7 +33,7 @@ Pass the pack to your model of choice. Text and JSON work offline. Use `--shared
 
 ## Source selection and updates
 
-The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Update checks file modification time and the Git tree, removes deleted paths and refreshes links when targets change. Apply refreshes paths in its commit. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
+The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Update checks file modification time and the Git tree, removes deleted paths and refreshes links when targets change. Apply refreshes paths in its commit, and `rules add --global` refreshes your personal rules. After `rules add --workspace` or a manual edit, run `wayslate index update`. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
 
 Globs match case-sensitive root-relative paths, with `*` spanning directories. The default includes Markdown files. Hidden paths, symlinks, binary files and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks. Long paragraphs split at line boundaries. Each chunk carries an inclusive one-based range, file mtime, base Git commit if available, visibility and a path-derived evidence class. Rules files in the home are standing rules. Archived material is history.
 

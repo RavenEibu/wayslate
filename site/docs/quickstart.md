@@ -1,8 +1,12 @@
 # CLI quickstart
 
-> One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
+> One command sets up a project, or adopts a folder you started in a chat.
 
 HTML page: `quickstart.html`
+
+**Is this page for you?**
+
+This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later.
 
 ## Prerequisites
 
@@ -11,7 +15,7 @@ HTML page: `quickstart.html`
 
 ## 1. Install the CLI
 
-Install directly from PyPI with zero runtime dependencies (no cloning required):
+Install from PyPI. There are no other packages to install. If you cannot install software, download [wayslate.pyz](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) and run the same commands as `python3 wayslate.pyz start ~/my-project`.
 
 ```text
 pipx install wayslate
@@ -28,20 +32,39 @@ pip install -e .
 
 ## 2. Run the guided wizard
 
-For a trial without provider changes, use the [isolated exercise](first-answer.md). For your own project, choose the target folder first. By default the wizard connects skills to providers and registers the context folder in the local index. Solo mode (the default) registers it as `private` to your computer login, so `--shared` exports leave it out. `--mode team` registers it as `shared`, which makes its Markdown eligible for shared packs. Review the contents before exporting one.
+Point it at your project folder. To try it without touching your AI clients, use the [isolated exercise](first-answer.md) or add `--no-sync`.
 
 ```text
 wayslate start ~/my-project
 ```
 
-The wizard asks up to five questions: your name, your preferred language (`auto` replies in the language you write), your project name, solo or team mode, and (when a new code workspace is detected) whether to keep context in a separate `<project>-context` folder or inline. In one pass it performs four steps:
+The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does four things:
 
-1. Creates `~/.wayslate` with universal `rules/core.md`, your personal `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
-1. Symlinks active skills into your configured AI clients (customizable in `config/providers.toml`).
-1. Writes `AI_BOOTSTRAP.md`, provider adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `CONTEXT.toml`, `context.md`, and `deployment.json` into the target context workspace (a separate sibling `<project>-context` folder for code repositories, or inline for personal/non-code folders).
-1. Builds the local SQLite FTS5 knowledge index and verifies the layout with `wayslate check`.
+1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
+1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
+1. Writes the workspace: `AI_BOOTSTRAP.md`, `RULES.md`, `context.md`, `CONTEXT.toml`, `README.md` and short adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Existing files are kept. Add `--full` or `--mode team` for `deployment.json` and starter templates.
+1. Builds the local search index and runs `wayslate check`.
 
-Open the printed project entry point. Use `--layout inline` to keep the files together or `--context-repo PATH` for a separate folder outside the source tree. Add `--no-sync` to defer provider changes or `--minimal` to omit templates and deployment metadata.
+You are done when you see `WAYSLATE_CHECK=PASS` and a project entry point ending in `AI_BOOTSTRAP.md`. Open that folder in the AI client you prefer and ask, “Where did we leave off?”
+
+Solo projects are **private** to your computer login, so `--shared` exports leave them out. `--mode team` registers the project as **shared**. Review its contents before you export anything.
+
+## Already have a chat workspace?
+
+Run `wayslate start` on the same folder. It adopts your files:
+
+- `CONTEXT.md`, `RULES.md`, `SKILLS.md` and `PROPOSALS.md` stay as they are. `CONTEXT.md` remains the only state file, with no duplicate `context.md`.
+- It adds the routing file, the adapters and, if needed, a short note at the end of `AI_BOOTSTRAP.md`.
+- The tools read Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
+
+To see it on sample data, [adopt a copy of the example budget](examples.md).
+
+## Code projects keep a clean history
+
+For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route` and `ask` then find that folder on their own from the code repository, its subfolders and its linked worktrees.
+
+- `--link-code-pointer` adds a local `AGENTS.md` that points to the context folder. Git ignores it.
+- `--layout inline` keeps everything in one folder. `--context-repo PATH` chooses another location.
 
 ## Non-interactive setup
 
@@ -51,11 +74,13 @@ wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language a
 
 ## Starter commands for day-to-day work
 
-Open your preferred AI client or local model in your project folder after setup. These four commands cover the core daily loop (part of the 8 everyday commands out of [35 total CLI commands](cli-reference.md)):
+Most days you only talk to your assistant. These commands cover the rest (see all [35 CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |
-| `wayslate start [DIR]` | Initialize your personal home and attach Wayslate to a project or folder. |
-| `wayslate ask "question"` | Build a cited, freshness-checked context pack from your storage. |
-| `wayslate learn slug < note.md` | Save a verified lesson into `learning/inbox/` without auto-applying it. |
-| `wayslate check [DIR]` | Run read-only manifest, routing, lint, and semantic doctor checks. |
+| `wayslate start [DIR]` | Set up a project or adopt an existing folder. |
+| `wayslate ask "question"` | Find the passages that answer a question, with citations you can check. |
+| `wayslate rules list` | Show the project, personal and core rules in force. |
+| `wayslate rules add "RULE" --global` | Save a rule for every project after you confirm it. Use `--workspace DIR` for one project. |
+| `wayslate learn SLUG -m "NOTE"` | Keep a lesson for later review. It does not change any rule. |
+| `wayslate check [DIR]` | Check that the workspace is healthy. It changes nothing. |

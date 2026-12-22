@@ -25,11 +25,24 @@ With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslat
 | **Setup, safeguards & team (16)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `fleet`, `team-status`, `route`, `slice`, `doctor` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
+### Find a command by task
+
+| I want to... | Run |
+|---|---|
+| Set up a project, or adopt a chat workspace | `wayslate start DIR` |
+| See the rules in force | `wayslate rules list` |
+| Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
+| Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
+| Apply a reviewed patch without touching client folders | `wayslate apply PATCH --no-sync` |
+| Copy my rules into installed clients (opt-in) | `wayslate sync --rules --dry-run`, then without `--dry-run` |
+| Ask my files and get citations | `wayslate ask "QUESTION"` |
+| Check that a workspace is healthy | `wayslate check DIR` |
+
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, VS Code, OpenCode, Zed, or Open WebUI directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
+Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -45,7 +58,7 @@ To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the p
 
 ## Run from a single portable file (`wayslate.pyz`)
 
-For machines without `pipx`/`uv` or Python sandboxes (ChatGPT Code Interpreter, Colab, air-gapped servers), build or download the zero-dependency zipapp:
+For machines without `pipx`/`uv` or Python sandboxes (chat code interpreters, Colab, air-gapped servers), [download the zero-dependency zipapp](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) or build it:
 
 ```sh
 python3 tools/build_zipapp.py --output dist/wayslate.pyz
@@ -62,7 +75,20 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, and `ask` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
+`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean.
+
+### Upgrade a chat workspace
+
+Run `wayslate start` on a folder created in a chat and it adopts what is there:
+
+- `CONTEXT.md`, `RULES.md`, `SKILLS.md`, `PROPOSALS.md`, `Tasks/` and `Proposals/` keep their names and contents. `CONTEXT.md` remains the only state file, with no second `context.md`.
+- It adds `CONTEXT.toml`, a `README.md` when missing, and the `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. When `AI_BOOTSTRAP.md` lacks the entry points or the `MODE = READ_ONLY` line, it appends a short note.
+- Two spellings of the same file (`context.md` and `CONTEXT.md`) stop the command with `WORKSPACE_AMBIGUOUS`. Merge them into one and run it again.
+- The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
+
+### Companion workspaces for code repositories
+
+When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, and `ask` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. `wayslate rules` does not follow that mapping. Name the folder (`--workspace ../<project>-context`), or the rule is written to the code repository and a team workspace gets no proposal. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
 New search roots created by `start` are private to your OS login in solo mode and shared with `--mode team`. Existing entries keep their visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
 
@@ -82,7 +108,7 @@ When Git is available, `init-home` attempts to initialize the home as its own wo
 
 ## Attach Wayslate to a project repository
 
-`wayslate init REPO --name NAME --owner OWNER [--language TAG] [--entry FILE ...]` writes `AI_BOOTSTRAP.md`, thin provider adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `CONTEXT.toml`, `context.md`, and starter `templates/` into a project repository without overwriting existing files.
+`wayslate init REPO --name NAME --owner OWNER [--language TAG] [--entry FILE ...]` writes `AI_BOOTSTRAP.md`, `RULES.md`, `README.md`, thin provider adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `CONTEXT.toml` and `context.md` into a project repository without overwriting existing files. Pass `--full` or `--mode team` to add `deployment.json` and starter `templates/`.
 
 ```sh
 wayslate init /path/to/my-project --name "My Project" --owner "Sam" --language auto
@@ -101,7 +127,7 @@ name = "Sam"
 language = "es-AR"
 ```
 
-`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language.
+`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language. Names can use any script. See [Who is working](i18n.md#who-is-working-wayslate_human).
 
 Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`.
 
@@ -129,9 +155,18 @@ enabled = false
 
 ## Capture and apply changes
 
+A correction becomes a standing rule in one of two ways. Both need a human yes.
+
+| Path | Use it when | Commands |
+|---|---|---|
+| **Direct** | One short rule you already agree with | `rules add` |
+| **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `review`, then a patch and `apply` |
+
+Then, only if you want it, `sync --rules` copies your personal rules into the global file of each installed client.
+
 - `wayslate learn SLUG [-m/--message TEXT] [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input or `-m/--message`. With `-m`, standard input is never read, so the command returns even when an agent leaves a pipe open (text is normalized with a trailing newline to match stdin/MCP deduplication; prefer stdin/heredoc for multi-line or sensitive prose so text never enters shell history). An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
 - `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`). `sha256` is computed from the lesson body each time. `"verified": false` means the body no longer matches the digest recorded at capture.
-- `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links (`--no-sync` skips this). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
+- `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links and any rule copies you opted into (`--no-sync` skips both). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
   - Link the lessons behind a patch with a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 - `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies your approved `rules/user.md` into each client's global rules file, for clients that cannot read outside the workspace. It is opt-in: without `--rules`, sync never touches those files.
@@ -140,7 +175,7 @@ enabled = false
   - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
 - `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope. `--global` omits the project.
 - `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
-  - `--workspace` appends to `RULES.md` and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
+  - `--workspace` appends to `RULES.md` and leaves the commit to you. Run `wayslate index update` to make the new rule searchable. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
   - `--global` appends to `rules/user.md`, commits only that file, and refreshes the copies you opted into with `sync --rules`.
 
 ```sh

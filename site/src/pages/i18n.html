@@ -22,6 +22,15 @@ name = "Sam"
 language = "es-AR"</code></pre>
       </div>
 
+      <h2>Names in any script (<code>WAYSLATE_HUMAN</code>)</h2>
+      <p>When several people share a machine, or your computer login is not your name, set <code>WAYSLATE_HUMAN</code>. It accepts any alphabet:</p>
+      <div class="code-block">
+        <div class="code-head"><span>Choose who is working</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>export WAYSLATE_HUMAN="Zoë"
+wayslate lang --json</code></pre>
+      </div>
+      <p><code>wayslate start --owner "Zoë"</code> saves that name for your current login. Matching ignores capital letters and repeated spaces. Accents count: add <code>"zoe"</code> to <code>aliases</code> in <code>humans.toml</code> if you type it both ways. Two people cannot share an alias. This setting chooses preferences only. Access to private search folders always follows the computer login.</p>
+
       <h2>3. CLI resolution precedence (<code>wayslate lang</code>)</h2>
       <p><code>wayslate lang [--human LOGIN] [--json]</code> resolves the active human in strict order:</p>
       <ol>

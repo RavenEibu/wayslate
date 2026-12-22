@@ -27,17 +27,19 @@ When Git is available, initialization attempts to commit newly created home file
 │   └── knowledge.toml       # Registered source roots / storage caches
 ├── rules/
 │   ├── core.md              # Universal baseline (portable across updates)
-│   ├── user.md              # Personal rules evolved from approved lessons
+│   ├── user.md              # Your rules (wayslate rules add ... --global)
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
 ├── skills/                  # 36 active skills linked into AI providers
 ├── catalog/                 # 100 inactive catalog skills (activate on demand)
+├── library.md               # Notes about your tools and models
 ├── learning/
 │   ├── inbox/               # Unreviewed lessons from wayslate learn
 │   ├── proposals/           # Patches waiting for human approval
 │   ├── decisions/           # Review history
 │   ├── applied/             # Approved and applied history
 │   └── routing.jsonl        # Model routing audit log
-└── .wayslate-state/         # Index, pack receipts, locks and goal state
+└── .wayslate-state/         # Index, receipts, locks, goals and companions.toml
+                             # (which code repo uses which -context folder)
 ```
 
 **IDEMPOTENT RE-RUNS**

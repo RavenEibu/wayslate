@@ -4,17 +4,17 @@
 
 HTML page: `start-with-ai.html`
 
-New to AI tools? Read [New to AI? Start here](new-to-wayslate.md) first to see what to expect from Day 1 to Month 1 and how Rules and Skills work. Already have a workspace? [Verify an answer](first-answer.md), [find a skill](skills-active.md), [connect an editor](mcp-integration.md) or [troubleshoot a problem](troubleshooting.md).
+New to AI tools? Read [New to AI? Start here](new-to-wayslate.md) first. It explains what to expect and how rules and skills work. Already have a workspace? [Verify an answer](first-answer.md), [find a skill](skills-active.md), [connect an editor](mcp-integration.md) or [troubleshoot a problem](troubleshooting.md).
 
 **What to expect on Day 1**
 
-Your first setup creates the structure and universal safety guardrails, not your personal habits yet. Correct the assistant normally during your first sessions; every confirmed preference or repeated routine makes the next chat more tailored and automatic.
+Setup gives you structure and safety rules. The assistant does not know your habits yet, so correct it as you would in any chat. Each correction you approve is saved as a rule, and the next chat starts with it.
 
 ## 1. Paste the setup prompt
 
 Choose a chat that can open the five public links below. They point to Wayslate’s instructions and list of skills. You can start without installing anything.
 
-If your assistant cannot open a link, download the files in the prompt and attach them. Ask it to list which ones it actually read before it proposes changes. A chat with file uploads alone can draft edits. You still need to save them in your folder.
+**If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
 
 ## 2. Choose where to save your work
 
@@ -25,10 +25,22 @@ Tell the assistant your project’s name and where to keep the files. Give it ac
 Look for these five items in your folder. Depending on your storage, they may be files, pages or folders.
 
 - `AI_BOOTSTRAP` tells the next assistant where to begin.
-- `RULES` holds the preferences you’ve approved.
-- `CONTEXT` records decisions, open questions and next steps.
-- `SKILLS` describes how to repeat a task.
-- `PROPOSALS` keeps suggested changes for your review.
+- `CONTEXT` is where we left off: decisions, open questions and the next step.
+- `RULES` is how you always want the assistant to work.
+- `SKILLS` is how to repeat a task step by step.
+- `PROPOSALS` holds drafts waiting for your yes or no.
+
+Open `RULES` and `CONTEXT` yourself. They should talk about *your* topic in your language. If you see empty headings or placeholders, say: “Fill these in for my project and show me the result.”
+
+## Teach it your first rule
+
+Work as usual until something is not how you like it. Then turn the correction into a rule:
+
+```text
+Save this as a rule in RULES: keep answers under ten lines unless I ask for more. Show me the exact line you saved.
+```
+
+Open a new chat, use the resume prompt below and ask a question. The answer should be short without you asking again.
 
 ## 4. Resume in a new chat
 
@@ -57,7 +69,7 @@ For a reproducible test with local files, try [the same handoff with citations](
 
 ## Optional tools
 
-For offline search and checks, use the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an MCP client with the same workspace.
+You can stay in chat mode forever. If you want offline search and automatic checks, add the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an [MCP client](mcp-integration.md) to the **same folder**. `wayslate start` keeps your `CONTEXT.md` as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.
 
-- **Level 2 (CLI):** Run `wayslate start` to add local offline search (`wayslate ask`), secret scanning on lessons (`wayslate learn`), and 36 active skills + 100 catalog skills.
-- **Level 3 (Power & Teams):** Enable deterministic `CONTEXT.toml` routing, cooperative Git branches, privacy projection, and 8 replay invariants.
+- **Level 2 (CLI):** Add offline search with citations (`wayslate ask`), rules from the terminal (`wayslate rules add`), secret checks on what you save, and 36 active skills + 100 catalog skills.
+- **Level 3 (Teams and operators):** Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.

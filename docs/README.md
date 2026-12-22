@@ -1,15 +1,28 @@
 # Wayslate Documentation
 
-Choose the path that matches how you use Wayslate. Every level builds on the same files and rules.
+Choose the path that matches how you use Wayslate. Every level builds on the same files and rules, so nothing you do at one level is lost at the next.
+
+**The idea in four lines:** `CONTEXT` is where we left off. `RULES` is how I always want you to work. `SKILLS` is how to repeat a task step by step. `PROPOSALS` holds drafts waiting for your yes or no. Day 1 gives structure and safety. The corrections you approve make it yours over time.
 
 ## 1. Getting Started (By Experience Level)
 
 | Experience level & goal | Read first |
 |---|---|
-| **Level 0 (New to AI):** plain-language overview of Day 1 vs. Month 1, Rules vs. Skills, automatic vs. always-ask, and everyday prompts | [New to AI? Start here (`site/docs/new-to-wayslate.md`)](../site/docs/new-to-wayslate.md) |
+| **Level 0 (New to AI):** what to expect on Day 1 and later, rules vs. skills, what always waits for your yes, and everyday phrases | [New to AI? Start here (`site/docs/new-to-wayslate.md`)](../site/docs/new-to-wayslate.md) |
 | **Level 1 (Everyday chat, no terminal):** start in Google Drive, Notion, Dropbox, or a local folder | [`START_WITH_AI.md`](../START_WITH_AI.md) and [`examples/personal-gdrive/`](../examples/personal-gdrive/README.md) |
-| **Level 2 (CLI, MCP & teams):** install the CLI (`pipx` / `uv` / `pip`), connect MCP, or enable team guards | [`docs/cli.md`](cli.md) and [`modules/team/README.md`](../modules/team/README.md) |
+| **Level 2 (CLI and MCP):** install the CLI (`pipx` / `uv` / `pip`), use the single-file `wayslate.pyz`, or connect an MCP client. A chat workspace moves over as it is | [`docs/cli.md`](cli.md) and [Upgrade a chat workspace](cli.md#upgrade-a-chat-workspace) |
+| **Level 3 (teams and operators):** per-user branches, review gates, many repositories | [`modules/team/README.md`](../modules/team/README.md) and [`docs/rollout.md`](rollout.md) |
 | Browse synthetic reference workspaces (personal, team, creative, CAD) | [`examples/README.md`](../examples/README.md) |
+
+### Find a task
+
+| I want to... | Go to |
+|---|---|
+| Save a rule and have every client follow it | [Capture and apply changes](cli.md#capture-and-apply-changes) |
+| Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
+| Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
+| Search my files offline and cite the source | [`docs/knowledge.md`](knowledge.md) |
+| Set my name or language | [`docs/i18n.md`](i18n.md) |
 
 ## 2. Core Model & Architecture
 
@@ -28,15 +41,16 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 | Topic | Document |
 |---|---|
 | Local SQLite FTS5 / BM25 index and cited context packs (`wayslate index`, `wayslate ask`) | [`docs/knowledge.md`](knowledge.md) |
-| English canonical rules + per-user automatic language detection (`wayslate lang`) | [`docs/i18n.md`](i18n.md) |
+| English canonical rules, per-user language detection and names in any script (`wayslate lang`, `WAYSLATE_HUMAN`) | [`docs/i18n.md`](i18n.md) |
 | Cooperative per-user Git branches, hooks, receipts, and human merge gates | [`modules/team/README.md`](../modules/team/README.md) |
 | Release rollout updater for registered consumer repositories (`wayslate rollout`) | [`docs/rollout.md`](rollout.md) |
+| JSON schemas | [`contracts/README.md`](../contracts/README.md) |
 
 ## 4. Reference & Traceability
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 35 commands including `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Full traceability from `F-001` to `F-038`, program issues `#12` to `#46`, and PR #4 adoption surfaces to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces and the `0.20.0` additions to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 
@@ -53,7 +67,7 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 
 Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserve existing page IDs and heading slugs for bookmarks. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`.
 
-Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
+Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Before a release, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` from a checkout to check version parity, packaging, examples, schemas and the generated site. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
 
 ## Team safeguards
 

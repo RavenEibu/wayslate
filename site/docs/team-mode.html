@@ -128,7 +128,12 @@
       <h1 tabindex="-1">Working with a team</h1>
       <p class="doc-lead">Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.</p>
       <p class="doc-alt-link"><a class="inline-link" href="team-mode.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-four-separated-authority-surfaces">Four separated authority surfaces</h2>
+<div class="callout">
+        <div class="callout-title">In plain words</div>
+        <p>Everyone can use the AI they like. The team shares one set of rules and one record per task. Each person works in their own space, and a person approves anything that changes for everybody. Your own style and notes stay private.</p>
+      </div>
+
+      <h2 id="sec-four-separated-authority-surfaces">Four separated authority surfaces</h2>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Surface</th><th>Layout</th><th>Rule</th></tr></thead>
@@ -168,6 +173,7 @@ python3 modules/team/tools/install_cooperative_hooks.py --dry-run</code></pre>
         <li>Each contributor works on their persistent <code>user/&lt;login&gt;</code> branch, enforced by <code>cooperative_branch_guard.py</code>. Their agents act inside that contributor&rsquo;s branch and task scope.</li>
         <li><code>single_checkout.py</code> checks for one registered primary checkout. Coordinate concurrent edits separately.</li>
         <li><code>modules/team/tools/pre_push_check.py</code> verifies the proposed push and reports task and receipt advisories. Use <code>team_receipt.py</code> separately for optional activity records.</li>
+        <li>In a team workspace, <code>wayslate rules add "RULE" --workspace DIR</code> writes a proposal under <code>learning/proposals/</code>. The shared <code>RULES.md</code> changes only after review.</li>
         <li>Reusable task findings land in <code>tasks/&lt;id&gt;/candidates/</code> (or <code>learning/inbox/</code>) and promote to shared guidance only after human review.</li>
         <li>Designated maintainers integrate changes through draft PRs or MRs after verifying exact head and base SHAs. Agents never merge protected branches.</li>
       </ul>

@@ -1,29 +1,40 @@
 # Core rules vs. personal rules
 
-> A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
+> Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
 
 HTML page: `core-rules.html`
 
 **In plain words: what is a rule vs. a skill?**
 
-A **rule** is an “always or never” boundary checked in every conversation (for example, “explain simply” or “never edit my original sheet without asking”). A **skill** is a step-by-step recipe loaded only when a specific recurring task comes up. Long chats can lose track of rules read only at startup, so Wayslate workspaces also keep a short action-time rules card that agents re-check right before writing or sharing. New to Wayslate? See [New to AI? Start here](new-to-wayslate.md).
+A **rule** is an “always or never” boundary checked in every conversation (for example, “explain simply” or “never edit my original sheet without asking”). A **skill** is a step-by-step recipe loaded only when a specific recurring task comes up. Long chats can lose track of rules read at the start, so each workspace has a short card the assistant checks again right before it writes or shares something. New to Wayslate? See [New to AI? Start here](new-to-wayslate.md).
 
 ## Three-tier rule precedence
+
+Rules live in three places. The core rules come with Wayslate, and the other two belong to you:
 
 | Layer | File | Owner | Scope |
 | --- | --- | --- | --- |
 | **1. Core Rules** | `$WAYSLATE_HOME/rules/core.md` | Wayslate baseline | Universal invariants for any person, domain, and model. |
-| **2. User Rules** | `$WAYSLATE_HOME/rules/user.md` | You | Standing habits distilled from verified lessons and approved by you. |
-| **3. Project Rules** | `AI_BOOTSTRAP.md` | Each workspace | Domain or team constraints. Stricter project rules override lower tiers. |
+| **2. User Rules** | `$WAYSLATE_HOME/rules/user.md` | You | Your habits and preferences, for every project. You approve each one. |
+| **3. Project Rules** | `RULES.md` and `AI_BOOTSTRAP.md` | Each workspace | Rules for one project or team. When two rules conflict, the stricter one wins. |
+
+An upgrade refreshes the core rules and never touches yours. To see all three at once, run `wayslate rules list`, or ask your assistant, “Which rules are active?” To add one, see [Self-learning and review](learning.md).
 
 ## The 9 universal core rules
 
 1. **Language:** Global rules, skills, and inter-agent briefs stay in English. Default to `auto` language detection so the AI replies in whatever language you write. Leave workspace files in their declared language.
 1. **Route before loading:** Read `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `CONTEXT`) first, then load the smallest sufficient scope.
-1. **Evidence vs. authorization:** Start technical tasks in `MODE = READ_ONLY`. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`.
+1. **Evidence vs. authorization:** Start technical tasks in `MODE = READ_ONLY`: look, compare and explain, but change nothing. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`.
 1. **Plan before state changes:** Verify facts, classify risk, dry-run when possible, and ask for human approval before high-risk or irreversible mutations.
 1. **Proactive turn-by-turn continuity:** On every material turn (decision, status, blocker, artifact, next step), update `CONTEXT` before closing so tomorrow’s chat in any AI resumes cleanly. Write nothing on trivial Q&A.
-1. **Proactive self-learning and auto-skills:** Surface lessons, preferences, and repeated workflows (2+ times) directly in conversation (`SHADOW != HIDDEN`). In easy solo default, confirm in plain language; in advanced or team mode, stage proposals and apply via `wayslate apply` or PR.
+1. **Proactive self-learning and auto-skills:** Surface lessons, preferences, and repeated workflows (2+ times) directly in conversation (`SHADOW != HIDDEN`). Working alone, a plain “yes” saves the exact line. In a team, stage a proposal and apply it with `wayslate apply` or a pull request.
 1. **Privacy and secret hygiene:** Keep credentials and personal identifiers out of shared or public storage. Run `wayslate privacy-check` before exporting evidence.
 1. **Independent verification:** Run deterministic tools (`wayslate check`, `wayslate replay`, project tests) first, and cross-review changes with an independent model when risk justifies it.
 1. **Model routing discipline:** Pick the lowest sufficient layer and model (`wayslate plan`). Ask before escalating to a more expensive tier.
+
+## Read-only mode and the audit skill
+
+Two names that are easy to mix up:
+
+- **`MODE = READ_ONLY`** is how every workspace starts. Before `0.20.0` it was written `MODE = AUDIT`. Older files still work.
+- **[audit](skills-active.md#audit)** is a skill you ask for. It tests whether software, a document, a budget or a set of agent instructions keeps its promises. It stays read-only and shows evidence for each verdict.

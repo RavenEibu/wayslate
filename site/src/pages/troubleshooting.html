@@ -1,7 +1,7 @@
 <h2>Command not found or unrecognized arguments</h2>
       <p>Run <code>command -v wayslate</code> in your shell and <code>wayslate --version</code>. From a checkout, compare <code>./tools/bin/wayslate --version</code>. If they differ, inspect the help for the executable you actually run, down to the subcommand, for example <code>wayslate thread start --help</code>. An IDE can inherit a different PATH. See <a href="#mcp-integration">client setup</a>.</p>
       <h2>My project looks empty</h2>
-      <p>Find the “Project entry point” printed by <code>start</code>. For a code project the files may be in a sibling directory ending in <code>-context</code>. Open that folder, read <code>AI_BOOTSTRAP.md</code> and run the following checks there before initializing a second workspace.</p>
+      <p>Find the “Project entry point” printed by <code>start</code>. For a code project the files may be in a sibling directory ending in <code>-context</code>. Open that folder, read <code>AI_BOOTSTRAP.md</code> and run the following checks before initializing a second workspace. They also work from the code repository, because Wayslate remembers which companion belongs to it.</p>
       <div class="code-block">
         <div class="code-head"><span>Inspect the selected context folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>wayslate check . --json
@@ -14,10 +14,21 @@ wayslate route --root . --check</code></pre>
         <li>Check <code>wayslate index stats</code>. If the index is missing, run <code>wayslate index build</code>. After editing files or root settings run <code>wayslate index update</code>.</li>
         <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
         <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
-        <li>If a plain sentence disappears, check for text that looks like a qualified file reference. Even a time such as <code>14:00</code> can be interpreted as a root and path. Test a separate synthetic line with “2 pm” before changing your source.</li>
+        <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
+        <li>If a project rule you just added is missing, run <code>wayslate index update</code>.</li>
       </ol>
       <h2>STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
+      <h2>The assistant ignores a rule</h2>
+      <ol>
+        <li>In a chat, say &ldquo;Check RULES and try again.&rdquo; Long chats lose track of early instructions, so start a fresh one if it happens again.</li>
+        <li>Confirm that the rule was saved: ask for the exact line, or run <code>wayslate rules list</code>. In a code project, add <code>--workspace ../atlas-context</code> with your own folder name.</li>
+        <li>If the client cannot read outside the open project, preview <code>wayslate sync --rules --dry-run</code>. See <a href="#learning">copying rules into each client</a>.</li>
+      </ol>
+      <h2>WORKSPACE_AMBIGUOUS</h2>
+      <p>The folder has the same file under two spellings, such as <code>context.md</code> and <code>CONTEXT.md</code>. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again.</p>
+      <h2><code>rules add</code> says there is no terminal</h2>
+      <p>An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with <code>--yes</code>, or run it yourself in a terminal and answer the question.</p>
       <h2>A skill is missing or a patch failed</h2>
       <p>Check <code>wayslate skills list</code> before testing the provider. A catalog entry or pending proposal does not install a skill. If active, inspect <code>wayslate sync --dry-run</code> for conflicting paths. A local entry at the destination is preserved. Review it before making any changes.</p>
       <p>If <code>apply</code> exits 4, inspect tracked edits with <code>git status</code> in the Wayslate home. Finish that work independently. If the approved digest changed, review the new patch. If sync warned after a successful commit, repair the links instead of applying the patch again. See <a href="#skills-overview">skill management</a>.</p>

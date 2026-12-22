@@ -40,8 +40,8 @@ wayslate goal set "All unit tests pass" --check "python3 -m unittest discover -s
 wayslate goal check
 wayslate goal status</code></pre>
       </div>
-      <p>Configure your provider to invoke <code>wayslate goal stop-hook --format claude</code> with its JSON event on stdin. Select <code>codex</code> or <code>agy</code> for those clients. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
-      <p>Exit codes: <code>0</code> when the goal holds, <code>1</code> when the check fails, <code>2</code> when no goal is set. On failure, <code>stop-hook</code> emits <code>{"decision":"continue"}</code> for Antigravity or <code>{"decision":"block"}</code> for Claude and Codex.</p>
+      <p>Configure your provider to invoke <code>wayslate goal stop-hook --format claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. Leave <code>--format</code> out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
+      <p>Exit codes: <code>0</code> when the goal holds, <code>1</code> when the check fails, <code>2</code> when no goal is set. On failure, <code>stop-hook</code> emits <code>{"decision":"continue"}</code> for Antigravity, <code>{"decision":"block"}</code> for Claude and Codex, or <code>{"decision":"deny"}</code> for Gemini CLI.</p>
 
       <h2>4. Behavioral Replay Harness (<code>wayslate replay</code>)</h2>
       <p><code>wayslate replay</code> executes 8 canonical sanitized regression fixtures (<code>contracts/replay-case.schema.json</code>) verifying that core structural invariants fail closed with <code>state_mutated: false</code>:</p>
