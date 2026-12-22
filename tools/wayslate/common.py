@@ -11,6 +11,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import time
 import tomllib
 import unicodedata
 import zipfile
@@ -454,7 +455,14 @@ def atomic_write(path, contents, mode=None):
             stream.close()
             if mode is not None:
                 os.chmod(temporary, mode)
-            temporary.replace(path)
+            for attempt in range(25):
+                try:
+                    temporary.replace(path)
+                    break
+                except PermissionError:
+                    if os.name != "nt" or attempt == 24:
+                        raise
+                    time.sleep(min(0.01 * (attempt + 1), 0.05))
         finally:
             stream.close()
             temporary.unlink(missing_ok=True)
@@ -525,6 +533,15 @@ def workspace_entries(root: Path, *, creating=False) -> dict[str, str]:
             if name.casefold() in {"context.md", "rules.md"}:
                 raise ValueError(f"{name} is missing from the working tree; restore it or stage its deletion first")
     return {name.casefold(): name for name in names}
+
+
+def workspace_profile(root: Path) -> str | None:
+    """Return "lite" or "full" for a registered workspace, or None when there is no readable CONTEXT.toml."""
+    try:
+        data = tomllib.loads((root / "CONTEXT.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return "lite" if data.get("profile") == "lite" else "full"
 
 
 def is_portable(root: Path) -> bool:

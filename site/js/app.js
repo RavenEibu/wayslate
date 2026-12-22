@@ -97,7 +97,7 @@
     button._copyTimer = null;
   }
 
-  // Only the opening instruction changes. Every language uses the same five files.
+  // Only the opening instruction changes. Every language uses the same files.
   const setupLanguages = [
     ["en", "English", "Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):"],
     ["es", "Español", "Lee estos archivos de Wayslate y configura mi espacio de trabajo. Si no te indiqué el tema o dónde guardarlo, pregúntame lo que falte:"],
@@ -111,8 +111,7 @@
   ];
   const setupRef = window.WAYSLATE_SITE_META?.version ? ("v" + window.WAYSLATE_SITE_META.version) : "v0.20.0";
   const setupLinks = [
-    "START_WITH_AI.md", "core/CORE_RULES.md", "core/PROACTIVE_LOOP.md",
-    "core/STORAGE_CONNECTORS.md", "SKILLS_INDEX.md"
+    "START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"
   ].map(path => "https://raw.githubusercontent.com/RavenEibu/wayslate/" + setupRef + "/" + path).join("\n");
 
   function browserPromptLanguage() {

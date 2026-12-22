@@ -1,0 +1,14 @@
+# Routing map for one person's agenda. The files below hold the truth.
+version = 1
+project = "Weekly Agenda"
+owner = "Sam"
+language = "en-US"
+profile = "lite"
+
+[[projects]]
+id = "weekly-agenda"
+label = "Weekly Agenda"
+context = "CONTEXT.md"
+
+[projects.routes]
+rules = "RULES.md"

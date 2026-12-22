@@ -7,10 +7,22 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import index, learn
-from .common import atomic_write, companion_context_root, companion_for, home, positive_int
+from .common import atomic_write, companion_context_root, companion_for, home, positive_int, workspace_profile
+from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, cited, current, pack, projection, short_citation
 from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
 from modules.knowledge.store import database
+
+
+DEFAULT_BUDGET = 4096
+LITE_BUDGET = 2048
+
+
+def default_budget(workspace, searched):
+    """Use the compact budget in a Lite workspace, or outside any workspace when only Lite ones are searched."""
+    profiles = ([workspace_profile(workspace)] if workspace else
+                [workspace_profile(root.path) for root in searched if root.name != "home"])
+    return LITE_BUDGET if profiles and set(profiles) == {"lite"} else DEFAULT_BUDGET
 
 
 def register(commands):
@@ -21,7 +33,8 @@ def register(commands):
                       help="check the citations in an answer file, or in standard input with -")
     mode.add_argument("--feedback", choices=["miss"])
     parser.add_argument("--record-gap", action="store_true", help="with --check, record a retrieval-gap lesson when citations fail")
-    parser.add_argument("--budget", type=positive_int, default=4096, help="character budget (default: 4096)")
+    parser.add_argument("--budget", type=positive_int,
+                        help=f"evidence budget in bytes (default: {DEFAULT_BUDGET}, or {LITE_BUDGET} in a Lite workspace)")
     parser.add_argument("--tokens", type=positive_int, help="approximate token budget (converted at ~4 chars/token; overrides --budget)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
@@ -112,6 +125,9 @@ def run(args):
             if not question:
                 raise ValueError("provide a question")
             effective_budget = args.tokens * 4 if getattr(args, "tokens", None) else args.budget
+            if effective_budget is None:
+                searched = [r for r in configured if names is None or r.name in names]
+                effective_budget = default_budget(scoped_context or nearest_workspace(cwd), searched)
             provider = embeddings_from_env()
             embedder = CachedEmbeddings(provider, db) if provider else None
             result = pack(db, configured, audience, question, effective_budget, embedder=embedder)

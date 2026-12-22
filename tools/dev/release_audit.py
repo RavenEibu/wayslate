@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "team")
+EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "personal-lite", "team")
 FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
 FORBIDDEN_ROOT_PREFIXES = ("dev/",)
 FORBIDDEN_PACKAGE_NAMES = {"release_audit.py", "context_budget_probe.py"}

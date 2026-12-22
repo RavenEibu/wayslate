@@ -181,6 +181,10 @@
       </ul>
       <p>To see it on sample data, <a href="examples.html">adopt a copy of the example budget</a>.</p>
 
+      <h2 id="sec-lite-the-smallest-workspace">Lite: the smallest workspace</h2>
+      <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes --profile lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code>--budget</code>.</p>
+      <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="examples.html">Lite example</a>.</p>
+
       <h2 id="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</h2>
       <p>For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
       <ul>
@@ -222,6 +226,7 @@
         <li><a href="#sec-1-install-the-cli" class="" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
         <li><a href="#sec-2-run-the-guided-wizard" class="" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
         <li><a href="#sec-already-have-a-chat-workspace" class="" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
+        <li><a href="#sec-lite-the-smallest-workspace" class="" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
         <li><a href="#sec-code-projects-keep-a-clean-history" class="" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
         <li><a href="#sec-non-interactive-setup" class="" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
         <li><a href="#sec-the-four-daily-commands" class="" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>

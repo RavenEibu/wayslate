@@ -37,7 +37,7 @@ Wayslate ships with two tiers:
 | **CLI (`pipx` / `uv`)** | `wayslate init-home` seeds skills into `$WAYSLATE_HOME/skills/`. `wayslate sync` links them into every AI client installed on your computer (Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf) or listed in [providers.toml](configuration.md). |
 | **MCP Server (`wayslate mcp`)** | Any MCP client calls `wayslate_skills_list` to discover skills and `wayslate_skill_read` to load the exact `SKILL.md` on demand. |
 | **Portable Zipapp (`wayslate.pyz`)** | Initialize a home with `python3 wayslate.pyz init-home`, then run `python3 wayslate.pyz skills list`. |
-| **Web Chat (No CLI)** | Paste the 5-URL setup prompt (which includes `SKILLS_INDEX.md`). When a task needs a specific skill, paste its direct `raw.githubusercontent.com` URL from `SKILLS_INDEX.md`. |
+| **Web Chat (No CLI)** | Paste the setup prompt (which includes `SKILLS_INDEX.md`). When a task needs a specific skill, paste its direct `raw.githubusercontent.com` URL from `SKILLS_INDEX.md`. |
 
 ## Managing skills from the CLI
 

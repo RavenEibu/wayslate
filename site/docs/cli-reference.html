@@ -144,7 +144,7 @@
           </tbody>
         </table>
       </div>
-      <p>The examples below are independent. Substitute your own paths, project IDs and configuration files. Append <code>--help</code> at any level to see accepted options, for example <code>wayslate skills install --help</code>. In a code repository, <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find its companion <code>&lt;project&gt;-context</code> folder on their own. For working examples start with <a href="first-answer.html">retrieval</a>, <a href="threads-handoffs.html">task threads</a> or <a href="mcp-integration.html">client setup</a>.</p>
+      <p>The examples below are independent. Substitute your own paths, project IDs and configuration files. Run <code>wayslate help</code> for a short guide by task, or <code>wayslate help TOPIC</code> for one topic. Append <code>--help</code> at any level to see accepted options, for example <code>wayslate skills install --help</code>. In a code repository, <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find its companion <code>&lt;project&gt;-context</code> folder on their own. For working examples start with <a href="first-answer.html">retrieval</a>, <a href="threads-handoffs.html">task threads</a> or <a href="mcp-integration.html">client setup</a>.</p>
       <h2 id="sec-daily-mcp-commands">Daily &amp; MCP commands</h2>
       <div class="doc-table-wrap">
         <table>
@@ -152,7 +152,7 @@
           <tbody>
             <tr id="sec-start" data-entry="start">
               <td><code>wayslate start</code></td>
-              <td>Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point.<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
+              <td>Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code>--profile lite</code> writes only four short files, and <code>--profile full</code> upgrades them later.<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
             </tr>
             <tr id="sec-rules" data-entry="rules"><td><code>wayslate rules</code></td><td><code>list</code> shows the project, personal and core rules. <code>add</code> saves one rule you approved (<code>--workspace DIR</code> or <code>--global</code>). It asks first, and needs <code>--yes</code> without a terminal. Team workspaces get a proposal. <code>check</code> and <code>explain</code> compare <a href="about.html">private methods</a> with project policy.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" --global</code></td></tr>
             <tr id="sec-ask" data-entry="ask">

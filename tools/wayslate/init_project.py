@@ -2,11 +2,12 @@
 import hashlib
 import json
 import re
+import tomllib
 from pathlib import Path
 
 from . import floor
 from ._version import __version__
-from .common import is_portable, kit_root, workspace_entries
+from .common import is_portable, kit_root, replace_text_file, workspace_entries, workspace_profile
 
 TEAM_MODE = "GIT_REVIEWED_TEAM"
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
@@ -40,8 +41,7 @@ version = "{version}"
 [[projects]]
 id = {slug}
 label = {name}
-readme = "README.md"
-context = "{state}"
+{readme}context = "{state}"
 """
 CONTEXT_MD = """---
 project: {slug}
@@ -60,6 +60,7 @@ status: active
 """
 
 
+README_LINE = 'readme = "README.md"\n'
 README_MD = """# {name}
 
 Owner: {owner}
@@ -83,13 +84,16 @@ when invalid. Recheck on user or revision changes.
 
 
 def scaffold_flags(parser):
+    parser.add_argument("--profile", choices=floor.PROFILES,
+                        help="full, or lite: four short files for one person (default: full, or what the workspace "
+                             "already uses). --profile full upgrades a Lite workspace and keeps your rules and notes")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--minimal", action="store_true", help="use the default lean solo setup")
     group.add_argument("--full", action="store_true", help="include deployment.json and templates")
 
 
 def register(commands):
-    p = commands.add_parser("init", help="attach Wayslate to a project repository")
+    p = commands.add_parser("init", aliases=["init-project"], help="attach Wayslate to a project repository")
     p.add_argument("repo", type=Path, help="path to the project repository (created if missing)")
     p.add_argument("--name", required=True, help="project name")
     p.add_argument("--owner", required=True, help="owner shown in AI_BOOTSTRAP.md")
@@ -97,8 +101,8 @@ def register(commands):
     p.add_argument("--entry", action="append", default=[], help="extra entry file (repeatable)")
     p.add_argument(
         "--adapters",
-        default="core",
-        help="thin adapter files to generate: core (AGENTS/CLAUDE/GEMINI), all, or comma list (copilot,cursor,windsurf)",
+        help="thin adapter files to generate: core (AGENTS/CLAUDE/GEMINI), all, or comma list (copilot,cursor,windsurf). "
+             "Default: core, or none with --profile lite",
     )
     p.add_argument("--mode", choices=("solo", "team"),
                    help="solo or team (default: what the workspace already declares, else solo)")
@@ -127,9 +131,9 @@ def write_new(path, text):
         return False
 
 
-def surfaces(repo):
+def surfaces(repo, profile="full"):
     names = workspace_entries(repo, creating=True)
-    state = names.get("context.md", "context.md")
+    state = names.get("context.md", "CONTEXT.md" if profile == "lite" else "context.md")
     routes = {"rules": names.get("rules.md", "RULES.md")}
     for key in ("skills", "proposals", "tasks"):
         if key in names and (repo / names[key]).is_dir():
@@ -169,14 +173,72 @@ def require_mode(repo, mode, *, minimal=False):
                          f'team review. Add `mode = "{TEAM_MODE}"` above its first table, then retry')
 
 
-def registry_text(name, owner, language, slug, state, routes, mode=""):
+def resolve_profile(repo, requested=None, *, full=False, team=False):
+    """Choose the profile before anything is written. A workspace keeps its own unless the person names another."""
+    current = workspace_profile(repo)
+    if requested == "lite" and current == "full":
+        raise ValueError(f"{repo} already uses the full profile, and Lite would not remove its files. "
+                         "Use a new folder for a Lite workspace")
+    profile = requested or ("full" if full else current) or "full"
+    if profile == "lite" and (full or team):
+        raise ValueError("a Lite workspace is for one person and has no templates or team review. "
+                         "Use --profile full for " + ("--mode team" if team else "--full"))
+    return profile
+
+
+def registry_text(name, owner, language, slug, state, routes, mode="", profile="full"):
     values = dict(name=name, owner=owner, language=language, slug=slug)
-    text = CONTEXT.format(version=__version__, state=state, mode=f"mode = {json.dumps(mode)}\n" if mode else "",
+    settings = (f"mode = {json.dumps(mode)}\n" if mode else "") + ('profile = "lite"\n' if profile == "lite" else "")
+    text = CONTEXT.format(version=__version__, state=state, mode=settings,
+                          readme="" if profile == "lite" else README_LINE,
                           **{k: json.dumps(v, ensure_ascii=False) for k, v in values.items()})
     if "tasks" in routes:
         text += f'task_glob = "{routes["tasks"]}*/current.md"\n'
     return text + "\n[projects.routes]\n" + "".join(
         f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in routes.items())
+
+
+def update_lite_bootstrap(repo, body, state, rules, heading=""):
+    """Replace what Wayslate wrote in a Lite bootstrap with body and keep every line a person added."""
+    path = repo / "AI_BOOTSTRAP.md"
+    if path.is_symlink():
+        raise ValueError("refusing to update a symlinked AI_BOOTSTRAP.md")
+    parts = floor.split_lite_bootstrap(path.read_text(encoding="utf-8-sig"), state, rules)
+    if parts is None or parts[0] == body.splitlines():
+        return False  # not generated by Wayslate, or already up to date
+    kept = f"\n{heading}{parts[1]}\n" if parts[1] else ""
+    replace_text_file(path, (body + kept).encode("utf-8"))
+    return True
+
+
+def upgraded_registry(text):
+    """Return a Lite CONTEXT.toml as a Full one, leaving every other line as it was."""
+    expected = tomllib.loads(text)
+    del expected["profile"]
+    lines = text.splitlines(keepends=True)
+    top = next((n for n, line in enumerate(lines) if line.lstrip().startswith("[")), len(lines))
+    lines = [line for n, line in enumerate(lines) if n >= top or not re.match(r"\s*profile\s*=", line)]
+    upgraded = "".join(lines)
+    try:
+        if tomllib.loads(upgraded) != expected:
+            raise ValueError
+    except ValueError:
+        raise ValueError("cannot upgrade CONTEXT.toml: remove its `profile` line and retry") from None
+    # Full workspaces also route to the README that the upgrade adds.
+    projects = expected.get("projects")
+    if isinstance(projects, list) and len(projects) == 1 and "readme" not in projects[0]:
+        projects[0]["readme"] = "README.md"
+        for number, line in enumerate(lines):
+            if re.match(r"context\s*=", line):
+                ending = "\r\n" if line.endswith("\r\n") else "\n"
+                readme_line = f'readme = "README.md"{ending}'
+                candidate = "".join([*lines[:number], readme_line, *lines[number:]])
+                try:
+                    if tomllib.loads(candidate) == expected:
+                        return candidate
+                except ValueError:
+                    pass
+    return upgraded
 
 
 def adopt_bootstrap(repo, state, rules):
@@ -208,9 +270,12 @@ def adopt_bootstrap(repo, state, rules):
 def run(args):
     repo = args.repo.expanduser().resolve()
     team = (getattr(args, "mode", None) or existing_mode(repo) or "solo") == "team"
+    profile = resolve_profile(repo, getattr(args, "profile", None), full=getattr(args, "full", False), team=team)
+    lite = profile == "lite"
+    upgrading = not lite and workspace_profile(repo) == "lite"
     require_mode(repo, "team" if team else "solo", minimal=getattr(args, "minimal", False))
     slug = slugify(args.name)
-    state, routes = surfaces(repo)
+    state, routes = surfaces(repo, profile)
     rules = routes["rules"]
     entries = ["AI_BOOTSTRAP.md", rules, "CONTEXT.toml", state, *args.entry]
     kit = kit_root()
@@ -220,26 +285,33 @@ def run(args):
                  .replace("{{language}}", args.language).replace("{{entry_files}}", "\n".join(entries)))
     if team:
         bootstrap += PERSONAL_METHODS
+    if lite:
+        bootstrap = floor.lite_bootstrap(state, rules, disabled=floor.disabled_triggers(repo))
+    registry = repo / "CONTEXT.toml"
+    # Prepare the new registry first, so a file that needs a person's attention stops the upgrade before any write.
+    new_registry = upgraded_registry(registry.read_bytes().decode("utf-8")) if upgrading else None
     goal = getattr(args, "goal", "")
     existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
     if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and "CONTEXT.toml" not in existing_names:
         adopt_bootstrap(repo, state, rules)
     written = []
+    if (upgrading or lite) and "AI_BOOTSTRAP.md" in existing_names:
+        if update_lite_bootstrap(repo, bootstrap, state, rules, "" if lite else "## Kept from Lite\n\n"):
+            written.append("AI_BOOTSTRAP.md")
+    adapters_spec = str(getattr(args, "adapters", None) or "").strip().lower()
+    adapters = [("AGENTS.md", ADAPTER), ("CLAUDE.md", CLAUDE_ADAPTER), ("GEMINI.md", ADAPTER)]
     files_to_write = [
-        ("README.md", README_MD.format(name=args.name, owner=args.owner, state=state)),
+        *([] if lite else [("README.md", README_MD.format(name=args.name, owner=args.owner, state=state))]),
         ("AI_BOOTSTRAP.md", bootstrap),
-        ("AGENTS.md", ADAPTER),
-        ("CLAUDE.md", CLAUDE_ADAPTER),
-        ("GEMINI.md", ADAPTER),
+        *([] if lite and not adapters_spec else adapters),
         ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes,
-                                       mode=TEAM_MODE if team else "")),
+                                       mode=TEAM_MODE if team else "", profile=profile)),
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
         (rules, RULES_MD),
     ]
-    adapters_spec = str(getattr(args, "adapters", "core") or "core").strip().lower()
     if adapters_spec == "all":
         extra_keys = list(EXTRA_ADAPTERS)
-    elif adapters_spec == "core":
+    elif adapters_spec in ("", "core"):
         extra_keys = []
     else:
         extra_keys = [part.strip() for part in adapters_spec.split(",") if part.strip() in EXTRA_ADAPTERS]
@@ -258,5 +330,9 @@ def run(args):
         for template_file in sorted((kit / "templates").glob("*.md")):
             if template_file.name != "README.md" and write_new(repo / "templates" / template_file.name, template_file.read_text(encoding="utf-8")):
                 written.append(f"templates/{template_file.name}")
+    if upgrading:  # last, so an interrupted upgrade can simply run again
+        replace_text_file(registry, new_registry.encode("utf-8"))
+        written.append("CONTEXT.toml")
+        print(f"{repo}: upgraded from Lite to Full. {rules} and {state} were not changed")
     print(f"{repo}: wrote {len(written)} files" + (f" ({', '.join(written)})" if written else ", nothing new"))
     return 0

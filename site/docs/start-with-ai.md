@@ -12,9 +12,11 @@ Setup gives you structure and safety rules. The assistant does not know your hab
 
 ## 1. Paste the setup prompt
 
-Choose a chat that can open the five public links below. They point to Wayslate’s instructions and list of skills. You can start without installing anything.
+Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, about 8,000 tokens in total. You can start without installing anything.
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
+
+**Small context window or no links at all?** Copy the [Lite Portable prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable) instead. It is one short text with the same nine rules and needs no other file.
 
 ## 2. Choose where to save your work
 

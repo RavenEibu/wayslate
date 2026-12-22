@@ -522,12 +522,14 @@ def run(args):
     else:
         target_dir = repo
 
+    profile = init_project.resolve_profile(target_dir, args.profile, full=args.full, team=args.mode == "team")
     default_mode = init_project.existing_mode(target_dir) or "solo"
-    mode = args.mode or _prompt("Working mode (solo or team)", default_mode, non_interactive).lower()
+    mode = args.mode or ("solo" if profile == "lite" else
+                         _prompt("Working mode (solo or team)", default_mode, non_interactive).lower())
     if mode not in ("solo", "team"):
         mode = default_mode
     init_project.require_mode(target_dir, mode, minimal=args.minimal)
-    state, _ = init_project.surfaces(target_dir)
+    state, _ = init_project.surfaces(target_dir, profile)
     goal = "" if (target_dir / state).is_file() else _prompt("Project goal (one line, optional)", "", non_interactive)
     link_pointer = args.link_code_pointer
     if link_pointer:
@@ -553,7 +555,7 @@ def run(args):
             print("Note: some provider skill links already existed and were kept untouched.")
 
     init_project.run(argparse.Namespace(repo=target_dir, name=name, owner=owner, language=language,
-                                        entry=[], adapters="core", mode=mode,
+                                        entry=[], adapters=None, mode=mode, profile=profile,
                                         full=getattr(args, "full", False),
                                         minimal=getattr(args, "minimal", False), goal=goal))
     if code_repo and _link_code_source(target_dir, slug, code_repo) == "error":
@@ -604,5 +606,7 @@ def run(args):
         print("  Apply:   wayslate sync --rules")
     print("\nNext step: open any AI client (web chat, CLI agent, IDE assistant, MCP client, or local model) "
           f"in {target_dir} and start working.")
+    if profile == "lite":
+        print('In a new chat, start with: "Read AI_BOOTSTRAP.md and tell me where we left off."')
     print('Try: wayslate ask "What is the current goal?"')
     return 0

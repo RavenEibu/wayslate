@@ -17,13 +17,13 @@ HTML page: `cli-reference.html`
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Check that a workspace is healthy | `wayslate check DIR` |
 
-The examples below are independent. Substitute your own paths, project IDs and configuration files. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route`, `ask`, and `rules` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
+The examples below are independent. Substitute your own paths, project IDs and configuration files. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route`, `ask`, and `rules` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
 
 ## Daily & MCP commands
 
 | Command | Purpose |
 | --- | --- |
-| `wayslate start` | Guided setup for a new project. On an existing folder it adopts `CONTEXT.md`, `RULES.md` and the rest without a second state file. Follow the printed entry point. `wayslate start ./atlas --no-sync --minimal` |
+| `wayslate start` | Guided setup for a new project. On an existing folder it adopts `CONTEXT.md`, `RULES.md` and the rest without a second state file. Follow the printed entry point. `--profile lite` writes only four short files, and `--profile full` upgrades them later. `wayslate start ./atlas --no-sync --minimal` |
 | `wayslate rules` | `list` shows the project, personal and core rules. `add` saves one rule you approved (`--workspace DIR` or `--global`). It asks first, and needs `--yes` without a terminal. Team workspaces get a proposal. `check` and `explain` compare [private methods](about.md) with project policy. `wayslate rules add "Cite the source of every figure" --global` |
 | `wayslate ask` | Assemble a cited context pack from indexed sources (or `--check FILE`). Inspect CURRENT passages before sharing. `wayslate ask "lanternfish" --shared --json` |
 | `wayslate learn` | Save a lesson for later review. It changes no rule. Pass one line with `-m`, or pipe longer or sensitive text on standard input to keep it out of shell history. Suspected secrets are refused. `wayslate learn schedule-check -m "Refresh the index after schedule edits."` |

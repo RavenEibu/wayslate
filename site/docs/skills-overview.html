@@ -165,7 +165,7 @@
             <tr><td><strong>CLI (<code>pipx</code> / <code>uv</code>)</strong></td><td><code>wayslate init-home</code> seeds skills into <code>$WAYSLATE_HOME/skills/</code>. <code>wayslate sync</code> links them into every AI client installed on your computer (Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf) or listed in <a href="configuration.html">providers.toml</a>.</td></tr>
             <tr><td><strong>MCP Server (<code>wayslate mcp</code>)</strong></td><td>Any MCP client calls <code>wayslate_skills_list</code> to discover skills and <code>wayslate_skill_read</code> to load the exact <code>SKILL.md</code> on demand.</td></tr>
             <tr><td><strong>Portable Zipapp (<code>wayslate.pyz</code>)</strong></td><td>Initialize a home with <code>python3 wayslate.pyz init-home</code>, then run <code>python3 wayslate.pyz skills list</code>.</td></tr>
-            <tr><td><strong>Web Chat (No CLI)</strong></td><td>Paste the 5-URL setup prompt (which includes <code>SKILLS_INDEX.md</code>). When a task needs a specific skill, paste its direct <code>raw.githubusercontent.com</code> URL from <code>SKILLS_INDEX.md</code>.</td></tr>
+            <tr><td><strong>Web Chat (No CLI)</strong></td><td>Paste the setup prompt (which includes <code>SKILLS_INDEX.md</code>). When a task needs a specific skill, paste its direct <code>raw.githubusercontent.com</code> URL from <code>SKILLS_INDEX.md</code>.</td></tr>
           </tbody>
         </table>
       </div>
