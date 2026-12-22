@@ -141,11 +141,11 @@ wayslate route --root . --check</code></pre>
       <p>If routing returns exit 3 for your question, use the exact project ID from <a href="configuration.html">CONTEXT.toml</a> with <code>--project</code>. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.</p>
       <h2 id="sec-no-chunks-or-missing-results">No chunks or missing results</h2>
       <ol>
-        <li>Check <code>wayslate index stats</code>. If the index is missing, run <code>wayslate index build</code>. After editing files or root settings run <code>wayslate index update</code>.</li>
+        <li>Look at the first lines of the answer. <code>Index: STALE</code> means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in <code>knowledge.toml</code> run <code>wayslate index update</code>.</li>
+        <li>Check that automatic updates are on: no <code>auto_update = false</code> in <code>config/knowledge.toml</code>, and no <code>--no-auto-update</code> or <code>--read-only</code> in the command or in your AI app's MCP entry.</li>
         <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
         <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
-        <li>If you edited <code>RULES.md</code> manually outside <code>wayslate rules add</code>, run <code>wayslate index update</code>.</li>
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
@@ -155,10 +155,15 @@ wayslate route --root . --check</code></pre>
         <li>Confirm that the rule was saved: ask for the exact line, or run <code>wayslate rules list</code> (from either the workspace or its linked code repository).</li>
         <li>If the client cannot read outside the open project, preview <code>wayslate sync --rules --dry-run</code>. See <a href="learning.html">copying rules into each client</a>.</li>
       </ol>
+      <h2 id="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</h2>
+      <p>Run <code>wayslate rules list</code>. Its last section shows which skills start on their own. Add the name to <code>disabled_triggers</code> in <code>config/autonomy.toml</code>, then refresh the copies your clients hold with <code>wayslate sync --rules</code>. See <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+      <h2 id="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</h2>
+      <p>Restart the app after you upgrade Wayslate. A running MCP server keeps the code it started with.</p>
       <h2 id="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</h2>
       <p>The folder has the same file under two spellings, such as <code>context.md</code> and <code>CONTEXT.md</code>. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again.</p>
       <h2 id="sec-rules-add-says-there-is-no-terminal"><code>rules add</code> says there is no terminal</h2>
       <p>An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with <code>--yes</code>, or run it yourself in a terminal and answer the question.</p>
+      <p><code>wayslate review decide</code> works the same way: it prints the exact decision, and <code>--yes</code> means that a person already agreed to it.</p>
       <h2 id="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</h2>
       <p>Check <code>wayslate skills list</code> before testing the provider. A catalog entry or pending proposal does not install a skill. If active, inspect <code>wayslate sync --dry-run</code> for conflicting paths. A local entry at the destination is preserved. Review it before making any changes.</p>
       <p>If <code>apply</code> exits 4, inspect tracked edits with <code>git status</code> in the Wayslate home. Finish that work independently. If the approved digest changed, review the new patch. If sync warned after a successful commit, repair the links instead of applying the patch again. See <a href="skills-overview.html">skill management</a>.</p>
@@ -179,6 +184,8 @@ wayslate route --root . --check</code></pre>
         <li><a href="#sec-no-chunks-or-missing-results" class="" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
         <li><a href="#sec-stale-or-citations-valid-is-false" class="" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
         <li><a href="#sec-the-assistant-ignores-a-rule" class="" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
+        <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" class="" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
+        <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" class="" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
         <li><a href="#sec-workspace-ambiguous" class="" data-toc="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</a></li>
         <li><a href="#sec-rules-add-says-there-is-no-terminal" class="" data-toc="sec-rules-add-says-there-is-no-terminal">rules add says there is no terminal</a></li>
         <li><a href="#sec-a-skill-is-missing-or-a-patch-failed" class="" data-toc="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</a></li>

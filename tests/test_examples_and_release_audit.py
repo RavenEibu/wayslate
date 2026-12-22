@@ -4,11 +4,14 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import unittest
 import zipfile
 from pathlib import Path
@@ -283,6 +286,75 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertFalse(broken_res["ok"])
             self.assertTrue(any("broken.schema.json" in e for e in broken_res["errors"]))
 
+    def test_ceilings_hold_and_report_the_measured_sizes(self) -> None:
+        res = release_audit.check_ceilings(ROOT)
+        self.assertTrue(res["ok"], res)
+        for name, maximum in (("floor.render()", 1_200), ("floor.lite_bootstrap()", 1_000),
+                              ("Portable starter turn 1", 32_000), ("Lite Web prompt", 10_000)):
+            self.assertGreater(res["measured"][name], 0, name)
+            self.assertLessEqual(res["measured"][name], maximum, name)
+        self.assertGreaterEqual(res["measured"]["SKILLS_INDEX.md descriptions"], 36)
+
+    def _ceiling_fixture(self, base: Path) -> Path:
+        repo = base / "repo"
+        for rel in ("START_WITH_AI.md", "SKILLS_INDEX.md", "core/CORE_RULES.md"):
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / rel, repo / rel)
+        ignore = shutil.ignore_patterns("__pycache__")
+        shutil.copytree(ROOT / "tools" / "wayslate", repo / "tools" / "wayslate", ignore=ignore)
+        shutil.copytree(ROOT / "modules", repo / "modules", ignore=ignore)
+        self.assertTrue(release_audit.check_ceilings(repo)["ok"])
+        return repo
+
+    def test_ceilings_catch_every_kind_of_growth(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = self._ceiling_fixture(Path(td))
+
+            def errors_after(rel: str, old: str, new: str) -> str:
+                path = repo / rel
+                original = path.read_bytes()
+                text = original.decode("utf-8")
+                self.assertIn(old, text)
+                path.write_text(text.replace(old, new, 1), encoding="utf-8", newline="\n")
+                try:
+                    res = release_audit.check_ceilings(repo)
+                finally:
+                    path.write_bytes(original)
+                self.assertFalse(res["ok"], rel)
+                return "\n".join(res["errors"])
+
+            rule = "Keep secrets and private data out."
+            grown = errors_after("tools/wayslate/floor.py", rule, rule + " Padding." * 20)
+            self.assertIn("floor.render() is", grown)
+            self.assertIn("floor.lite_bootstrap() is", grown)
+            self.assertIn("Portable starter turn 1 is",
+                          errors_after("core/CORE_RULES.md", "\n", "\n" + "x" * 2_000 + "\n"))
+            self.assertIn("Lite Web prompt is",
+                          errors_after("START_WITH_AI.md", "AI_BOOTSTRAP:\n", "AI_BOOTSTRAP:\n" + "x" * 10_000 + "\n"))
+            self.assertIn("the Portable starter opens",
+                          errors_after("START_WITH_AI.md", "/core/CORE_RULES.md", "/core/PROACTIVE_LOOP.md"))
+
+            row = re.search(r"^\| `diagnose` \| (.*) \|$", (repo / "SKILLS_INDEX.md").read_text(encoding="utf-8"), re.M)
+            for cut in (row[1][:60] + "...", row[1][:60] + "\u2026", row[1][:60]):
+                self.assertIn("description for diagnose", errors_after("SKILLS_INDEX.md", row[1], cut))
+            self.assertIn("does not list diagnose", errors_after("SKILLS_INDEX.md", row[0] + "\n", ""))
+
+    def test_examples_check_rejects_unexpected_warnings(self) -> None:
+        def audit(name: str, line: str) -> list[str]:
+            output = subprocess.CompletedProcess([], 0, f"WAYSLATE_CHECK=PASS (2 checks)\n  {line}\n", "")
+            with tempfile.TemporaryDirectory() as td:
+                for example in release_audit.EXPECTED_EXAMPLES:
+                    (Path(td) / "examples" / example).mkdir(parents=True)
+                clean = subprocess.CompletedProcess([], 0, "WAYSLATE_CHECK=PASS (2 checks)\n", "")
+                with mock.patch.object(release_audit, "_run_subprocess",
+                                       side_effect=lambda argv, **_: output if argv[-1].endswith(name) else clean):
+                    return release_audit.check_examples(Path(td))["errors"]
+
+        known = "WARN CRITICAL_MARKER_MISSING /x/AI_BOOTSTRAP.md: critical invariant missing: 'CONTEXT.toml'"
+        self.assertEqual(audit("personal-gdrive", known), [])
+        self.assertIn("examples/personal-lite is not clean", "".join(audit("personal-lite", known)))
+        self.assertIn("examples/personal-gdrive is not clean", "".join(audit("personal-gdrive", "WARN BROKEN_LINK x")))
+
     def test_zipapp_smoke_with_whole_account_immutability_and_negative_mutation(self) -> None:
         res = release_audit.check_zipapp_smoke(ROOT, expected_version=__version__, zipapp_path=self.pyz)
         self.assertTrue(res["ok"], res)
@@ -344,7 +416,7 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertNotIn("Traceback (most recent call last)", proc.stderr)
             report = json.loads(proc.stdout)
             self.assertEqual(report["status"], "FAIL")
-            self.assertEqual(len(report["checks"]), 6)
+            self.assertEqual(len(report["checks"]), 7)
 
     def test_release_audit_cli_passes_with_skip_contracts_readme(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -373,8 +445,78 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertEqual(report["version"], __version__)
             self.assertEqual(
                 [c["name"] for c in report["checks"]],
-                ["version_parity", "packaging_leaks", "zipapp_smoke", "examples", "contracts", "site_and_manifest"],
+                ["version_parity", "packaging_leaks", "zipapp_smoke", "examples", "contracts", "site_and_manifest",
+                 "ceilings"],
             )
+
+
+class PagesWorkflowTests(unittest.TestCase):
+    """The site pins raw links to the release tag, so Pages must wait for that tag."""
+
+    def setUp(self) -> None:
+        self.text = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+
+    def job(self, name: str) -> str:
+        return re.search(rf"^  {name}:\n(.*?)(?=^  \S|\Z)", self.text, re.M | re.S)[1]
+
+    def test_a_tag_publishes_from_main_and_a_missing_tag_skips_the_deploy(self) -> None:
+        self.assertIn('tags: ["v*"]', self.text)
+        self.assertIn("workflow_dispatch:", self.text)
+        tag_job = self.job("publish-after-tag")
+        self.assertIn("if: github.ref_type == 'tag'", tag_job)
+        self.assertIn('gh workflow run pages.yml --ref "$DEFAULT_BRANCH"', tag_job)
+        self.assertIn("actions: write", tag_job)
+        self.assertIn("if: github.ref_type != 'tag'", self.job("build"))
+        self.assertIn("if: needs.build.outputs.tag_exists == 'true'", self.job("deploy"))
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "the workflow step runs in bash")
+    def test_guard_step_reads_the_tags_of_origin(self) -> None:
+        step = re.search(r"^        id: release\n.*?^        run: \|\n(.*?)(?=^      - )", self.text, re.M | re.S)[1]
+        script = textwrap.dedent(step)
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            env = isolated_env(base)
+            shims = base / "bin"
+            shims.mkdir()
+            (shims / "python").symlink_to(sys.executable)
+            env["PATH"] = f"{shims}{os.pathsep}{env['PATH']}"
+            env["GITHUB_OUTPUT"] = str(base / "output")
+            env["GIT_TERMINAL_PROMPT"] = "0"
+            repo = base / "repo"
+            origin = base / "origin.git"
+
+            def git(*args: str) -> None:
+                subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+
+            def guard() -> tuple[int, str, str]:
+                (base / "output").write_text("", encoding="utf-8")
+                # GitHub runs `shell: bash` steps with these options.
+                res = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], cwd=repo,
+                                     env=env, capture_output=True, text=True, encoding="utf-8")
+                return res.returncode, (base / "output").read_text(encoding="utf-8").strip(), res.stdout
+
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q", "--bare", str(origin)], env=env, check=True)
+            git("init", "-q")
+            git("remote", "add", "origin", str(origin))
+            (repo / "pyproject.toml").write_text('[project]\nversion = "7.8.9"\n', encoding="utf-8")
+            git("add", ".")
+            git("-c", "user.name=Sam", "-c", "user.email=sam@example.invalid", "commit", "-qm", "start")
+            git("tag", "v7.8.9")  # a local tag is not enough
+            git("tag", "v7.8.90")
+            git("push", "-q", "origin", "v7.8.90")
+
+            code, output, log = guard()
+            self.assertEqual((code, output), (0, "tag_exists=false"))
+            self.assertIn("::warning::Tag v7.8.9 does not exist yet; skipping Pages deploy", log)
+
+            git("push", "-q", "origin", "v7.8.9")
+            self.assertEqual(guard()[:2], (0, "tag_exists=true"))
+
+            git("remote", "set-url", "origin", str(base / "gone.git"))
+            code, output, log = guard()
+            self.assertEqual((code, output), (1, ""))
+            self.assertIn("::error::Could not read the tags of origin", log)
 
 
 if __name__ == "__main__":

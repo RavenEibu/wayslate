@@ -149,6 +149,8 @@
         </table>
       </div>
 
+      <p>Twelve skills also <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">start on their own</a> when their moment comes, such as <code>diagnose</code> for a bug. You can turn off each one.</p>
+
       <h2 id="sec-what-is-a-wayslate-skill">What is a Wayslate skill?</h2>
       <p>A skill is a directory containing a <code>SKILL.md</code> file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.</p>
       <p>Wayslate ships with two tiers:</p>
@@ -184,7 +186,7 @@ wayslate skills usage --days 30
 wayslate skills activate mattpocock/engineering/code-review --name review-checklist</code></pre>
       </div>
       <p>Find <code>Apply with:</code> in the output. Review the file in <code>learning/proposals/</code> first, including scripts it adds. The command printed there uses your actual patch filename. Run it in an interactive terminal. Answering “no” leaves the proposal pending.</p>
-      <p>Applying needs a clean Git worktree rooted at the Wayslate home. It commits the change, archives the proposal and refreshes provider links. Check <code>wayslate skills list</code> for <code>review-checklist</code>, then ask your assistant to read it. Usage estimates come from recent session logs and can miss invocations.</p>
+      <p>Applying needs a clean Git worktree rooted at the Wayslate home. It commits the change, archives the proposal and refreshes provider links. Check <code>wayslate skills list</code> for <code>review-checklist</code>, then ask your assistant to read it. <code>skills usage</code> reads recent session logs. It counts skill calls, slash commands and reads of a <code>SKILL.md</code>, and lists mere mentions apart. The numbers are estimates and can miss use, so a zero is not a reason to retire a skill.</p>
       <h2 id="sec-import-disconnect-or-retire">Import, disconnect or retire?</h2>
       <ul>
         <li><code>wayslate skills install ./my-checks --name project-checks</code> proposes importing a local folder containing <code>SKILL.md</code>. Review third-party code before use. Links and suspected secrets in text are rejected.</li>

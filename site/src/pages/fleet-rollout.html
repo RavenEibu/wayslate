@@ -38,9 +38,29 @@ wayslate upgrade --dry-run
 # Preview a fleet rollout with your registry and local checkouts
 wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></pre>
       </div>
-      <p><code>wayslate upgrade</code> refreshes kit-managed files in your personal home. Use <code>--no-sync</code> to defer provider changes. Avoid <code>--force</code> if you need to keep local changes to managed skills.</p>
+      <p><code>wayslate upgrade</code> refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use <code>--no-sync</code> to defer provider changes. Avoid <code>--force</code> if you need to keep local changes to managed skills.</p>
       <p>For a fleet, review each planned branch and merge policy. Removing <code>--dry-run</code> can commit, push and open pull requests. Use <code>--no-push</code> for local commits only, and <code>--update-registry</code> only when you intend to write the registry.</p>
       <p><code>wayslate rollout</code> collects intermediate <code>CHANGELOG.md</code> upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo <code>merge_policy</code>, and falls back to temporary clones when a local checkout is missing.</p>
+      <h3 data-slug="what-each-status-means">What each status means</h3>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td><code>WOULD_OPEN_PR</code>, <code>WOULD_AUTO_MERGE</code></td><td>Dry run: what a real run would do.</td><td>Review the plan.</td></tr>
+            <tr><td><code>UP_TO_DATE</code>, <code>MERGED</code></td><td>The default branch has the target version.</td><td>Nothing.</td></tr>
+            <tr><td><code>PR_OPEN</code></td><td>A pull request is waiting, from this run or an earlier one.</td><td>Review and merge it.</td></tr>
+            <tr><td><code>COMMITTED_LOCAL</code></td><td>Committed on a local branch with <code>--no-push</code>.</td><td>Push it when ready.</td></tr>
+            <tr><td><code>BRANCH_PUSHED_NO_PR_CLI</code></td><td>The branch is on origin, but <code>gh</code> cannot open the pull request.</td><td>Open it yourself.</td></tr>
+            <tr><td><code>SKIPPED_*</code></td><td>Inactive, excluded or with uncommitted changes.</td><td>Commit your work if the repository should be included.</td></tr>
+            <tr><td><code>PENDING_BASE_BEHIND</code></td><td>Your local default branch lacks commits from origin.</td><td>Pull it and run again.</td></tr>
+            <tr><td><code>PENDING_DOWNGRADE</code></td><td>The repository already has a newer version.</td><td>Run the rollout from a newer Wayslate.</td></tr>
+            <tr><td><code>PENDING_UNSUPPORTED_METADATA</code></td><td>The version is written in a form the tool cannot edit.</td><td>Update it by hand.</td></tr>
+            <tr><td><code>PENDING_CONFLICT</code></td><td>A managed file has local edits, or a kit file is missing.</td><td>Resolve it by hand.</td></tr>
+            <tr><td>Other <code>PENDING_*</code></td><td>The lockfile, Git, a clone, a push or a pull request failed.</td><td>Read the reason in the report, fix it and run again.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Any <code>PENDING_*</code> status makes the command exit 1, and the other repositories continue. The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/rollout.md#what-each-status-means">rollout guide</a> lists every status.</p>
 
       <h2>5. Onboarding &amp; Ephemeral Cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>)</h2>
       <ul>

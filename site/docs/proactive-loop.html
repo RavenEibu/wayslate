@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Context updates and auto-skills: Wayslate Docs</title>
-  <meta name="description" content="What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.">
+  <meta name="description" content="What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/proactive-loop.html">
   <link rel="alternate" type="text/markdown" href="proactive-loop.md">
@@ -126,7 +126,7 @@
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Core concepts</div>
       <h1 tabindex="-1">Context updates and auto-skills</h1>
-      <p class="doc-lead">What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.</p>
+      <p class="doc-lead">What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.</p>
       <p class="doc-alt-link"><a class="inline-link" href="proactive-loop.md">Read as Markdown (.md)</a></p>
 <div class="callout invariant">
         <div class="callout-title">Proactive inside your chats, never a hidden daemon</div>
@@ -146,6 +146,40 @@
           </tbody>
         </table>
       </div>
+
+      <h2 id="sec-choose-what-runs-on-its-own" data-slug="choose-what-runs-on-its-own">Choose what runs on its own</h2>
+      <p>Twelve skills start without being asked when their moment comes. They draft and check. They never change a rule, a skill or a shared file without your yes.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Skill</th></tr></thead>
+          <tbody>
+            <tr><td>You correct something</td><td><a href="skills-active.html#sec-epistemic-reconcile">epistemic-reconcile</a>, <a href="skills-active.html#sec-learn">learn</a></td></tr>
+            <tr><td>A task repeats, or a skill misses a step</td><td><a href="skills-active.html#sec-skill-forge">skill-forge</a></td></tr>
+            <tr><td>Five or more lessons are waiting</td><td><a href="skills-active.html#sec-improve">improve</a></td></tr>
+            <tr><td>The same mistake comes back</td><td><a href="skills-active.html#sec-agent-retro">agent-retro</a></td></tr>
+            <tr><td>Before a risky edit</td><td><a href="skills-active.html#sec-plan-change">plan-change</a></td></tr>
+            <tr><td>Before a commit</td><td><a href="skills-active.html#sec-review-change">review-change</a></td></tr>
+            <tr><td>Before sharing</td><td><a href="skills-active.html#sec-privacy-gate">privacy-gate</a></td></tr>
+            <tr><td>Something is broken</td><td><a href="skills-active.html#sec-diagnose">diagnose</a></td></tr>
+            <tr><td>Work is blocked</td><td><a href="skills-active.html#sec-unblock-handoff">unblock-handoff</a></td></tr>
+            <tr><td>The chat is compacted, or another AI takes over</td><td><a href="skills-active.html#sec-handoff">handoff</a></td></tr>
+            <tr><td>You ask whether something is ready</td><td><a href="skills-active.html#sec-audit">audit</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>In a chat,</strong> tell your assistant which one to stop using and ask it to update <code>AI_BOOTSTRAP</code>. <strong>With the command line,</strong> list the names in <code>config/autonomy.toml</code> in your Wayslate home, or in one workspace&rsquo;s <code>CONTEXT.toml</code>:</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/autonomy.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[autonomy]
+disabled_triggers = ["agent-retro", "audit"]</code></pre>
+      </div>
+      <ul>
+        <li><code>wayslate rules list</code> shows what is on and what is off.</li>
+        <li>To turn off the five learning skills together, write <code>auto_triggers = false</code> under <code>[learning]</code>. They are the first five skills in the table.</li>
+        <li>Refresh the copies afterward: <code>wayslate sync --rules</code> for your AI clients, or <code>wayslate start DIR</code> for a Lite workspace.</li>
+        <li>You can still ask for a skill by name. Core rules, your own rules and your approval always apply.</li>
+      </ul>
+      <p>A <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite workspace</a> starts only six: <code>epistemic-reconcile</code>, <code>learn</code>, <code>skill-forge</code>, <code>plan-change</code>, <code>diagnose</code> and <code>handoff</code>.</p>
 
       <h2 id="sec-how-every-turn-works">How every turn works</h2>
       <p>This is the instruction assistants follow. You do not need to learn it:</p>
@@ -192,6 +226,7 @@
       <div class="toc-title">ON THIS PAGE</div>
       <ul class="toc-list" id="docToc">
         <li><a href="#sec-automatic-vs-always-ask-boundary" class="" data-toc="sec-automatic-vs-always-ask-boundary">Automatic vs. always-ask boundary</a></li>
+        <li><a href="#sec-choose-what-runs-on-its-own" class="" data-toc="sec-choose-what-runs-on-its-own">Choose what runs on its own</a></li>
         <li><a href="#sec-how-every-turn-works" class="" data-toc="sec-how-every-turn-works">How every turn works</a></li>
         <li><a href="#sec-real-user-cases" class="" data-toc="sec-real-user-cases">Real user cases</a></li>
         <li><a href="#sec-proactive-auto-skills" class="" data-toc="sec-proactive-auto-skills">Proactive auto-skills</a></li>

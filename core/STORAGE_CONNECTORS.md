@@ -2,6 +2,8 @@
 
 Wayslate is **BYO-AI and BYO-Storage**. Your knowledge, rules, decisions, and learning history live in storage **you own**.
 
+**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. In **Wayslate Portable** the assistant opens it only then, and uses the storage tools your chat already has. **Wayslate Lite** works on a plain local folder and needs no connector. **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in all three.
+
 - **Git** is the default reference backend for software, infrastructure, and multi-user PR-reviewed workflows.
 - **Other storage backends** (local folders, **Google Drive** for personal finance spreadsheets and receipts, Dropbox, SharePoint, Notion, Confluence, Airtable, Nextcloud/WebDAV, S3-compatible buckets, Obsidian vaults, or custom MCP/CLI drivers) connect to the same Wayslate core through the **Storage Connector Contract** (`contracts/storage-connector.schema.json`).
 
@@ -31,7 +33,7 @@ Every storage connector implements six minimal, deterministic operations so Ways
 | `stat_revision(locator)` | Return current revision token (`git_commit_sha`, `drive_revision_id`, `http_etag`, `s3_version_id`, or `content_sha256`). | Freshness gate blocks stale writes fail-closed. |
 | `stage_proposal(proposal)` | Write a candidate lesson, rule edit, or data patch into the staging surface (`learning/proposals/` or a draft branch/folder) without mutating live canonical truth. | `CANDIDATE != ACCEPTED`; human approves before apply. |
 | `commit_approved(proposal_id, expected_revision)` | Apply a human-approved change with compare-and-swap on `expected_revision` and read back the new revision token. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
-| `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/` so `wayslate index build` and `wayslate ask` run offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
+| `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/` so `wayslate ask` runs offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
 
 ### Included reference drivers
 

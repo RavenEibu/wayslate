@@ -22,10 +22,9 @@ wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal<
       <div class="code-block" data-example="query">
         <div class="code-head"><span>Write a source and retrieve it</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Friday.' &gt; "$demo/atlas/schedule.md"
-wayslate index update
 wayslate ask lanternfish --json</code></pre>
       </div>
-      <p>Look inside <code>chunks</code> for <code>schedule.md</code>, status <code>CURRENT</code> and the sentence about Friday. <code>ask</code> returns source passages. You or your assistant write the answer. A citation names the file, the lines and a fingerprint of the content, so a later edit cannot go unnoticed.</p>
+      <p>There is no index to rebuild: <code>ask</code> notices the new file by itself. Look inside <code>chunks</code> for <code>schedule.md</code>, status <code>CURRENT</code> and the sentence about Friday. <code>ask</code> returns source passages. You or your assistant write the answer. A citation names the file, the lines and a fingerprint of the content, so a later edit cannot go unnoticed.</p>
       <h2>3. Check the answer</h2>
       <p>Each claim ends with a bracketed citation before the period. The example uses the unique <code>short_ref</code> for the exact line above, including its final newline. If yours differs, use the full <code>citation</code> from your result. Keep <code>answer.md</code> outside the indexed folder so it cannot become its own evidence.</p>
       <div class="code-block" data-example="check">
@@ -40,11 +39,10 @@ wayslate ask --check "$demo/answer.md"</code></pre>
         <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Monday.' &gt; "$demo/atlas/schedule.md"
 wayslate ask --check "$demo/answer.md"</code></pre>
       </div>
-      <p>Expect <code>citations_valid</code> to be false and exit code 1. The checker reads the source again even before an index update. Refresh, then ask again.</p>
+      <p>Expect <code>citations_valid</code> to be false and exit code 1. The checker reads the source again, so the old answer fails right away. Ask again to get the new passage.</p>
       <div class="code-block" data-example="recover">
         <div class="code-head"><span>Recover the new evidence</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate index update
-wayslate ask lanternfish --json</code></pre>
+        <pre><code>wayslate ask lanternfish --json</code></pre>
       </div>
       <p>Replace Friday with Monday and replace the bracketed value with the new citation. Run <code>wayslate ask --check "$demo/answer.md"</code> again. Both the new date and a passing check matter.</p>
       <h2>Finish the exercise</h2>

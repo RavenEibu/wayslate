@@ -137,7 +137,8 @@
             <tr><td><code>storage-connector.json</code></td><td>Project root</td><td>BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
             <tr><td><code>RULES.md</code></td><td>Project root</td><td>Rules for this project, in plain Markdown. Add one with <code>wayslate rules add "RULE" --workspace DIR</code>.</td></tr>
             <tr><td><code>deployment.json</code></td><td>Project root</td><td>Optional (<code>--full</code> or team mode). Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
-            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, and <code>shared</code>/<code>private</code> visibility.</td></tr>
+            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, <code>shared</code>/<code>private</code> visibility, and <code>auto_update</code>.</td></tr>
+            <tr><td><code>config/autonomy.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Skills that should <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
             <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
             <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
             <tr><td><code>rules/user.md</code></td><td><code>$WAYSLATE_HOME</code></td><td>Your personal rules for every project. Upgrades never change it.</td></tr>
@@ -213,10 +214,10 @@ skills_dir = "~/.my-client/skills"
 rules_file = "~/.my-client/RULES.md"</code></pre>
       </div>
       <p>An existing <code>[providers.gemini]</code> table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.</p>
-      <p><code>wayslate sync</code> links skills only. To also copy your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block, keeps the rest of the file and skips symbolic links. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="learning.html">Self-learning and review</a>.</p>
+      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block, keeps the rest of the file and skips symbolic links. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="learning.html">Self-learning and review</a>.</p>
 
-      <h2 id="sec-3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code> &amp; <code>humans.toml</code></h2>
-      <p>See <a class="inline-link" href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules.</p>
+      <h2 id="sec-3-knowledge-toml-humans-toml" data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code></h2>
+      <p>See <a class="inline-link" href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a class="inline-link" href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
 
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="tools-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Tools and safety guards</span></a>
@@ -231,7 +232,7 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
         <li><a href="#sec-1-context-toml-project-routing" class="" data-toc="sec-1-context-toml-project-routing">1. CONTEXT.toml (project routing)</a></li>
         <li><a href="#sec-code-repository-and-its-companion-folder" class="sub" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
         <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" class="" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
-        <li><a href="#sec-3-knowledge-toml-humans-toml" class="" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml &amp; humans.toml</a></li>
+        <li><a href="#sec-3-knowledge-toml-humans-toml" class="" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
       </ul>
     </nav>
   </div>

@@ -1,10 +1,10 @@
 # Local search and citations
 
-> Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
+> Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.
 
 HTML page: `knowledge.html`
 
-Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model.
+Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model. Edit a file and ask right away: Wayslate reads your latest changes first.
 
 New to citations? [Try a complete example](first-answer.md). From a code repository, `ask` also finds its companion `<project>-context` folder. If you used `start`, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace `seat-a` with the private owner’s OS login.
 
@@ -32,12 +32,8 @@ Unapproved material never enters the index, whatever the globs say: the learning
 ## 2. Build, query, and check answers
 
 ```text
-# Build or incrementally refresh the disposable SQLite FTS5 index
-wayslate index build
-wayslate index stats
-wayslate index update
-
-# Assemble a byte-budgeted context pack (text or JSON, local by default)
+# Assemble a byte-budgeted context pack (text or JSON, local by default).
+# The index is built on first use and refreshed before every question.
 wayslate ask "How are references checked?" --budget 4096
 wayslate ask "How are references checked?" --shared --json > pack.json
 
@@ -46,9 +42,31 @@ wayslate ask --shared --check answer.txt
 
 # Record a retrieval miss into the secret-filtered learning inbox
 wayslate ask --feedback miss "Where are the reference rules?"
+
+# Only after you change the roots in knowledge.toml
+wayslate index update
+wayslate index stats
 ```
 
 Before checking, write `answer.txt` from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add `--record-gap` to the check to save the original question on failure, or use `--feedback miss` for an explicit miss.
+
+## Search that keeps itself up to date
+
+Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice `Index: STALE`.
+
+| Setting | Refreshes the index | Writes to disk |
+| --- | --- | --- |
+| Default | Before every question | The index when files changed, and the receipt that `--check` reads |
+| `--no-auto-update`, or `auto_update = false` | Only when you run `wayslate index update` | The receipt only |
+| `--read-only` | Never | Nothing at all |
+
+All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first `[roots.*]` table:
+
+```text
+auto_update = false
+```
+
+New folders are never searched by surprise. After you change the roots, run `wayslate index update` to confirm them. After you upgrade Wayslate itself, restart a running MCP server so that it loads the new code.
 
 ## What leaves your computer?
 
@@ -61,7 +79,7 @@ Use `--shared` for exports and inspect the prose. A visibility filter cannot red
 - **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and reports that a rebuild is needed.
 - **Chunking rules:** Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.
 - **Ranker & 1-hop graph expansion:** Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (`relation: EXPLICIT`).
-- **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. `--tokens N` overrides `--budget` with an estimate of four bytes per token.
+- **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. The default is 4,096, or 2,048 in a [Lite workspace](quickstart.md#lite-the-smallest-workspace). `--tokens N` overrides `--budget` with an estimate of four bytes per token.
 
 ## 4. Citations, staleness, and answer checking
 

@@ -47,11 +47,29 @@ wayslate upgrade --dry-run
 wayslate rollout --registry adoption-registry.json --dry-run --no-clone
 ```
 
-`wayslate upgrade` refreshes kit-managed files in your personal home. Use `--no-sync` to defer provider changes. Avoid `--force` if you need to keep local changes to managed skills.
+`wayslate upgrade` refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use `--no-sync` to defer provider changes. Avoid `--force` if you need to keep local changes to managed skills.
 
 For a fleet, review each planned branch and merge policy. Removing `--dry-run` can commit, push and open pull requests. Use `--no-push` for local commits only, and `--update-registry` only when you intend to write the registry.
 
 `wayslate rollout` collects intermediate `CHANGELOG.md` upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo `merge_policy`, and falls back to temporary clones when a local checkout is missing.
+
+### What each status means
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| `WOULD_OPEN_PR`, `WOULD_AUTO_MERGE` | Dry run: what a real run would do. | Review the plan. |
+| `UP_TO_DATE`, `MERGED` | The default branch has the target version. | Nothing. |
+| `PR_OPEN` | A pull request is waiting, from this run or an earlier one. | Review and merge it. |
+| `COMMITTED_LOCAL` | Committed on a local branch with `--no-push`. | Push it when ready. |
+| `BRANCH_PUSHED_NO_PR_CLI` | The branch is on origin, but `gh` cannot open the pull request. | Open it yourself. |
+| `SKIPPED_*` | Inactive, excluded or with uncommitted changes. | Commit your work if the repository should be included. |
+| `PENDING_BASE_BEHIND` | Your local default branch lacks commits from origin. | Pull it and run again. |
+| `PENDING_DOWNGRADE` | The repository already has a newer version. | Run the rollout from a newer Wayslate. |
+| `PENDING_UNSUPPORTED_METADATA` | The version is written in a form the tool cannot edit. | Update it by hand. |
+| `PENDING_CONFLICT` | A managed file has local edits, or a kit file is missing. | Resolve it by hand. |
+| Other `PENDING_*` | The lockfile, Git, a clone, a push or a pull request failed. | Read the reason in the report, fix it and run again. |
+
+Any `PENDING_*` status makes the command exit 1, and the other repositories continue. The [rollout guide](https://github.com/RavenEibu/wayslate/blob/main/docs/rollout.md#what-each-status-means) lists every status.
 
 ## 5. Onboarding & Ephemeral Cleanup (`onboard`, `preflight`, `clean`)
 

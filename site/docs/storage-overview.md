@@ -8,6 +8,8 @@ HTML page: `storage-overview.html`
 
 Git is Wayslate’s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.
 
+**Do you need this page?** With **Wayslate Portable**, your chat uses the storage tools it already has. **Wayslate Lite** works in a plain local folder. Connectors and their checks belong to **Wayslate Full**. The files are the same in all three.
+
 ## What works with the included drivers?
 
 The Python `open_connector` function handles `local_fs`, `obsidian_vault` and checked-out `git` folders as local files. It also supports `nextcloud_webdav`. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.

@@ -22,11 +22,11 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 ## No chunks or missing results
 
-1. Check `wayslate index stats`. If the index is missing, run `wayslate index build`. After editing files or root settings run `wayslate index update`.
+1. Look at the first lines of the answer. `Index: STALE` means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in `knowledge.toml` run `wayslate index update`.
+1. Check that automatic updates are on: no `auto_update = false` in `config/knowledge.toml`, and no `--no-auto-update` or `--read-only` in the command or in your AI app's MCP entry.
 1. Inspect `config/knowledge.toml` in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.
 1. Try one distinctive word and `--budget 8192 --json`. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.
 1. If one passage is missing, look for a reference such as `notes:plan.md`. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since `0.20.0`.
-1. If you edited `RULES.md` manually outside `wayslate rules add`, run `wayslate index update`.
 
 ## STALE or citations_valid is false
 
@@ -38,6 +38,14 @@ Confirm the original login, home and audience. Each new question replaces the la
 1. Confirm that the rule was saved: ask for the exact line, or run `wayslate rules list` (from either the workspace or its linked code repository).
 1. If the client cannot read outside the open project, preview `wayslate sync --rules --dry-run`. See [copying rules into each client](learning.md).
 
+## A skill starts when I do not want it
+
+Run `wayslate rules list`. Its last section shows which skills start on their own. Add the name to `disabled_triggers` in `config/autonomy.toml`, then refresh the copies your clients hold with `wayslate sync --rules`. See [Choose what runs on its own](proactive-loop.md#choose-what-runs-on-its-own).
+
+## My AI app still behaves like the old version
+
+Restart the app after you upgrade Wayslate. A running MCP server keeps the code it started with.
+
 ## WORKSPACE_AMBIGUOUS
 
 The folder has the same file under two spellings, such as `context.md` and `CONTEXT.md`. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again.
@@ -45,6 +53,8 @@ The folder has the same file under two spellings, such as `context.md` and `CONT
 ## `rules add` says there is no terminal
 
 An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with `--yes`, or run it yourself in a terminal and answer the question.
+
+`wayslate review decide` works the same way: it prints the exact decision, and `--yes` means that a person already agreed to it.
 
 ## A skill is missing or a patch failed
 

@@ -20,6 +20,11 @@ Review the destination and entry before writing. The preview shows only the Ways
 
 The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code`, `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal.
 
+## Search stays current, upgrades need a restart
+
+- **Your files:** `wayslate_ask` picks up new and edited files before each answer. You do not need to rebuild anything. To turn that off, start or install the server with `--no-auto-update`.
+- **Wayslate itself:** after you upgrade, restart the AI app, or the process if you run the server over HTTP. A running server keeps the code it started with.
+
 ## Starting the MCP server
 
 For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.
@@ -36,7 +41,7 @@ For path errors check the server’s working directory. Allowed roots include th
 
 Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
 
-- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates or rebuilds the index. Run `wayslate index build` yourself first. Answers from the same session can still be checked.
+- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index build` yourself first. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
 - `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, home diagnostics, host details and the repository inventory. The working directory is readable only when it belongs to a shared root. A folder that contains a private root cannot be checked as a whole.
 
 ```text
@@ -53,7 +58,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
-| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
 | `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. `{"draft_path": "answer.md", "shared": true}` |
 | `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5. `{"path": "context.md", "outline": true}` |
 | `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files. `{"root": ".", "check": true}` |

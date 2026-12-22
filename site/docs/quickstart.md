@@ -1,12 +1,28 @@
 # CLI quickstart
 
-> One command sets up a project, or adopts a folder you started in a chat.
+> Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
 
 HTML page: `quickstart.html`
 
 **Is this page for you?**
 
 This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later.
+
+## Choose a profile
+
+All three profiles use one file format. Starting small costs nothing later.
+
+|  | Wayslate Portable | Wayslate Lite | Wayslate Full |
+| --- | --- | --- | --- |
+| **Best for** | Web chats, with nothing to install | Small personal projects and local models of 1B to 4B | Several projects, teams, MCP, storage connectors and rollouts |
+| **Start with** | [Paste one prompt](start-with-ai.md) | `wayslate start DIR --profile lite` | `wayslate start DIR` |
+| **What the AI reads first** | Three files, at most 32,000 bytes, or the Lite Web prompt, at most 10,000 | An `AI_BOOTSTRAP.md` of at most 1,000 bytes | `AI_BOOTSTRAP.md`, `RULES.md` and the active context |
+| **Files** | Five items in your storage | Four files | The workspace and client adapters. Team files on request |
+| **Skills that start on their own** | 12 | 6 | 12 |
+| **Evidence per question** | Needs Lite or Full | 2,048 bytes by default | 4,096 bytes by default |
+| **To grow** | Run `wayslate start` on the folder | Run it again with `--profile full` | You are there |
+
+The nine core rules and your approval step are the same in all of them. The rest of this page covers Lite and Full.
 
 ## Prerequisites
 
@@ -38,12 +54,13 @@ Point it at your project folder. To try it without touching your AI clients, use
 wayslate start ~/my-project
 ```
 
-The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does four things:
+The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:
 
 1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
 1. Writes the workspace: `AI_BOOTSTRAP.md`, `RULES.md`, `context.md`, `CONTEXT.toml`, `README.md` and short adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Existing files are kept. Add `--full` or `--mode team` for `deployment.json` and starter templates.
 1. Builds the local search index and runs `wayslate check`.
+1. Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. [What it copies and how to undo it](learning.md). Skip it with `--no-sync-rules`, or leave client folders alone entirely with `--no-sync`.
 
 You are done when you see `WAYSLATE_CHECK=PASS` and a project entry point ending in `AI_BOOTSTRAP.md`. Open that folder in the AI client you prefer and ask, “Where did we leave off?”
 
@@ -78,15 +95,18 @@ For a code repository, the wizard puts context in a sibling folder named `<proje
 wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo
 ```
 
+`--yes` accepts every default, including the copy of your rules into installed clients. Add `--no-sync-rules` or `--no-sync` if a script should not touch them.
+
 ## Starter commands for day-to-day work
 
 Most days you only talk to your assistant. These commands cover the rest (see all [35 CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |
+| `wayslate help` | Explain common tasks in plain words. Add a topic, such as `wayslate help rag`, or a command. |
 | `wayslate start [DIR]` | Set up a project or adopt an existing folder. |
-| `wayslate ask "question"` | Find the passages that answer a question, with citations you can check. |
-| `wayslate rules list` | Show the project, personal and core rules in force. |
+| `wayslate ask "question"` | Find the passages that answer a question, with citations you can check. It reads your latest edits first. |
+| `wayslate rules list` | Show the project, personal and core rules in force, and which skills start on their own. |
 | `wayslate rules add "RULE" --global` | Save a rule for every project after you confirm it. Use `--workspace DIR` for one project. |
 | `wayslate learn SLUG -m "NOTE"` | Keep a lesson for later review. It does not change any rule. |
 | `wayslate check [DIR]` | Check that the workspace is healthy. It changes nothing. |

@@ -8,24 +8,26 @@ HTML page: `cli-reference.html`
 
 | I want to... | Run |
 | --- | --- |
+| Get help in plain words | `wayslate help`, `wayslate help TOPIC` or `wayslate help COMMAND` |
 | Set up a project, or adopt a chat workspace | `wayslate start DIR` |
-| See the rules in force | `wayslate rules list` |
+| Set up the smallest workspace, or upgrade it | `wayslate start DIR --profile lite`, later `--profile full` |
+| See the rules in force and what runs on its own | `wayslate rules list` |
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
 | Apply a reviewed patch, leaving client folders alone | `wayslate apply PATCH --no-sync` |
-| Copy my rules into installed clients (opt-in) | `wayslate sync --rules --dry-run`, then without `--dry-run` |
+| Copy my rules into installed clients | `wayslate start` offers it. Later: `wayslate sync --rules --dry-run`, then without `--dry-run` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Check that a workspace is healthy | `wayslate check DIR` |
 
-The examples below are independent. Substitute your own paths, project IDs and configuration files. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route`, `ask`, and `rules` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
+The examples below are independent. Substitute your own paths, project IDs and configuration files. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic: `start`, `rules`, `skills`, `rag`, `lite`, `portable`, `mcp`, `autonomy` or `all`. Append `--help` at any level to see accepted options, for example `wayslate skills install --help`. In a code repository, `check`, `doctor`, `route`, `ask`, and `rules` find its companion `<project>-context` folder on their own. For working examples start with [retrieval](first-answer.md), [task threads](threads-handoffs.md) or [client setup](mcp-integration.md).
 
 ## Daily & MCP commands
 
 | Command | Purpose |
 | --- | --- |
-| `wayslate start` | Guided setup for a new project. On an existing folder it adopts `CONTEXT.md`, `RULES.md` and the rest without a second state file. Follow the printed entry point. `--profile lite` writes only four short files, and `--profile full` upgrades them later. `wayslate start ./atlas --no-sync --minimal` |
-| `wayslate rules` | `list` shows the project, personal and core rules. `add` saves one rule you approved (`--workspace DIR` or `--global`). It asks first, and needs `--yes` without a terminal. Team workspaces get a proposal. `check` and `explain` compare [private methods](about.md) with project policy. `wayslate rules add "Cite the source of every figure" --global` |
-| `wayslate ask` | Assemble a cited context pack from indexed sources (or `--check FILE`). Inspect CURRENT passages before sharing. `wayslate ask "lanternfish" --shared --json` |
+| `wayslate start` | Guided setup for a new project. On an existing folder it adopts `CONTEXT.md`, `RULES.md` and the rest without a second state file. Follow the printed entry point. `--profile lite` writes only four short files, and `--profile full` upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (`--no-sync-rules` or `--no-sync` to skip). `wayslate start ./atlas --no-sync --minimal` |
+| `wayslate rules` | `list` shows the project, personal and core rules, and the skills that start on their own. `add` saves one rule you approved (`--workspace DIR` or `--global`). It asks first, and needs `--yes` without a terminal. Team workspaces get a proposal. `check` and `explain` compare [private methods](about.md) with project policy. `wayslate rules add "Cite the source of every figure" --global` |
+| `wayslate ask` | Assemble a cited context pack from indexed sources (or `--check FILE`). It refreshes the index first, unless you pass `--no-auto-update` or `--read-only`. Inspect CURRENT passages before sharing. `wayslate ask "lanternfish" --shared --json` |
 | `wayslate learn` | Save a lesson for later review. It changes no rule. Pass one line with `-m`, or pipe longer or sensitive text on standard input to keep it out of shell history. Suspected secrets are refused. `wayslate learn schedule-check -m "Refresh the index after schedule edits."` |
 | `wayslate check` | Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code. `wayslate check . --json` |
 | `wayslate mcp` | Stdlib MCP server (stdio or Streamable HTTP with `--token-env`) exposing deterministic tools and canonical resources to any MCP client. Review the private preview before writing. `wayslate mcp --install vscode --dry-run` |
@@ -37,16 +39,16 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate init-home` | Create `$WAYSLATE_HOME` layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit. `wayslate init-home` |
 | `wayslate init` | Attach `AI_BOOTSTRAP.md`, provider adapters, and `CONTEXT.toml` to a project. Adds project files without registering a search root. `wayslate init ./atlas --name Atlas --owner Sam` |
 | `wayslate upgrade` | Always refreshes `rules/core.md`; never touches `rules/user.md`; keeps other locally modified kit files unless `--force` is passed. Preview changes with `--dry-run` and review changes to your home before updating. `wayslate upgrade --dry-run` |
-| `wayslate rollout` | Propagate a Wayslate release across allowlisted consumer repositories (`--registry`, `--dry-run`, `--update-registry`). Inspect one workspace without propagating changes. `wayslate rollout --check-update .` |
+| `wayslate rollout` | Propagate a Wayslate release across allowlisted consumer repositories (`--registry`, `--dry-run`, `--update-registry`). [What each status means](fleet-rollout.md#what-each-status-means). Inspect one workspace without propagating changes. `wayslate rollout --check-update .` |
 | `wayslate gov` | Grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`). The grouped and direct forms run identically. `wayslate gov replay --json` |
-| `wayslate sync` | Link active skills into installed AI clients. `--rules` also copies your approved personal rules into each client’s global rules file. It is off by default and skips symbolic links. `--unsync` disconnects a client. Preview with `--dry-run`. `wayslate sync --only codex --dry-run` |
+| `wayslate sync` | Link active skills into installed AI clients. `--rules` also copies the core rules, the automatic triggers and your personal rules into each client’s global rules file. It skips symbolic links and keeps the newest rules when space runs out. `--unsync` disconnects a client. Preview with `--dry-run`. `wayslate sync --only codex --dry-run` |
 | `wayslate gate` | Require two operator confirmations for a single scoped edit, commit or push. Check commit footers separately, or guard agent tool calls with `gate guard`. `wayslate gate message COMMIT_EDITMSG` |
 | `wayslate apply` | Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require `--yes`. `--no-sync` leaves client folders alone. `wayslate apply reviewed.patch` |
-| `wayslate skills` | `list`, `usage`, `activate`, `install` from a local folder and `retire`. [Review proposals](skills-overview.md) before applying them. Compare active names with optional paths. `wayslate skills list --catalog` |
+| `wayslate skills` | `list`, `usage`, `activate`, `install` from a local folder and `retire`. `usage` counts real invocations and lists mere mentions apart. [Review proposals](skills-overview.md) before applying them. Compare active names with optional paths. `wayslate skills list --catalog` |
 | `wayslate lang` | Show who is working and their language, from `config/humans.toml`. `WAYSLATE_HUMAN` selects the person and accepts names in any script. `wayslate lang --human sam --json` |
 | `wayslate goal` | `set`, `check`, `status`, `clear`, and `stop-hook` for verified task completion. Inspect the last result without executing the check. `wayslate goal status` |
 | `wayslate route-log` | `log` and `summary` to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks. `wayslate route-log summary --days 14` |
-| `wayslate index` | `build` recreates the index, `update` refreshes changed files and `stats` reports the backend and visible chunk and file counts. Use after building an index. `wayslate index stats` |
+| `wayslate index` | Rarely needed, because `ask` updates the index by itself. `build` recreates it, `update` accepts changed source roots and `stats` reports the backend and visible chunk and file counts. `wayslate index stats` |
 
 ## Diagnostics, routing, onboarding, and lifecycle
 
@@ -64,7 +66,7 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate privacy-check` | Provenance-preserving privacy projection and redaction check. Review the projected JSON before sharing. `wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas` |
 | `wayslate plan` | Lowest-sufficient execution plan and worker provenance without mandatory SeatContext. Check the selected execution layer and any errors. `wayslate plan --policy policy.json --env env.json --task task.json --json` |
 | `wayslate handoff-check` | Four-part active blocker handoff preflight verification. Review missing inputs before transferring the task. `wayslate handoff-check handoff.json --json` |
-| `wayslate review` | Steward review triage (`list`, `nominate`, `decide`, `history`). Shows nominated candidates. Raw notes stay in the inbox. `wayslate review list` |
+| `wayslate review` | Steward review triage (`list`, `nominate`, `decide`, `history`). `decide` asks before it records, or takes `--yes` in a script after a person agreed. Raw notes stay in the inbox. `wayslate review list` |
 | `wayslate thread` | Project-bound task thread lifecycle (`start`, `pause`, `resume`, `fork`, `join`, `block`, `supersede`, `list`). Use the exact pair from thread creation. `wayslate thread list --project atlas --work-context rehearsal` |
 | `wayslate clean` | Explicit exact-file ephemeral workspace cleanup (`--plan` / `--apply`). Inspect the proposed file list before considering deletion. `wayslate clean --plan` |
 | `wayslate replay` | Behavioral replay harness across all 8 canonical safety invariants. Inspect failed cases and their observed results. `wayslate replay --json` |

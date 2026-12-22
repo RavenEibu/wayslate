@@ -1,12 +1,22 @@
 # About Wayslate
 
-> Why Wayslate exists, what it stands for, and what is new in this version.
+> What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
 
 HTML page: `about.html`
 
 **MOTTO // TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE**
 
 **Your knowledge · Your laws · With any mind.** The value accumulates in your durable system, never inside a single model session.
+
+## What local-first, federated and learning mean
+
+Wayslate keeps your notes, rules and skills in files you own, so any AI can pick up where the last one left off. In technical terms, it is a **local-first, federated context and learning environment**:
+
+- **Local-first:** Your workspace is plain files in storage you choose. Search, checks and the command line run on your computer.
+- **Federated:** Each AI client and each teammate works on their own and reads the same context, approved rules and skills. Private notes stay in your own space, and `--shared` exports leave them out.
+- **Learning:** A correction you approve becomes a rule. A task you repeat becomes a skill. Both are text you can read, edit and delete.
+
+**What it is not:** this is not *federated learning* in the machine-learning sense. Wayslate trains no model and changes no neural weights, and it does not send your data to its developers. If you use a cloud assistant, that provider still receives what you share in the chat.
 
 ## The original problem Wayslate solved
 
@@ -47,8 +57,12 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 The current version is **`0.20.0`**, with 35 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
+- **Three profiles, one file format.** [Portable, Lite and Full](quickstart.md#choose-a-profile) share the same files, and moving up keeps them.
+- **Search that updates itself.** [`ask`](knowledge.md) reads your latest edits before it answers. You can turn that off, and `--read-only` writes nothing.
+- **On by default, with an off switch.** [Each automatic skill](proactive-loop.md#choose-what-runs-on-its-own) can be turned off. Core rules and your approval cannot.
+- **Help in plain words.** `wayslate help` explains common tasks without jargon.
 - **One workspace for chat and tools.** A folder started in a chat [moves to the command line](quickstart.md) without a second state file.
-- **From a correction to a live rule.** [`rules list`, `rules add`, `learn -m` and `apply`](learning.md), plus opt-in `sync --rules` for installed clients.
+- **From a correction to a live rule.** [`rules list`, `rules add`, `learn -m` and `apply`](learning.md), plus `sync --rules`, which `start` offers for installed clients.
 - **Read-only first.** Workspaces start in `MODE = READ_ONLY`, and the new [audit](skills-active.md#audit) skill tests promises without changing anything.
 - **Clean code repositories.** Context lives in a [companion `<project>-context` folder](storage-git.md) that the main checks find on their own.
 - **Every client treated the same.** Installed clients are detected, and [the MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.

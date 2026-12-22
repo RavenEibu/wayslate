@@ -17,6 +17,40 @@
         </table>
       </div>
 
+      <h2 data-slug="choose-what-runs-on-its-own">Choose what runs on its own</h2>
+      <p>Twelve skills start without being asked when their moment comes. They draft and check. They never change a rule, a skill or a shared file without your yes.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Skill</th></tr></thead>
+          <tbody>
+            <tr><td>You correct something</td><td><a href="#skills-active/epistemic-reconcile">epistemic-reconcile</a>, <a href="#skills-active/learn">learn</a></td></tr>
+            <tr><td>A task repeats, or a skill misses a step</td><td><a href="#skills-active/skill-forge">skill-forge</a></td></tr>
+            <tr><td>Five or more lessons are waiting</td><td><a href="#skills-active/improve">improve</a></td></tr>
+            <tr><td>The same mistake comes back</td><td><a href="#skills-active/agent-retro">agent-retro</a></td></tr>
+            <tr><td>Before a risky edit</td><td><a href="#skills-active/plan-change">plan-change</a></td></tr>
+            <tr><td>Before a commit</td><td><a href="#skills-active/review-change">review-change</a></td></tr>
+            <tr><td>Before sharing</td><td><a href="#skills-active/privacy-gate">privacy-gate</a></td></tr>
+            <tr><td>Something is broken</td><td><a href="#skills-active/diagnose">diagnose</a></td></tr>
+            <tr><td>Work is blocked</td><td><a href="#skills-active/unblock-handoff">unblock-handoff</a></td></tr>
+            <tr><td>The chat is compacted, or another AI takes over</td><td><a href="#skills-active/handoff">handoff</a></td></tr>
+            <tr><td>You ask whether something is ready</td><td><a href="#skills-active/audit">audit</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>In a chat,</strong> tell your assistant which one to stop using and ask it to update <code>AI_BOOTSTRAP</code>. <strong>With the command line,</strong> list the names in <code>config/autonomy.toml</code> in your Wayslate home, or in one workspace&rsquo;s <code>CONTEXT.toml</code>:</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/autonomy.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[autonomy]
+disabled_triggers = ["agent-retro", "audit"]</code></pre>
+      </div>
+      <ul>
+        <li><code>wayslate rules list</code> shows what is on and what is off.</li>
+        <li>To turn off the five learning skills together, write <code>auto_triggers = false</code> under <code>[learning]</code>. They are the first five skills in the table.</li>
+        <li>Refresh the copies afterward: <code>wayslate sync --rules</code> for your AI clients, or <code>wayslate start DIR</code> for a Lite workspace.</li>
+        <li>You can still ask for a skill by name. Core rules, your own rules and your approval always apply.</li>
+      </ul>
+      <p>A <a href="#quickstart/lite-the-smallest-workspace">Lite workspace</a> starts only six: <code>epistemic-reconcile</code>, <code>learn</code>, <code>skill-forge</code>, <code>plan-change</code>, <code>diagnose</code> and <code>handoff</code>.</p>
+
       <h2>How every turn works</h2>
       <p>This is the instruction assistants follow. You do not need to learn it:</p>
       <div class="code-block">

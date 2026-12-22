@@ -16,6 +16,8 @@ A new AI chat usually starts from zero. It does not know what you decided yester
 
 Wayslate keeps that knowledge in a few files in **your own folder**. Any assistant you give access to that folder can read them before it starts. You can change chats, apps or AI companies and carry on from the same place.
 
+When we say that Wayslate **learns**, we mean that it saves short lines of text you approved. It does not train an AI model, and you can delete any line.
+
 ## What to expect: Day 1 is the foundation, not the finished assistant
 
 Wayslate is **not** a magic app that already knows how you work. On Day 1 you get a tidy folder, safety rules and a place to record where you left off. The assistant does not know your style or your routines yet, so you will still correct it, like in any chat.
@@ -132,5 +134,7 @@ Teaching your workspace should take seconds:
 - **One list at the end:** small lessons wait until the task is done and arrive together. Waiting delays the draft. It never skips your approval.
 
 ## When you want more
+
+What this page describes is **Wayslate Portable**: a chat and a folder, with nothing to install. **Wayslate Lite** and **Wayslate Full** add a terminal. All three share the same files. [Compare the profiles](quickstart.md#choose-a-profile).
 
 Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the **same folder**. Your `CONTEXT`, rules, skills and proposals stay where they are. See [CLI quickstart](quickstart.md), or [how lessons become rules](learning.md) for the full picture.

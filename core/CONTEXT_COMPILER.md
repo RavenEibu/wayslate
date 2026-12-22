@@ -1,5 +1,7 @@
 # Adaptive Context Compiler
 
+> **What this is:** a deterministic Python library for people who build their own AI host or client. No `wayslate` command, MCP tool or profile runs it, and it does not call or compress text with a model. To choose what an assistant reads in daily work, use `CONTEXT.toml` routing, `wayslate ask` and `wayslate slice`.
+
 `tools/context_compiler.py` is a pure, non-authorizing context planner over host-bound snapshots. It validates a bounded dependency graph and typed intent parameters, closes mandatory dependencies in deterministic topological order, selects optional dependency groups atomically within a budget envelope, and optionally attaches contextual **Rule Cards** and **rules-only recovery** guidance when mandatory context overflows.
 
 ## Contract

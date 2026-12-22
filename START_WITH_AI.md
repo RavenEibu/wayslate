@@ -1,5 +1,7 @@
 # Start Wayslate with Any AI (No Terminal Required)
 
+Your notes, rules and skills stay in files you own, and any AI can use them. Learning means text you approve, not model training.
+
 > **New to Wayslate?** Day 1 gives your assistant structure and safety rules. It gets personal as you correct it:
 >
 > - **`CONTEXT`** is *where we left off*. The assistant updates it after real progress.
@@ -14,7 +16,7 @@ Paste it into any AI chat, desktop app, IDE agent or local model, and write in *
 
 ### Portable (recommended)
 
-For a chat that can open links. It reads about 8,000 tokens once, during setup:
+For a chat that can open links. It reads three files once, about 8,000 tokens:
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
@@ -25,7 +27,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 
 ### Lite Portable
 
-For small context windows, free plans, personal chats, or a chat that cannot open links. It needs no other file:
+The Lite Web prompt, for small context windows, free plans, or a chat that cannot open links. It needs no other file:
 
 ```text
 Set up a small Wayslate workspace for me. Ask for the topic and where to save it only if I did not say. Work in my language.
@@ -63,7 +65,7 @@ Seen once: record a new multi-step procedure as `Seen once: <name>` in CONTEXT. 
 Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 ```
 
-Tools can come later. `wayslate start` (CLI), `wayslate mcp` or `python3 wayslate.pyz` work on the same folder and add offline cited search and automatic checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
+Tools can come later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
 
 ---
 

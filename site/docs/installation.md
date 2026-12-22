@@ -22,6 +22,7 @@ When Git is available, initialization attempts to commit newly created home file
 ```text
 ~/.wayslate/
 ├── config/
+│   ├── autonomy.toml        # Skills that should not start on their own
 │   ├── humans.toml          # Optional language override (default: auto)
 │   ├── providers.toml       # Skill directories and session log paths
 │   └── knowledge.toml       # Registered source roots / storage caches
@@ -45,3 +46,13 @@ When Git is available, initialization attempts to commit newly created home file
 **IDEMPOTENT RE-RUNS**
 
 Re-running `wayslate init-home` preserves your customized `rules/user.md` and custom skills. It creates only missing files.
+
+## Upgrade to a newer version
+
+```text
+pipx upgrade wayslate          # or: uv tool upgrade wayslate
+wayslate upgrade --dry-run
+wayslate upgrade
+```
+
+**Then restart your AI apps.** A running [MCP server](mcp-integration.md) notices edited files on its own, but it keeps the old Wayslate code until it starts again. The search index needs nothing: the next question rebuilds it if the new version requires it.

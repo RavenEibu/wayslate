@@ -1,6 +1,6 @@
 # Context updates and auto-skills
 
-> What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
+> What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
 
 HTML page: `proactive-loop.html`
 
@@ -18,6 +18,38 @@ The rule is simple: the assistant keeps *where we left off* up to date by itself
 | Detects your language (`auto`) and explains in plain everyday words. | Creating, updating, activating, or retiring `SKILLS`. |
 | Updates `CONTEXT` on material turns (no-op on simple Q&A). | Modifying live work files, spreadsheets, or source code. |
 | Spots corrections and repeated routines (2+ times) and drafts one-tap proposals (batched at task close). | Merging branches or promoting lessons into shared team rules. |
+
+## Choose what runs on its own
+
+Twelve skills start without being asked when their moment comes. They draft and check. They never change a rule, a skill or a shared file without your yes.
+
+| When | Skill |
+| --- | --- |
+| You correct something | [epistemic-reconcile](skills-active.md#epistemic-reconcile), [learn](skills-active.md#learn) |
+| A task repeats, or a skill misses a step | [skill-forge](skills-active.md#skill-forge) |
+| Five or more lessons are waiting | [improve](skills-active.md#improve) |
+| The same mistake comes back | [agent-retro](skills-active.md#agent-retro) |
+| Before a risky edit | [plan-change](skills-active.md#plan-change) |
+| Before a commit | [review-change](skills-active.md#review-change) |
+| Before sharing | [privacy-gate](skills-active.md#privacy-gate) |
+| Something is broken | [diagnose](skills-active.md#diagnose) |
+| Work is blocked | [unblock-handoff](skills-active.md#unblock-handoff) |
+| The chat is compacted, or another AI takes over | [handoff](skills-active.md#handoff) |
+| You ask whether something is ready | [audit](skills-active.md#audit) |
+
+**In a chat,** tell your assistant which one to stop using and ask it to update `AI_BOOTSTRAP`. **With the command line,** list the names in `config/autonomy.toml` in your Wayslate home, or in one workspace’s `CONTEXT.toml`:
+
+```text
+[autonomy]
+disabled_triggers = ["agent-retro", "audit"]
+```
+
+- `wayslate rules list` shows what is on and what is off.
+- To turn off the five learning skills together, write `auto_triggers = false` under `[learning]`. They are the first five skills in the table.
+- Refresh the copies afterward: `wayslate sync --rules` for your AI clients, or `wayslate start DIR` for a Lite workspace.
+- You can still ask for a skill by name. Core rules, your own rules and your approval always apply.
+
+A [Lite workspace](quickstart.md#lite-the-smallest-workspace) starts only six: `epistemic-reconcile`, `learn`, `skill-forge`, `plan-change`, `diagnose` and `handoff`.
 
 ## How every turn works
 

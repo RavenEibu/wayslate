@@ -68,15 +68,13 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | `#22` | Sufficient & fresh context retrieval | `modules/knowledge/`, `tools/route_context.py`, `tools/work_context_freshness.py`, `tools/context_compiler.py` | `modules/knowledge/tests/test_knowledge.py` |
 | `#23` | Output token profiles & compaction verifier | `tools/output_profile.py`, `compact-capsule` skill | `tests/framework/test_output_profile.py` |
 | `#33` | Context Epoch (`uint64`) | `tools/context_epoch.py`, `contracts/work-context.schema.json` (`epoch`) | `tests/framework/test_context_epoch.py` |
-| `#46` | Adaptive context compiler + P1 Rule Cards / fidelity / recovery | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
+| `#46` | Adaptive context compiler + P1 Rule Cards / fidelity / recovery (Python library, not a `wayslate` command) | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
 
 ## Adoption, BYO-Storage, diagnostics, and packaging (PR #4)
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|
 | Zero-CLI start & 3-level ladder | Start from any AI chat without terminal or Git; scale to CLI and team gates using the same files | `START_WITH_AI.md`, `README.md`, `examples/personal-gdrive/` | `tests/test_proactive_loop_docs.py`, `wayslate doctor examples/personal-gdrive` |
-| Portable, Lite and Full profiles | Portable first turn within 32,000 bytes and a self-contained Lite prompt, `--profile lite` with a 1,000-byte `AI_BOOTSTRAP.md` and a 2048-byte `ask` budget, in-place upgrade with `--profile full` | `START_WITH_AI.md`, `tools/wayslate/floor.py`, `tools/wayslate/init_project.py`, `examples/personal-lite/` | `tests/test_021_profiles_and_help.py` |
-| Help by task | `wayslate help [topic or command]` in plain language | `tools/wayslate/help_cmd.py` | `tests/test_021_profiles_and_help.py` |
 | Proactive per-turn loop & auto-skills | Automatic `CONTEXT` updates on material turns, conversational lesson/skill proposals, multi-user team surfaces | `core/PROACTIVE_LOOP.md`, `START_WITH_AI.md`, `tools/route_context.py` | `tests/test_proactive_loop_docs.py`, `tests/framework/test_route_context.py` |
 | Execution topology & privacy presets | `CHAT_ONLY` to `HYBRID` modes, `PRIVACY_FIRST` to `CLOUD_FIRST` presets, 27B local floor, `L0` to `L4` layers | `core/EXECUTION_TOPOLOGY.md`, `site/js/docs-data.js` | `node --check site/js/docs-data.js`, `tools/manifest_check.py` |
 | BYO-Storage connectors | Pluggable backend contract (`wayslate-storage-connector/v1`), cross-provider MCP bindings, inline-secret blocking | `contracts/storage-connector.schema.json`, `core/STORAGE_CONNECTORS.md`, `tools/storage_connector.py` | `tests/test_storage_connector_contract.py`, `tests/framework/test_context_doctor.py` |
@@ -84,7 +82,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Deterministic capsule slicing | Read-only `--outline`, `--section`, `--lines`, `--shallow`, and fail-closed `--max-bytes` literal extraction for 27B/bounded models | `tools/context_slice.py`, `tools/wayslate/slice_cmd.py`, `wayslate slice` | `tests/framework/test_context_slice.py` |
 | One-command install & CI | Pure-stdlib wheel packaging (`pipx` / `uv tool` / `pip install -e .`) with bundled kit assets and GitHub Actions CI | `pyproject.toml`, `setup.py`, `.github/workflows/ci.yml` | Isolated venv wheel smoke test in CI, `tests/test_cli.py` |
 | Non-Git & multi-task examples | Complete Google Drive starter workspace + multi-contributor `tasks/<id>/current.md` and `candidates/` layout | `examples/personal-gdrive/`, `examples/team/tasks/`, `examples/README.md` | `wayslate doctor examples/personal-gdrive`, `wayslate route --root examples/team --check` |
-| Documentation site | Static GitHub Pages landing and searchable docs site (NERV OLED dark + Paper Dossier light themes) | `site/`, `.github/workflows/pages.yml` | `node --check site/js/docs-data.js`, `node --check site/js/app.js` |
+| Documentation site | Static GitHub Pages landing and searchable docs site (NERV OLED dark + Paper Dossier light themes). It deploys only when the release tag it links to exists | `site/`, `.github/workflows/pages.yml` | `node --check site/js/docs-data.js`, `node --check site/js/app.js`, `tests/test_examples_and_release_audit.py` |
 
 ## Added in `0.20.0`
 
@@ -98,3 +96,17 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Unicode owner identity | Names, aliases and logins in any script | `tools/wayslate/lang.py`, `config/humans.toml` | `tests/test_unified_workspace.py` |
 | Neutral client detection | Installed clients are detected and none is preferred; `gemini-cli` and `antigravity` are separate | `tools/wayslate/common.py`, `config/providers.toml` | `tests/test_closed_loop_rules.py` |
 | Release audit | Version parity, packaging leaks, zipapp smoke, examples, schemas and site | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |
+
+## Added after `0.20.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Portable, Lite and Full profiles | One file format. Portable first turn within 32,000 bytes and a self-contained Lite Web prompt, `--profile lite` with a 1,000-byte `AI_BOOTSTRAP.md` and a 2048-byte `ask` budget, in-place upgrade with `--profile full` | `START_WITH_AI.md`, `tools/wayslate/floor.py`, `tools/wayslate/init_project.py`, `examples/personal-lite/` | `tests/test_021_profiles_and_help.py` |
+| Help by task | `wayslate help [topic or command]` in plain language | `tools/wayslate/help_cmd.py` | `tests/test_021_profiles_and_help.py` |
+| Search that updates itself | `ask` and `wayslate_ask` refresh the index first, opt out with `auto_update = false` or `--no-auto-update`, no disk writes with `--read-only` | `tools/wayslate/index.py`, `tools/wayslate/ask.py`, `modules/knowledge/store.py` | `tests/test_auto_update.py` |
+| Autonomy with opt-out | Twelve automatic skills, each with an off switch. Core rules and human approval always apply | `tools/wayslate/floor.py`, `config/autonomy.toml`, `wayslate rules list` | `tests/test_0201_floor_and_autonomy.py` |
+| Rule copies offered by `start` | Preview, then yes by default. `--no-sync-rules` and `--no-sync` opt out, symbolic links are skipped, and the newest rules are kept under the size limit | `tools/wayslate/start.py`, `tools/wayslate/rule_blocks.py` | `tests/test_021_edge_fixes.py`, `tests/test_0201_floor_and_autonomy.py` |
+| Scripted review decisions | `review decide --yes` after a person agreed to that exact decision | `tools/wayslate/review.py` | `tests/test_0201_floor_and_autonomy.py` |
+| Rollout statuses | Stops on downgrades, a stale base, unreachable origins and version formats it cannot edit | `tools/rollout_upgrade.py`, `docs/rollout.md` | `tests/test_021_rollout_and_cli_hardening.py`, `tests/test_rollout_upgrade.py` |
+| Skill use, not mentions | `skills usage` counts invocations and lists mentions apart | `tools/wayslate/skills.py` | `tests/test_0201_floor_and_autonomy.py` |
+| Release ceilings | Byte limits on the rules floor, the Lite bootstrap, the Portable starter and the Lite Web prompt, and whole skill descriptions | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |

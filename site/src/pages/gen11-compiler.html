@@ -1,5 +1,11 @@
-<h2 data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Adaptive Context Compiler (<code>tools/context_compiler.py</code>)</h2>
-      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
+<div class="callout">
+        <div class="callout-title">Which part of this page do you need?</div>
+        <p><strong>Working with long files?</strong> Go to <a href="#gen11-compiler/2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
+        <p><strong>Building your own AI client in Python?</strong> The context compiler and context epochs are <strong>library modules</strong>. No <code>wayslate</code> command, MCP tool or profile runs them. They follow fixed rules and never call a model.</p>
+      </div>
+
+      <h2 data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>)</h2>
+      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a deterministic Python module: a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
       <ul>
         <li><strong>Mandatory closure:</strong> Closes <code>registry.kernel</code>, <code>intent.required</code>, and <code>explicit</code> modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with <code>status="BLOCKED"</code>.</li>
         <li><strong>Atomic optional selection:</strong> Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.</li>
@@ -7,7 +13,7 @@
         <li><strong>Contextual Rule Cards &amp; Rules-Only Recovery:</strong> Declarative <code>RuleCard</code> constraints are filtered by intent and ordered by <code>(priority, id)</code>. If mandatory context overflows the budget, the compiler still returns <code>BLOCKED</code> (<code>BUDGET_INSUFFICIENT</code>) and can render <code>recovery_rule_cards</code> via <code>materialize_recovery()</code> to guide narrowing without ever advancing a blocked operation.</li>
       </ul>
 
-      <h2>2. Deterministic Markdown Slicing (<code>wayslate slice</code>)</h2>
+      <h2 data-slug="2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown Slicing (<code>wayslate slice</code>)</h2>
       <p>When working with long specs or on a 27B local model with a tight context window, never dump an entire file into the prompt. <code>wayslate slice</code> gives you a read-only outline first, then extracts exact literal sections or line ranges with SHA-256 digests. If <code>--max-bytes</code> is exceeded, it fails closed (exit code <code>3</code>) with a sub-outline instead of silently truncating:</p>
       <div class="code-block">
         <div class="code-head"><span>SHELL // Outline and slice a long document</span><button class="copy-mini" data-copy>COPY</button></div>
@@ -23,5 +29,5 @@ wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json</code></pre>
       </div>
 
-      <h2>3. Context Epochs (<code>tools/context_epoch.py</code>)</h2>
+      <h2 data-slug="3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (<code>tools/context_epoch.py</code>)</h2>
       <p><code>tools/context_epoch.py</code> stamps active <code>WorkContext</code> snapshots with a monotonic <code>uint64</code> semantic epoch. Subagent outputs or stale chat summaries generated against an earlier epoch are flagged before they can overwrite newer decisions.</p>

@@ -29,7 +29,7 @@
           "title": "CLI quickstart",
           "pageTitle": "CLI quickstart",
           "group": "Getting started",
-          "lead": "One command sets up a project, or adopts a folder you started in a chat."
+          "lead": "Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat."
         },
         {
           "id": "installation",
@@ -57,7 +57,7 @@
           "title": "About Wayslate",
           "pageTitle": "About Wayslate",
           "group": "Getting started",
-          "lead": "Why Wayslate exists, what it stands for, and what is new in this version."
+          "lead": "What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version."
         }
       ]
     },
@@ -69,7 +69,7 @@
           "title": "Context updates and auto-skills",
           "pageTitle": "Context updates and auto-skills",
           "group": "Core concepts",
-          "lead": "What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI."
+          "lead": "What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI."
         },
         {
           "id": "execution-modes",
@@ -175,14 +175,14 @@
           "title": "Local search and citations",
           "pageTitle": "Local search and citations",
           "group": "Team and advanced features",
-          "lead": "Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret."
+          "lead": "Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model."
         },
         {
           "id": "gen11-compiler",
           "title": "Context slicing for long files",
           "pageTitle": "Context slicing for long files",
           "group": "Team and advanced features",
-          "lead": "Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models."
+          "lead": "Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client."
         },
         {
           "id": "team-mode",
