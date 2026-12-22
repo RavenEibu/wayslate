@@ -486,7 +486,7 @@ def diagnose_home(home_path=None):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
-                tomllib.loads(cfg_file.read_text(encoding="utf-8"))
+                tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
             except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
                 report_rel("HOME_CONFIG_INVALID", "home", f"home/config/{cfg_name}",
                            f"Invalid {cfg_name} configuration", str(exc), "ERROR")

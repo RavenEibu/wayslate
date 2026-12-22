@@ -272,12 +272,13 @@ class SkillTriggers(Base):
         self.cli("apply", Path(proposal).name, "--yes")
         self.assertIn("name: water-beds", (self.home / "skills/water-beds/SKILL.md").read_text(encoding="utf-8"))
 
-        clone = self.base / "clone/home"
-        subprocess.run(["git", "clone", "-q", str(self.home), str(clone)], env=self.env, check=True)
+        clone = self.base / "clone/work"
+        subprocess.run(["git", "clone", "-q", str(self.home), str(clone)], env=self.env, check=True, capture_output=True)
         with (clone / "skills/water-beds/SKILL.md").open("a", encoding="utf-8", newline="\n") as stream:
             stream.write("Check the rain gauge first.\n")
         output = self.home / "learning/proposals/rain-gauge.patch"
-        subprocess.run(["git", "-C", str(clone), "diff", f"--output={output}"], env=self.env, check=True)
+        subprocess.run(["git", "--no-pager", "-C", str(clone), "diff", f"--output={output}"],
+                       env=self.env, check=True, capture_output=True)
         self.cli("apply", "rain-gauge.patch", "--yes")
         self.assertIn("rain gauge", (self.home / "skills/water-beds/SKILL.md").read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=no"), "")

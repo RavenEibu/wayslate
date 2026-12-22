@@ -118,7 +118,7 @@ def write_new(path, text):
     """Create a file only if it does not exist; return True if written."""
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with path.open("x", encoding="utf-8") as stream:
+        with path.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
         return True
     except FileExistsError:
@@ -169,7 +169,7 @@ def adopt_bootstrap(repo, state, rules):
     if floor.TRIGGERS_HEADING not in text:
         sections.append(floor.bootstrap_section(state))
     if sections:
-        with path.open("a", encoding="utf-8") as stream:
+        with path.open("a", encoding="utf-8", newline="\n") as stream:
             stream.write("\n\n" + "\n".join(sections))
 
 

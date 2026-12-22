@@ -52,9 +52,9 @@ wayslate apply <proposal>.patch --yes
 **Edit to an existing skill:** change a clone and turn the difference into a proposal.
 
 ```bash
-git clone -q "$WAYSLATE_HOME" <temporary-folder>/home
-# edit <temporary-folder>/home/skills/<name>/SKILL.md
-git -C <temporary-folder>/home diff --output="$WAYSLATE_HOME/learning/proposals/<slug>.patch"
+git clone -q "$WAYSLATE_HOME" <temporary-folder>/clone
+# edit <temporary-folder>/clone/skills/<name>/SKILL.md
+git --no-pager -C <temporary-folder>/clone diff --output="$WAYSLATE_HOME/learning/proposals/<slug>.patch"
 wayslate apply <slug>.patch --yes
 ```
 

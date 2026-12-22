@@ -30,7 +30,7 @@ Core invariants: `CANDIDATE != ACCEPTED`; `HUMAN_NOMINATION != HUMAN_GATE`; `AI_
    - `NEEDS_MORE_EVIDENCE`
    - `REWORK_GENERALIZATION`
    - `REJECT`
-   Record the decision with `wayslate review decide <candidate_id> <decision> --reason "<why>" [--patch <proposal.patch>]`, and inspect full provenance with `wayslate review history <candidate_id>`.
+   Record the decision with `wayslate review decide <candidate_id> <decision> --reason "<why>" [--patch <proposal.patch>] [--yes]` (pass `--yes` only after the human steward explicitly approves the exact decision text), and inspect full provenance with `wayslate review history <candidate_id>`.
 6. **Apply as one logical change**: when applying an approved proposal (`APPROVE_FOR_PROMOTION` or `KEEP_LOCAL`), run `wayslate apply <proposal.patch> --candidate <candidate_id>` (or merge a reviewed PR), updating canonical content and its discovery index together and proving the change against a small sanitized replay of the motivating case.
 
 ## Known traps
