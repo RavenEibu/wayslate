@@ -92,7 +92,8 @@ class Journey(unittest.TestCase):
     def proposal(self, name, edit):
         """Turn an edit of the home into a patch under learning/proposals and undo the edit."""
         edit()
-        diff = self.git("diff")
+        diff = subprocess.run(["git", "-C", str(self.home), "diff"], env=self.env, check=True,
+                              capture_output=True).stdout
         self.git("checkout", "-q", "--", ".")
         self.assertTrue(diff)
         return self.put(self.home / "learning/proposals" / name, diff)

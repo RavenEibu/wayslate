@@ -104,7 +104,7 @@ def _initialize(root, args):
         (root / directory).mkdir(parents=True, exist_ok=True)
     for name, contents in CONFIG.items():
         try:
-            with (root / name).open("x", encoding="utf-8") as stream:
+            with (root / name).open("x", encoding="utf-8", newline="\n") as stream:
                 stream.write(contents)
                 created.append(name)
         except FileExistsError:
