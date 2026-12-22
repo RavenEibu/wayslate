@@ -1,4 +1,4 @@
-# Active skills (35)
+# Active skills (36)
 
 > Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 
@@ -6,7 +6,7 @@ HTML page: `skills-active.html`
 
 **HOW TO INVOKE ANY SKILL**
 
-In Claude Code, Codex, or Antigravity after `wayslate sync`, invoke a skill by name or ask your assistant to follow it (for example: "use `plan-change` before editing"). In MCP clients, call `wayslate_skill_read`. In web chats, paste its raw URL from `SKILLS_INDEX.md`.
+In any synced AI client after `wayslate sync`, invoke a skill by name or ask your assistant to follow it (for example: "use `plan-change` before editing"). In MCP clients, call `wayslate_skill_read`. In web chats, paste its raw URL from `SKILLS_INDEX.md`.
 
 ## Which skill should I try first?
 
@@ -39,7 +39,7 @@ Use to-spec. Turn our rehearsal notes into a room booking spec. Preserve unresol
 
 ### grill
 
-Interviews you about a plan, decision, or idea, resolving design branches one by one until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.
+Interviews you about a plan, decision, or idea, working open design branches in batched frontier rounds until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.
 
 ```text
 Use grill. Challenge our booking policy one decision at a time. Start with cancellations.
@@ -77,7 +77,17 @@ Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, t
 
 **Check the result.** The first question names the reports and the consequence of combining them. [Read the one-by-one-triage procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md).
 
-## 2. Engineering, Debugging & Verification (8 skills)
+## 2. Engineering, Debugging & Verification (9 skills)
+
+### audit
+
+Runs a strictly read-only (`MODE = READ_ONLY`) adversarial audit of any system, document set, financial record, contract, process, or AI workspace by testing explicit and implied promises against isolated cold-start evidence. Use it before releases, sign-offs, or whenever you need proof that every promise holds end-to-end.
+
+```text
+Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.
+```
+
+**Check the result.** Every promise receives a calibrated verdict (KEPT, PARTIAL, BROKEN, CONTRADICTED, or UNTESTED) backed by file lines or reproduced command output. [Read the audit procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/audit/SKILL.md).
 
 ### tdd
 
@@ -255,7 +265,7 @@ Use unblock-handoff. The runner cannot access the test fixture. Check authorized
 
 ### objective
 
-Works toward a verifiable objective using a bounded check, integrated with `wayslate goal` stop hooks across Claude, Codex, and Antigravity. Use it for long-running autonomous tasks with an automated pass/fail verification command.
+Works toward a verifiable objective using a bounded command check (`wayslate goal`) with optional client stop-hook integration across any AI client. Use it for long-running tasks with an automated pass/fail verification command.
 
 ```text
 Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.
@@ -367,7 +377,7 @@ Use agent-retro. Compare the project bootstrap and provider adapters for contrad
 
 ### providers
 
-Maps available AI providers (Claude Code, Codex, Antigravity), their strengths, and routing triage rules so tasks go to the right model at the right cost. Use it before starting a non-trivial task or delegating work to another agent.
+Provides provider-neutral delegation and model-tier triage using your own measured setup in `$WAYSLATE_HOME/library.md` and `wayslate route-log` so tasks go to the right tier at the right cost. Use it before starting a non-trivial task or delegating work to another agent.
 
 ```text
 Use providers. Choose a provider for a read-only review given these data restrictions and budget.

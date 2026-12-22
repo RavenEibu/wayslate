@@ -59,5 +59,5 @@ For a reproducible test with local files, try [the same handoff with citations](
 
 For offline search and checks, use the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an MCP client with the same workspace.
 
-- **Level 2 (CLI):** Run `wayslate start` to add local offline search (`wayslate ask`), secret scanning on lessons (`wayslate learn`), and 35 active skills + 99 catalog skills.
+- **Level 2 (CLI):** Run `wayslate start` to add local offline search (`wayslate ask`), secret scanning on lessons (`wayslate learn`), and 36 active skills + 100 catalog skills.
 - **Level 3 (Power & Teams):** Enable deterministic `CONTEXT.toml` routing, cooperative Git branches, privacy projection, and 8 replay invariants.

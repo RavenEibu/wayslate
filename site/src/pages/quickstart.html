@@ -28,7 +28,7 @@
       </div>
       <p>The wizard asks up to five questions: your name, your preferred language (<code>auto</code> replies in the language you write), your project name, solo or team mode, and (when a new code workspace is detected) whether to keep context in a separate <code>&lt;project&gt;-context</code> folder or inline. In one pass it performs four steps:</p>
       <ol>
-        <li>Creates <code>~/.wayslate</code> with universal <code>rules/core.md</code>, your personal <code>rules/user.md</code>, 35 active skills, and a 99-skill MIT catalog.</li>
+        <li>Creates <code>~/.wayslate</code> with universal <code>rules/core.md</code>, your personal <code>rules/user.md</code>, {{ACTIVE_SKILLS_COUNT}} active skills, and a {{CATALOG_SKILLS_COUNT}}-skill optional catalog.</li>
         <li>Symlinks active skills into your configured AI clients (customizable in <code>config/providers.toml</code>).</li>
         <li>Writes <code>AI_BOOTSTRAP.md</code>, provider adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>CONTEXT.toml</code>, <code>context.md</code>, and <code>deployment.json</code> into the target context workspace (a separate sibling <code>&lt;project&gt;-context</code> folder for code repositories, or inline for personal/non-code folders).</li>
         <li>Builds the local SQLite FTS5 knowledge index and verifies the layout with <code>wayslate check</code>.</li>

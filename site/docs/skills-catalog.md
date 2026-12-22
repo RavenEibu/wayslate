@@ -1,6 +1,6 @@
-# Optional skill catalog (99)
+# Optional skill catalog (100)
 
-> Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.
+> Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
 
 HTML page: `skills-catalog.html`
 
@@ -12,6 +12,7 @@ HTML page: `skills-catalog.html`
 
 | Source Pack | Count | License | Focus Areas |
 | --- | --- | --- | --- |
+| `wayslate/` | 1 skill | Apache-2.0 (Wayslate first-party) | Optional domain-specific operational safety packs maintained directly in Wayslate (starting with Linux/shell/ACL/btrfs/Ansible safety checklists). |
 | `mattpocock/` | 39 skills | MIT (`mattpocock/LICENSE`) | Engineering workflows (20), productivity & interviewing (7), in-progress writing & architecture experiments (9), misc guardrails & scaffolding (3). |
 | `pstack/` | 60 skills | MIT (`pstack/LICENSE`) | 24 atomic engineering principles (`principle-*`), architecture & statecharts, formal & E2E verification, technical writing, TypeScript best practices, and interactive modes. |
 
@@ -27,6 +28,14 @@ wayslate skills activate pstack/tdd --name pstack-tdd
 ```
 
 Inspect the printed patch, then follow [review, apply and retirement](skills-overview.md). Search for a name or task with Ctrl+K. The prefix tells you which package supplies each result.
+
+## Wayslate (first-party Apache-2.0)
+
+Catalog path prefix `wayslate/`
+
+| Skill and source | When to use it |
+| --- | --- |
+| [`linux-ops-safety`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md) | Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys. |
 
 ## Matt Pocock
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Optional skill catalog (99): Wayslate Docs</title>
-  <meta name="description" content="Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.">
+  <title>Optional skill catalog (100): Wayslate Docs</title>
+  <meta name="description" content="Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/skills-catalog.html">
   <link rel="alternate" type="text/markdown" href="skills-catalog.md">
@@ -85,8 +85,8 @@
         <div class="side-group-title">Skills</div>
         <ul class="side-list">
           <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (35)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog" class="active" aria-current="page">Optional skill catalog (99)</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog" class="active" aria-current="page">Optional skill catalog (100)</a></li>
         </ul>
       </div>
       <div class="side-group">
@@ -125,8 +125,8 @@
 
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Skills</div>
-      <h1 tabindex="-1">Optional skill catalog (99)</h1>
-      <p class="doc-lead">Find an optional procedure by the job you need to do. The 99 third-party MIT skills stay inactive until you activate one.</p>
+      <h1 tabindex="-1">Optional skill catalog (100)</h1>
+      <p class="doc-lead">Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.</p>
       <p class="doc-alt-link"><a class="inline-link" href="skills-catalog.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-zero-cost-until-activated-design" data-slug="zero-cost-until-activated-design">How the catalog works</h2>
       <p><code>wayslate sync</code> publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with <code>wayslate skills list --catalog</code>.</p>
@@ -135,6 +135,12 @@
         <table>
           <thead><tr><th>Source Pack</th><th>Count</th><th>License</th><th>Focus Areas</th></tr></thead>
           <tbody>
+            <tr>
+              <td><code>wayslate/</code></td>
+              <td>1 skill</td>
+              <td>Apache-2.0 (Wayslate first-party)</td>
+              <td>Optional domain-specific operational safety packs maintained directly in Wayslate (starting with Linux/shell/ACL/btrfs/Ansible safety checklists).</td>
+            </tr>
             <tr>
               <td><code>mattpocock/</code></td>
               <td>39 skills</td>
@@ -160,6 +166,14 @@
 wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       </div>
       <p>Inspect the printed patch, then follow <a href="skills-overview.html">review, apply and retirement</a>. Search for a name or task with Ctrl+K. The prefix tells you which package supplies each result.</p>
+      <h2 id="sec-wayslate-first-party-pack" data-slug="wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</h2>
+      <p>Catalog path prefix <code>wayslate/</code></p>
+      <div class="doc-table-wrap"><table>
+        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
+        <tbody>
+          <tr id="sec-wayslate-linux-ops-safety" data-entry="wayslate-linux-ops-safety"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md"><code>linux-ops-safety</code></a></td><td>Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys.</td></tr>
+        </tbody>
+      </table></div>
       <h2 id="sec-matt-pocock-pack-mattpocock-39-skills" data-slug="matt-pocock-pack-mattpocock-39-skills">Matt Pocock</h2>
       <h3 id="sec-engineering">Engineering</h3>
       <p>Catalog path prefix <code>mattpocock/engineering/</code></p>
@@ -297,7 +311,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       </table></div>
 
       <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="skills-active.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Active skills (35)</span></a>
+        <a class="pager-card prev" href="skills-active.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Active skills (36)</span></a>
         <a class="pager-card next" href="storage-overview.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Storage overview</span></a>
       </nav>
     </main>
@@ -308,6 +322,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
         <li><a href="#sec-zero-cost-until-activated-design" class="" data-toc="sec-zero-cost-until-activated-design">How the catalog works</a></li>
         <li><a href="#sec-catalog-sources" class="" data-toc="sec-catalog-sources">Catalog sources</a></li>
         <li><a href="#sec-how-to-activate-or-retire-a-catalog-skill" class="" data-toc="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill</a></li>
+        <li><a href="#sec-wayslate-first-party-pack" class="" data-toc="sec-wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</a></li>
         <li><a href="#sec-matt-pocock-pack-mattpocock-39-skills" class="" data-toc="sec-matt-pocock-pack-mattpocock-39-skills">Matt Pocock</a></li>
         <li><a href="#sec-engineering" class="sub" data-toc="sec-engineering">Engineering</a></li>
         <li><a href="#sec-in-progress" class="sub" data-toc="sec-in-progress">In Progress</a></li>

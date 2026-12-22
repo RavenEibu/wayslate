@@ -130,7 +130,7 @@
           "title": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
           "pageTitle": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
           "group": "Skills",
-          "lead": "Find an optional procedure by the job you need to do. The {{CATALOG_SKILLS_COUNT}} third-party MIT skills stay inactive until you activate one."
+          "lead": "Find an optional procedure by the job you need to do. All {{CATALOG_SKILLS_COUNT}} optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one."
         }
       ]
     },

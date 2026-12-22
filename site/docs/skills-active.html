@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Active skills (35): Wayslate Docs</title>
+  <title>Active skills (36): Wayslate Docs</title>
   <meta name="description" content="Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/skills-active.html">
@@ -85,8 +85,8 @@
         <div class="side-group-title">Skills</div>
         <ul class="side-list">
           <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active" class="active" aria-current="page">Active skills (35)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (99)</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active" class="active" aria-current="page">Active skills (36)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
         </ul>
       </div>
       <div class="side-group">
@@ -125,12 +125,12 @@
 
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Skills</div>
-      <h1 tabindex="-1">Active skills (35)</h1>
+      <h1 tabindex="-1">Active skills (36)</h1>
       <p class="doc-lead">Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.</p>
       <p class="doc-alt-link"><a class="inline-link" href="skills-active.md">Read as Markdown (.md)</a></p>
 <div class="callout tip">
         <div class="callout-title">HOW TO INVOKE ANY SKILL</div>
-        <p>In Claude Code, Codex, or Antigravity after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
+        <p>In any synced AI client after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
       </div>
 
       <h2 id="sec-which-skill-should-i-try-first">Which skill should I try first?</h2>
@@ -161,7 +161,7 @@
       </section>
       <section data-entry="grill">
         <h3 id="sec-grill" data-slug="grill">grill</h3>
-        <p>Interviews you about a plan, decision, or idea, resolving design branches one by one until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
+        <p>Interviews you about a plan, decision, or idea, working open design branches in batched frontier rounds until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use grill. Challenge our booking policy one decision at a time. Start with cancellations.</code></pre>
@@ -196,7 +196,16 @@
         <p><strong>Check the result.</strong> The first question names the reports and the consequence of combining them. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md">Read the one-by-one-triage procedure</a>.</p>
       </section>
 
-      <h2 id="sec-2-engineering-debugging-verification-8-skills">2. Engineering, Debugging &amp; Verification (8 skills)</h2>
+      <h2 id="sec-2-engineering-debugging-verification-9-skills">2. Engineering, Debugging &amp; Verification (9 skills)</h2>
+      <section data-entry="audit">
+        <h3 id="sec-audit" data-slug="audit">audit</h3>
+        <p>Runs a strictly read-only (<code>MODE = READ_ONLY</code>) adversarial audit of any system, document set, financial record, contract, process, or AI workspace by testing explicit and implied promises against isolated cold-start evidence. Use it before releases, sign-offs, or whenever you need proof that every promise holds end-to-end.</p>
+        <div class="code-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+          <pre><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>
+        </div>
+        <p><strong>Check the result.</strong> Every promise receives a calibrated verdict (KEPT, PARTIAL, BROKEN, CONTRADICTED, or UNTESTED) backed by file lines or reproduced command output. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/audit/SKILL.md">Read the audit procedure</a>.</p>
+      </section>
       <section data-entry="tdd">
         <h3 id="sec-tdd" data-slug="tdd">tdd</h3>
         <p>Enforces red-green-refactor test-driven development in vertical slices against public interfaces. Use it when implementing features or fixing bugs where behavioral regression matters.</p>
@@ -356,7 +365,7 @@
       </section>
       <section data-entry="objective">
         <h3 id="sec-objective" data-slug="objective">objective</h3>
-        <p>Works toward a verifiable objective using a bounded check, integrated with <code>wayslate goal</code> stop hooks across Claude, Codex, and Antigravity. Use it for long-running autonomous tasks with an automated pass/fail verification command.</p>
+        <p>Works toward a verifiable objective using a bounded command check (<code>wayslate goal</code>) with optional client stop-hook integration across any AI client. Use it for long-running tasks with an automated pass/fail verification command.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.</code></pre>
@@ -457,7 +466,7 @@
       </section>
       <section data-entry="providers">
         <h3 id="sec-providers" data-slug="providers">providers</h3>
-        <p>Maps available AI providers (Claude Code, Codex, Antigravity), their strengths, and routing triage rules so tasks go to the right model at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
+        <p>Provides provider-neutral delegation and model-tier triage using your own measured setup in <code>$WAYSLATE_HOME/library.md</code> and <code>wayslate route-log</code> so tasks go to the right tier at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use providers. Choose a provider for a read-only review given these data restrictions and budget.</code></pre>
@@ -467,7 +476,7 @@
 
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="skills-overview.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">How skills work</span></a>
-        <a class="pager-card next" href="skills-catalog.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Optional skill catalog (99)</span></a>
+        <a class="pager-card next" href="skills-catalog.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Optional skill catalog (100)</span></a>
       </nav>
     </main>
 
@@ -482,7 +491,8 @@
         <li><a href="#sec-tune-prompt" class="sub" data-toc="sec-tune-prompt">tune-prompt</a></li>
         <li><a href="#sec-client-questionnaire" class="sub" data-toc="sec-client-questionnaire">client-questionnaire</a></li>
         <li><a href="#sec-one-by-one-triage" class="sub" data-toc="sec-one-by-one-triage">one-by-one-triage</a></li>
-        <li><a href="#sec-2-engineering-debugging-verification-8-skills" class="" data-toc="sec-2-engineering-debugging-verification-8-skills">2. Engineering, Debugging &amp; Verification (8 skills)</a></li>
+        <li><a href="#sec-2-engineering-debugging-verification-9-skills" class="" data-toc="sec-2-engineering-debugging-verification-9-skills">2. Engineering, Debugging &amp; Verification (9 skills)</a></li>
+        <li><a href="#sec-audit" class="sub" data-toc="sec-audit">audit</a></li>
         <li><a href="#sec-tdd" class="sub" data-toc="sec-tdd">tdd</a></li>
         <li><a href="#sec-diagnose" class="sub" data-toc="sec-diagnose">diagnose</a></li>
         <li><a href="#sec-blast-radius" class="sub" data-toc="sec-blast-radius">blast-radius</a></li>

@@ -1,10 +1,11 @@
-# Skill catalog (third-party, inactive)
+# Skill catalog (optional, inactive)
 
-Vendored skills the kit can activate on demand; nothing here is loaded by any agent until it is activated.
+Optional skills the kit can activate on demand (`wayslate skills activate <id>`); nothing here is loaded by any agent until it is activated.
 
-| Source | License | Pinned commit |
+| Source | License | Provenance |
 |---|---|---|
-| `mattpocock/` — https://github.com/mattpocock/skills | MIT (`mattpocock/LICENSE`) | see `mattpocock/SOURCE.md` |
-| `pstack/` — https://github.com/cursor/plugins (`pstack/skills`) | MIT (`pstack/LICENSE`) | see `pstack/SOURCE.md` |
+| `wayslate/` — first-party optional Wayslate skills | Apache-2.0 (Wayslate first-party) | Maintained directly in Wayslate (`LICENSE`) |
+| `mattpocock/` — https://github.com/mattpocock/skills | MIT (`mattpocock/LICENSE`) | Pinned commit in `mattpocock/SOURCE.md` |
+| `pstack/` — https://github.com/cursor/plugins (`pstack/skills`) | MIT (`pstack/LICENSE`) | Pinned commit in `pstack/SOURCE.md` |
 
-Third-party content keeps its original text and license; the private-marker check skips this folder. Adapted versions of many of these live in `../skills/` with credit lines.
+Third-party packs keep their original text and MIT license. Adapted active versions of selected skills live in `../skills/` with credit lines.

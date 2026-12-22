@@ -41,7 +41,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-Wayslate is at **`0.18.0` (35 CLI commands including `learn -m` and `review list --inbox`, pre-rendered docs site with Markdown alternates and `llms.txt`, Level-0 beginner onboarding, action-time rules card, companion `<project>-context` layout, passive update detection, hardened MCP `2025-03-26` server, executable storage drivers, and portable `wayslate.pyz`)**, published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
+Wayslate is at **`0.18.0` (35 CLI commands, 36 active skills, 100 optional catalog skills, pre-rendered docs site with Markdown alternates and `llms.txt`, Level-0 beginner onboarding, action-time rules card, companion `<project>-context` layout, passive update detection, hardened MCP `2025-03-26` server, executable storage drivers, and portable `wayslate.pyz`)**, published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
 
 ## Support and enterprise contact
 
