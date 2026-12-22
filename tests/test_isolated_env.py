@@ -69,3 +69,28 @@ class IsolatedEnvironmentTests(unittest.TestCase):
             proposal, = (Path(env["WAYSLATE_HOME"]) / "learning/proposals").glob("*-retire-*.patch")
             cli("apply", "--yes", proposal.name)
             self.assertFalse(synced.exists())
+
+    def test_storage_connector_and_doctor_run_under_isolated_python_without_wayslate_package(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        # Mirror a user-site share/wayslate layout where `wayslate` is NOT importable under `python -I`.
+        share = base / "share" / "wayslate"
+        (share / "tools").mkdir(parents=True)
+        (share / "contracts").mkdir(parents=True)
+        for name in ("context_doctor.py", "context_lint.py", "route_context.py",
+                     "structured_index_check.py", "storage_connector.py", "wayslate_http.py"):
+            (share / "tools" / name).write_bytes((repo_root / "tools" / name).read_bytes())
+        (share / "contracts" / "storage-connector.schema.json").write_bytes(
+            (repo_root / "contracts" / "storage-connector.schema.json").read_bytes()
+        )
+        runner = (
+            "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+            "runpy.run_module(sys.argv.pop(1), run_name='__main__', alter_sys=True)"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", runner, str(share / "tools"), "context_doctor",
+             str(repo_root / "examples/personal-gdrive"), "--json"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('"findings": []', proc.stdout)

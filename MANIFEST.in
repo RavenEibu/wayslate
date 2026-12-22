@@ -7,6 +7,7 @@ recursive-include modules/team/skills *
 include modules/knowledge/*.py
 include modules/team/*.py
 include modules/private-state/reconcile.py modules/private-state/acl_gateway.py modules/private-state/seat_state.py
+include tests/_env.py
 recursive-include tests/replay_fixtures *
 recursive-include tools *.py
 prune tools/site
