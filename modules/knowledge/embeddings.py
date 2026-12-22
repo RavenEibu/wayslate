@@ -120,6 +120,8 @@ class CachedEmbeddings:
                 part = missing[start:start + self.batch]
                 head = [question] if asked is None else []
                 left = until - time.monotonic()
+                if left <= 0:
+                    raise TimeoutError("embedding deadline")
                 if hasattr(self.inner, "timeout"):
                     self.inner.timeout = max(0.1, left)
                 vectors = _call(self.inner.embed, [*head, *(text for _, text in part)], left)

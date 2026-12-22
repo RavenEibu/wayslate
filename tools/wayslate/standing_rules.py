@@ -61,7 +61,7 @@ def nearest_workspace(directory):
 
 def project_directory(workspace, *, writing=False):
     """Find the workspace that owns the rules for a folder: its companion, or the nearest CONTEXT.toml."""
-    directory = Path.cwd() if workspace is None else workspace.expanduser().resolve()
+    directory = Path.cwd().resolve() if workspace is None else workspace.expanduser().resolve()
     if not directory.is_dir():
         raise ValueError(f"workspace is not a directory: {directory}")
     if writing:

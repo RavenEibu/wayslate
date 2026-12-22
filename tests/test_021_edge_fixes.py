@@ -104,8 +104,8 @@ class StandingRules(Base):
         self.assertIsNone(standing_rules.nearest_workspace(nested / "src"))
 
     def test_the_existing_spelling_of_the_rules_file_is_kept(self):
-        for name in ("Rules.md", "rules.md"):
-            work = self.base / name.removesuffix(".md") / name[0]
+        for idx, name in enumerate(("Rules.md", "rules.md")):
+            work = self.base / f"spelling-{idx}"
             self.put(work / "CONTEXT.toml", CONTEXT)
             self.put(work / name, "# Ours\n")
             self.add("Prune in March", work)

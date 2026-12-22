@@ -38,7 +38,8 @@ INDEX_POLICY = 5
 SCREENING = hashlib.sha256(SECRET.pattern.encode()).hexdigest()[:16]
 # Git exports these to hooks, where they override `git -C <root>`. See clean_git_env() in the CLI.
 _GIT_LOCATION = frozenset({"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
-                           "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"})
+                           "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE",
+                           "GIT_PREFIX", "GIT_QUARANTINE_PATH", "GIT_SUPER_PREFIX"})
 
 
 def _parts(path):

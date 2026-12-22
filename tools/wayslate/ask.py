@@ -130,7 +130,7 @@ def run(args):
     if embedder and not read_only:
         index.save_vectors(embedder)
     if embedder and embedder.failed:
-        print("warning: embedding endpoint did not answer in time; used word search only", file=sys.stderr)
+        print("warning: embedding endpoint did not answer; used word search only", file=sys.stderr)
     if stale and args.json:
         print(STALE, file=sys.stderr)
     if args.json:
