@@ -1,6 +1,6 @@
 # About Wayslate
 
-> Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends.
+> Why Wayslate exists, what it stands for, and what is new in this version.
 
 HTML page: `about.html`
 
@@ -10,9 +10,9 @@ HTML page: `about.html`
 
 ## The original problem Wayslate solved
 
-Wayslate started from a concrete recurring failure in day-to-day AI work: using chat history as project memory breaks as soon as you switch threads, models, or devices. New chats forgot active state, reopened already-resolved decisions, scanned whole repositories blindly, and mixed unverified guesses with live facts.
+Wayslate started from a problem that kept coming back: chat history is a poor project memory. It breaks as soon as you switch chats, models or devices. New chats forgot where things stood, reopened settled decisions, read whole repositories blindly and mixed guesses with facts.
 
-The first solution was simple context compression: one compact index and a handful of structured files per project with an explicit source priority (`LIVE_SOURCE > NOTES > SUMMARY > CHAT_HISTORY`). Over real pressure-testing across engineering operations, non-developer analysis, creative projects, personal organization, and local 27B models, those simple files evolved into a full set of deterministic invariants:
+The first solution was simple context compression: one compact index and a handful of structured files per project with an explicit source priority (`LIVE_SOURCE > NOTES > SUMMARY > CHAT_HISTORY`). Over real pressure-testing across engineering operations, non-developer analysis, creative projects, personal organization, and local 27B models, those simple files grew into a set of principles. Read `!=` as “is not the same as”:
 
 ```text
 MODEL_MEMORY != PROJECT_MEMORY
@@ -23,6 +23,10 @@ STATED_BY_OWNER != INFERRED
 SHADOW != HIDDEN
 AUTOLEARNING != ACCUMULATE_DATA
 ```
+
+## No favorite AI, no favorite storage
+
+Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. No client gets special treatment. If you leave one, your rules, context and skills come with you.
 
 ## One framework across every domain
 
@@ -41,7 +45,16 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-Wayslate is at **`0.20.0` (35 CLI commands, 36 active skills, 100 optional catalog skills, pre-rendered docs site with Markdown alternates and `llms.txt`, Level-0 beginner onboarding, action-time rules card, companion `<project>-context` layout, passive update detection, hardened MCP `2025-03-26` server, executable storage drivers, and portable `wayslate.pyz`)**, published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
+The current version is **`0.20.0`**, with 35 CLI commands, 36 active skills and 100 optional ones. What it brings:
+
+- **One workspace for chat and tools.** A folder started in a chat [moves to the command line](quickstart.md) without a second state file.
+- **From a correction to a live rule.** [`rules list`, `rules add`, `learn -m` and `apply`](learning.md), plus opt-in `sync --rules` for installed clients.
+- **Read-only first.** Workspaces start in `MODE = READ_ONLY`, and the new [audit](skills-active.md#audit) skill tests promises without changing anything.
+- **Clean code repositories.** Context lives in a [companion `<project>-context` folder](storage-git.md) that the main checks find on their own.
+- **Every client treated the same.** Installed clients are detected, and [the MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
+- **Names in any script.** [`WAYSLATE_HUMAN`](i18n.md) accepts any alphabet.
+
+The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
 
 ## Support and enterprise contact
 

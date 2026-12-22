@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Example workspaces and templates: Wayslate Docs</title>
-  <meta name="description" content="Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.">
+  <meta name="description" content="Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/examples.html">
   <link rel="alternate" type="text/markdown" href="examples.md">
@@ -126,10 +126,11 @@
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Getting started</div>
       <h1 tabindex="-1">Example workspaces and templates</h1>
-      <p class="doc-lead">Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.</p>
+      <p class="doc-lead">Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.</p>
       <p class="doc-alt-link"><a class="inline-link" href="examples.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-why-start-from-an-example">Why start from an example</h2>
-      <p>Every workspace in <code>examples/</code> is synthetic, privacy-clean, and validated by Wayslate's test suite. Inspecting them shows how the exact same core protocol adapts from a zero-CLI Google Drive folder to a multi-user Git team repository with branch guards.</p>
+      <p>Reading a finished workspace is the quickest way to see what <code>CONTEXT</code>, <code>RULES</code> and <code>SKILLS</code> look like in real use. All five are fictional and tested with every release. The same files work for a household budget and for an engineering team.</p>
+      <p><strong>Not sure where to look?</strong> Without a technical background, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">household budget</a>. For code, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md">billing API task</a>.</p>
 
       <h2 id="sec-the-5-reference-workspaces">The 5 reference workspaces</h2>
       <div class="doc-table-wrap">
@@ -194,6 +195,18 @@ wayslate doctor examples/personal-gdrive
 wayslate route --root examples/individual --check</code></pre>
       </div>
 
+      <h2 id="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</h2>
+      <p>This copies the household budget, adopts it and checks it. It uses temporary folders and leaves your AI clients alone:</p>
+      <div class="code-block">
+        <div class="code-head"><span>Adopt a copy of the portable example</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>trial=$(mktemp -d)
+export WAYSLATE_HOME="$trial/home"
+cp -R examples/personal-gdrive "$trial/budget"
+wayslate start "$trial/budget" --name "Household budget" --owner Sam --yes --no-sync
+ls "$trial/budget"</code></pre>
+      </div>
+      <p>Look for <code>WAYSLATE_CHECK=PASS</code>. The folder still has one <code>CONTEXT.md</code> and no <code>context.md</code>. New files include <code>CONTEXT.toml</code> and the <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>GEMINI.md</code> adapters. Close the terminal afterward to restore your usual home.</p>
+
       <h2 id="sec-starter-templates-templates">Starter templates (<code>templates/</code>)</h2>
       <p>When you run <code>wayslate init --full</code> or <code>wayslate init --mode team</code> (without <code>--minimal</code>), Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:</p>
       <ul>
@@ -216,6 +229,7 @@ wayslate route --root examples/individual --check</code></pre>
         <li><a href="#sec-the-5-reference-workspaces" class="" data-toc="sec-the-5-reference-workspaces">The 5 reference workspaces</a></li>
         <li><a href="#sec-try-a-question-in-each-workspace" class="" data-toc="sec-try-a-question-in-each-workspace">Try a question in each workspace</a></li>
         <li><a href="#sec-try-an-example-locally" class="" data-toc="sec-try-an-example-locally">Try an example locally</a></li>
+        <li><a href="#sec-turn-a-chat-workspace-into-a-local-one" class="" data-toc="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</a></li>
         <li><a href="#sec-starter-templates-templates" class="" data-toc="sec-starter-templates-templates">Starter templates (templates/)</a></li>
       </ul>
     </nav>

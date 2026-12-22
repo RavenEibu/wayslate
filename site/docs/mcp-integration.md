@@ -1,8 +1,12 @@
 # MCP server and AI clients
 
-> Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources.
+> Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
 
 HTML page: `mcp-integration.html`
+
+**In plain words: what is MCP?**
+
+MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.
 
 ## Connect a desktop client
 
@@ -14,7 +18,7 @@ wayslate mcp --install vscode --dry-run
 
 Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
 
-Other supported install targets are `copilot` (same as vscode), `claude-desktop`, `claude-code`, `codex`, `gemini-cli` (`~/.gemini/settings.json`), `antigravity` (`~/.gemini/config/mcp_config.json`), `cursor`, `windsurf`, `opencode` and `zed`. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal.
+The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code`, `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal.
 
 ## Starting the MCP server
 
@@ -40,6 +44,8 @@ wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
 ```
 
 Direct reads of a shared file return its text as written. Search also drops passages that point to private roots, so keep private details out of shared prose.
+
+The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your [terminal](learning.md).
 
 Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.
 

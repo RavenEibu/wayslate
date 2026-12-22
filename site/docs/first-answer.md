@@ -4,9 +4,15 @@
 
 HTML page: `first-answer.html`
 
+**What this exercise proves**
+
+An assistant can sound sure and be wrong. Here you save one fact, get an answer that points to the exact line, and then change the fact. The old answer stops passing the check. It takes about five minutes in a terminal and touches none of your own files.
+
+Prefer a chat? Try the [handoff test without a terminal](start-with-ai.md).
+
 ## 1. Create an isolated workspace
 
-Use a fresh Bash or Zsh terminal with [Wayslate installed](quickstart.md), Python 3.11+ and Git. Run all steps in that terminal. This example uses temporary files, leaves client directories alone and disables optional embedding requests for this shell.
+Use a fresh Bash or Zsh terminal with [Wayslate installed](quickstart.md), Python 3.11+ and Git. Run all steps in that terminal. This example uses temporary files, leaves your AI clients alone and turns off optional requests to outside search models in this terminal.
 
 ```text
 demo=$(mktemp -d) && printf '%s\n' "$demo"
@@ -20,7 +26,7 @@ unset WAYSLATE_EMBED_URL
 wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal
 ```
 
-Look for `WAYSLATE_CHECK=PASS` and a project entry point ending in `atlas/AI_BOOTSTRAP.md`. The minimal layout skips deployment metadata and templates. In solo mode the wizard registers Atlas as a private search root owned by your computer login. Answers you ask for yourself can use it. Exports made with `--shared` leave it out. Use only the sample data here.
+Look for `WAYSLATE_CHECK=PASS` and a project entry point ending in `atlas/AI_BOOTSTRAP.md`. Solo projects are private to your computer login: your own questions can use Atlas, and exports made with `--shared` leave it out. Use only the sample data here.
 
 ## 2. Find one decision
 
@@ -30,7 +36,7 @@ wayslate index update
 wayslate ask lanternfish --json
 ```
 
-Look inside `chunks` for `schedule.md`, status `CURRENT` and the sentence about Friday. `ask` returns source passages. You or your assistant write the answer. The file is outside Git, so its citation identifies the file bytes.
+Look inside `chunks` for `schedule.md`, status `CURRENT` and the sentence about Friday. `ask` returns source passages. You or your assistant write the answer. A citation names the file, the lines and a fingerprint of the content, so a later edit cannot go unnoticed.
 
 ## 3. Check the answer
 
@@ -41,7 +47,7 @@ printf '%s\n' 'The rehearsal is on Friday [atlas:schedule.md:L1-L1@wt-c8acaf31].
 wayslate ask --check "$demo/answer.md"
 ```
 
-Expect `"citations_valid": true` and `"semantic_support": "NOT_EVALUATED"`. Try substituting “Sunday” in the answer while keeping the reference. The check can still pass. Compare every claim with the actual passage before relying on it.
+Expect `"citations_valid": true` and `"semantic_support": "NOT_EVALUATED"`. The check proves that the source exists and has not changed. It does not judge the meaning: write “Sunday” in the answer, keep the reference, and it still passes. Compare each claim with the passage before you rely on it.
 
 ## 4. Invalidate the evidence
 

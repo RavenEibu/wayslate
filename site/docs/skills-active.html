@@ -135,6 +135,7 @@
 
       <h2 id="sec-which-skill-should-i-try-first">Which skill should I try first?</h2>
       <ul>
+        <li>Before you ship, sign or publish anything, use <a href="skills-active.html#sec-audit">audit</a>. It tests software, documents, finances or agent instructions and changes nothing.</li>
         <li>For unfamiliar code, use <a href="skills-active.html#sec-how">how</a> to trace behavior or <a href="skills-active.html#sec-why">why</a> to recover the decision behind it.</li>
         <li>For a bug, <a href="skills-active.html#sec-diagnose">reproduce it</a>, <a href="skills-active.html#sec-tdd">write a regression test</a>, then <a href="skills-active.html#sec-review-change">review the fix</a>.</li>
         <li>When work pauses, <a href="skills-active.html#sec-handoff">prepare a handoff</a>. When a missing capability prevents progress, use <a href="skills-active.html#sec-unblock-handoff">unblock-handoff</a>.</li>
@@ -199,7 +200,7 @@
       <h2 id="sec-2-engineering-debugging-verification-9-skills">2. Engineering, Debugging &amp; Verification (9 skills)</h2>
       <section data-entry="audit">
         <h3 id="sec-audit" data-slug="audit">audit</h3>
-        <p>Runs a strictly read-only (<code>MODE = READ_ONLY</code>) adversarial audit of any system, document set, financial record, contract, process, or AI workspace by testing explicit and implied promises against isolated cold-start evidence. Use it before releases, sign-offs, or whenever you need proof that every promise holds end-to-end.</p>
+        <p>Tries to prove that something does <em>not</em> keep its promises, and reports what survives. It works on software, documents, contracts, financial records, processes and AI instructions. It is strictly read-only (<code>MODE = READ_ONLY</code>) and tests on isolated copies, starting from scratch like a new user would. Use it before a release or a sign-off. For a single diff use <a href="skills-active.html#sec-review-change">review-change</a>. For a known bug use <a href="skills-active.html#sec-diagnose">diagnose</a>.</p>
         <div class="code-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
           <pre><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>

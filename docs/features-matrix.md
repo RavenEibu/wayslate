@@ -1,14 +1,16 @@
-# Feature coverage matrix (Final Gen: 0.11.0 candidate)
+# Feature coverage matrix
 
 Traceability of every planned framework feature (`F-001` to `F-038`), program issue (`#12` to `#46`), and adoption/packaging surface to its concrete contracts, tools, CLI subcommands, skills, and automated tests in Wayslate.
+
+Looking for how to use a feature? Start at the [documentation hub](README.md). This page maps features to code and tests for maintainers.
 
 ## Core rules and user-evolved rules
 
 Wayslate separates universal baseline rules from rules that grow around each person:
 
 - **Core rules (`core/CORE_RULES.md` -> `$WAYSLATE_HOME/rules/core.md`):** Universal invariants for any user, any domain, and any AI provider (language, route-before-loading, `EVIDENCE != AUTHORIZATION`, plan-before-change, human-governed learning, privacy/secret hygiene, independent verification, lowest-sufficient-model routing).
-- **User rules (`$WAYSLATE_HOME/rules/user.md`):** Rules generated from verified lessons (`/learn` -> `/improve` / `wayslate review` -> `wayslate apply`), never overwritten by updates.
-- **Project rules (`AI_BOOTSTRAP.md` inside each repo):** Domain- or repository-specific constraints; stricter project rules win.
+- **User rules (`$WAYSLATE_HOME/rules/user.md`):** Rules generated from verified lessons (`/learn` -> `/improve` / `wayslate review` -> `wayslate apply`) or saved directly with `wayslate rules add --global` after your yes. Never overwritten by updates.
+- **Project rules (`RULES.md` and `AI_BOOTSTRAP.md` inside each workspace):** Domain- or repository-specific constraints; stricter project rules win.
 
 ## Planned features (`F-001` to `F-038`)
 
@@ -81,3 +83,16 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | One-command install & CI | Pure-stdlib wheel packaging (`pipx` / `uv tool` / `pip install -e .`) with bundled kit assets and GitHub Actions CI | `pyproject.toml`, `setup.py`, `.github/workflows/ci.yml` | Isolated venv wheel smoke test in CI, `tests/test_cli.py` |
 | Non-Git & multi-task examples | Complete Google Drive starter workspace + multi-contributor `tasks/<id>/current.md` and `candidates/` layout | `examples/personal-gdrive/`, `examples/team/tasks/`, `examples/README.md` | `wayslate doctor examples/personal-gdrive`, `wayslate route --root examples/team --check` |
 | Documentation site | Static GitHub Pages landing and searchable docs site (NERV OLED dark + Paper Dossier light themes) | `site/`, `.github/workflows/pages.yml` | `node --check site/js/docs-data.js`, `node --check site/js/app.js` |
+
+## Added in `0.20.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| One workspace layout | `start` adopts chat workspaces (`CONTEXT.md`) without a duplicate `context.md`; `WORKSPACE_AMBIGUOUS` on two spellings | `tools/wayslate/start.py`, `tools/wayslate/init_project.py` | `tests/test_unified_workspace.py`, `tests/test_e2e_journeys.py` |
+| Companion discovery | `check`, `doctor`, `route`, `ask`, and `rules` find `<project>-context` from the code repository; optional untracked pointer | `companion_for` in `tools/wayslate/common.py`, `.wayslate-state/companions.toml`, `--link-code-pointer` | `tests/test_unified_workspace.py`, `tests/test_companion_context_layout.py` |
+| Standing rules loop | `rules list`, `rules add` with human confirmation, team proposals, `learn -m`, transactional `apply` | `tools/wayslate/standing_rules.py`, `tools/wayslate/apply.py`, `tools/wayslate/learn.py` | `tests/test_closed_loop_rules.py` |
+| Opt-in rule copies | `sync --rules` with one managed block, symlink refusal and shared-file owner counting | `tools/wayslate/rule_blocks.py`, `tools/wayslate/sync.py` | `tests/test_closed_loop_rules.py` |
+| Read-only default and `audit` skill | `MODE = READ_ONLY` (`MODE = AUDIT` still accepted) and evidence-graded audits | `core/CORE_RULES.md`, `tools/context_lint.py`, `modules/skills-learning/skills/audit/` | `tests/test_unified_workspace.py`, `tests/test_generalist_skills_and_aliases.py` |
+| Unicode owner identity | Names, aliases and logins in any script | `tools/wayslate/lang.py`, `config/humans.toml` | `tests/test_unified_workspace.py` |
+| Neutral client detection | Installed clients are detected and none is preferred; `gemini-cli` and `antigravity` are separate | `tools/wayslate/common.py`, `config/providers.toml` | `tests/test_closed_loop_rules.py` |
+| Release audit | Version parity, packaging leaks, zipapp smoke, examples, schemas and site | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |

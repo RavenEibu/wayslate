@@ -138,10 +138,15 @@
           <thead><tr><th>Layout</th><th>Structure</th><th>Best for</th></tr></thead>
           <tbody>
             <tr><td><strong>Companion (default for code)</strong></td><td>Separate <code>&lt;project&gt;-context</code> repository linked via <code>[[sources]]</code> in <code>CONTEXT.toml</code>.</td><td>Keeping application Git history clean while evolving decisions, tasks, and notes freely.</td></tr>
-            <tr><td><strong>Inline (default for non-code)</strong></td><td><code>AI_BOOTSTRAP.md</code>, thin adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>CONTEXT.toml</code>, and <code>context.md</code> inside the same repo.</td><td>Personal repos, docs-only repos, or teams that want context versioned atomically with code.</td></tr>
+            <tr><td><strong>Inline (default for non-code)</strong></td><td><code>AI_BOOTSTRAP.md</code>, thin adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>RULES.md</code>, <code>CONTEXT.toml</code>, and <code>context.md</code> inside the same repo.</td><td>Personal repos, docs-only repos, or teams that want context versioned atomically with code.</td></tr>
           </tbody>
         </table>
       </div>
+
+      <p>With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:</p>
+      <ul>
+        <li>An AI client that opens only the code folder will not see the companion by itself. Run <code>wayslate start ~/my-repo --link-code-pointer</code> to add a local <code>AGENTS.md</code> that Git ignores.</li>
+      </ul>
 
       <h2 id="sec-example-connector-manifest">Example connector manifest</h2>
       <div class="code-block">

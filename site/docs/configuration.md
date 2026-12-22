@@ -10,10 +10,13 @@ HTML page: `configuration.html`
 | --- | --- | --- |
 | `CONTEXT.toml` | Project root | Machine-readable project identity, aliases, entry files, registered routes, and linked `[[sources]]`. |
 | `storage-connector.json` | Project root | BYO-Storage backend descriptor (`wayslate-storage-connector/v1`). |
-| `deployment.json` | Project root | Deployment topology (`INDIVIDUAL_WORK` vs. `GIT_REVIEWED_TEAM`) and per-user language settings. |
+| `RULES.md` | Project root | Rules for this project, in plain Markdown. Add one with `wayslate rules add "RULE" --workspace DIR`. |
+| `deployment.json` | Project root | Optional (`--full` or team mode). Deployment topology (`INDIVIDUAL_WORK` vs. `GIT_REVIEWED_TEAM`) and per-user language settings. |
 | `config/knowledge.toml` | `$WAYSLATE_HOME` | Indexed repository roots, glob includes/excludes, and `shared`/`private` visibility. |
-| `config/humans.toml` | `$WAYSLATE_HOME` | Per-user language preferences (`auto` or BCP 47 tag). |
-| `config/providers.toml` | `$WAYSLATE_HOME` | Per-provider skill symlink directories and session log paths. |
+| `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
+| `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
+| `rules/user.md` | `$WAYSLATE_HOME` | Your personal rules for every project. Upgrades never change it. |
+| `.wayslate-state/companions.toml` | `$WAYSLATE_HOME` | Private map from each code repository to its `<project>-context` folder. `wayslate start` writes it. |
 | `projects.toml` | Current directory or `$WAYSLATE_HOME/config/` | Git repositories for `wayslate fleet`. An explicit `--registry` takes precedence. |
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |
 | `.git/wayslate-team.toml` | Git clone-local | Cooperative team hooks, contributor branch prefix, and single-checkout guard state. |
@@ -36,26 +39,48 @@ context = "context.md"
 
 Use this as a complete example in a folder with both named files. In an existing registry, edit the relevant `[[projects]]` entry. From that folder, run `wayslate route --root . --check` and then `wayslate route --root . --project atlas --json`. Confirm the result points to Atlas before adding more aliases.
 
-## 2. `providers.toml` (AI client skill mounts)
+### Code repository and its companion folder
+
+For a code project, `wayslate start` creates a sibling `atlas-context` folder and adds this link to its `CONTEXT.toml`:
 
 ```text
-# Installed clients are detected. Add a table to override one or opt out (enabled = false)
-[providers.claude]
-skills_dir = "~/.claude/skills"
-session_log_dirs = ["~/.claude/projects"]
+[[sources]]
+id = "atlas-code"
+project = "atlas"
+repository = "atlas"
+path = "../atlas"
+role = "code_repository"
+```
 
+The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
+
+## 2. `providers.toml` (AI client skill mounts)
+
+Most people never edit this file. Wayslate finds installed clients and treats them all the same. These are the built-in locations, in alphabetical order:
+
+| Client | Skills folder | Global rules file (`sync --rules`) |
+| --- | --- | --- |
+| `antigravity` | `~/.gemini/config/skills` | `~/.gemini/GEMINI.md` (shared with `gemini-cli`) |
+| `claude` | `~/.claude/skills` | `~/.claude/CLAUDE.md` |
+| `codex` | `~/.codex/skills` | `~/.codex/AGENTS.md` |
+| `copilot` | `~/.copilot/skills` | `~/.copilot/copilot-instructions.md` |
+| `cursor` | `~/.cursor/skills` | None. Set user rules inside Cursor. |
+| `gemini-cli` | `~/.gemini/skills` | `~/.gemini/GEMINI.md` (shared with `antigravity`) |
+| `opencode` | `~/.config/opencode/skills` | `~/.config/opencode/AGENTS.md` |
+| `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` |
+
+Zed and other MCP clients connect through [the MCP server](mcp-integration.md). Web chats and local models without file access work from the files you paste or attach.
+
+```text
+# Move one client's skills folder
 [providers.codex]
-skills_dir = "~/.codex/skills"
-session_log_dirs = ["~/.codex/sessions"]
+skills_dir = "~/agents/codex/skills"
 
-[providers.gemini-cli]
-skills_dir = "~/.gemini/skills"
+# Leave an installed client alone
+[providers.cursor]
+enabled = false
 
-[providers.antigravity]
-skills_dir = "~/.gemini/config/skills"
-
-# Cursor, Windsurf, OpenCode and Copilot also have built-in defaults.
-# Add any other client with its own table
+# Add a client that is not in the list
 [providers.my-client]
 skills_dir = "~/.my-client/skills"
 rules_file = "~/.my-client/RULES.md"
@@ -63,7 +88,7 @@ rules_file = "~/.my-client/RULES.md"
 
 An existing `[providers.gemini]` table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.
 
-`wayslate sync` links skills only. To also copy your approved `rules/user.md` into each client’s global rules file, preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. `wayslate sync --rules --unsync` disconnects the clients and removes the block.
+`wayslate sync` links skills only. To also copy your approved `rules/user.md` into each client’s global rules file, preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. When two clients share a file, the block stays until the last one disconnects. `wayslate sync --rules --unsync` disconnects the clients and removes the block. See [Self-learning and review](learning.md).
 
 ## 3. `knowledge.toml` & `humans.toml`
 

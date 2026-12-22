@@ -9,27 +9,27 @@
 
 ## Getting Started
 
-- [New to AI? Start here](docs/new-to-wayslate.md): Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs auto...
+- [New to AI? Start here](docs/new-to-wayslate.md): What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
 - [Get started in a chat](docs/start-with-ai.md): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying...
 - [Verify your first answer](docs/first-answer.md): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise withou...
-- [CLI quickstart](docs/quickstart.md): One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
+- [CLI quickstart](docs/quickstart.md): One command sets up a project, or adopts a folder you started in a chat.
 - [Installation and home layout](docs/installation.md): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
-- [Example workspaces and templates](docs/examples.md): Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering persona...
+- [Example workspaces and templates](docs/examples.md): Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus...
 - [Troubleshooting](docs/troubleshooting.md): Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produc...
-- [About Wayslate](docs/about.md): Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system inste...
+- [About Wayslate](docs/about.md): Why Wayslate exists, what it stands for, and what is new in this version.
 
 ## Core Concepts
 
-- [Context updates and auto-skills](docs/proactive-loop.md): Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and...
+- [Context updates and auto-skills](docs/proactive-loop.md): What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
 - [Execution modes and privacy](docs/execution-modes.md): Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
-- [Core rules vs. personal rules](docs/core-rules.md): A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
+- [Core rules vs. personal rules](docs/core-rules.md): Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
 - [Project and task routing](docs/routing.md): Resolve projects, storage mounts, and task files offline before an AI starts searching.
 - [Evidence and safety checks](docs/gates.md): Checks that block stale writes, ungrounded claims, and silent cost escalation.
-- [Self-learning and review](docs/learning.md): Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users an...
+- [Self-learning and review](docs/learning.md): How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
 
 ## Skills
 
-- [How skills work](docs/skills-overview.md): Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with...
+- [How skills work](docs/skills-overview.md): A skill is a saved recipe for a task you repeat. Any AI assistant can follow it.
 - [Active skills (36)](docs/skills-active.md): Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 - [Optional skill catalog (100)](docs/skills-catalog.md): Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party M...
 
@@ -48,12 +48,12 @@
 - [Personal data and privacy](docs/privacy.md): Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators wh...
 - [Task threads, handoffs and replay](docs/threads-handoffs.md): Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral repla...
 - [Machines, fleets and upgrades](docs/fleet-rollout.md): Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrad...
-- [Languages](docs/i18n.md): Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages.
+- [Languages](docs/i18n.md): Write in any language and get answers in it. Names work in any script, and your project files keep their own language.
 
 ## Reference
 
 - [CLI command reference (35)](docs/cli-reference.md): All 35 top-level CLI commands and the built-in MCP server.
-- [MCP server and AI clients](docs/mcp-integration.md): Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP to...
+- [MCP server and AI clients](docs/mcp-integration.md): Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
 - [Tools and safety guards](docs/tools-reference.md): Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
 - [Configuration files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
 - [JSON schemas and contracts](docs/schemas.md): All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MCP server and AI clients: Wayslate Docs</title>
-  <meta name="description" content="Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate&#x27;s 15 MCP tools and resources.">
+  <meta name="description" content="Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/mcp-integration.html">
   <link rel="alternate" type="text/markdown" href="mcp-integration.md">
@@ -126,16 +126,21 @@
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Reference</div>
       <h1 tabindex="-1">MCP server and AI clients</h1>
-      <p class="doc-lead">Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate&#x27;s 15 MCP tools and resources.</p>
+      <p class="doc-lead">Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.</p>
       <p class="doc-alt-link"><a class="inline-link" href="mcp-integration.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-connect-a-desktop-client">Connect a desktop client</h2>
+<div class="callout">
+        <div class="callout-title">In plain words: what is MCP?</div>
+        <p>MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.</p>
+      </div>
+
+      <h2 id="sec-connect-a-desktop-client">Connect a desktop client</h2>
       <p>Start with local stdio. The client launches the process and sends requests on standard input. Running <code>wayslate mcp</code> by itself can look idle because it is waiting for those requests.</p>
       <div class="code-block">
         <div class="code-head"><span>Preview a VS Code workspace configuration</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>wayslate mcp --install vscode --dry-run</code></pre>
       </div>
       <p>Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run <code>wayslate mcp --install vscode</code> in the intended project to write <code>.vscode/mcp.json</code>. Restart the client, then ask it to list active skills and read <code>diagnose</code>. Expect the procedure text. To undo the entry, preview <code>wayslate mcp --uninstall vscode --dry-run</code>, then repeat without the preview flag.</p>
-      <p>Other supported install targets are <code>copilot</code> (same as vscode), <code>claude-desktop</code>, <code>claude-code</code>, <code>codex</code>, <code>gemini-cli</code> (<code>~/.gemini/settings.json</code>), <code>antigravity</code> (<code>~/.gemini/config/mcp_config.json</code>), <code>cursor</code>, <code>windsurf</code>, <code>opencode</code> and <code>zed</code>. When you run the install from <code>wayslate.pyz</code>, the entry starts that same file with the current Python. Use <code>--command</code> with the absolute executable path if the client cannot find Wayslate, and <code>--command-arg</code> for anything that must come before <code>mcp</code>. Use the same <code>--config-path</code> override for install and removal.</p>
+      <p>The same command works for every supported client: <code>antigravity</code> (<code>~/.gemini/config/mcp_config.json</code>), <code>claude-code</code>, <code>claude-desktop</code>, <code>codex</code>, <code>copilot</code> (same as vscode), <code>cursor</code>, <code>gemini-cli</code> (<code>~/.gemini/settings.json</code>), <code>opencode</code>, <code>vscode</code>, <code>windsurf</code> and <code>zed</code>. For any other MCP client, use the JSON example at the end of this page. When you run the install from <code>wayslate.pyz</code>, the entry starts that same file with the current Python. Use <code>--command</code> with the absolute executable path if the client cannot find Wayslate, and <code>--command-arg</code> for anything that must come before <code>mcp</code>. Use the same <code>--config-path</code> override for install and removal.</p>
       <h2 id="sec-starting-the-mcp-server">Starting the MCP server</h2>
       <p>For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.</p>
       <div class="code-block">
@@ -155,6 +160,7 @@
         <pre><code>wayslate mcp --install gemini-cli --read-only --shared-only --dry-run</code></pre>
       </div>
       <p>Direct reads of a shared file return its text as written. Search also drops passages that point to private roots, so keep private details out of shared prose.</p>
+      <p>The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your <a href="learning.html">terminal</a>.</p>
       <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
 
       <h2 id="sec-all-15-mcp-tools-exposed">All 15 MCP tools exposed</h2>
@@ -184,7 +190,7 @@
 
       <h2 id="sec-client-configuration-example-json">Client configuration example (JSON)</h2>
       <div class="code-block">
-        <div class="code-head"><span>Claude Desktop, Gemini CLI, Antigravity, Cursor or Windsurf</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Antigravity, Claude Desktop, Cursor, Gemini CLI or Windsurf</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>{
   "mcpServers": {
     "wayslate": {

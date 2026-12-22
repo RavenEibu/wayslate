@@ -4,6 +4,10 @@
 
 HTML page: `team-mode.html`
 
+**In plain words**
+
+Everyone can use the AI they like. The team shares one set of rules and one record per task. Each person works in their own space, and a person approves anything that changes for everybody. Your own style and notes stay private.
+
 ## Four separated authority surfaces
 
 | Surface | Layout | Rule |
@@ -42,6 +46,7 @@ Review any existing hooks or custom hooks path with the maintainer. After approv
 - Each contributor works on their persistent `user/<login>` branch, enforced by `cooperative_branch_guard.py`. Their agents act inside that contributor’s branch and task scope.
 - `single_checkout.py` checks for one registered primary checkout. Coordinate concurrent edits separately.
 - `modules/team/tools/pre_push_check.py` verifies the proposed push and reports task and receipt advisories. Use `team_receipt.py` separately for optional activity records.
+- In a team workspace, `wayslate rules add "RULE" --workspace DIR` writes a proposal under `learning/proposals/`. The shared `RULES.md` changes only after review.
 - Reusable task findings land in `tasks/<id>/candidates/` (or `learning/inbox/`) and promote to shared guidance only after human review.
 - Designated maintainers integrate changes through draft PRs or MRs after verifying exact head and base SHAs. Agents never merge protected branches.
 

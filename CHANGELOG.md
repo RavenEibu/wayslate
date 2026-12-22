@@ -11,7 +11,7 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
   - `wayslate review nominate --help` now lists the values the command accepts.
 - **One workspace layout:**
   - `wayslate start` adopts existing folders and drives (`CONTEXT.md`, `RULES.md`, `Proposals/`) without adding a second state file. Two spellings of the same file are reported as `WORKSPACE_AMBIGUOUS`.
-  - `check`, `doctor`, `route` and `ask` find the companion `<project>-context` workspace from the code repository, its subdirectories and its linked worktrees.
+  - `check`, `doctor`, `route`, `ask`, and `rules` find the companion `<project>-context` workspace from the code repository, its subdirectories, and its linked worktrees.
   - The read-only starting mode is now written `MODE = READ_ONLY`. `MODE = AUDIT` is still accepted.
 - **Retrieval you can rely on:**
   - Times, ratios, image tags and links (`17:00`, `python:3.12`, `mailto:`) no longer hide the text around them.
@@ -32,6 +32,9 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
   - Tests run in a temporary profile and never touch your real home or client folders. Ten end-to-end journeys cover start, learning, retrieval, upgrade, storage, MCP and portable folders.
   - The version has a single source, the wheel, sdist and `wayslate.pyz` carry the same runtime files, and all five examples pass `wayslate check`.
   - Added `tools/dev/release_audit.py`. CI runs it in strict mode and now covers Python 3.13. Releases attach `wayslate.pyz` to the GitHub Release, separate from the PyPI files.
+- **Documentation and website:**
+  - Rewrote the beginner path in `README.md`, `START_WITH_AI.md` and the site: what Day 1 is really like, three pieces to remember, what to say, and what always waits for your yes.
+  - Documented adopting a chat workspace, companion folders, standing rules and `sync --rules` in both the repository and the site, and corrected outdated setup, search and stop-hook descriptions.
 - **Upgrade notes:**
   - Run `wayslate upgrade`. It always refreshes `rules/core.md` and keeps `rules/user.md`, your own skills and kit files you edited.
   - The search index rebuilds itself on the first question. An MCP server started with `--read-only` asks you to run `wayslate index update` instead.

@@ -1,56 +1,83 @@
 # New to AI? How Wayslate grows with you
 
-> Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI.
+> What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
 
 HTML page: `new-to-wayslate.html`
 
 **Pick your starting point**
 
-- **Never used AI workflows before?** Read this page first (5 minutes, zero technical jargon).
-- **Ready to try in a web chat (no installs)?** Jump to [Get started in a chat](start-with-ai.md).
-- **Using a terminal, code editor, or shared team repo?** Jump to [CLI quickstart](quickstart.md) or [Team cooperative mode](team-mode.md).
+- **Never used AI tools before?** Read this page first. It takes about five minutes and needs no technical knowledge.
+- **Ready to try it in a chat, with nothing to install?** Go to [Get started in a chat](start-with-ai.md).
+- **Using a terminal, a code editor or a shared team repository?** Go to [CLI quickstart](quickstart.md) or [Working with a team](team-mode.md).
+
+## The idea in one minute
+
+A new AI chat usually starts from zero. It does not know what you decided yesterday or how you like things done, and what one app remembers stays inside that app.
+
+Wayslate keeps that knowledge in a few files in **your own folder**. Any assistant you give access to that folder can read them before it starts. You can change chats, apps or AI companies and carry on from the same place.
 
 ## What to expect: Day 1 is the foundation, not the finished assistant
 
-Wayslate is **not** a magic app that already knows how you work on Day 1. On your first day, it gives any AI assistant a clean folder with safety guardrails and a place to remember where you left off. It does not yet know your style, your shortcuts, or your recurring routines.
+Wayslate is **not** a magic app that already knows how you work. On Day 1 you get a tidy folder, safety rules and a place to record where you left off. The assistant does not know your style or your routines yet, so you will still correct it, like in any chat.
 
-That is by design. Every time you correct the assistant, state a preference, or repeat a task twice, Wayslate turns that moment into a saved rule or reusable checklist (only after you say yes). The more you use it, the less you have to explain and the more runs smoothly on its own.
+The difference is what happens to each correction:
 
-| Stage | What it feels like | What is happening under the hood |
+|  | Ordinary chat | With Wayslate |
 | --- | --- | --- |
-| **Day 1** | You still explain what you want and correct mistakes, just like in any normal chat. | Your workspace starts with universal safety rules and records today’s decisions in `CONTEXT`. Optionally, answer 3 quick profile questions for a fast head start. |
-| **Week 1** | New chats pick up right where you left off without pasting old conversations. | Your first confirmed preferences live in `RULES`. When you switch chats or try a different AI provider, it already follows your boundaries. |
-| **Month 1** | You ask for an outcome (“close March expenses”, “review this draft”) and the assistant follows your exact checklist. | Repeated tasks have become `SKILLS` you approved. You spend attention on decisions, not re-explaining steps. |
+| **You say** | “Give me a hint before the answer.” | “Give me a hint before the answer.” |
+| **Right now** | It gives you a hint. | It gives you a hint, then asks: “Save this as a rule: always give one hint before the full answer? Save, tweak or skip?” |
+| **Next week, in a new chat** | You explain it again. | It reads your rule and starts with a hint. |
+| **In a different AI app** | You explain it again. | Same folder, same rule, same behavior. |
 
-## The four building blocks in plain language
+One saved correction is a small win. The payoff comes from adding them up:
 
-Whether you use Google Drive, Notion, a local folder, or Git, Wayslate organizes your project into four simple ideas:
+| Stage | What it feels like | What changed in your folder |
+| --- | --- | --- |
+| **Day 1** | You explain what you want and correct mistakes, like in any chat. | Safety rules are in place and today’s decisions are in `CONTEXT`. You can answer three optional questions for a head start. |
+| **Week 1** | New chats pick up where you left off. No pasting old conversations. | Your first approved preferences are in `RULES`, ready for any assistant. |
+| **Month 1** | You ask for a result (“close March expenses”) and the assistant follows your checklist. | Tasks you repeat have become `SKILLS` you approved. You decide, it does the steps. |
 
-| Surface | Plain meaning | When it changes | Everyday examples |
+## Three pieces and a waiting room
+
+It works the same in Google Drive, Notion, a folder on your computer or a code repository. There are three pieces to remember, plus a place where drafts wait for you:
+
+| Piece | In plain words | When it changes | Examples |
 | --- | --- | --- | --- |
-| **Context** (`CONTEXT`) | *“Where we left off”*: current goal, decisions made, open questions, and exact next step. | Updated automatically after real progress; untouched on quick Q&A. | “Hall booked for Friday; still choosing a caterer.” |
-| **Rules** (`RULES`) | *“How I always want you to work”*: permanent preferences and limits checked in every chat. | Only when you explicitly approve a new or updated rule. | “Always give me a hint before the answer.” “Use metric units.” “Never edit the original spreadsheet.” |
-| **Skills** (`SKILLS`) | *“How to do a recurring job step by step”*: saved recipes or checklists pulled out only when that job comes up. | Proposed when you do a multi-step task twice, or when you ask to save a routine. | “Monthly budget reconciliation”, “Scale a baking recipe”, “Review a client brief”. |
-| **Proposals** (`PROPOSALS`) | *“Waiting room for your OK”*: suggested edits to live files or shared team rules waiting for approval. | Whenever a draft needs your review before becoming official. | Suggested budget adjustments, draft changes to a shared team guide. |
+| **Context** (`CONTEXT`) | *“Where we left off”*: the goal, what was decided, what is open and the next step. | By itself after real progress. Simple questions leave it alone. | “Hall booked for Friday. Next: choose a caterer.” |
+| **Rules** (`RULES`) | *“How I always want you to work”*: preferences and limits for every chat. | Only when you say yes. | “Use metric units.” “Never edit the original spreadsheet.” |
+| **Skills** (`SKILLS`) | *“How to repeat a task step by step”*: recipes used only when that task comes up. | Only when you say yes. The assistant offers one when you repeat a task. | “Monthly budget check”, “Scale a baking recipe”. |
+| **Proposals** (`PROPOSALS`) | *“Drafts waiting for your yes or no”*: suggested changes to files that matter. | Whenever something needs your decision. | “Move 40 from travel to food?” |
 
-**Rule of thumb:** if an instruction should apply to *every* conversation (“keep replies short”, “never invent citations”), it belongs in **Rules**. If it is a step-by-step recipe for *one kind of job* (“check a monthly statement”), it belongs in **Skills**.
+**Rule or skill?** If it applies to *every* conversation (“keep replies short”), it is a **rule**. If it is a recipe for *one kind of job* (“how we check the monthly statement”), it is a **skill**.
+
+You will also see a file called `AI_BOOTSTRAP`. It is the front door: it tells any assistant what to read first. You rarely need to open it.
 
 ## What runs on its own vs. what always waits for you
 
-Wayslate makes your assistant proactive **during your chats**. It is not a hidden background program running while your computer is closed, and it never changes your standing rules silently.
+The assistant takes the initiative **during your chats**. Nothing runs in the background after you close them.
 
-| Automatic during your session | Always waits for your explicit “yes” |
+| Automatic, during your chat | Always waits for your “yes” |
 | --- | --- |
-| Reads your bootstrap, rules, and current context when a new chat starts. | Adding, changing, or deleting any standing rule in `RULES`. |
-| Matches the language you write in and explains things in plain everyday words. | Creating, editing, activating, or retiring any saved `SKILL`. |
-| Updates `CONTEXT` after real decisions or completed steps (writes nothing on simple Q&A). | Editing important live files, spreadsheets, or source code. |
-| Notices corrections or tasks you repeated twice and prepares a short draft proposal. | Sharing or promoting changes in a multi-person team workspace. |
+| Reading your rules and context when a chat starts. | Adding, changing or deleting a rule. |
+| Replying in your language, in everyday words. | Creating, changing or retiring a skill. |
+| Updating `CONTEXT` after a decision or a finished step. | Editing your live documents, spreadsheets or code. |
+| Noticing a correction or a repeated task and drafting a short proposal. | Changing anything shared with other people. |
 
-If your chat cannot save files directly (for example, a web chat without folder write access), the assistant prints the exact text ready for you to copy and save yourself.
+Some chats cannot write to your folder. In that case the assistant gives you the exact text to copy and save yourself.
 
 ## How to talk to your assistant (everyday phrases)
 
-In everyday chat mode, you never need special slash commands or terminal tools. Just talk normally:
+There are no commands to memorize. Short phrases in your own words are enough, in any language:
+
+| You say | What should happen |
+| --- | --- |
+| “Check where we left off.” | It reads `CONTEXT` and tells you the last decision and the next step. |
+| “Save this as a rule.” | It shows you one short line, saves it after your yes and shows you the result. |
+| “Turn this into a skill.” | It drafts the steps and the final check for you to approve. |
+| “Audit this before we ship.” | It looks for broken promises and shows the evidence. It changes nothing. |
+| “Which rules and skills are active?” | It lists them in plain language. |
+
+For a more complete result, copy one of these and change the details:
 
 ```text
 Save this as a rule in RULES: always give me one short hint before showing the full answer, and show me the exact line you saved.
@@ -73,7 +100,7 @@ Run our monthly budget check skill on the March statement and list anything that
 ```
 
 ```text
-Explain that in plain everyday words without technical jargon.
+Audit this event plan before we send it. Do not change anything. List each promise it makes, whether it holds, and the evidence.
 ```
 
 ```text
@@ -84,12 +111,26 @@ Read AI_BOOTSTRAP in my project folder and follow its instructions. Tell me wher
 Update CONTEXT with what we decided today. If we hit any preference or repeated routine worth saving, show them in one short list so I can say save, tweak, or skip.
 ```
 
+```text
+Explain that in plain everyday words without technical jargon.
+```
+
+## When it forgets or gets it wrong
+
+Rules guide an assistant. They do not control it, and long chats can lose track of them. Three habits help:
+
+- Say *“Check RULES and try again.”*
+- Ask it to *“show me the line you saved”*. If it cannot show it, assume it was not saved.
+- Start a fresh chat when the current one gets long. Your folder carries the memory, so you lose nothing that was saved.
+
 ## Fast learning without tedium
 
-Teaching your workspace should take seconds, not paperwork:
+Teaching your workspace should take seconds:
 
-- **Optional 1-minute Day-1 head start:** right after setup, tell your assistant three things: how short or detailed you like answers, anything it must never edit without asking, and one task you repeat often. (In shared team workspaces, personal style preferences stay in your private space rather than shared rules.)
-- **One-tap decisions:** when the assistant spots a useful rule or skill, it writes the exact short draft right in chat so you only reply *save*, *tweak*, or *skip*.
-- **Session-end batching:** if several small preferences come up during a busy task, the assistant groups them into one short list at the end instead of interrupting you mid-task. Batching only delays the draft, never your approval.
+- **An optional one-minute head start:** after setup, tell the assistant how short or detailed you like answers, what it must never edit without asking, and one task you repeat often. In a shared team workspace, your personal style stays in your private space.
+- **One-word decisions:** it writes the exact draft in the chat. You reply *save*, *tweak* or *skip*.
+- **One list at the end:** small lessons wait until the task is done and arrive together. Waiting delays the draft. It never skips your approval.
 
-**Two separate ways to grow:** in **chat-only mode** (Drive, Notion, or a folder), everything happens through plain conversation and those five files. If you later install the optional **local CLI or MCP tools**, you unlock offline cited search, secret checks, and team review gates on top of the same core ideas (see [Self-learning and promotion](learning.md)).
+## When you want more
+
+Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the **same folder**. Your `CONTEXT`, rules, skills and proposals stay where they are. See [CLI quickstart](quickstart.md), or [how lessons become rules](learning.md) for the full picture.

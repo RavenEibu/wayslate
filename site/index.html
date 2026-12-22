@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wayslate | Your knowledge, with any AI</title>
-  <meta name="description" content="Wayslate is open source. Keep your notes, rules and skills in files you control and continue with the AI assistant you choose.">
+  <meta name="description" content="Wayslate is open source. Keep where you left off, your rules and your skills in files you control, and continue with any AI assistant.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     (() => {
@@ -64,9 +64,10 @@
       <div class="wrap">
         <div>
           <h2>How it works</h2>
-          <p><strong>Day 1 is the foundation, not a finished assistant.</strong> At first your AI does not know your habits yet. Every time you correct it or repeat a task, Wayslate helps save what worked so you explain less next time and more runs smoothly on its own.</p>
-          <p>Your folder holds three everyday pieces: <strong>Context</strong> (where you left off), <strong>Rules</strong> (preferences checked in every chat), and <strong>Skills</strong> (step-by-step checklists pulled out only when a recurring job comes up).</p>
-          <p><strong>Automatic vs. always-ask:</strong> inside your chats (never as a hidden background daemon), your assistant updates Context after real progress and drafts short proposals. It never edits your standing Rules or Skills without your explicit yes.</p>
+          <p>Your folder holds three pieces that any AI can read. <strong>Context</strong> is where we left off. <strong>Rules</strong> are how you always want it to work. <strong>Skills</strong> are how to repeat a task step by step.</p>
+          <p><strong>Day 1 is the foundation.</strong> Your AI does not know your habits yet, and you still correct it like in any chat. The difference: a correction you approve becomes a rule, and a task you repeat becomes a skill. Each week you explain less.</p>
+          <p><strong>You stay in charge.</strong> During your chats, the assistant keeps Context up to date and drafts proposals. Rules, skills and your real files change only when you say yes. Nothing runs in the background.</p>
+          <p><strong>Just talk to it:</strong> “Check where we left off.” “Save this as a rule.” “Turn this into a skill.” “Audit this before we ship.”</p>
           <p><a class="inline-link" href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide →</a></p>
         </div>
         <div id="demos">
@@ -74,7 +75,7 @@
           <details open>
             <summary>Language learning</summary>
             <blockquote>“Give me one hint before you show me the answer.”</blockquote>
-            <p>With your approval, the assistant saves that preference as a rule. Tomorrow’s tutor starts with a hint, even in a brand-new chat.</p>
+            <p>The assistant asks, “Save this as a rule?” You say yes. Tomorrow’s tutor starts with a hint, in a new chat or a different AI.</p>
           </details>
           <details>
             <summary>Fiction writing</summary>
@@ -105,7 +106,7 @@
       <div class="setup">
         <article>
           <h3>In a chat</h3>
-          <p>Paste the prompt into a chat that can open links. Choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
+          <p>The easiest way to begin. There is nothing to install. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
           <div class="setup-prompt">
             <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub ↗</a>
           </div>
@@ -113,7 +114,7 @@
         </article>
         <article id="local-setup">
           <h3>In a terminal</h3>
-          <p>Use the same core rules to search offline, see where an answer came from and check for outdated sources. You can also connect an assistant through MCP, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
+          <p>Search your files offline, see where an answer came from and catch outdated sources. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also connect an assistant through MCP, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
           <div class="code-block local-code">
             <div class="code-head">
               <div class="installers" role="group" aria-label="Wayslate runtime mode">
@@ -157,14 +158,16 @@ wayslate start ~/my-project</code></pre>
     <section class="wrap chapter reference">
       <div>
         <h2>Documentation</h2>
-        <p>Start with the plain-language beginner guide, or jump straight to storage connectors, local search, and team setups.</p>
+        <p>Start with the plain-language beginner guide, or jump straight to what you need.</p>
         <a href="docs.html">Open the manual →</a>
       </div>
       <nav aria-label="Guides">
         <a href="docs/new-to-wayslate.html">New to AI? Start here</a>
+        <a href="docs/learning.html">How a correction becomes a rule</a>
+        <a href="docs/skills-overview.html">How skills work</a>
         <a href="docs/storage-overview.html">Storage overview</a>
         <a href="docs/execution-modes.html">Execution modes and privacy</a>
-        <a href="docs/proactive-loop.html">Context updates and auto-skills</a>
+        <a href="docs/mcp-integration.html">MCP server and AI clients</a>
         <a href="enterprise.html">For companies and organizations</a>
         <a href="docs/cli-reference.html">CLI command reference</a>
       </nav>

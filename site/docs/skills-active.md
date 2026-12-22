@@ -10,6 +10,7 @@ In any synced AI client after `wayslate sync`, invoke a skill by name or ask you
 
 ## Which skill should I try first?
 
+- Before you ship, sign or publish anything, use [audit](skills-active.md#audit). It tests software, documents, finances or agent instructions and changes nothing.
 - For unfamiliar code, use [how](skills-active.md#how) to trace behavior or [why](skills-active.md#why) to recover the decision behind it.
 - For a bug, [reproduce it](skills-active.md#diagnose), [write a regression test](skills-active.md#tdd), then [review the fix](skills-active.md#review-change).
 - When work pauses, [prepare a handoff](skills-active.md#handoff). When a missing capability prevents progress, use [unblock-handoff](skills-active.md#unblock-handoff).
@@ -81,7 +82,7 @@ Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, t
 
 ### audit
 
-Runs a strictly read-only (`MODE = READ_ONLY`) adversarial audit of any system, document set, financial record, contract, process, or AI workspace by testing explicit and implied promises against isolated cold-start evidence. Use it before releases, sign-offs, or whenever you need proof that every promise holds end-to-end.
+Tries to prove that something does *not* keep its promises, and reports what survives. It works on software, documents, contracts, financial records, processes and AI instructions. It is strictly read-only (`MODE = READ_ONLY`) and tests on isolated copies, starting from scratch like a new user would. Use it before a release or a sign-off. For a single diff use [review-change](skills-active.md#review-change). For a known bug use [diagnose](skills-active.md#diagnose).
 
 ```text
 Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.

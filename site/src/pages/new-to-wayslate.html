@@ -1,58 +1,88 @@
 <div class="callout">
         <div class="callout-title">Pick your starting point</div>
         <ul>
-          <li><strong>Never used AI workflows before?</strong> Read this page first (5 minutes, zero technical jargon).</li>
-          <li><strong>Ready to try in a web chat (no installs)?</strong> Jump to <a class="inline-link" href="#start-with-ai">Get started in a chat</a>.</li>
-          <li><strong>Using a terminal, code editor, or shared team repo?</strong> Jump to <a class="inline-link" href="#quickstart">CLI quickstart</a> or <a class="inline-link" href="#team-mode">Team cooperative mode</a>.</li>
+          <li><strong>Never used AI tools before?</strong> Read this page first. It takes about five minutes and needs no technical knowledge.</li>
+          <li><strong>Ready to try it in a chat, with nothing to install?</strong> Go to <a class="inline-link" href="#start-with-ai">Get started in a chat</a>.</li>
+          <li><strong>Using a terminal, a code editor or a shared team repository?</strong> Go to <a class="inline-link" href="#quickstart">CLI quickstart</a> or <a class="inline-link" href="#team-mode">Working with a team</a>.</li>
         </ul>
       </div>
 
+      <h2>The idea in one minute</h2>
+      <p>A new AI chat usually starts from zero. It does not know what you decided yesterday or how you like things done, and what one app remembers stays inside that app.</p>
+      <p>Wayslate keeps that knowledge in a few files in <strong>your own folder</strong>. Any assistant you give access to that folder can read them before it starts. You can change chats, apps or AI companies and carry on from the same place.</p>
+
       <h2>What to expect: Day 1 is the foundation, not the finished assistant</h2>
-      <p>Wayslate is <strong>not</strong> a magic app that already knows how you work on Day 1. On your first day, it gives any AI assistant a clean folder with safety guardrails and a place to remember where you left off. It does not yet know your style, your shortcuts, or your recurring routines.</p>
-      <p>That is by design. Every time you correct the assistant, state a preference, or repeat a task twice, Wayslate turns that moment into a saved rule or reusable checklist (only after you say yes). The more you use it, the less you have to explain and the more runs smoothly on its own.</p>
+      <p>Wayslate is <strong>not</strong> a magic app that already knows how you work. On Day 1 you get a tidy folder, safety rules and a place to record where you left off. The assistant does not know your style or your routines yet, so you will still correct it, like in any chat.</p>
+      <p>The difference is what happens to each correction:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Stage</th><th>What it feels like</th><th>What is happening under the hood</th></tr></thead>
+          <thead><tr><th></th><th>Ordinary chat</th><th>With Wayslate</th></tr></thead>
           <tbody>
-            <tr><td><strong>Day 1</strong></td><td>You still explain what you want and correct mistakes, just like in any normal chat.</td><td>Your workspace starts with universal safety rules and records today&rsquo;s decisions in <code>CONTEXT</code>. Optionally, answer 3 quick profile questions for a fast head start.</td></tr>
-            <tr><td><strong>Week 1</strong></td><td>New chats pick up right where you left off without pasting old conversations.</td><td>Your first confirmed preferences live in <code>RULES</code>. When you switch chats or try a different AI provider, it already follows your boundaries.</td></tr>
-            <tr><td><strong>Month 1</strong></td><td>You ask for an outcome (&ldquo;close March expenses&rdquo;, &ldquo;review this draft&rdquo;) and the assistant follows your exact checklist.</td><td>Repeated tasks have become <code>SKILLS</code> you approved. You spend attention on decisions, not re-explaining steps.</td></tr>
+            <tr><td><strong>You say</strong></td><td>&ldquo;Give me a hint before the answer.&rdquo;</td><td>&ldquo;Give me a hint before the answer.&rdquo;</td></tr>
+            <tr><td><strong>Right now</strong></td><td>It gives you a hint.</td><td>It gives you a hint, then asks: &ldquo;Save this as a rule: always give one hint before the full answer? Save, tweak or skip?&rdquo;</td></tr>
+            <tr><td><strong>Next week, in a new chat</strong></td><td>You explain it again.</td><td>It reads your rule and starts with a hint.</td></tr>
+            <tr><td><strong>In a different AI app</strong></td><td>You explain it again.</td><td>Same folder, same rule, same behavior.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>One saved correction is a small win. The payoff comes from adding them up:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Stage</th><th>What it feels like</th><th>What changed in your folder</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Day 1</strong></td><td>You explain what you want and correct mistakes, like in any chat.</td><td>Safety rules are in place and today&rsquo;s decisions are in <code>CONTEXT</code>. You can answer three optional questions for a head start.</td></tr>
+            <tr><td><strong>Week 1</strong></td><td>New chats pick up where you left off. No pasting old conversations.</td><td>Your first approved preferences are in <code>RULES</code>, ready for any assistant.</td></tr>
+            <tr><td><strong>Month 1</strong></td><td>You ask for a result (&ldquo;close March expenses&rdquo;) and the assistant follows your checklist.</td><td>Tasks you repeat have become <code>SKILLS</code> you approved. You decide, it does the steps.</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h2>The four building blocks in plain language</h2>
-      <p>Whether you use Google Drive, Notion, a local folder, or Git, Wayslate organizes your project into four simple ideas:</p>
+      <h2 data-slug="the-four-building-blocks-in-plain-language">Three pieces and a waiting room</h2>
+      <p>It works the same in Google Drive, Notion, a folder on your computer or a code repository. There are three pieces to remember, plus a place where drafts wait for you:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Surface</th><th>Plain meaning</th><th>When it changes</th><th>Everyday examples</th></tr></thead>
+          <thead><tr><th>Piece</th><th>In plain words</th><th>When it changes</th><th>Examples</th></tr></thead>
           <tbody>
-            <tr><td><strong>Context</strong> (<code>CONTEXT</code>)</td><td><em>&ldquo;Where we left off&rdquo;</em>: current goal, decisions made, open questions, and exact next step.</td><td>Updated automatically after real progress; untouched on quick Q&amp;A.</td><td>&ldquo;Hall booked for Friday; still choosing a caterer.&rdquo;</td></tr>
-            <tr><td><strong>Rules</strong> (<code>RULES</code>)</td><td><em>&ldquo;How I always want you to work&rdquo;</em>: permanent preferences and limits checked in every chat.</td><td>Only when you explicitly approve a new or updated rule.</td><td>&ldquo;Always give me a hint before the answer.&rdquo; &ldquo;Use metric units.&rdquo; &ldquo;Never edit the original spreadsheet.&rdquo;</td></tr>
-            <tr><td><strong>Skills</strong> (<code>SKILLS</code>)</td><td><em>&ldquo;How to do a recurring job step by step&rdquo;</em>: saved recipes or checklists pulled out only when that job comes up.</td><td>Proposed when you do a multi-step task twice, or when you ask to save a routine.</td><td>&ldquo;Monthly budget reconciliation&rdquo;, &ldquo;Scale a baking recipe&rdquo;, &ldquo;Review a client brief&rdquo;.</td></tr>
-            <tr><td><strong>Proposals</strong> (<code>PROPOSALS</code>)</td><td><em>&ldquo;Waiting room for your OK&rdquo;</em>: suggested edits to live files or shared team rules waiting for approval.</td><td>Whenever a draft needs your review before becoming official.</td><td>Suggested budget adjustments, draft changes to a shared team guide.</td></tr>
+            <tr><td><strong>Context</strong> (<code>CONTEXT</code>)</td><td><em>&ldquo;Where we left off&rdquo;</em>: the goal, what was decided, what is open and the next step.</td><td>By itself after real progress. Simple questions leave it alone.</td><td>&ldquo;Hall booked for Friday. Next: choose a caterer.&rdquo;</td></tr>
+            <tr><td><strong>Rules</strong> (<code>RULES</code>)</td><td><em>&ldquo;How I always want you to work&rdquo;</em>: preferences and limits for every chat.</td><td>Only when you say yes.</td><td>&ldquo;Use metric units.&rdquo; &ldquo;Never edit the original spreadsheet.&rdquo;</td></tr>
+            <tr><td><strong>Skills</strong> (<code>SKILLS</code>)</td><td><em>&ldquo;How to repeat a task step by step&rdquo;</em>: recipes used only when that task comes up.</td><td>Only when you say yes. The assistant offers one when you repeat a task.</td><td>&ldquo;Monthly budget check&rdquo;, &ldquo;Scale a baking recipe&rdquo;.</td></tr>
+            <tr><td><strong>Proposals</strong> (<code>PROPOSALS</code>)</td><td><em>&ldquo;Drafts waiting for your yes or no&rdquo;</em>: suggested changes to files that matter.</td><td>Whenever something needs your decision.</td><td>&ldquo;Move 40 from travel to food?&rdquo;</td></tr>
           </tbody>
         </table>
       </div>
-      <p><strong>Rule of thumb:</strong> if an instruction should apply to <em>every</em> conversation (&ldquo;keep replies short&rdquo;, &ldquo;never invent citations&rdquo;), it belongs in <strong>Rules</strong>. If it is a step-by-step recipe for <em>one kind of job</em> (&ldquo;check a monthly statement&rdquo;), it belongs in <strong>Skills</strong>.</p>
+      <p><strong>Rule or skill?</strong> If it applies to <em>every</em> conversation (&ldquo;keep replies short&rdquo;), it is a <strong>rule</strong>. If it is a recipe for <em>one kind of job</em> (&ldquo;how we check the monthly statement&rdquo;), it is a <strong>skill</strong>.</p>
+      <p>You will also see a file called <code>AI_BOOTSTRAP</code>. It is the front door: it tells any assistant what to read first. You rarely need to open it.</p>
 
       <h2>What runs on its own vs. what always waits for you</h2>
-      <p>Wayslate makes your assistant proactive <strong>during your chats</strong>. It is not a hidden background program running while your computer is closed, and it never changes your standing rules silently.</p>
+      <p>The assistant takes the initiative <strong>during your chats</strong>. Nothing runs in the background after you close them.</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Automatic during your session</th><th>Always waits for your explicit &ldquo;yes&rdquo;</th></tr></thead>
+          <thead><tr><th>Automatic, during your chat</th><th>Always waits for your &ldquo;yes&rdquo;</th></tr></thead>
           <tbody>
-            <tr><td>Reads your bootstrap, rules, and current context when a new chat starts.</td><td>Adding, changing, or deleting any standing rule in <code>RULES</code>.</td></tr>
-            <tr><td>Matches the language you write in and explains things in plain everyday words.</td><td>Creating, editing, activating, or retiring any saved <code>SKILL</code>.</td></tr>
-            <tr><td>Updates <code>CONTEXT</code> after real decisions or completed steps (writes nothing on simple Q&amp;A).</td><td>Editing important live files, spreadsheets, or source code.</td></tr>
-            <tr><td>Notices corrections or tasks you repeated twice and prepares a short draft proposal.</td><td>Sharing or promoting changes in a multi-person team workspace.</td></tr>
+            <tr><td>Reading your rules and context when a chat starts.</td><td>Adding, changing or deleting a rule.</td></tr>
+            <tr><td>Replying in your language, in everyday words.</td><td>Creating, changing or retiring a skill.</td></tr>
+            <tr><td>Updating <code>CONTEXT</code> after a decision or a finished step.</td><td>Editing your live documents, spreadsheets or code.</td></tr>
+            <tr><td>Noticing a correction or a repeated task and drafting a short proposal.</td><td>Changing anything shared with other people.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>If your chat cannot save files directly (for example, a web chat without folder write access), the assistant prints the exact text ready for you to copy and save yourself.</p>
+      <p>Some chats cannot write to your folder. In that case the assistant gives you the exact text to copy and save yourself.</p>
 
       <h2>How to talk to your assistant (everyday phrases)</h2>
-      <p>In everyday chat mode, you never need special slash commands or terminal tools. Just talk normally:</p>
+      <p>There are no commands to memorize. Short phrases in your own words are enough, in any language:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>You say</th><th>What should happen</th></tr></thead>
+          <tbody>
+            <tr><td>&ldquo;Check where we left off.&rdquo;</td><td>It reads <code>CONTEXT</code> and tells you the last decision and the next step.</td></tr>
+            <tr><td>&ldquo;Save this as a rule.&rdquo;</td><td>It shows you one short line, saves it after your yes and shows you the result.</td></tr>
+            <tr><td>&ldquo;Turn this into a skill.&rdquo;</td><td>It drafts the steps and the final check for you to approve.</td></tr>
+            <tr><td>&ldquo;Audit this before we ship.&rdquo;</td><td>It looks for broken promises and shows the evidence. It changes nothing.</td></tr>
+            <tr><td>&ldquo;Which rules and skills are active?&rdquo;</td><td>It lists them in plain language.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>For a more complete result, copy one of these and change the details:</p>
 
       <div class="code-block prompt-block">
         <div class="code-head"><span>1. Save a standing rule</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
@@ -70,18 +100,18 @@
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>4. Inspect what the assistant currently remembers</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>4. See what the assistant currently remembers</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
         <pre><code>Summarize the active rules in RULES, the saved skills in SKILLS, and the current next step in CONTEXT in plain language.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>5. Run a saved skill naturally</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>5. Run a saved skill</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
         <pre><code>Run our monthly budget check skill on the March statement and list anything that needs my decision one item at a time.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>6. Switch detail level anytime</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Explain that in plain everyday words without technical jargon.</code></pre>
+        <div class="code-head"><span>6. Check something important without changing it</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <pre><code>Audit this event plan before we send it. Do not change anything. List each promise it makes, whether it holds, and the evidence.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
@@ -90,15 +120,30 @@
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>8. Wrap up and learn at the end of a session</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>8. Wrap up a session</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
         <pre><code>Update CONTEXT with what we decided today. If we hit any preference or repeated routine worth saving, show them in one short list so I can say save, tweak, or skip.</code></pre>
       </div>
 
-      <h2>Fast learning without tedium</h2>
-      <p>Teaching your workspace should take seconds, not paperwork:</p>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>9. Ask for simpler words</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <pre><code>Explain that in plain everyday words without technical jargon.</code></pre>
+      </div>
+
+      <h2>When it forgets or gets it wrong</h2>
+      <p>Rules guide an assistant. They do not control it, and long chats can lose track of them. Three habits help:</p>
       <ul>
-        <li><strong>Optional 1-minute Day-1 head start:</strong> right after setup, tell your assistant three things: how short or detailed you like answers, anything it must never edit without asking, and one task you repeat often. (In shared team workspaces, personal style preferences stay in your private space rather than shared rules.)</li>
-        <li><strong>One-tap decisions:</strong> when the assistant spots a useful rule or skill, it writes the exact short draft right in chat so you only reply <em>save</em>, <em>tweak</em>, or <em>skip</em>.</li>
-        <li><strong>Session-end batching:</strong> if several small preferences come up during a busy task, the assistant groups them into one short list at the end instead of interrupting you mid-task. Batching only delays the draft, never your approval.</li>
+        <li>Say <em>&ldquo;Check RULES and try again.&rdquo;</em></li>
+        <li>Ask it to <em>&ldquo;show me the line you saved&rdquo;</em>. If it cannot show it, assume it was not saved.</li>
+        <li>Start a fresh chat when the current one gets long. Your folder carries the memory, so you lose nothing that was saved.</li>
       </ul>
-      <p><strong>Two separate ways to grow:</strong> in <strong>chat-only mode</strong> (Drive, Notion, or a folder), everything happens through plain conversation and those five files. If you later install the optional <strong>local CLI or MCP tools</strong>, you unlock offline cited search, secret checks, and team review gates on top of the same core ideas (see <a class="inline-link" href="#learning">Self-learning and promotion</a>).</p>
+
+      <h2>Fast learning without tedium</h2>
+      <p>Teaching your workspace should take seconds:</p>
+      <ul>
+        <li><strong>An optional one-minute head start:</strong> after setup, tell the assistant how short or detailed you like answers, what it must never edit without asking, and one task you repeat often. In a shared team workspace, your personal style stays in your private space.</li>
+        <li><strong>One-word decisions:</strong> it writes the exact draft in the chat. You reply <em>save</em>, <em>tweak</em> or <em>skip</em>.</li>
+        <li><strong>One list at the end:</strong> small lessons wait until the task is done and arrive together. Waiting delays the draft. It never skips your approval.</li>
+      </ul>
+
+      <h2>When you want more</h2>
+      <p>Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the <strong>same folder</strong>. Your <code>CONTEXT</code>, rules, skills and proposals stay where they are. See <a class="inline-link" href="#quickstart">CLI quickstart</a>, or <a class="inline-link" href="#learning">how lessons become rules</a> for the full picture.</p>

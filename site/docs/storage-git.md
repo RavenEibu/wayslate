@@ -15,7 +15,11 @@ When you run `wayslate start ~/my-repo` on a code repository (detected via `src/
 | Layout | Structure | Best for |
 | --- | --- | --- |
 | **Companion (default for code)** | Separate `<project>-context` repository linked via `[[sources]]` in `CONTEXT.toml`. | Keeping application Git history clean while evolving decisions, tasks, and notes freely. |
-| **Inline (default for non-code)** | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repos, docs-only repos, or teams that want context versioned atomically with code. |
+| **Inline (default for non-code)** | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `RULES.md`, `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repos, docs-only repos, or teams that want context versioned atomically with code. |
+
+With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so `check`, `doctor`, `route`, `ask`, and `rules` work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:
+
+- An AI client that opens only the code folder will not see the companion by itself. Run `wayslate start ~/my-repo --link-code-pointer` to add a local `AGENTS.md` that Git ignores.
 
 ## Example connector manifest
 

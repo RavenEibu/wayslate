@@ -19,17 +19,19 @@ wayslate doctor . --home</code></pre>
 │   └── knowledge.toml       # Registered source roots / storage caches
 ├── rules/
 │   ├── core.md              # Universal baseline (portable across updates)
-│   ├── user.md              # Personal rules evolved from approved lessons
+│   ├── user.md              # Your rules (wayslate rules add ... --global)
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
 ├── skills/                  # {{ACTIVE_SKILLS_COUNT}} active skills linked into AI providers
 ├── catalog/                 # {{CATALOG_SKILLS_COUNT}} inactive catalog skills (activate on demand)
+├── library.md               # Notes about your tools and models
 ├── learning/
 │   ├── inbox/               # Unreviewed lessons from wayslate learn
 │   ├── proposals/           # Patches waiting for human approval
 │   ├── decisions/           # Review history
 │   ├── applied/             # Approved and applied history
 │   └── routing.jsonl        # Model routing audit log
-└── .wayslate-state/         # Index, pack receipts, locks and goal state</code></pre>
+└── .wayslate-state/         # Index, receipts, locks, goals and companions.toml
+                             # (which code repo uses which -context folder)</code></pre>
       </div>
 
       <div class="callout tip">

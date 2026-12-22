@@ -1,6 +1,6 @@
 # Context updates and auto-skills
 
-> Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.
+> What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
 
 HTML page: `proactive-loop.html`
 
@@ -10,6 +10,8 @@ Wayslate guides your assistant during active sessions. It does not run a backgro
 
 ## Automatic vs. always-ask boundary
 
+The rule is simple: the assistant keeps *where we left off* up to date by itself. Anything that changes *how it works* or *your real files* needs your yes.
+
 | Runs automatically in your session | Always waits for your explicit approval |
 | --- | --- |
 | Reads `AI_BOOTSTRAP`, `RULES`, and active `CONTEXT` on startup. | Adding, editing, or removing standing `RULES`. |
@@ -18,6 +20,8 @@ Wayslate guides your assistant during active sessions. It does not run a backgro
 | Spots corrections and repeated routines (2+ times) and drafts one-tap proposals (batched at task close). | Merging branches or promoting lessons into shared team rules. |
 
 ## How every turn works
+
+This is the instruction assistants follow. You do not need to learn it:
 
 ```text
 1. ENTRY       Read AI_BOOTSTRAP + RULES + CONTEXT (only the active scope)
@@ -35,7 +39,7 @@ Wayslate guides your assistant during active sessions. It does not run a backgro
 | Case | Setup | How Wayslate behaves |
 | --- | --- | --- |
 | **Single provider** | One web chat, one IDE assistant, or one local Ollama model | When a thread hits its limit or you return tomorrow, a new chat reads yesterday’s last turn delta from `CONTEXT` and continues immediately. |
-| **Multiple providers** | Web chat + OpenCode + Copilot + OpenRouter + local 27B model | Switch providers between morning and afternoon or switch models per task. Give each assistant access to the same `AI_BOOTSTRAP`, `CONTEXT`, `RULES`, and `SKILLS`. |
+| **Multiple providers** | For example, a web chat, a code editor and a local 27B model | Switch providers between morning and afternoon or switch models per task. Give each assistant access to the same `AI_BOOTSTRAP`, `CONTEXT`, `RULES`, and `SKILLS`. |
 | **Any language** | English, Spanish, Chinese, Japanese, French, or multilingual teams | Global core rules stay in English. Write in Spanish and the agent works in Spanish; write in Chinese and it works in Chinese, with zero manual setup. |
 | **Easy solo default** | Everyday personal or solo work | Self-learning and auto-skills run proactively in plain conversation. After approval, verify the saved file or copy the proposed text into it. |
 | **Advanced & teams** | Power users, shared repos, or regulated teams | Turn on promotion gates: candidates enter `learning/inbox/`, pass steward review or PR (`wayslate review` / `wayslate apply`), and can promote into shared or upstream repositories. |

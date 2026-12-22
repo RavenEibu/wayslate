@@ -7,41 +7,41 @@ This file is a bounded overview sized for local 27B models. Follow each docs/<sl
 ## Getting started
 
 ### New to AI? How Wayslate grows with you (`docs/new-to-wayslate.md`)
-Plain-language guide for beginners: why Day 1 is just the starting slate, how Context, Rules, and Skills differ, what runs automatically vs. what always asks you, and everyday phrases to guide any AI.
-Sections: What to expect: Day 1 is the foundation, not the finished assistant; The four building blocks in plain language; What runs on its own vs. what always waits for you; How to talk to your assistant (everyday phrases); Fast learning without tedium
+What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
+Sections: The idea in one minute; What to expect: Day 1 is the foundation, not the finished assistant; Three pieces and a waiting room; What runs on its own vs. what always waits for you; How to talk to your assistant (everyday phrases); When it forgets or gets it wrong; Fast learning without tedium; When you want more
 
 ### Get started in a chat (`docs/start-with-ai.md`)
 Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
-Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check your workspace; 4. Resume in a new chat; Test a handoff without sharing your chat; Growing to multiple tasks and teammates; Optional tools
+Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check your workspace; Teach it your first rule; 4. Resume in a new chat; Test a handoff without sharing your chat; Growing to multiple tasks and teammates; Optional tools
 
 ### Verify your first answer (`docs/first-answer.md`)
 Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
 Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### CLI quickstart (`docs/quickstart.md`)
-One command sets up your personal home, universal core rules, personal rules file, skills, and project adapters.
-Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Non-interactive setup; Starter commands for day-to-day work
+One command sets up a project, or adopts a folder you started in a chat.
+Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 Sections: Setting WAYSLATE_HOME; Home directory structure
 
 ### Example workspaces and templates (`docs/examples.md`)
-Five synthetic, runnable reference workspaces under examples/ plus reusable starter templates under templates/ covering personal, team, creative, and CAD workflows.
-Sections: Why start from an example; The 5 reference workspaces; Try a question in each workspace; Try an example locally; Starter templates (templates/)
+Five fictional workspaces you can read or run: a household budget, a garden log, a team project, music and building plans. Plus starter templates.
+Sections: Why start from an example; The 5 reference workspaces; Try a question in each workspace; Try an example locally; Turn a chat workspace into a local one; Starter templates (templates/)
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; A skill is missing or a patch failed; What to include in a bug report
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; WORKSPACE_AMBIGUOUS; rules add says there is no terminal; A skill is missing or a patch failed; What to include in a bug report
 
 ### About Wayslate (`docs/about.md`)
-Wayslate is a provider-neutral, storage-agnostic context and learning framework built so value accumulates in your system instead of disappearing when a chat ends.
-Sections: The original problem Wayslate solved; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
+Why Wayslate exists, what it stands for, and what is new in this version.
+Sections: The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ## Core concepts
 
 ### Context updates and auto-skills (`docs/proactive-loop.md`)
-Continue tomorrow in any AI provider, with per-turn context updates, automatic language detection, proactive self-learning, and auto-skills active by default.
+What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
 Sections: Automatic vs. always-ask boundary; How every turn works; Real user cases; Proactive auto-skills
 
 ### Execution modes and privacy (`docs/execution-modes.md`)
@@ -49,8 +49,8 @@ Wayslate adapts to chat-only users, cloud API routers, local executors, and air-
 Sections: Supported execution modes; Privacy and cost presets; Five execution layers
 
 ### Core rules vs. personal rules (`docs/core-rules.md`)
-A compact universal baseline ships out of the box, while your personal working rules accumulate from approved lessons.
-Sections: Three-tier rule precedence; The 9 universal core rules
+Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
+Sections: Three-tier rule precedence; The 9 universal core rules; Read-only mode and the audit skill
 
 ### Project and task routing (`docs/routing.md`)
 Resolve projects, storage mounts, and task files offline before an AI starts searching.
@@ -61,14 +61,14 @@ Checks that block stale writes, ungrounded claims, and silent cost escalation.
 Sections: Invariants enforced in code; Freshness gate & freshness classes; Evidence claim gate & factual domain separation; Behavioral replay harness
 
 ### Self-learning and review (`docs/learning.md`)
-Proactive self-learning and auto-skills are on by default for easy everyday use, with opt-in review gates for advanced users and teams.
-Sections: Easy default vs. advanced promotion; The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
+How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
+Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client (optional); The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
 
 ## Skills
 
 ### How skills work (`docs/skills-overview.md`)
-Skills are portable, plain-Markdown procedures (SKILL.md) that teach any AI assistant how to execute repeatable workflows with consistent rigor.
-Sections: What is a Wayslate skill?; How skills load across environments; Managing skills from the CLI; Import, disconnect or retire?; Creating your own skills (skill-forge & Auto-Skills)
+A skill is a saved recipe for a task you repeat. Any AI assistant can follow it.
+Sections: Skills you can ask for today; What is a Wayslate skill?; How skills load across environments; Managing skills from the CLI; Import, disconnect or retire?; Creating your own skills (skill-forge & Auto-Skills)
 
 ### Active skills (36) (`docs/skills-active.md`)
 Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
@@ -123,17 +123,17 @@ Inspect which machine you are running on, diagnose full environments, inventory 
 Sections: 1. Host & Environment Awareness (wayslate where); 2. Full-Environment Diagnostics (wayslate doctor & check); 3. Multi-Repo Fleet & Team Status (wayslate fleet, team-status); 4. Release Rollouts & Upgrades (wayslate rollout, upgrade); 5. Onboarding & Ephemeral Cleanup (onboard, preflight, clean)
 
 ### Languages (`docs/i18n.md`)
-Global English core rules, automatic per-user language detection, CLI resolution order, and untouched project languages.
-Sections: 1. Three-layer language separation; 2. Configuring per-user preferences (humans.toml); 3. CLI resolution precedence (wayslate lang)
+Write in any language and get answers in it. Names work in any script, and your project files keep their own language.
+Sections: 1. Three-layer language separation; 2. Configuring per-user preferences (humans.toml); Names in any script (WAYSLATE_HUMAN); 3. CLI resolution precedence (wayslate lang)
 
 ## Reference
 
 ### CLI command reference (35) (`docs/cli-reference.md`)
 All 35 top-level CLI commands and the built-in MCP server.
-Sections: Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
+Sections: Find a command by task; Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
-Connect Claude, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Copilot, OpenCode, Zed, or Open WebUI to Wayslate's 15 MCP tools and resources.
+Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
 Sections: Connect a desktop client; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
 ### Tools and safety guards (`docs/tools-reference.md`)
