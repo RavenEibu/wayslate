@@ -25,7 +25,8 @@ Typical triggers: your own mistake and its cause; the user corrected the approac
 - Repeating an existing observation is a no-op (`wayslate learn` detects exact duplicates; for the rest, search first with `grep -ril <word> "$WAYSLATE_HOME/learning"`).
 - A command that failed once is not a lesson: you need the cause.
 - Never include credentials, tokens, passwords, or private data. `wayslate learn` rejects text that looks like a secret value; if it rejects yours, follow the line it prints and rephrase instead of retrying the same text.
-- What you learned **about the human as a person** (preferences, how they want to be assisted, their own rules) is not a generic lesson: it belongs in their private context repository (if they have one). Domain-specific work matters belong in the project's own repository.
+- A **preference or working rule of the human** is a rule, not a generic lesson. Show the exact line and, after a yes, save it with `wayslate rules add "<rule>" --global --yes` (`rules/user.md`, every project) or `wayslate rules add "<rule>" --workspace . --yes` (this project's `RULES.md`). In a team workspace the second command writes a proposal.
+- **Sensitive personal facts** (health, family, finances, contact details) go only to the human's private context, if they have one. Never write them to rules, lessons or shared files. Domain-specific work matters belong in the project's own repository.
 
 ## How
 

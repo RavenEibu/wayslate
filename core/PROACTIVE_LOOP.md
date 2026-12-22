@@ -23,9 +23,11 @@ Every turn follows the same five-step loop:
                copy-ready CONTEXT delta block and report TASK_CHECKPOINT_BLOCKED (never claim
                persistence). If read-only Q&A, write nothing (NO-OP).
 5. PROACTIVE   If a reusable lesson, preference, or recurring workflow appeared,
-   IMPROVE     draft the exact 1-line rule or short skill and propose saving it
-               (save / tweak / skip) in plain natural language. Bundle multiple minor
+   IMPROVE     run the matching skill (epistemic-reconcile, learn, skill-forge, improve,
+               agent-retro), draft the exact 1-line rule or short skill and propose saving
+               it (save / tweak / skip) in plain natural language. Bundle multiple minor
                observations at task close instead of interrupting repeatedly.
+               A new multi-step procedure gets a "Seen once: <name>" line in CONTEXT.
 ```
 
 ### What counts as a material turn vs. no-op
@@ -33,6 +35,7 @@ Every turn follows the same five-step loop:
 | Turn outcome | Update `CONTEXT`? | Why |
 |---|---|---|
 | Decision made, preference confirmed, status or next step changed, blocker opened/resolved, artifact created or modified | **Yes (bounded delta)** | Tomorrow's chat (same AI or a different one) resumes from the exact state without re-reading old transcripts. |
+| First sighting of a multi-step procedure that could repeat | **Yes (one `Seen once: <name>` line)** | Chats do not share memory. The line lets a later chat recognize the second time and offer `skill-forge`. |
 | Simple factual lookup, quick explanation, or unchanged state | **No (zero write)** | Keeps storage history clean and prevents noise. |
 
 ## 2. Single-Provider and Multi-Provider Cases
@@ -75,10 +78,21 @@ On Day 1, a workspace has universal safety guardrails but does not yet know your
 
 Skills are reusable procedures loaded only when relevant. An Wayslate agent manages skills proactively instead of waiting for manual CLI commands:
 
-1. **Spot recurring procedures:** When the same multi-step workflow appears twice (for example reconciling monthly statements, reviewing PRs, formatting briefs, or triaging incidents), the agent proactively offers to activate a matching skill from the catalog or forge a new skill.
-2. **Improve skills on real friction:** If an active skill misses a step or causes a user correction, the agent proactively proposes patching that skill right after fixing the task.
+1. **Spot recurring procedures:** The first time a multi-step workflow appears (for example reconciling monthly statements, reviewing PRs, formatting briefs, or triaging incidents), the agent adds `Seen once: <name>` to `CONTEXT`. When the workflow returns, in this chat or any other, the agent runs `skill-forge` and offers to activate a matching skill from the catalog or forge a new skill. It removes the `Seen once:` line after the person decides.
+2. **Improve skills on real friction:** If an active skill misses a step or causes a user correction, the agent runs `epistemic-reconcile` and `learn` on the correction, then uses `skill-forge` to propose patching that skill right after fixing the task. When 5 or more lessons wait in `learning/inbox/`, `improve` drafts the proposals.
 3. **Retire stale skills:** When active skills sit unused for long periods, the agent proposes moving them to `catalog/retired/` so context stays compact and fast.
-4. **Same two-tier approval:** In Default (Easy) mode, a plain-language "yes" saves or updates the skill. In Advanced/Team mode, the agent creates a proposal patch (`wayslate skills activate/retire` + `wayslate apply` + `wayslate sync`).
+4. **Same two-tier approval:** In Default (Easy) mode, a plain-language "yes" saves or updates the skill (`wayslate skills install <draft>` and `wayslate apply <proposal> --yes`, so the change is committed). In Advanced/Team mode, the agent creates a proposal patch (`wayslate skills activate/retire` + `wayslate apply` + `wayslate sync`).
+
+### Turn off a trigger you do not want
+
+Every trigger is on by default. List the ones to turn off in `$WAYSLATE_HOME/config/autonomy.toml` for all your work, or in a workspace's `CONTEXT.toml`:
+
+```toml
+[autonomy]
+disabled_triggers = ["agent-retro", "audit"]
+```
+
+`[learning] auto_triggers = false` turns off the five learning triggers together (`epistemic-reconcile`, `learn`, `skill-forge`, `improve`, `agent-retro`), and a list keeps only the ones it names. You can still ask for any skill by name. These settings never turn off core rules, user rules, or the human approval step.
 
 ## 6. Multiple Tasks & Multi-User Workspaces
 

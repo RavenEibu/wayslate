@@ -5,7 +5,7 @@ description: Provider-neutral delegation and model-tier triage using your own me
 
 # Providers and delegation
 
-Every configured assistant shares the generic Wayslate active skills (`$WAYSLATE_HOME/skills/`: `agent-retro`, `audit`, `benchmark-checklist`, `blast-radius`, `claim-calibrate`, `client-questionnaire`, `compact-capsule`, `create-verification`, `deep-research`, `diagnose`, `epistemic-reconcile`, `explain-simply`, `grill`, `handoff`, `how`, `improve`, `learn`, `local-model-run`, `objective`, `one-by-one-triage`, `plan-change`, `principles`, `privacy-gate`, `promotion-review`, `providers`, `review-change`, `rollout-upgrade`, `skill-forge`, `tdd`, `to-spec`, `tune-prompt`, `unblock-handoff`, `unslop`, `why`, `workspace-hygiene`; plus module skills such as `cooperative-sync` when enabled).
+Every configured assistant shares the active skills in `$WAYSLATE_HOME/skills/`. Run `wayslate skills list` to see them.
 
 Read your personal provider/model mapping and capabilities from `$WAYSLATE_HOME/library.md` before delegating — never assume specific vendors are installed or preferred.
 

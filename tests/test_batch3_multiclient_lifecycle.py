@@ -201,7 +201,7 @@ class Batch3MultiClientAndLifecycleTests(unittest.TestCase):
 
             # After approval -> succeeds
             subprocess.run(
-                [sys.executable, str(BIN), "review", "decide", cid, "APPROVE_FOR_PROMOTION", "--patch", str(patch_file), "--reason", "Reviewed and verified"],
+                [sys.executable, str(BIN), "review", "decide", cid, "APPROVE_FOR_PROMOTION", "--patch", str(patch_file), "--reason", "Reviewed and verified", "--yes"],
                 env=env,
                 check=True,
                 capture_output=True,

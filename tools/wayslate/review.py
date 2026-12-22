@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -46,6 +47,8 @@ def register(commands):
     )
     decide.add_argument("--patch", type=Path, help="bind this decision to the exact proposal bytes")
     decide.add_argument("--reason", required=True)
+    decide.add_argument("--yes", "-y", action="store_true",
+                        help="skip the terminal prompt because the human already confirmed this exact decision")
     sub.add_parser("history").add_argument("candidate_id")
 
 
@@ -55,6 +58,25 @@ def record(path, contract, **fields):
         raise ValueError("record already exists")
     atomic_write(path, encoded(data))
     return data
+
+
+def confirm(chain, args, binding):
+    """Ask in the terminal, or trust --yes, like `rules add`. Stdout stays reserved for the JSON record."""
+    print(f"Decision: {args.decision}\nCandidate: {args.candidate_id} ({chain['candidate']['lesson']})\n"
+          f"Reason: {args.reason}" + (f"\nPatch SHA-256: {binding['patch_sha256']}" if binding else ""),
+          file=sys.stderr)
+    if getattr(args, "yes", False):
+        return True
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise ValueError("no terminal to confirm in. Show the human this exact decision, and pass --yes once they agree")
+    try:
+        answer = input("Record this decision? [y/N]: ").strip().lower()
+    except EOFError:
+        answer = ""
+    if answer in ("y", "yes"):
+        return True
+    print("aborted: the decision was not recorded", file=sys.stderr)
+    return False
 
 
 def history(root, key):
@@ -139,6 +161,8 @@ def review(args):
         if not proposal.is_file():
             proposal = learning / "proposals" / proposal
         binding["patch_sha256"] = hashlib.sha256(proposal.read_bytes()).hexdigest()
+    if not confirm(chain, args, binding):
+        return None
     return record(root / args.candidate_id / f"receipt-{number:08d}.json", "steward-decision",
                   candidate_id=args.candidate_id, sequence=number, decision=args.decision,
                   reason=args.reason, steward=author(), **binding)
@@ -146,5 +170,8 @@ def review(args):
 
 def run(args):
     with locked(home() / ".wayslate-state/home.lock"):
-        print(json.dumps(review(args)))
+        result = review(args)
+    if result is None:
+        return 2
+    print(json.dumps(result))
     return 0

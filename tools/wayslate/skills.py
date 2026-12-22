@@ -1,4 +1,5 @@
 """List skills, estimate usage, and propose catalog changes."""
+import json
 import re
 import shutil
 import time
@@ -10,11 +11,15 @@ from uuid import uuid4
 
 from .common import atomic_write, git, home, locked, positive_int, providers
 
-PATTERNS = (
-    re.compile(r'"skill"\s*:\s*"([\w:.-]+)"'),
-    re.compile(r"<command-name>/?([\w:.-]+)</command-name>"),
-    re.compile(r"skills[/\\]([\w.-]+)[/\\]SKILL\.md"),
-)
+SKILL_NAME = re.compile(r"[\w:.-]+")
+COMMAND_NAME = re.compile(r"<command-name>/?([\w:.-]+)</command-name>")
+SKILL_PATH = re.compile(r"skills[/\\]+([\w.-]+)[/\\]+SKILL\.md")
+# Shell commands that load a file. Others, such as git, grep, or ls, only name the path.
+READ_COMMAND = re.compile(r"""(?:^|[\s'"(])(?:cat|bat|head|tail|less|nl|type|gc|get-content|sed\s+-n)\s""", re.I)
+CALL_KEYS = {"input", "arguments", "action"}
+COMMAND_KEYS = {"command", "cmd", "script"}
+PATH_KEYS = {"file_path", "filepath", "path"}
+WRITING_TOOL = re.compile(r"write|edit|patch|create|delete|replace", re.I)
 
 
 def register(commands):
@@ -40,8 +45,10 @@ def register(commands):
 
 
 def description(file):
+    """Return the whole description. Its last clause usually says when to use the skill."""
     match = re.search(r"^description:[ \t]*(.+)$", file.read_text(encoding="utf-8", errors="replace"), re.M)
-    return match[1].strip().strip('"\'')[:110] if match else ""
+    text = match[1].strip() if match else ""
+    return text[1:-1] if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'" else text
 
 
 def active_skills(root):
@@ -61,9 +68,65 @@ def list_skills(args):
                 print(f"  {file.parent.relative_to(catalog).as_posix():<36} {description(file)}")
 
 
+def _loaded_in_command(command):
+    """Skills whose SKILL.md this shell command prints."""
+    found = set()
+    for part in re.split(r"[|;&\n]+", command):
+        verb = READ_COMMAND.search(part)
+        if verb:
+            found.update(SKILL_PATH.findall(part, verb.end()))
+    return found
+
+
+def session_events(record):
+    """Yield (skill, invoked) for one session log record.
+
+    An invocation is a skill call, a slash command, or a tool call that reads SKILL.md. Any other
+    path, such as one in a skill listing, a diff, or a search result, is only a mention.
+    """
+    def walk(node, key="", tool="", call=False):
+        if isinstance(node, dict):
+            name = node.get("name")
+            tool = name if isinstance(name, str) and CALL_KEYS & node.keys() else tool
+            for child, value in node.items():
+                field = str(child).lower()
+                if field == "skill" and isinstance(value, str) and SKILL_NAME.fullmatch(value):
+                    yield value, True
+                else:
+                    yield from walk(value, field, tool, call or field in CALL_KEYS)
+        elif isinstance(node, list):
+            if key in COMMAND_KEYS and all(isinstance(item, str) for item in node):
+                yield from walk(" ".join(node), key, tool, call)
+            else:
+                for item in node:
+                    yield from walk(item, key, tool, call)
+        elif isinstance(node, str):
+            if key == "arguments":
+                try:
+                    decoded = json.loads(node)
+                except ValueError:
+                    decoded = None
+                if isinstance(decoded, (dict, list)):
+                    yield from walk(decoded, "", tool, True)
+                    return
+            typed = node.lstrip().startswith("<command-")
+            for name in COMMAND_NAME.findall(node):
+                yield name, typed
+            loaded = set()
+            if call and not WRITING_TOOL.search(tool):
+                if key in PATH_KEYS:
+                    loaded = set(SKILL_PATH.findall(node))
+                elif key in COMMAND_KEYS or key in CALL_KEYS:
+                    loaded = _loaded_in_command(node)
+            for name in dict.fromkeys(SKILL_PATH.findall(node)):
+                yield name, name in loaded
+
+    yield from walk(record)
+
+
 def count_usage(args):
     since = time.time() - args.days * 86400
-    counts, scanned = Counter(), set()
+    counts, mentions, scanned = Counter(), Counter(), set()
     uncovered = []
     for provider_name, provider in providers().items():
         if not provider.session_log_dirs:
@@ -79,20 +142,26 @@ def count_usage(args):
                     with file.open(encoding="utf-8", errors="replace") as stream:
                         scanned.add(real)
                         for line in stream:
-                            # Codex can embed commands in JSON string fields with escaped paths.
-                            line = line.replace("\\\\", "\\").replace(r'\"', '"')
-                            for pattern in PATTERNS:
-                                counts.update(pattern.findall(line))
-                except (OSError, RuntimeError):
+                            if "skill" not in line.lower() and "<command-name>" not in line:
+                                continue
+                            try:
+                                record = json.loads(line)
+                            except ValueError:
+                                continue  # A line cut off while the client was writing it.
+                            for name, invoked in session_events(record):
+                                (counts if invoked else mentions)[name] += 1
+                except (OSError, RuntimeError):  # RecursionError is a RuntimeError.
                     continue
     print(f"Approximate skill use over {args.days} days ({len(scanned)} session logs scanned).")
+    print("  Counts skill calls, slash commands, and reads of SKILL.md. Mentions of a skill are listed apart.")
     for gap in uncovered:
         print(f"  {gap}")
     if uncovered:
         print("  These counts miss that use, so a zero here is not a reason to retire a skill.")
     active = {file.parent.name for file in active_skills(home())}
     for name in sorted(active, key=lambda name: (-counts[name], name)):
-        print(f"  {name:<30} {counts.pop(name, 0):>5}")
+        mentioned = f"  ({mentions[name]} mentions, not counted)" if mentions[name] else ""
+        print(f"  {name:<30} {counts.pop(name, 0):>5}{mentioned}")
     if counts:
         print("\nOther skills")
         for name, count in counts.most_common(15):

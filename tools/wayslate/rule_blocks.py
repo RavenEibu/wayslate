@@ -6,8 +6,10 @@ so later runs change only text that Wayslate wrote.
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 
+from . import floor
 from .common import atomic_write, is_link, provider_disabled, replace_text_file
 
 from modules.knowledge.secrets import has_secret
@@ -16,8 +18,13 @@ BEGIN = b"<!-- wayslate:rules:begin -->"
 END = b"<!-- wayslate:rules:end -->"
 BOM = b"\xef\xbb\xbf"
 # Codex reads at most 32 KiB of instructions in total. Windsurf reads 6,000 characters per global file.
+# Each cap covers the invariant floor plus the user rules. The few lines around them stay outside it.
 RULES_CAP = 16_000
-CLIENT_CAPS = {"windsurf": 4_000}
+CLIENT_CAPS = {"windsurf": 5_000}
+RULE_START = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
+FENCE = re.compile(r"\s*(`{3,}|~{3,})")
+# `init-home` writes these introduction lines. They are not rules.
+INTRODUCTION = ("Personal standing rules approved by you", "Add only short, durable preferences")
 
 
 class Refused(ValueError):
@@ -55,8 +62,73 @@ def warn(message):
     print(f"warning: {message}", file=sys.stderr)
 
 
+def split_rules(text):
+    """Split rules/user.md into (heading, rule) pairs in file order.
+
+    A rule is a top-level list item with its continuation lines, or a paragraph. Code fences stay whole.
+    """
+    rules, heading, current, fence, blank = [], "", [], None, True
+
+    def close():
+        rule = "\n".join(current).strip("\n")
+        if rule.strip():
+            rules.append((heading, rule))
+        current.clear()
+
+    for line in text.splitlines():
+        marker = FENCE.match(line)
+        if fence:
+            current.append(line)
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not line.strip().strip(fence[0]):
+                fence = None
+            blank = False
+            continue
+        if line.startswith(INTRODUCTION):
+            close()
+            blank = True
+            continue
+        if re.match(r"#{1,6}\s", line):
+            close()
+            heading = line.rstrip()
+        elif not line.strip():
+            current.append("")
+        else:
+            # After a blank line, unindented text starts a new rule. Indented text continues the item.
+            if RULE_START.match(line) or (blank and not line[0].isspace()):
+                close()
+            current.append(line.rstrip())
+            if marker:
+                fence = marker[1]
+        blank = not line.strip()
+    close()
+    return rules
+
+
+def newest_rules(rules, limit):
+    """Keep the newest rules, whole and under their headings, within `limit` bytes. Return (text, count)."""
+    kept, used = [], 0
+    for heading, rule in reversed(rules):
+        size = len(rule.encode("utf-8")) + (1 if RULE_START.match(rule) else 3)
+        # A heading is written once for the neighbouring rules that share it.
+        extra = len(heading.encode("utf-8")) + 3 if heading and (not kept or kept[-1][0] != heading) else 0
+        if size + extra > limit:
+            continue  # It would not fit even alone, so it must not hide every older rule.
+        if used + size + extra > limit:
+            break
+        kept.append((heading, rule))
+        used += size + extra
+    lines, previous = [], ""
+    for heading, rule in reversed(kept):
+        if heading and heading != previous:
+            lines += [*([""] if lines else []), heading, ""]
+        previous = heading
+        # Paragraphs need blank lines around them, or Markdown would join them.
+        lines += [rule] if RULE_START.match(rule) else ["", rule, ""]
+    return "\n".join(lines).strip("\n"), len(kept)
+
+
 def render(root, cap):
-    """Return the managed block with LF line endings and the approved rules embedded in it."""
+    """Return the managed block with LF line endings: the invariant floor, then the approved rules."""
     source = root / "rules" / "user.md"
     try:
         text = source.read_bytes().decode("utf-8-sig")
@@ -67,23 +139,20 @@ def render(root, cap):
     if "wayslate:rules:" in text:
         raise ValueError("rules/user.md contains a managed block marker")
     text = text.replace("\r\n", "\n").strip()
-    encoded = text.encode("utf-8")
+    invariant = floor.render(root=root)
+    limit = cap - len(invariant.encode("utf-8"))
     notice = ""
-    if len(encoded) > cap:
-        kept = encoded[:cap]
-        if b"\n" in kept:
-            kept = kept[:kept.rindex(b"\n")]
-        text = kept.decode("utf-8", errors="ignore").rstrip()
-        if sum(line.lstrip().startswith("```") for line in text.splitlines()) % 2:
-            text += "\n```"
-        notice = (f"**Truncated:** this copy holds the first {len(kept)} of {len(encoded)} bytes. "
-                  f"Read `{source.as_posix()}` for the remaining rules.\n\n")
-        warn(f"rules/user.md is {len(encoded)} bytes. Copies are capped at {cap} bytes and say so")
+    if len(text.encode("utf-8")) > limit:
+        rules = split_rules(text)
+        text, count = newest_rules(rules, limit)
+        showing = f"Showing {count} of {len(rules)} user rules (newest kept)"
+        notice = f"**Truncated:** {showing}. Read `{source.as_posix()}` for the rest.\n\n"
+        warn(f"rules/user.md is too long to copy whole. Copies are capped at {cap} bytes. {showing}")
     return (f"{BEGIN.decode()}\n"
             f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
             "A project's stricter rule wins.\n\n"
-            f"{notice}{text}\n{END.decode()}").encode("utf-8")
+            f"{invariant}\n{notice}{text}\n{END.decode()}").encode("utf-8")
 
 
 def digest(block):
