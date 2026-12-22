@@ -29,8 +29,10 @@ CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+")
 
 
 # Share of the best match's distinctive terms a standing rule must cover to lead the pack.
-# A personal rule needs less overlap than the generic core text.
-RULE_COVERAGE = {"rules/user.md": 0.5, "rules/core.md": 1.0}
+# Project and personal rules need less overlap than the generic core text.
+RULE_COVERAGE = {"project": 0.5, "user": 0.5, "core": 1.0}
+HIT_LIMIT = 20
+OMITTED_LIMIT = 20
 
 
 def declared_sources(root):
@@ -46,16 +48,11 @@ def declared_sources(root):
                  if isinstance(entry, dict) and isinstance(entry.get("path"), str) and entry["path"].strip())
 
 
-def projection(db, sources, requester):
-    if not db.in_transaction:
-        db.execute("BEGIN")
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
-        raise ValueError("build the knowledge index with wayslate index build")
-    settings = db.execute("SELECT signature,backend FROM settings").fetchone()
-    if policy_outdated(db, sources):
-        raise ValueError("knowledge index predates the current retrieval policy; run wayslate index update")
-    if not settings or settings[0] != signature(sources):
-        raise ValueError("source configuration changed; run wayslate index update")
+def visibility(sources, requester):
+    """Return ``visible(repo, path, text, rule)`` for the roots this requester may read.
+
+    ``requester`` is None for a shared export, which gets no exemption for rules.
+    """
     allowed = {r.name for r in sources if r.visibility == "shared" or r.owner == requester}
     by_name = {r.name: r for r in sources}
     declared = {}
@@ -71,32 +68,63 @@ def projection(db, sources, requester):
             declared[repo] = declared_sources(by_name[repo].path)
         return True if any(target.is_relative_to(path) for path in declared[repo]) else None
 
-    def permitted(row, reference):
+    def permitted(repo, source, reference):
         if reference.repo is not None:
             return (reference.repo in allowed
-                    and reachable(by_name[reference.repo].path / reference.path, row["repo"]) is True)
-        base = by_name[row["repo"]].path
-        if not reachable(base / posixpath.dirname(row["path"]) / reference.path, row["repo"]):
+                    and reachable(by_name[reference.repo].path / reference.path, repo) is True)
+        base = by_name[repo].path
+        if not reachable(base / posixpath.dirname(source) / reference.path, repo):
             return False
         # The same text can also be read from the root. A climbing path often leaves the
         # root that way and names nothing, which is fine. A restricted target never is.
-        rooted = reachable(base / reference.path, row["repo"])
+        rooted = reachable(base / reference.path, repo)
         return rooted is True or (rooted is None and ".." in reference.path.split("/"))
 
-    rows = {}
-    for row in db.execute("SELECT * FROM chunks"):
-        if row["repo"] not in allowed or by_name[row["repo"]].excluded(row["path"]):
-            continue
+    def restricted(repo, source, reference):
+        """Whether a reference reaches a configured root that this requester cannot read."""
+        if reference.repo is not None:
+            return (reference.repo in by_name
+                    and (reference.repo not in allowed
+                         or reachable(by_name[reference.repo].path / reference.path, repo) is False))
+        base = by_name[repo].path
+        return any(reachable(base / folder / reference.path, repo) is False
+                   for folder in (posixpath.dirname(source), ""))
+
+    def visible(repo, path, text, rule=False):
+        if repo not in allowed or by_name[repo].excluded(path):
+            return False
+        qualified = [parse_reference(match[0], by_name) for match in QUALIFIED.finditer(text)]
+        references = [parse_reference(match["link"] or match["qualified"] or match["file"] or "", by_name)
+                      for match in REFERENCE.finditer(text)]
+        if rule and requester is not None:
+            # A rule often names files outside every root, and losing it silently is worse than
+            # showing its own text to someone who may already open the file.
+            if by_name[repo].visibility == "private":
+                return True
+            return not any(ref and restricted(repo, path, ref) for ref in qualified + references)
         # A qualified reference to an unknown root has the same projection
         # as one to a restricted root, even before that root is indexed.
-        qualified = (parse_reference(match[0], by_name) for match in QUALIFIED.finditer(row["text"]))
         if any(ref and ref.repo and ref.repo not in allowed
                and (ref.repo in by_name or ref.repo not in ("skill", "lesson")) for ref in qualified):
-            continue
-        references = (parse_reference(match["link"] or match["qualified"] or match["file"] or "", by_name)
-                      for match in REFERENCE.finditer(row["text"]))
-        if all(ref is None or permitted(row, ref) for ref in references):
-            rows[row["id"]] = row
+            return False
+        return all(ref is None or permitted(repo, path, ref) for ref in references)
+
+    return visible
+
+
+def projection(db, sources, requester):
+    if not db.in_transaction:
+        db.execute("BEGIN")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
+        raise ValueError("build the knowledge index with wayslate index build")
+    settings = db.execute("SELECT signature,backend FROM settings").fetchone()
+    if policy_outdated(db, sources):
+        raise ValueError("knowledge index predates the current retrieval policy; run wayslate index update")
+    if not settings or settings[0] != signature(sources):
+        raise ValueError("source configuration changed; run wayslate index update")
+    visible = visibility(sources, requester)
+    rows = {row["id"]: row for row in db.execute("SELECT * FROM chunks")
+            if visible(row["repo"], row["path"], row["text"], row["class"] == "standing rule")}
     return rows, settings[1]
 
 
@@ -177,17 +205,37 @@ def short_citation(row):
     return f"{row['repo']}:{path}:L{row['start']}-L{row['end']}@{short_rev}"
 
 
-def _lead_with_rules(rows, hits, terms):
-    """Move matching standing rules ahead of general and archived notes.
+def _rule_scope(row):
+    """"project", "user" or "core" for a standing rule, None for any other text."""
+    if row["class"] != "standing rule":
+        return None
+    if row["repo"] != "home":
+        return "project"
+    return "user" if row["path"] == "rules/user.md" else "core"
+
+
+def _coverage_terms(text):
+    """Words to compare. CJK text has no spaces, so it is compared by character pairs."""
+    found = []
+    for word in WORDS.findall(text.casefold()):
+        found += [part for part in CJK_RE.split(word) if part]
+        found += _cjk_grams(word)
+    return found
+
+
+def _lead_with_rules(rows, hits, question):
+    """Return the standing rules that answer the question, then the other hits.
 
     Common words match almost everything, so terms are weighted by rarity and a rule
-    leads only when it covers enough of what the best current hit covers.
+    leads only when it covers enough of what the best current hit covers. Every visible
+    rule competes, because ranking cutoffs and exact word search can both miss one.
     """
-    words = {i: set(WORDS.findall(rows[i]["text"].casefold())) for i in hits if i in rows}
-    if not any(rows[i]["class"] == "standing rule" for i in words):
-        return hits
+    scopes = {i: scope for i, row in rows.items() if (scope := _rule_scope(row))}
+    if not scopes:
+        return [], hits
+    words = {i: set(_coverage_terms(rows[i]["text"])) for i in dict.fromkeys([*hits, *sorted(scopes)]) if i in rows}
     weights = {}
-    for term in terms:
+    for term in list(dict.fromkeys(_coverage_terms(question)))[:256]:
         count = sum(term in found for found in words.values())
         weights[term] = math.log1p((len(rows) - count + 0.5) / (count + 0.5))
 
@@ -197,16 +245,43 @@ def _lead_with_rules(rows, hits, terms):
             len(word) > 3 and abs(len(word) - len(term)) < 3 and (word.startswith(term) or term.startswith(word))
             for word in found))
 
-    covered = {i: sum(w for term, w in weights.items()
-                      if (matches(term, found) if rows[i]["class"] == "standing rule" else term in found))
+    covered = {i: sum(w for term, w in weights.items() if (matches(term, found) if i in scopes else term in found))
                for i, found in words.items()}
     # Archived text never sets the bar a live rule has to reach.
     best = max((c for i, c in covered.items() if rows[i]["class"] not in ("history", "generated")), default=0)
-    leading = [i for i in words if rows[i]["class"] == "standing rule" and covered[i] > 0
-               and covered[i] >= RULE_COVERAGE.get(rows[i]["path"], 1.0) * best]
-    leading.sort(key=lambda i: RULE_COVERAGE.get(rows[i]["path"], 1.0))
+    leading = [i for i in words if i in scopes and covered[i] > 0
+               and covered[i] >= RULE_COVERAGE[scopes[i]] * best]
+    # A stricter project rule must not fall behind a personal rule about the same thing.
+    topic = [term for term in weights if (len(term) > 3 or CJK_RE.search(term))
+             and any(scopes[i] == "user" and matches(term, words[i]) for i in leading)]
+    leading += [i for i in words if scopes.get(i) == "project" and i not in leading
+                and any(matches(term, words[i]) for term in topic)]
+    order = list(RULE_COVERAGE)
+    leading.sort(key=lambda i: order.index(scopes[i]))
     chosen = set(leading)
-    return leading + [i for i in hits if i not in chosen]
+    others = [i for i in hits if i not in chosen]
+    # Rules that do not lead keep their places in the ranking, again with project rules first.
+    places = [position for position, i in enumerate(others) if i in scopes]
+    for position, i in zip(places, sorted((others[p] for p in places), key=lambda i: order.index(scopes[i]))):
+        others[position] = i
+    return leading, others
+
+
+def rules_floor(rows, omitted=0):
+    """One line that every pack carries, whatever its budget: which standing rules exist."""
+    names = {scope: [] for scope in RULE_COVERAGE}
+    for row in rows.values():
+        if scope := _rule_scope(row):
+            name = f"{row['repo']}:{row['path']}"
+            if name not in names[scope]:
+                names[scope].append(name)
+    files = [name for scope in names.values() for name in sorted(scope)]
+    if not files:
+        return "Standing rules: none in this scope."
+    shown = ", ".join(files[:5]) + (f" and {len(files) - 5} more" if len(files) > 5 else "")
+    missing = f" The budget left out {omitted} matching rule sections." if omitted else ""
+    return (f"Standing rules apply even when this pack does not show them: {shown}.{missing} "
+            "A stricter project rule wins. Read them with `wayslate rules list`.")
 
 
 def _semantic_rank(rows, question: str, embedder, max_candidates: int = 128, lexical=()) -> list[int]:
@@ -262,10 +337,11 @@ def pack(db, sources, requester, question, budget, embedder=None):
         sem_hits = _semantic_rank(rows, question, active_embedder, lexical=hits)
         if sem_hits:
             hits = rerank_rrf(hits[:40], sem_hits[:40]) if hits else sem_hits
-    hits = _lead_with_rules(rows, hits, terms)
+    leading, others = _lead_with_rules(rows, hits, question)
     roots = {r.name: r for r in sources}
     revisions = {}
     selected = {}
+    skipped = {}
     remaining = budget
 
     def add(i, via=None):
@@ -281,17 +357,23 @@ def pack(db, sources, requester, question, budget, embedder=None):
             item.update(relation="EXPLICIT", via=via)
         cost = len(json.dumps(item, ensure_ascii=False).encode())
         if cost > remaining:
+            skipped.setdefault(i, {"repo": r["repo"], "path": r["path"], "lines": f"{r['start']}-{r['end']}",
+                                   "bytes": cost, "evidence_class": r["class"], "reason": "budget"})
             return False
         remaining -= cost
         selected[i] = item
+        skipped.pop(i, None)
         return True
 
-    for i in hits[:20]:
+    for i in leading + others[:max(0, HIT_LIMIT - len(leading))]:
         if add(i) and selected[i]["status"] == "CURRENT":
             for row in db.execute("SELECT dst FROM edges JOIN chunks ON dst=id WHERE src=? ORDER BY repo,path,start", (i,)):
                 add(row[0], selected[i]["citation"])
-    return {"question": question, "instructions": INSTRUCTION, "chunks": list(selected.values()),
-            "budget": budget, "used": budget - remaining}
+    rules = [item for item in skipped.values() if item["evidence_class"] == "standing rule"]
+    other = [item for item in skipped.values() if item["evidence_class"] != "standing rule"]
+    return {"question": question, "instructions": INSTRUCTION, "rules_floor": rules_floor(rows, len(rules)),
+            "chunks": list(selected.values()), "budget": budget, "used": budget - remaining,
+            "omitted": rules + other[:OMITTED_LIMIT], "omitted_total": len(skipped)}
 
 
 def cited(answer, valid):

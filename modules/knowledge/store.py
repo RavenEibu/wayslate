@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ except ModuleNotFoundError:
     from synthetic_answer_citation_gate import MAX_BYTES, _read
 
 from .relations import rebuild_edges
-from .secrets import has_secret
+from .secrets import has_secret, overlaps, private_key_ranges
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     "node_modules",
@@ -31,7 +32,7 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
 })
 HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
 # Bump when the built-in include, exclude or evidence rules change.
-INDEX_POLICY = 3
+INDEX_POLICY = 4
 
 
 def _parts(path):
@@ -159,6 +160,8 @@ def database(home, *, readonly=False):
         db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     try:
+        # Temporary tables hold visible text. Keep them out of files for all queries.
+        db.execute("PRAGMA temp_store=MEMORY")
         with db:
             yield db
     finally:
@@ -166,6 +169,14 @@ def database(home, *, readonly=False):
 
 
 def sections(lines):
+    """Split text into chunks, leaving out every chunk that overlaps a private key block."""
+    keys = private_key_ranges(lines)
+    for start, end, body in _split(lines):
+        if not overlaps(keys, start, end):
+            yield start, end, body
+
+
+def _split(lines):
     """Split text into chunks while keeping Markdown headings attached to their body."""
     start = None
     last_nonblank = None
@@ -197,7 +208,7 @@ def sections(lines):
 
 def evidence(path, home=False):
     parts = Path(path).parts
-    if home and parts[:1] == ("rules",):
+    if parts[:1] == ("rules",) if home else _parts(path) == ("rules.md",):
         return "standing rule"
     if "generated" in parts or path.endswith(".patch"):
         return "generated"
@@ -339,12 +350,18 @@ def update(db, sources, full=False, home_paths=None):
             oid = hashlib.new("sha256" if len(head) == 64 else "sha1",
                               f"blob {len(raw)}\0".encode() + raw).hexdigest()
             revision = head if oid == blobs.get(path) else "worktree-" + digest
-            for start, end, body in sections(lines):
-                if has_secret(body):
+            kind = evidence(path, root.name == "home")
+            keys = private_key_ranges(lines)
+            for start, end, body in _split(lines):
+                if has_secret(body) or overlaps(keys, start, end):
+                    if kind == "standing rule":
+                        print(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, so "
+                              "`wayslate ask` cannot show these rules. Remove the value and run "
+                              "`wayslate index update`", file=sys.stderr)
                     continue
                 cur = db.execute("INSERT INTO chunks VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
                                  (*key, start, end, body, revision, head, stat.st_mtime_ns,
-                                  digest, evidence(path, root.name == "home"), root.visibility, blob))
+                                  digest, kind, root.visibility, blob))
                 if backend == "fts5":
                     db.execute("INSERT INTO lexical(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
     for key in old:
