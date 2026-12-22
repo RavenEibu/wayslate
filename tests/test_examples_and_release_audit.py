@@ -1,6 +1,7 @@
 """Tests for runnable examples, reconciled templates, and the checkout release audit gate."""
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import shutil
@@ -23,6 +24,13 @@ sys.path.insert(0, str(ROOT / "tools" / "dev"))
 import build_zipapp  # noqa: E402
 import release_audit  # noqa: E402
 from wayslate._version import __version__  # noqa: E402
+
+
+def _has_setuptools_build_meta() -> bool:
+    try:
+        return importlib.util.find_spec("setuptools.build_meta") is not None
+    except ModuleNotFoundError:
+        return False
 
 
 class ExamplesAndTemplatesTests(unittest.TestCase):
@@ -122,13 +130,17 @@ class ReleaseAuditTests(unittest.TestCase):
         self.assertFalse(any("release_audit" in n for n in names), "release_audit.py leaked into wayslate.pyz")
         self.assertFalse(any(n.startswith(("tools/dev/", "dev/", "docs/batches/")) for n in names))
 
-        res = release_audit.check_packaging_leaks(ROOT, zipapp_path=self.pyz, strict_dist=True)
+        has_setuptools = _has_setuptools_build_meta()
+        res = release_audit.check_packaging_leaks(ROOT, zipapp_path=self.pyz, strict_dist=has_setuptools)
         self.assertTrue(res["ok"], res)
-        self.assertEqual(res["dist_status"], "OK")
         self.assertGreater(res["zipapp_entries"], 0)
         self.assertGreater(res["sdist_entries"], 0)
-        self.assertGreater(res["wheel_entries"], 0)
-        self.assertGreater(res["sdist_archive_entries"], 0)
+        if has_setuptools:
+            self.assertEqual(res["dist_status"], "OK")
+            self.assertGreater(res["wheel_entries"], 0)
+            self.assertGreater(res["sdist_archive_entries"], 0)
+        else:
+            self.assertEqual(res["dist_status"], "SKIPPED")
 
     def test_packaging_leak_gate_catches_leaks_in_zipapp_wheel_sdist_and_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -180,6 +192,16 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertIn(".tar.gz leaked", joined)
 
     def test_strict_dist_fails_when_build_skipped(self) -> None:
+        with mock.patch.object(
+            release_audit.importlib.util,
+            "find_spec",
+            side_effect=ModuleNotFoundError("No module named 'setuptools'"),
+        ):
+            with tempfile.TemporaryDirectory() as td:
+                status, detail = release_audit.build_dist_archives(ROOT, Path(td) / "dist")
+            self.assertEqual(status, "SKIPPED")
+            self.assertIn("setuptools.build_meta", detail)
+
         with mock.patch.object(release_audit, "build_dist_archives", return_value=("SKIPPED", "no setuptools")):
             non_strict = release_audit.check_packaging_leaks(ROOT, zipapp_path=self.pyz, strict_dist=False)
             self.assertTrue(non_strict["ok"], non_strict)
@@ -327,16 +349,18 @@ class ReleaseAuditTests(unittest.TestCase):
     def test_release_audit_cli_passes_with_skip_contracts_readme(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             env = isolated_env(td)
+            cmd = [
+                sys.executable,
+                str(ROOT / "tools" / "dev" / "release_audit.py"),
+                "--root",
+                str(ROOT),
+                "--skip-contracts-readme",
+                "--json",
+            ]
+            if _has_setuptools_build_meta():
+                cmd.insert(-1, "--strict-dist")
             proc = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "tools" / "dev" / "release_audit.py"),
-                    "--root",
-                    str(ROOT),
-                    "--skip-contracts-readme",
-                    "--strict-dist",
-                    "--json",
-                ],
+                cmd,
                 cwd=ROOT,
                 env=env,
                 capture_output=True,

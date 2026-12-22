@@ -517,7 +517,11 @@ def _stage_checkout_for_build(root: Path, dst: Path) -> None:
 
 def build_dist_archives(root: Path, out_dir: Path) -> tuple[str, str]:
     """Build real wheel and sdist into out_dir via setuptools.build_meta without dirtying root."""
-    if importlib.util.find_spec("setuptools.build_meta") is None:
+    try:
+        spec = importlib.util.find_spec("setuptools.build_meta")
+    except ModuleNotFoundError:
+        spec = None
+    if spec is None:
         return "SKIPPED", "setuptools.build_meta is unavailable"
 
     out_dir.mkdir(parents=True, exist_ok=True)
