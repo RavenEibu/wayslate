@@ -8,6 +8,7 @@ import re
 import sqlite3
 import subprocess
 import tomllib
+import unicodedata
 from contextlib import closing
 from pathlib import Path
 
@@ -18,8 +19,31 @@ else:
     import context_lint as lint
     import storage_connector
 
-from wayslate.common import workspace_root
-from wayslate.lang import identities
+try:
+    from wayslate.common import workspace_root
+    from wayslate.lang import identities
+except ModuleNotFoundError:
+    def workspace_root(directory: Path) -> Path:
+        return directory.expanduser().resolve()
+
+    def identities(humans):
+        if not isinstance(humans, dict):
+            raise ValueError("[humans] must be a table")
+        result = {}
+        for login, entry in humans.items():
+            if not isinstance(entry, dict) or entry.get("login", login) != login:
+                raise ValueError(f"invalid login for humans.{login}")
+            aliases = entry.get("aliases", [])
+            if not isinstance(aliases, list):
+                raise ValueError(f"humans.{login}.aliases must be an array")
+            names = [entry[key] for key in ("name", "display_name") if key in entry]
+            for name in (login, *names, *aliases):
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("human names and aliases must be non-empty strings")
+                key = " ".join(unicodedata.normalize("NFKC", name).casefold().split())
+                if result.setdefault(key, login) != login:
+                    raise ValueError(f"human alias collision: {name!r} ({result[key]}, {login})")
+        return result
 
 CONNECTOR_FILENAMES = {"storage-connector.json", "connector.json"}
 TEAM_HOOKS = ("pre-commit", "pre-push", "post-checkout")

@@ -5,12 +5,59 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any, Iterable
 
-from wayslate.common import is_portable, workspace_entries
+try:
+    from wayslate.common import is_portable, workspace_entries
+except ModuleNotFoundError:
+    def workspace_entries(root: Path, *, creating: bool = False) -> dict[str, str]:
+        if not root.is_dir():
+            return {}
+        names = {p.name for p in root.iterdir()}
+        tracked: set[str] = set()
+        try:
+            res = subprocess.run(
+                ["git", "-C", str(root), "-c", "core.fsmonitor=false", "ls-files", "-z", "--", "."],
+                capture_output=True,
+                check=False,
+            )
+            if not res.returncode:
+                tracked = {os.fsdecode(p.partition(b"/")[0]) for p in res.stdout.split(b"\0") if p}
+        except FileNotFoundError:
+            pass
+        groups: dict[str, set[str]] = {}
+        for name in names | tracked:
+            key = name.casefold()
+            if key in {"context.md", "rules.md", "skills", "proposals", "tasks", "skills.md", "proposals.md"}:
+                groups.setdefault(key, set()).add(name)
+        for variants in groups.values():
+            if len(variants) > 1:
+                raise ValueError(
+                    "WORKSPACE_AMBIGUOUS: keep one spelling in the directory and Git index: "
+                    + ", ".join(sorted(variants))
+                )
+        if creating:
+            for name in tracked - names:
+                if name.casefold() in {"context.md", "rules.md"}:
+                    raise ValueError(f"{name} is missing from the working tree; restore it or stage its deletion first")
+        return {name.casefold(): name for name in names}
+
+    def is_portable(root: Path) -> bool:
+        if not root.is_dir():
+            return False
+        names = {p.name for p in root.iterdir()}
+        return (
+            "CONTEXT.toml" not in names
+            and "AI_BOOTSTRAP.md" in names
+            and (root / "AI_BOOTSTRAP.md").is_file()
+            and any((root / name).is_file() for name in {"CONTEXT.md", "RULES.md"} & names)
+        )
+
 from route_context import extension_errors
 from structured_index_check import FORMATS, check_indexes
 
