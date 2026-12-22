@@ -137,8 +137,8 @@
       <p>A skill is a directory containing a <code>SKILL.md</code> file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.</p>
       <p>Wayslate ships with two tiers:</p>
       <ul>
-        <li><strong>Active Skills (35):</strong> Core portable skills under <code>modules/skills-learning/skills/</code> and <code>modules/team/skills/</code>. Linked into your AI providers via <code>wayslate sync</code>. See the <a class="inline-link" href="skills-active.html">Active Skills Guide (35)</a>.</li>
-        <li><strong>Inactive MIT Catalog (99):</strong> Vendored third-party skills under <code>modules/skills-learning/catalog/</code> (<code>mattpocock/</code> and <code>pstack/</code>). They consume <strong>zero context tokens</strong> until you explicitly activate one. See the <a class="inline-link" href="skills-catalog.html">Inactive MIT Catalog (99)</a>.</li>
+        <li><strong>Active Skills (36):</strong> Core portable skills under <code>modules/skills-learning/skills/</code> and <code>modules/team/skills/</code>. Linked into your AI providers via <code>wayslate sync</code>. See the <a class="inline-link" href="skills-active.html">Active Skills Guide (36)</a>.</li>
+        <li><strong>Inactive Catalog (100):</strong> Optional skills under <code>modules/skills-learning/catalog/</code> (first-party Apache-2.0 <code>wayslate/</code> plus vendored third-party MIT packs <code>mattpocock/</code> and <code>pstack/</code>). They consume <strong>zero context tokens</strong> until you explicitly activate one. See the <a class="inline-link" href="skills-catalog.html">Inactive Catalog (100)</a>.</li>
       </ul>
 
       <h2 id="sec-how-skills-load-across-environments">How skills load across environments</h2>
@@ -157,7 +157,7 @@
       <h2 id="sec-managing-skills-from-the-cli">Managing skills from the CLI</h2>
       <div class="code-block">
         <div class="code-head"><span>List, measure and propose an activation</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># List all active skills (add --catalog to include the 99 inactive skills)
+        <pre><code># List all active skills (add --catalog to include the 100 inactive skills)
 wayslate skills list
 wayslate skills list --catalog
 

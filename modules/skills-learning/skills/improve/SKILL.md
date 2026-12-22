@@ -23,13 +23,13 @@ Turns inbox lessons into concrete, reviewable proposals that the human approves 
 4. **Build portable patches without mutating `$WAYSLATE_HOME`**:
    - Create an isolated temporary copy of only the target files (`rules/user.md`, `skills/`, `library.md`) using a portable method (for example Python's `tempfile.TemporaryDirectory()` + `shutil.copytree`, avoiding Linux-only `mktemp`/`cp -r` flags or symlink-following traps).
    - Generate one unified diff per topic with paths relative to `$WAYSLATE_HOME` and write it to `$WAYSLATE_HOME/learning/proposals/YYYYMMDDTHHMMSSZ-<slug>.patch`.
-   - Include a top metadata header listing the linked inbox lesson filenames so `wayslate apply` verifies their digests and archives them atomically when the proposal is applied:
+   - Include a top metadata header listing the linked inbox lesson filenames and their SHA-256 digests (from `wayslate review list --inbox`) so `wayslate apply` verifies their digests and archives them atomically when the proposal is applied:
      ```text
-     X-Wayslate-Lessons: <lesson-1.md>, <lesson-2.md>
+     X-Wayslate-Lessons: <lesson-1.md>:<sha256>, <lesson-2.md>:<sha256>
      ```
    - Verify the patch is non-empty and applies cleanly with `git -C "$WAYSLATE_HOME" apply --check <patch>`, then remove the temporary directory.
    - **Never** move inbox lessons from `learning/inbox/` to `learning/applied/` during `/improve`: lessons stay in `learning/inbox/` until `wayslate apply` commits the approved patch and archives them atomically (or until explicitly closed through `wayslate review`).
-5. **Report** in a few lines, in the human's language (`wayslate lang`): lessons read, proposals generated (path, linked lessons, and one-line summary each), lessons left unpromoted and why, and the exact next commands (`wayslate review nominate` / `wayslate review decide --patch` if using steward gates, and `wayslate apply <patch>`).
+5. **Report** in a few lines, in the human's language (`wayslate lang`): lessons read, proposals generated (path, linked lessons, and one-line summary each), lessons left unpromoted and why, and the exact next commands (`wayslate review nominate` / `wayslate review decide --patch` and `wayslate apply <patch> --candidate <id>` if using steward gates, or `wayslate apply <patch>`).
 
 ## Rules
 
