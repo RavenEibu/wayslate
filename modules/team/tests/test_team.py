@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -592,9 +593,22 @@ class HookTests(RepoCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(self.config.token_env, result.stdout + result.stderr)
         # Verify installed pre-push hook script imports receipt_schema standalone from snapshot
+        hook_cmd = [str(self.hooks / "pre-push"), "origin", self.config.push_url]
+        if os.name == "nt":
+            sh = shutil.which("sh")
+            if not sh:
+                git_exe = shutil.which("git")
+                if git_exe:
+                    candidate = Path(git_exe).resolve().parents[1] / "bin" / "sh.exe"
+                    if candidate.is_file():
+                        sh = str(candidate)
+            if sh:
+                hook_cmd = [sh, *hook_cmd]
+            else:
+                hook_cmd = ["git", "hook", "run", "pre-push", "--", "origin", self.config.push_url]
         with patch.dict("os.environ", {self.config.token_env: ""}):
             pre_push = subprocess.run(
-                [str(self.hooks / "pre-push"), "origin", self.config.push_url],
+                hook_cmd,
                 cwd=self.root, input="", capture_output=True, text=True, check=False,
             )
         self.assertNotEqual(pre_push.returncode, 0)
