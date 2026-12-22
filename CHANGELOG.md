@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.21.0
+
+`0.20.0` was superseded before tagging; `0.21.0` is the first tagged and published release since `0.18.0`, carrying everything listed under `0.20.0` below plus the following additions and hardening.
+
+- **Three profiles over one file format, plus plain-language help:**
+  - **Wayslate Portable** (`START_WITH_AI.md`): zero-terminal setup within a 32,000-byte Turn-1 budget and a self-contained Lite Web prompt (`<= 10,000` bytes).
+  - **Wayslate Lite** (`wayslate start --profile lite`, `examples/personal-lite/`): single-folder workspace with an `AI_BOOTSTRAP.md` under 1,000 bytes, 6 core automatic triggers, a 2,048-byte `ask` budget, and in-place upgrade to Full (`--profile full`) preserving user edits. Unmodified Portable bootstraps convert cleanly to Lite.
+  - Added `wayslate help [topic|command]` to explain common tasks and commands without jargon.
+- **Shared invariant floor and opt-out autonomy:**
+  - Single source of truth in `tools/wayslate/floor.py` (worst-case `<= 1,200` bytes across all 4,096 opt-out combinations) shared across `AI_BOOTSTRAP.md`, `rules list`, `sync --rules`, and MCP server `initialize` instructions.
+  - Twelve automatic skills (`skill-forge`, `learn`, `improve`, `audit`, etc.) with per-skill opt-out in `config/autonomy.toml` or `CONTEXT.toml` (`[autonomy] disabled_triggers`, `[learning] auto_triggers = false`) and `Seen once` tracking across sessions. Core rules and human approval cannot be switched off.
+  - `wayslate start` offers a preview of `sync --rules` (yes by default, opt out with `--no-sync-rules`/`--no-sync`), keeps newest whole rules under client size limits (including Windsurf's 5,000-byte cap), and skips symbolic links.
+  - Added `wayslate review decide --yes` for scripted decisions and separated invocations from mentions in `wayslate skills usage`.
+- **Self-updating retrieval and stricter isolation:**
+  - `wayslate ask` and MCP `wayslate_ask` refresh the local index automatically before answering (`--no-auto-update` / `auto_update = false` opts out; `--read-only` writes nothing and refuses WAL-mode indexes with migration guidance).
+  - `INDEX_POLICY = 6`: matches root `rules.md` case-insensitively, admits all matching leading standing rules before expanding outgoing links, blocks `https?://user:pass@host` credentials, preserves rows under unreadable directories as `STALE`, refuses `wayslate start` on `$WAYSLATE_HOME` or `$HOME`, skips missing roots leniently in `start`/`after_change`, and never lets `after_change` activate unconfirmed `knowledge.toml` edits.
+  - Companion isolation: `wayslate ask` stops when a registered companion folder is missing instead of broadening search, and read commands warn clearly. Numbered lists pass `ask --check`.
+- **MCP `2025-03-26`, rollout, storage and cross-platform hardening:**
+  - `--shared-only` disables repository-wide diagnostic tools (`wayslate_doctor`, `wayslate_check`, `wayslate_team_status`, `wayslate_route`), filters index warnings from shared responses, and ignores `$HOME` and its parents as implicit MCP roots. Added JSON-RPC 2.0 batch support (capped at 100 items) and HTTP `405 Method Not Allowed` on `GET /mcp`.
+  - `wayslate rollout --dry-run` inspects the target branch in a disposable temp index without switching the caller's checkout; real runs use `--no-overwrite-ignore`, decode Git output as UTF-8 with `surrogateescape`, and guard against downgrades, stale bases and unreachable origins.
+  - Windows & Unicode: isolated validators run with `python -I -X utf8 -B` (covered by Windows `PYTHONUTF8=0` CI with non-Latin file names), `atomic_write` retries transient Windows `PermissionError`, TOML/JSON configs tolerate UTF-8 BOM and CRLF, `route` supports Unicode and CJK scripts, `goal` terminates whole process groups on timeout, approved storage commits preserve file permissions, interactive `[y/N]` prompts run outside `home.lock`, `CLAUDE_CONFIG_DIR` is honored, and standalone validators prune `node_modules`/`venv`/`.venv` and clear inherited Git env vars (`wayslate doctor .` reports `0 findings`).
+- **Docs, website and release gates:**
+  - Repositioned `README.md`, `docs/`, and `site/` around plain-language onboarding ("local-first, federated context and learning environment", clarifying that learning is approved text, not model training) with a single Portable/Lite/Full comparison while preserving all 847 site anchors.
+  - `.github/workflows/pages.yml` checks that tag `v<version>` exists on `origin` before deploying GitHub Pages (avoiding 404 raw URLs) and dispatches automatically from `v*` tags.
+  - `tools/dev/release_audit.py` adds a 7th check (`ceilings`) verifying worst-case byte ceilings, whole `SKILLS_INDEX.md` descriptions, and clean checks across all 6 example workspaces.
+- **Upgrade notes:**
+  - Run `wayslate upgrade` to refresh `rules/core.md` and bundled skills (`rules/user.md` and custom files stay untouched).
+  - Because `INDEX_POLICY` moved to `6`, the next `wayslate ask` rebuilds the local search index automatically. If you run an MCP server with `--read-only`, run `wayslate index update` once first.
+  - If you run `wayslate mcp --shared-only`, note that repository-wide diagnostic tools (`wayslate_doctor`, `wayslate_check`, `wayslate_team_status`, `wayslate_route`) are now withheld to preserve the shared-only disclosure boundary.
+
 ## 0.20.0
 
 There is no `0.19.0` release. This one covers everything since `0.18.0`.
