@@ -19,7 +19,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import tomllib
 import urllib.error
@@ -28,7 +27,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-KIT_ROOT = Path(__file__).resolve().parent.parent
+if __package__:
+    from .wayslate._version import __version__
+    from .wayslate.common import bundled_root
+    from .wayslate.contracts import validate
+else:
+    from wayslate._version import __version__
+    from wayslate.common import bundled_root
+    from wayslate.contracts import validate
+
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$")
 CHANGELOG_HEADING_RE = re.compile(r"^##\s+(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)\b")
 LOCK_CANDIDATES = ("framework/upstream.lock.json", "upstream.lock.json")
@@ -80,6 +87,8 @@ def resolve_target_release(
         if pyproject.is_file():
             data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
             resolved_version = str(data.get("project", {}).get("version", "")).strip()
+        else:
+            resolved_version = __version__
     if not resolved_version or not parse_semver(resolved_version):
         raise ValueError(f"invalid or missing target version: {resolved_version!r}")
 
@@ -162,13 +171,9 @@ def parse_changelog_upgrades(
     return result
 
 
-def validate_registry(data: dict[str, Any], kit_root: Path = KIT_ROOT) -> dict[str, Any]:
+def validate_registry(data: dict[str, Any], kit_root: Path | None = None) -> dict[str, Any]:
     """Validate adoption registry JSON against contracts/adoption-registry.schema.json."""
-    tools_dir = str(kit_root / "tools")
-    if tools_dir not in sys.path:
-        sys.path.insert(0, tools_dir)
-    from wayslate.contracts import validate  # noqa: PLC0415
-
+    # Import validators from the running distribution, never an asset override.
     validate("adoption-registry", data)
     seen: set[str] = set()
     for entry in data["adoptions"]:
@@ -324,7 +329,7 @@ def fetch_upstream_version(
 def check_workspace_update(
     repo_dir: Path,
     *,
-    kit_root: Path = KIT_ROOT,
+    kit_root: Path | None = None,
     online: bool = False,
     timeout: float = 3.0,
 ) -> dict[str, Any]:
@@ -341,7 +346,7 @@ def check_workspace_update(
             "source": detected.get("source", ""),
         }
 
-    local_target = resolve_target_release(kit_root)
+    local_target = resolve_target_release(kit_root or bundled_root())
     latest = local_target["version"]
     latest_source = "local_kit"
 
@@ -822,7 +827,7 @@ def _process_checkout(
 def run_rollout(
     registry_path: Path,
     *,
-    kit_root: Path = KIT_ROOT,
+    kit_root: Path | None = None,
     projects_toml: Path | None = None,
     workspace_root: Path | None = None,
     target_version: str | None = None,
@@ -834,6 +839,7 @@ def run_rollout(
     no_clone: bool = False,
     update_registry: bool = False,
 ) -> dict[str, Any]:
+    kit_root = kit_root or bundled_root()
     raw = json.loads(registry_path.read_text(encoding="utf-8"))
     registry = validate_registry(raw, kit_root=kit_root)
     policy = registry.get("policy", {})

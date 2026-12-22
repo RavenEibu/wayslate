@@ -6,7 +6,6 @@ from pathlib import Path
 
 from .common import commit, git, git_root, home, kit_root, locked
 
-KIT = kit_root()                                   # default Wayslate kit asset root
 SEED = (                                           # (kit source, home destination)
     ("core/CORE_RULES.md", "rules/core.md"),
     ("modules/skills-learning/skills", "skills"),

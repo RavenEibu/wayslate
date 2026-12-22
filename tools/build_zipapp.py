@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Top-level modules from tools/ copied into archive root
-TOOL_PACKAGES = ("wayslate", "init", "dev")
+TOOL_PACKAGES = ("wayslate", "init")
 ASSET_TREES = (
     "core",
     "contracts",
@@ -27,6 +27,7 @@ ASSET_TREES = (
     "tests/replay_fixtures",
 )
 EXTRA_ASSETS = (
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE.md",
     "THIRD_PARTY_NOTICES.md",
@@ -72,11 +73,11 @@ def build_zipapp(output: Path) -> Path:
         modules = stage / "modules"
         modules.mkdir()
         (modules / "__init__.py").write_text("", encoding="utf-8")
-        _copy_tree(ROOT / "modules" / "knowledge", modules / "knowledge")
-        team = modules / "team"
-        team.mkdir()
-        for name in ("__init__.py", "git_coordination.py"):
-            shutil.copy2(ROOT / "modules" / "team" / name, team / name)
+        for name in ("knowledge", "team"):
+            dest = modules / name
+            dest.mkdir()
+            for source in sorted((ROOT / "modules" / name).glob("*.py")):
+                shutil.copy2(source, dest / source.name)
 
         # 3. Bundled kit assets under share/wayslate/
         share_root = stage / "share" / "wayslate"

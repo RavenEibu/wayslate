@@ -1,10 +1,11 @@
-import os
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -50,13 +51,11 @@ class TestCompanionContextLayout(unittest.TestCase):
     def test_companion_layout_rejects_same_or_nested_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            home_dir = root / "home"
             code_repo = root / "app-context"
             code_repo.mkdir()
             (code_repo / "package.json").write_text('{"name":"app"}\n', encoding="utf-8")
 
-            env = dict(os.environ)
-            env["WAYSLATE_HOME"] = str(home_dir)
+            env = isolated_env(root)
             env["PYTHONPATH"] = str(ROOT / "tools")
 
             # --layout companion on a folder ending in -context must fail instead of writing inside it
@@ -104,14 +103,12 @@ class TestCompanionContextLayout(unittest.TestCase):
     def test_start_auto_creates_companion_context_for_code_repo_and_keeps_code_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            home_dir = root / "home"
             code_repo = root / "my-app"
             code_repo.mkdir()
             (code_repo / "package.json").write_text('{"name":"my-app"}\n', encoding="utf-8")
             (code_repo / "src").mkdir()
 
-            env = dict(os.environ)
-            env["WAYSLATE_HOME"] = str(home_dir)
+            env = isolated_env(root)
             env["PYTHONPATH"] = str(ROOT / "tools")
             proc = subprocess.run(
                 [
@@ -150,13 +147,11 @@ class TestCompanionContextLayout(unittest.TestCase):
     def test_start_auto_stays_inline_for_personal_non_code_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            home_dir = root / "home"
             personal = root / "my-notes"
             personal.mkdir()
             (personal / "ideas.md").write_text("# Ideas\n", encoding="utf-8")
 
-            env = dict(os.environ)
-            env["WAYSLATE_HOME"] = str(home_dir)
+            env = isolated_env(root)
             env["PYTHONPATH"] = str(ROOT / "tools")
             proc = subprocess.run(
                 [

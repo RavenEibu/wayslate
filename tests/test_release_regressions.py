@@ -1,4 +1,5 @@
 """Regression cases for the 0.14 release review."""
+import inspect
 import io
 import os
 import sys
@@ -10,10 +11,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+from tests._env import isolated_env
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from wayslate import client_config, common, init_home, mcp_server, skills, sync, team_status, upgrade
+from wayslate._version import __version__
 from modules.knowledge import embeddings, query, store
 from modules.team.git_coordination import user_branches
 from storage_connector import LocalFsConnector, StorageConnectorError, WebDavConnector
@@ -30,9 +34,7 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.base = Path(folder.name).resolve()
         self.home = self.base / "home"
-        self.home.mkdir()
-        env = patch.dict(os.environ, WAYSLATE_HOME=str(self.home), WAYSLATE_KIT=str(ROOT),
-                         GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+        env = patch.dict(os.environ, isolated_env(self.base), clear=True)
         env.start()
         self.addCleanup(env.stop)
         self.manifest = {
@@ -43,6 +45,21 @@ class ReleaseTests(unittest.TestCase):
                                  branch_review=False, binary_attachments=True),
             "auth": {"mode": "none"},
         }
+
+    def test_runtime_version_matches_distribution_and_upgrade_defaults(self):
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        self.assertEqual(__version__, project["version"])
+        self.assertEqual(mcp_server.SERVER_VERSION, __version__)
+        self.assertEqual(inspect.signature(upgrade.record_seed_manifest).parameters["version"].default, __version__)
+        self.assertEqual(inspect.signature(upgrade.upgrade_home).parameters["kit_version"].default, __version__)
+
+    def test_parser_setup_error_is_reported_without_traceback(self):
+        from wayslate import __main__ as cli
+
+        with patch.object(cli, "_ensure_runtime_paths", side_effect=OSError("kit unavailable")), \
+                patch.object(sys, "argv", ["wayslate", "doctor"]), patch.object(sys, "stderr", io.StringIO()) as err:
+            self.assertEqual(cli.main(), 1)
+        self.assertEqual(err.getvalue(), "wayslate: kit unavailable\n")
 
     def git(self, *args):
         return common.git(self.home, *args).stdout.decode().strip()

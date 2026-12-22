@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
@@ -82,21 +83,15 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
             self.assertTrue((cache / "context.md").is_file())
 
     def test_gov_subcommand_group_and_start_minimal(self) -> None:
-        res = subprocess.run([sys.executable, str(BIN), "gov", "replay"], capture_output=True, text=True, timeout=20)
-        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
-        self.assertIn("8/8 replay cases passed", res.stdout)
-
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             proj = base / "lean-proj"
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(base / "ws-home"),
-                HOME=str(base / "u"),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
-            (base / "u").mkdir()
+            env = isolated_env(base, wayslate_home=base / "ws-home")
+            res = subprocess.run([sys.executable, str(BIN), "gov", "replay"], env=env,
+                                 capture_output=True, text=True, timeout=20)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("8/8 replay cases passed", res.stdout)
+
             st = subprocess.run(
                 [sys.executable, str(BIN), "start", str(proj), "--name", "Lean", "--owner", "Sam", "--minimal", "--yes", "--no-sync"],
                 env=env,
@@ -112,14 +107,7 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             proj = base / "p"
-            env = dict(
-                os.environ,
-                WAYSLATE_HOME=str(base / "ws-home"),
-                HOME=str(base / "u"),
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-            )
-            (base / "u").mkdir()
+            env = isolated_env(base, wayslate_home=base / "ws-home")
             subprocess.run(
                 [sys.executable, str(BIN), "start", str(proj), "--name", "ShortRef", "--owner", "Sam", "--yes", "--no-sync"],
                 env=env,
@@ -148,16 +136,8 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
 
     def test_team_status_write_receipt_cli(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            repo = Path(td).resolve()
-            env = dict(
-                os.environ,
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-                GIT_AUTHOR_NAME="Test",
-                GIT_AUTHOR_EMAIL="test@example.invalid",
-                GIT_COMMITTER_NAME="Test",
-                GIT_COMMITTER_EMAIL="test@example.invalid",
-            )
+            repo = Path(td).resolve() / "repo"
+            env = isolated_env(td)
             subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], env=env, check=True)
             (repo / "README.md").write_text("# Repo\n", encoding="utf-8")
             subprocess.run(["git", "-C", str(repo), "add", "README.md"], env=env, check=True)

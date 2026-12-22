@@ -1,4 +1,5 @@
 """Local shadow learning. A decision never applies or moves a lesson."""
+import argparse
 import hashlib
 import json
 import re
@@ -7,6 +8,16 @@ from datetime import datetime, timezone
 
 from .common import atomic_write, author, home, locked
 from .contracts import encoded, schema, validate
+
+
+def _enum(contract, field):
+    """Load choices only when this review argument is actually supplied."""
+    def parse(value):
+        choices = schema(contract)["properties"][field]["enum"]
+        if value not in choices:
+            raise argparse.ArgumentTypeError(f"expected one of {', '.join(choices)}")
+        return value
+    return parse
 
 
 def register(commands):
@@ -18,11 +29,11 @@ def register(commands):
     nominate = sub.add_parser("nominate")
     nominate.add_argument("lesson", help="captured inbox filename")
     for field in ("origin", "ownership_level", "severity"):
-        choices = schema("learning-candidate")["properties"][field]["enum"]
-        nominate.add_argument("--" + field.replace("_", "-"), required=True, choices=choices)
+        nominate.add_argument("--" + field.replace("_", "-"), required=True,
+                              type=_enum("learning-candidate", field))
     decide = sub.add_parser("decide")
     decide.add_argument("candidate_id")
-    decide.add_argument("decision", choices=schema("steward-decision")["properties"]["decision"]["enum"])
+    decide.add_argument("decision", type=_enum("steward-decision", "decision"))
     decide.add_argument("--patch", type=Path, help="bind this decision to the exact proposal bytes")
     decide.add_argument("--reason", required=True)
     sub.add_parser("history").add_argument("candidate_id")

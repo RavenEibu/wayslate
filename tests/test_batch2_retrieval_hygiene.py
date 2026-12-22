@@ -9,6 +9,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
@@ -83,7 +86,7 @@ class Batch2RetrievalAndHygieneTests(unittest.TestCase):
             home_dir = base / "home"
             proj = base / "proj"
             proj.mkdir()
-            env = dict(os.environ, WAYSLATE_HOME=str(home_dir), HOME=str(base))
+            env = isolated_env(base)
             subprocess.run([sys.executable, str(BIN), "init-home", "--no-seed"], env=env, check=True, capture_output=True)
 
             synthetic_secrets = (
@@ -133,7 +136,7 @@ class Batch2RetrievalAndHygieneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             home_dir = base / "home"
-            env = dict(os.environ, WAYSLATE_HOME=str(home_dir), HOME=str(base))
+            env = isolated_env(base)
             subprocess.run([sys.executable, str(BIN), "init-home"], env=env, check=True, capture_output=True)
             # Retire a seeded skill via proposal + apply
             subprocess.run([sys.executable, str(BIN), "skills", "retire", "diagnose"], env=env, check=True, capture_output=True)
@@ -147,32 +150,17 @@ class Batch2RetrievalAndHygieneTests(unittest.TestCase):
             self.assertFalse((home_dir / "skills" / "diagnose").exists())
 
             # MCP must NOT serve kit copy of retired diagnose
-            old_home = os.environ.get("WAYSLATE_HOME")
-            os.environ["WAYSLATE_HOME"] = str(home_dir)
-            try:
+            with patch.dict(os.environ, env, clear=True):
                 listed = json.loads(mcp_server.call_tool("wayslate_skills_list", {})["content"][0]["text"])
                 names = {item["name"] for item in listed["active"]}
                 self.assertNotIn("diagnose", names)
-            finally:
-                if old_home is None:
-                    os.environ.pop("WAYSLATE_HOME", None)
-                else:
-                    os.environ["WAYSLATE_HOME"] = old_home
 
     def test_team_status_exits_2_on_conflict_and_supports_remote_branches(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
             bare = base / "origin.git"
             repo = base / "work"
-            env = dict(
-                os.environ,
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-                GIT_AUTHOR_NAME="Test",
-                GIT_AUTHOR_EMAIL="test@example.invalid",
-                GIT_COMMITTER_NAME="Test",
-                GIT_COMMITTER_EMAIL="test@example.invalid",
-            )
+            env = isolated_env(base)
             subprocess.run(["git", "init", "--bare", "-q", str(bare)], env=env, check=True)
             subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], env=env, check=True)
             subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(bare)], env=env, check=True)

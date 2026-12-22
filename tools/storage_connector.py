@@ -13,8 +13,10 @@ from urllib.error import HTTPError
 from xml.etree import ElementTree
 
 try:
+    from .wayslate.common import bundled_root
     from .wayslate_http import open_direct
 except ImportError:
+    from wayslate.common import bundled_root
     from wayslate_http import open_direct
 
 FORBIDDEN_SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -29,19 +31,12 @@ FORBIDDEN_SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 def _schema_path() -> Path:
     env_kit = os.environ.get("WAYSLATE_KIT")
-    candidates = []
+    relative = Path("contracts/storage-connector.schema.json")
     if env_kit:
-        candidates.append(Path(env_kit).expanduser().resolve())
-    here = Path(__file__).resolve()
-    candidates.extend([
-        here.parents[1],
-        Path(sys.prefix) / "share" / "wayslate",
-    ])
-    for root in candidates:
-        candidate = root / "contracts" / "storage-connector.schema.json"
-        if candidate.is_file():
-            return candidate
-    return here.parents[1] / "contracts" / "storage-connector.schema.json"
+        override = Path(env_kit).expanduser().resolve() / relative
+        if override.is_file():
+            return override
+    return bundled_root() / relative
 
 
 @cache
