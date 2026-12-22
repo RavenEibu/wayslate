@@ -94,6 +94,14 @@ class ApproveRefusal(unittest.TestCase):
             self.assertTrue(in_agent_session({name: "1"}), name)
         self.assertFalse(in_agent_session({"PATH": "/usr/bin", "HOME": "/home/x"}))
 
+    def test_static_configuration_is_not_a_session(self):
+        static = {"CODEX_HOME": "/home/x/.codex", "CLAUDE_CODE_USE_BEDROCK": "1",
+                  "CLAUDE_CODE_USE_VERTEX": "1", "CLAUDE_CODE_USE_FOUNDRY": "1"}
+        self.assertFalse(in_agent_session(static))
+        for name in ("CODEX_THREAD_ID", "CODEX_HOME_EXTRA", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_USE_OTHER",
+                     "T3CODE_THREAD_ID", "T3CODE_HOME", "GEMINI_CLI"):
+            self.assertTrue(in_agent_session({**static, name: "1"}), name)
+
     def test_approve_is_refused_before_prompting(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder, "product")

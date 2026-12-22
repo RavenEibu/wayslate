@@ -1,11 +1,16 @@
-"""Link (or copy on restricted Windows filesystems) active skills, prune dangling entries, and unsync."""
+"""Link (or copy on restricted Windows filesystems) active skills, prune dangling entries, and unsync.
+
+With --rules, also manage the opt-in copy of the approved user rules (see rule_blocks).
+"""
 import hashlib
 import json
 import shutil
 import sys
 from pathlib import Path
 
-from .common import home, locked, providers, staged_replacement
+from . import rule_blocks
+from .common import (LEGACY_ALIASES, antigravity_legacy_skills, home, is_link, locked, provider_disabled, providers,
+                     staged_replacement)
 
 MANAGED_MARKER = ".wayslate-managed"
 
@@ -15,7 +20,22 @@ def register(commands):
     parser.add_argument("--only", metavar="PROVIDER")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--unsync", action="store_true", help="remove all Wayslate-managed skill links/copies from providers")
+    parser.add_argument("--rules", action="store_true",
+                        help="also copy your approved rules/user.md into each client's global rules file "
+                             "(opt-in; with --unsync, remove those copies)")
     parser.set_defaults(run=run)
+
+
+def select(configured, only, known=()):
+    """Resolve --only to client names, accepting legacy aliases."""
+    if only is None:
+        return set(configured)
+    names = {only} if only in configured else set(LEGACY_ALIASES.get(only, (only,)))
+    names &= {*configured, *known}
+    if not names:
+        raise ValueError(f"unknown or disabled provider: {only}. If it is not installed, "
+                         f"add [providers.{only}] to config/providers.toml to configure it")
+    return names
 
 
 def link_target(link: Path) -> Path | None:
@@ -69,17 +89,66 @@ def _install_skill(skill: Path, dest: Path, *, force_copy: bool = False) -> str:
     return "copied"
 
 
+def legacy_directory(configured, selected, only):
+    """Return Antigravity's previous skill directory when this run may clean it up."""
+    if only is not None and "antigravity" not in selected:
+        return None
+    if "antigravity" not in configured and provider_disabled("antigravity"):
+        return None
+    legacy = antigravity_legacy_skills()
+    if is_link(legacy) or not legacy.is_dir():
+        return None
+    # Another client can point at the same directory. Its links are not leftovers.
+    if legacy.resolve() in {provider.skills_dir.resolve() for provider in configured.values()}:
+        return None
+    return legacy
+
+
+def migrate_legacy(root, configured, selected, only, dry_run):
+    """Remove links left in Antigravity's previous directory once the current one has them."""
+    legacy = legacy_directory(configured, selected, only)
+    if legacy is None:
+        return
+    source = (root / "skills").resolve()
+    current = configured.get("antigravity")
+    for entry in sorted(legacy.iterdir()):
+        target = link_target(entry) if entry.is_symlink() else _managed_copy_target(entry)
+        if target is None or target.parent != source:
+            continue
+        if current is not None and (target / "SKILL.md").is_file() and not dry_run:
+            replacement = current.skills_dir / entry.name
+            if link_target(replacement) != target and _managed_copy_target(replacement.resolve()) != target:
+                continue
+        if not dry_run:
+            _remove(entry)
+        print(f"antigravity/{entry.name}: {'would prune' if dry_run else 'pruned'} link in the previous directory")
+
+
+def _remove(entry):
+    if entry.is_symlink():
+        entry.unlink()
+    else:
+        shutil.rmtree(entry)
+
+
 def unsync(root: Path, only=None, dry_run: bool = False) -> int:
     configured = providers()
-    if only is not None and only not in configured:
-        raise ValueError(f"unknown or disabled provider: {only}")
+    selected = select(configured, only, rule_blocks.recorded_owners(root))
     source = (root / "skills").resolve()
     removed = 0
-    for name, provider in configured.items():
-        if only is not None and name != only:
+    directories = {name: provider.skills_dir.resolve() for name, provider in configured.items()}
+    legacy = legacy_directory(configured, selected, only)
+    leaving = [(name, directories[name]) for name in directories if name in selected]
+    if legacy is not None:
+        leaving.append(("antigravity", legacy.resolve()))
+    done = set()
+    for name, destination in leaving:
+        if destination in done or not destination.exists():
             continue
-        destination = provider.skills_dir.resolve()
-        if not destination.exists():
+        done.add(destination)
+        staying = [other for other, path in directories.items() if other not in selected and path == destination]
+        if staying:
+            print(f"{name}: skills kept in {destination}, still used by {', '.join(staying)}")
             continue
         for entry in sorted(destination.iterdir()):
             owned = False
@@ -94,10 +163,7 @@ def unsync(root: Path, only=None, dry_run: bool = False) -> int:
             if not owned:
                 continue
             if not dry_run:
-                if entry.is_symlink():
-                    entry.unlink()
-                else:
-                    shutil.rmtree(entry)
+                _remove(entry)
             removed += 1
             print(f"{name}/{entry.name}: {'would remove' if dry_run else 'removed'}")
     print(f"unsync: {'would remove' if dry_run else 'removed'} {removed} Wayslate-managed entries")
@@ -106,16 +172,19 @@ def unsync(root: Path, only=None, dry_run: bool = False) -> int:
 
 def refresh(root, only=None, dry_run=False, force_copy=False):
     configured = providers()
-    if only is not None and only not in configured:
-        raise ValueError(f"unknown or disabled provider: {only}")
+    selected = select(configured, only)
+    if not configured:
+        print("No installed AI clients were found. Add [providers.<name>] to config/providers.toml to configure one.")
     source = (root / "skills").resolve()
     active = sorted(path for path in source.glob("*") if (path / "SKILL.md").is_file())
     active_names = {p.name for p in active}
     skipped = False
+    done = set()
     for name, provider in configured.items():
-        if only is not None and name != only:
-            continue
         destination = provider.skills_dir.resolve()
+        if name not in selected or destination in done:
+            continue
+        done.add(destination)
         if destination == root or destination.is_relative_to(source):
             raise ValueError(f"{name} skills_dir overlaps the Wayslate home or its active skills")
         pruned = set()
@@ -160,17 +229,31 @@ def refresh(root, only=None, dry_run=False, force_copy=False):
             if not dry_run:
                 mode = _install_skill(skill, link, force_copy=force_copy)
             print(f"{name}/{skill.name}: {mode}")
+    migrate_legacy(root, configured, selected, only, dry_run)
     return 1 if skipped else 0
 
 
 def run(args):
     root = home()
-    if getattr(args, "unsync", False):
-        if args.dry_run:
-            return unsync(root, args.only, dry_run=True)
-        with locked(root / ".wayslate-state" / "home.lock"):
-            return unsync(root, args.only)
     if args.dry_run:
-        return refresh(root, args.only, dry_run=True)
+        return _run(root, args)
     with locked(root / ".wayslate-state" / "home.lock"):
-        return refresh(root, args.only)
+        return _run(root, args)
+
+
+def _run(root, args):
+    rules = getattr(args, "rules", False)
+    if getattr(args, "unsync", False):
+        owners = rule_blocks.recorded_owners(root)
+        code = unsync(root, args.only, dry_run=args.dry_run)
+        selected = None if args.only is None else select({}, args.only, {*providers(), *owners})
+        if rules:
+            return max(code, rule_blocks.unsync(root, selected, dry_run=args.dry_run))
+        if owners if selected is None else owners & selected:
+            print("The copied rules stay in the clients' global files. Add --rules to remove them too.")
+        return code
+    code = refresh(root, args.only, dry_run=args.dry_run)
+    if rules:
+        configured = providers()
+        code = max(code, rule_blocks.sync(root, configured, select(configured, args.only), dry_run=args.dry_run))
+    return code

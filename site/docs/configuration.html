@@ -166,7 +166,7 @@ context = "context.md"</code></pre>
       <h2 id="sec-2-providers-toml-ai-client-skill-mounts">2. <code>providers.toml</code> (AI client skill mounts)</h2>
       <div class="code-block">
         <div class="code-head"><span>TOML // ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code># Built-in defaults (override or disable any entry with enabled = false)
+        <pre><code># Installed clients are detected. Add a table to override one or opt out (enabled = false)
 [providers.claude]
 skills_dir = "~/.claude/skills"
 session_log_dirs = ["~/.claude/projects"]
@@ -175,13 +175,20 @@ session_log_dirs = ["~/.claude/projects"]
 skills_dir = "~/.codex/skills"
 session_log_dirs = ["~/.codex/sessions"]
 
-[providers.gemini]
-skills_dir = "~/.gemini/antigravity-cli/skills"
+[providers.gemini-cli]
+skills_dir = "~/.gemini/skills"
 
-# Add any other client (OpenCode, Copilot, local MCP host)
-[providers.opencode]
-skills_dir = "~/.config/opencode/skills"</code></pre>
+[providers.antigravity]
+skills_dir = "~/.gemini/config/skills"
+
+# Cursor, Windsurf, OpenCode and Copilot also have built-in defaults.
+# Add any other client with its own table
+[providers.my-client]
+skills_dir = "~/.my-client/skills"
+rules_file = "~/.my-client/RULES.md"</code></pre>
       </div>
+      <p>An existing <code>[providers.gemini]</code> table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.</p>
+      <p><code>wayslate sync</code> links skills only. To also copy your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block, keeps the rest of the file and skips symbolic links. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block.</p>
 
       <h2 id="sec-3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code> &amp; <code>humans.toml</code></h2>
       <p>See <a class="inline-link" href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules.</p>

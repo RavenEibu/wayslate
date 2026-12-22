@@ -6,6 +6,7 @@ import sys
 from datetime import datetime, timezone
 
 from .common import atomic_write, author, commit, git, git_root, home, locked
+from .lessons import newlines, parse
 
 from modules.knowledge.secrets import SECRET, has_secret
 
@@ -13,7 +14,7 @@ from modules.knowledge.secrets import SECRET, has_secret
 def register(commands):
     parser = commands.add_parser("learn", help="save a lesson from standard input or --message")
     parser.add_argument("slug")
-    parser.add_argument("-m", "--message", help="inline lesson text (normalized with a trailing newline; prefer stdin/heredoc for multi-line or sensitive prose)")
+    parser.add_argument("-m", "--message", help="inline lesson text (normalized with a trailing newline; standard input is ignored; prefer stdin/heredoc for multi-line or sensitive prose)")
     parser.add_argument("--provider", default="unknown")
     parser.add_argument("--task", default="general")
     parser.set_defaults(run=run)
@@ -24,10 +25,7 @@ def run(args):
     if message is not None:
         if not message.strip():
             raise ValueError("provide a nonempty lesson with --message or standard input")
-        if not sys.stdin.isatty():
-            piped = sys.stdin.read()
-            if piped.strip():
-                raise ValueError("pass lesson text either with --message or on standard input, not both")
+        # Leave stdin alone: agents often inherit an open pipe that never reaches end of file.
         body = message.strip() + "\n"
     else:
         body = sys.stdin.read()
@@ -56,11 +54,10 @@ def capture(args, body):
     with locked(root / ".wayslate-state" / "home.lock"):
         for directory in (inbox, learning / "applied"):
             for lesson in directory.glob("*.md"):
-                if lesson.is_file():
-                    header, separator, recorded = lesson.read_bytes().partition(b"\n---\n\n")
-                    if header.startswith(b"---\n") and separator and recorded == contents:
-                        print("NOOP: identical lesson already recorded")
-                        return 0
+                recorded = parse(lesson.read_bytes()) if lesson.is_file() else None
+                if recorded and newlines(recorded.body) == newlines(contents):
+                    print("NOOP: identical lesson already recorded")
+                    return 0
         header = (
             f"---\nobserved_at: {stamp}\nsha: {digest}\nuser: {author()}\n"
             f"provider: {args.provider}\ntask: {args.task}\n---\n\n"

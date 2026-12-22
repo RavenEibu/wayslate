@@ -101,40 +101,58 @@ language = "es-AR"
 
 `wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language.
 
-In `config/providers.toml`, set `skills_dir` and `session_log_dirs` per provider. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Add custom provider tables or set `enabled = false` to disable a provider.
+Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`.
 
-| Provider | Default skill directory | Default session logs |
-|---|---|---|
-| `claude` | `~/.claude/skills` | `~/.claude/projects` |
-| `codex` | `${CODEX_HOME}/skills` or `~/.codex/skills` | `${CODEX_HOME}/sessions` or `~/.codex/sessions` |
-| `gemini` | `~/.gemini/antigravity-cli/skills` | None |
+| Provider | Default skill directory | Global rules file (`sync --rules`) | Default session logs |
+|---|---|---|---|
+| `claude` | `~/.claude/skills` | `~/.claude/CLAUDE.md` | `~/.claude/projects` |
+| `codex` | `${CODEX_HOME}/skills` or `~/.codex/skills` | `AGENTS.md` in the same Codex home | `${CODEX_HOME}/sessions` or `~/.codex/sessions` |
+| `gemini-cli` | `~/.gemini/skills` | `~/.gemini/GEMINI.md` | None |
+| `antigravity` | `~/.gemini/config/skills` | `~/.gemini/GEMINI.md` | None |
+| `cursor` | `~/.cursor/skills` | None (set user rules in Cursor) | None |
+| `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` | None |
+| `opencode` | `~/.config/opencode/skills` | `~/.config/opencode/AGENTS.md` | None |
+| `copilot` | `~/.copilot/skills` | `~/.copilot/copilot-instructions.md` | None |
+
+`[providers.gemini]` and `--only gemini` still work and stand for both `gemini-cli` and `antigravity`. Its `enabled = false` disables both unless one of them has its own `enabled = true`. After linking Antigravity's current directory, sync removes the Wayslate links that older releases left in `~/.gemini/antigravity-cli/skills`.
 
 ```toml
 [providers.codex]
 skills_dir = "~/agents/codex/skills"
 session_log_dirs = ["~/agents/codex/sessions"]
 
-[providers.gemini]
+[providers.antigravity]
 enabled = false
 ```
 
 ## Capture and apply changes
 
-- `wayslate learn SLUG [-m/--message TEXT] [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input or `-m/--message` (normalized with a trailing newline to match stdin/MCP deduplication; prefer stdin/heredoc for multi-line or sensitive prose so text never enters shell history). An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
-- `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`).
-- `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits the full patch, and refreshes provider links. It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. A sync warning means the commit succeeded and links still need attention.
-- `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It creates provider directories when needed and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
+- `wayslate learn SLUG [-m/--message TEXT] [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input or `-m/--message`. With `-m`, standard input is never read, so the command returns even when an agent leaves a pipe open (text is normalized with a trailing newline to match stdin/MCP deduplication; prefer stdin/heredoc for multi-line or sensitive prose so text never enters shell history). An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
+- `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`). `sha256` is computed from the lesson body each time. `"verified": false` means the body no longer matches the digest recorded at capture.
+- `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links (`--no-sync` skips this). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
+  - Link the lessons behind a patch with a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
+- `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
+- `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies your approved `rules/user.md` into each client's global rules file, for clients that cannot read outside the workspace. It is opt-in: without `--rules`, sync never touches those files.
+  - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. Copies are capped at 16,000 bytes (4,000 for Windsurf) and say when they are truncated.
+  - Symbolic links are skipped with a warning. A block edited by hand or with duplicate markers is left unchanged, and the command exits 1. If `rules/user.md` holds a suspected secret, nothing is copied.
+  - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
+- `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope. `--global` omits the project.
+- `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
+  - `--workspace` appends to `RULES.md` and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
+  - `--global` appends to `rules/user.md`, commits only that file, and refreshes the copies you opted into with `sync --rules`.
 
 ```sh
 wayslate learn document-checks --provider codex --task impl-scoped < lesson.md
 wayslate apply review-notes.patch
 wayslate sync --only codex --dry-run
+wayslate rules add "Cite the source of every figure" --global
+wayslate sync --rules --dry-run
 ```
 
 ## Manage skills
 
 - `wayslate skills list [--catalog]` lists active skills and optionally the catalog.
-- `wayslate skills usage [--days N]` counts invocation markers, slash commands, and references to `SKILL.md` in recent Claude and Codex JSONL sessions. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate.
+- `wayslate skills usage [--days N]` counts invocation markers, slash commands, and references to `SKILL.md` in recent JSONL session logs from the active clients. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate. The report names every active client without logs (`not instrumented for <provider>`). Do not retire a skill because of a zero in that case.
 - `wayslate skills activate CATALOG_PATH [--name NAME]` proposes copying a catalog skill to `skills/`. Reactivating from `catalog/retired/` proposes a move.
 - `wayslate skills install DIRECTORY [--name NAME]` proposes importing a local directory containing `SKILL.md`. Review the source and any bundled scripts.
 - `wayslate skills retire NAME` proposes moving an active skill to `catalog/retired/`.
@@ -159,7 +177,7 @@ wayslate goal check
 wayslate goal status
 ```
 
-Configure the provider's stop hook to run `wayslate goal stop-hook --format agy|claude|codex`, selecting one format. It reads a JSON event with an optional `cwd`. A failed check emits a reason with `"decision":"continue"` for agy or `"decision":"block"` for Claude and Codex. Malformed events, unexpected errors, canceled sessions, satisfied goals, and exhausted goals return `{}` so the session can stop.
+Configure the provider's stop hook to run `wayslate goal stop-hook --format generic|antigravity|gemini-cli|claude|codex`, selecting one format (`agy` is an alias of `antigravity`). It reads a JSON event with an optional `cwd`. A failed check emits a reason with `"decision":"continue"` for Antigravity, `"decision":"deny"` for Gemini CLI, or `"decision":"block"` for Claude and Codex. The default, `generic`, answers `continue` to events that carry Antigravity's `terminationReason` and `block` to any other. Malformed events, unexpected errors, canceled sessions, satisfied goals, and exhausted goals return `{}` so the session can stop.
 
 ## Audit model routing
 

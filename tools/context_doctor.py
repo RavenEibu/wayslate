@@ -320,35 +320,58 @@ def check_team_state(root, report):
                        f"{wt_name}{suffix}", "WARN")
 
 
-def _configured_providers_for_home(home_dir):
-    codex_home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser()
-    defaults = {
-        "claude": Path("~/.claude/skills"),
-        "codex": codex_home / "skills",
-        "gemini": Path("~/.gemini/antigravity-cli/skills"),
-    }
-    overrides = {}
-    providers_toml = home_dir / "config" / "providers.toml"
-    if providers_toml.is_file():
-        try:
-            overrides = tomllib.loads(providers_toml.read_text(encoding="utf-8")).get("providers", {})
-        except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
-            return {}
-    if not isinstance(overrides, dict):
-        return {}
-    configured = {}
-    for name in dict.fromkeys([*defaults, *overrides]):
-        settings = overrides.get(name, {})
-        if not isinstance(settings, dict) or settings.get("enabled", True) is False:
+def check_providers(home_dir, report):
+    """Find dangling skill links in the clients that `wayslate sync` manages."""
+    try:
+        # Imported here because isolated runs ship this file without the wayslate package.
+        if __package__:
+            from .wayslate import common
+        else:
+            from wayslate import common
+    except ImportError:
+        report("PROVIDERS_UNVERIFIED", "home", "home/config/providers.toml",
+               "Cannot check provider links", "the wayslate package is unavailable", "WARN")
+        return
+    try:
+        config = tomllib.loads((home_dir / "config" / "providers.toml").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        config = {}
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return  # diagnose_home already reports an unreadable configuration
+    try:
+        configured = common.resolve_providers(home_dir, config.get("providers", {}))
+    except ValueError as exc:
+        report("HOME_CONFIG_INVALID", "home", "home/config/providers.toml",
+               "Invalid providers.toml configuration", str(exc), "ERROR")
+        return
+    directories = {}
+    for name, provider in configured.items():
+        directories.setdefault(provider.skills_dir, name)
+    if "antigravity" in configured:
+        directories.setdefault(common.antigravity_legacy_skills(), "antigravity")
+    skills_source = (home_dir / "skills").resolve()
+    for skills_dir, provider_name in directories.items():
+        if not skills_dir.is_dir():
             continue
-        directory = settings.get("skills_dir", defaults.get(name))
-        if not isinstance(directory, (str, Path)) or not directory:
-            continue
-        expanded = Path(os.path.expandvars(str(directory))).expanduser()
-        if not expanded.is_absolute():
-            expanded = home_dir / expanded
-        configured[name] = expanded
-    return configured
+        for entry in sorted(skills_dir.iterdir()):
+            if not entry.is_symlink() or entry.exists():
+                continue
+            try:
+                raw_target = os.readlink(entry)
+                resolved_target = (entry.parent / raw_target).resolve()
+            except (OSError, RuntimeError):
+                raw_target = "<unreadable>"
+                resolved_target = None
+            if resolved_target is not None and resolved_target.parent == skills_source:
+                report("BROKEN_PROVIDER_SKILL_LINK", "home",
+                       f"provider/{provider_name}/{entry.name}",
+                       "Dangling skill symlink pointing into Wayslate home",
+                       f"{provider_name}: {entry.name} (run wayslate sync)", "WARN")
+            else:
+                report("BROKEN_PROVIDER_SKILL_LINK", "home",
+                       f"provider/{provider_name}/{entry.name}",
+                       "Dangling skill symlink in provider directory",
+                       f"{provider_name}: {raw_target}", "WARN")
 
 
 def diagnose_home(home_path=None):
@@ -422,29 +445,7 @@ def diagnose_home(home_path=None):
     check_storage_connectors(home_dir, report_path)
     check_index(home_dir, report_path)
 
-    skills_source = (home_dir / "skills").resolve()
-    for provider_name, skills_dir in _configured_providers_for_home(home_dir).items():
-        if not skills_dir.is_dir():
-            continue
-        for entry in sorted(skills_dir.iterdir()):
-            if not entry.is_symlink() or entry.exists():
-                continue
-            try:
-                raw_target = os.readlink(entry)
-                resolved_target = (entry.parent / raw_target).resolve()
-            except (OSError, RuntimeError):
-                raw_target = "<unreadable>"
-                resolved_target = None
-            if resolved_target is not None and resolved_target.parent == skills_source:
-                report_rel("BROKEN_PROVIDER_SKILL_LINK", "home",
-                           f"provider/{provider_name}/{entry.name}",
-                           "Dangling skill symlink pointing into Wayslate home",
-                           f"{provider_name}: {entry.name} (run wayslate sync)", "WARN")
-            else:
-                report_rel("BROKEN_PROVIDER_SKILL_LINK", "home",
-                           f"provider/{provider_name}/{entry.name}",
-                           "Dangling skill symlink in provider directory",
-                           f"{provider_name}: {raw_target}", "WARN")
+    check_providers(home_dir, report_rel)
 
     return sorted(findings, key=lambda f: (f["path"], f["id"], str(f["evidence"])))
 

@@ -1,4 +1,5 @@
-"""Resolve optional private methods against an accepted project's explicit choices."""
+"""Resolve optional private methods, and list or add the standing rules a human approved."""
+import argparse
 import json
 from pathlib import Path
 import re
@@ -91,6 +92,13 @@ def resolve(policy, private):
 
 
 def run(args):
+    if args.action == "list":
+        return list_rules(args)
+    if args.action == "add":
+        return add_rule(args)
+    missing = [flag for flag in ("--project", "--private") if getattr(args, flag[2:], None) is None]
+    if missing:
+        args.parser.error("the following arguments are required: " + ", ".join(missing))
     try:
         with args.project.open("rb") as project, args.private.open("rb") as private:
             result = resolve(tomllib.load(project), tomllib.load(private))
@@ -100,9 +108,44 @@ def run(args):
     return int(bool(result["rejected"]))
 
 
+def list_rules(args):
+    from .standing_rules import show
+
+    return show(args.workspace, global_only=args.everywhere and args.workspace is None)
+
+
+def add_rule(args):
+    from .standing_rules import add
+
+    return add(args.rule, workspace=args.workspace, confirmed=args.yes)
+
+
 def register(commands):
-    parser = commands.add_parser("rules", help="validate optional private methods locally")
-    parser.add_argument("action", choices=["check", "explain"])
-    parser.add_argument("--project", type=Path, required=True)
-    parser.add_argument("--private", type=Path, required=True)
-    parser.set_defaults(run=run)
+    parser = commands.add_parser("rules", help="list or add standing rules, and validate optional private methods")
+
+    def methods(target):
+        # Suppressed defaults let these options appear before or after the action.
+        target.add_argument("--project", type=Path, default=argparse.SUPPRESS)
+        target.add_argument("--private", type=Path, default=argparse.SUPPRESS)
+
+    methods(parser)
+    actions = parser.add_subparsers(dest="action", required=True, metavar="{check,explain,list,add}")
+    for name, text in (("check", "report private methods the project rejects"),
+                       ("explain", "show accepted and rejected private methods")):
+        action = actions.add_parser(name, help=text)
+        methods(action)
+        action.set_defaults(run=run, parser=action)
+
+    listing = actions.add_parser("list", help="print the effective project, user, and core rules")
+    listing.add_argument("--workspace", type=Path, metavar="DIR", help="workspace to read RULES.md from (default: current)")
+    listing.add_argument("--global", dest="everywhere", action="store_true", help="omit project rules unless --workspace is given")
+    listing.set_defaults(run=run)
+
+    adding = actions.add_parser("add", help="save one rule a human approved")
+    adding.add_argument("rule")
+    scope = adding.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--workspace", type=Path, metavar="DIR", help="add to this workspace (team workspaces get a proposal)")
+    scope.add_argument("--global", dest="everywhere", action="store_true", help="add to your rules for every project")
+    adding.add_argument("--yes", "-y", action="store_true",
+                        help="skip the terminal prompt because the human already confirmed this exact rule")
+    adding.set_defaults(run=run)
