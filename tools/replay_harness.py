@@ -20,20 +20,18 @@ def _resolve_root() -> Path:
     env_kit = os.environ.get("WAYSLATE_KIT")
     if env_kit:
         return Path(env_kit).expanduser().resolve()
-    try:
-        from wayslate import common as _ws_common  # type: ignore
-        kit = _ws_common.kit_root()
-        if (kit / "tests" / "replay_fixtures").is_dir():
-            return kit
-    except Exception:
-        pass
     checkout = Path(__file__).resolve().parent.parent
-    if (checkout / "tests" / "replay_fixtures").is_dir():
-        return checkout
-    installed = Path(sys.prefix) / "share" / "wayslate"
-    if (installed / "tests" / "replay_fixtures").is_dir():
-        return installed
-    return checkout
+    candidates = [checkout]
+    try:
+        # The one place that knows every install prefix, such as /usr/local for system pip on Debian.
+        if __package__:
+            from .wayslate.common import bundled_root  # type: ignore
+        else:
+            from wayslate.common import bundled_root  # type: ignore
+        candidates.insert(0, bundled_root())
+    except (ImportError, OSError):
+        candidates.append(Path(sys.prefix) / "share" / "wayslate")
+    return next((root for root in candidates if (root / "tests" / "replay_fixtures").is_dir()), checkout)
 
 
 ROOT = _resolve_root()

@@ -63,6 +63,13 @@ def parse_reference(raw, names):
     return Reference(name, target, line, end_line, revision)
 
 
+def extract(text):
+    """Every explicit reference in one chunk. Stored at insert time so a refresh never rescans text."""
+    for match in REFERENCE.finditer(text):
+        kind = match.lastgroup
+        yield kind, match[kind]
+
+
 def rebuild_edges(db, names=()):
     db.execute("""CREATE TABLE IF NOT EXISTS edges(src INTEGER, dst INTEGER,
                kind TEXT DEFAULT 'EXPLICIT', PRIMARY KEY(src,dst))""")
@@ -71,41 +78,42 @@ def rebuild_edges(db, names=()):
     aliases = defaultdict(set)
     for row in db.execute("SELECT repo,path,start,end,id,revision FROM chunks ORDER BY start"):
         repo, path, start, end, cid, revision = row
+        if (repo, path) not in paths:
+            file = PurePosixPath(path)
+            if file.name == "SKILL.md":
+                aliases[repo, "/" + file.parent.name].add((repo, path))
+            if "lessons" in file.parts or "applied" in file.parts:
+                aliases[repo, file.stem].add((repo, path))
         paths[repo, path].append((start, end, cid, revision))
-        file = PurePosixPath(path)
-        if file.name == "SKILL.md":
-            aliases[repo, "/" + file.parent.name].add((repo, path))
-        if "lessons" in file.parts or "applied" in file.parts:
-            aliases[repo, file.stem].add((repo, path))
 
     names = {*names, *(repo for repo, _ in paths)}
-    for repo, path, text, src in db.execute("SELECT repo,path,text,id FROM chunks"):
-        for match in REFERENCE.finditer(text):
-            line = end_line = revision = None
-            if match["alias"] or match["named"]:
-                alias = match["alias"]
-                if match["named"]:
-                    kind, name = match["named"].split(":", 1)
-                    alias = "/" + name if kind == "skill" else name
-                targets = aliases[repo, alias]
-                if len(targets) != 1:
-                    continue
-                key = next(iter(targets))
+    edges = set()
+    for repo, path, src, kind, raw in db.execute(
+            "SELECT repo,path,src,kind,raw FROM refs JOIN chunks ON chunks.id=refs.src"):
+        line = end_line = revision = None
+        if kind in ("alias", "named"):
+            alias = raw
+            if kind == "named":
+                scheme, name = raw.split(":", 1)
+                alias = "/" + name if scheme == "skill" else name
+            targets = aliases.get((repo, alias), ())
+            if len(targets) != 1:
+                continue
+            key = next(iter(targets))
+        else:
+            reference = parse_reference(raw if kind == "link" else raw.rstrip("."), names)
+            if reference is None:
+                continue
+            line, end_line, revision = reference[2:]
+            if reference.repo is not None:
+                key = reference.repo, reference.path
             else:
-                raw = match["link"] or (match["qualified"] or match["file"]).rstrip(".")
-                reference = parse_reference(raw, names)
-                if reference is None:
-                    continue
-                line, end_line, revision = reference[2:]
-                if reference.repo is not None:
-                    key = reference.repo, reference.path
-                else:
-                    relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), reference.path))
-                    key = repo, relative
-                    if key not in paths and not match["link"]:
-                        key = repo, reference.path
-            for start, end, dst, target_revision in paths.get(key, ()):
-                if (line is None or start <= line <= end_line <= end) and revision in (None, target_revision):
-                    if src != dst:
-                        db.execute("INSERT OR IGNORE INTO edges(src,dst) VALUES(?,?)", (src, dst))
-                    break
+                key = repo, posixpath.normpath(posixpath.join(posixpath.dirname(path), reference.path))
+                if key not in paths and kind != "link":
+                    key = repo, reference.path
+        for start, end, dst, target_revision in paths.get(key, ()):
+            if (line is None or start <= line <= end_line <= end) and revision in (None, target_revision):
+                if src != dst:
+                    edges.add((src, dst))
+                break
+    db.executemany("INSERT INTO edges(src,dst) VALUES(?,?)", edges)

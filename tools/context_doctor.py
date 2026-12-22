@@ -187,9 +187,8 @@ def check_lock(root, report):
 
 
 def _is_connector_candidate(rel_parts, filename):
-    if filename in CONNECTOR_FILENAMES:
-        return True
-    return len(rel_parts) >= 2 and rel_parts[-2] == "connectors"
+    """Names reserved for connector manifests. A deeper `connectors/` folder can belong to the application."""
+    return filename in CONNECTOR_FILENAMES or (len(rel_parts) == 2 and rel_parts[0] == "connectors")
 
 
 def check_storage_connectors(root, report):
@@ -222,7 +221,9 @@ def check_storage_connectors(root, report):
                 report("STORAGE_CONNECTOR_PARSE", "storage", path,
                        "Invalid JSON in storage connector manifest", str(exc.msg), "ERROR")
             continue
-        is_declared = isinstance(data, dict) and data.get("schema_version") == "wayslate-storage-connector/v1"
+        is_declared = isinstance(data, dict) and (
+            data.get("schema_version") == "wayslate-storage-connector/v1"
+            or ("connector_id" in data and len(parts) >= 2 and parts[-2] == "connectors"))
         if not candidate_by_name and not is_declared:
             continue
         if schema is None:

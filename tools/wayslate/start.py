@@ -1,9 +1,12 @@
 """Friendly one-command setup wizard: home, rules, skills, project, knowledge index, and check."""
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tomllib
@@ -13,7 +16,8 @@ from typing import Literal
 from . import check as check_cmd
 from . import index as index_cmd
 from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
-from .common import atomic_write, commit, companion_for, git, git_root, home, human, locked, register_companion
+from .common import (atomic_write, clean_git_env, commit, companion_for, git, git_root, home, human, installed_clients,
+                     is_link, locked, providers, register_companion)
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -83,6 +87,26 @@ def detect_code_repository(path: Path) -> list[str]:
     return []
 
 
+# A folder with one of these is a package of its own. A Makefile or a requirements.txt inside src/ is not.
+PACKAGE_FILES = ("pyproject.toml", "setup.py", "package.json", "Cargo.toml", "go.mod", "pom.xml", "build.gradle",
+                 "build.gradle.kts", "composer.json", "Gemfile")
+
+
+def project_folder(directory: Path) -> Path:
+    """Climb from a plain subfolder, such as src/, to the project that owns it."""
+    def owns(folder):
+        return any((folder / name).is_file() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", *PACKAGE_FILES))
+
+    top = git_root(directory)
+    # Some people keep their whole home folder in Git. That does not make it a project.
+    if top is None or top == Path.home().resolve() or not directory.is_relative_to(top):
+        return directory
+    for candidate in (directory, *directory.parents):
+        if candidate == top or owns(candidate):
+            return candidate
+    return directory
+
+
 def companion_context_path(repo: Path) -> Path:
     """Return the sibling <repo>-context path; reject filesystem roots."""
     resolved = repo.expanduser().resolve()
@@ -100,6 +124,15 @@ def _registered_project_ids(data: dict) -> list[str]:
     if isinstance(projects, dict):
         return [k for k in projects if isinstance(k, str) and k.strip()]
     return []
+
+
+def _checkout(path: Path) -> tuple[Path, Path] | None:
+    """Identify a folder by its repository and its place inside it. Linked worktrees share both."""
+    top = git_root(path)
+    if top is None:
+        return None
+    shared = os.fsdecode(git(path, "rev-parse", "--git-common-dir").stdout.rstrip(b"\r\n"))
+    return (path / shared).resolve(), path.resolve().relative_to(top)
 
 
 def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal["created", "unchanged", "error"]:
@@ -126,6 +159,7 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal[
     existing_sources = data.get("sources", [])
     if not isinstance(existing_sources, list):
         return "error"
+    checkout = _checkout(code_repo)
     used_ids: set[str] = set()
     for existing in existing_sources:
         if not isinstance(existing, dict):
@@ -135,6 +169,11 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path) -> Literal[
             used_ids.add(eid.strip())
         if existing.get("repository") == code_repo.name and existing.get("path", "") == rel_path:
             return "unchanged"
+        location = existing.get("path")
+        if checkout and isinstance(location, str) and location.strip():
+            other = context_dir / location
+            if other.is_dir() and _checkout(other) == checkout:
+                return "unchanged"  # another worktree of a repository that is already listed
 
     base_id = f"{target_project}-code"
     source_id = base_id
@@ -181,7 +220,10 @@ def register(commands):
     )
     p.add_argument("--context-repo", type=Path, help="explicit path for companion context workspace (implies --layout companion)")
     p.add_argument("--yes", action="store_true", help="accept defaults without prompting")
-    p.add_argument("--no-sync", action="store_true", help="skip linking skills into AI provider directories")
+    p.add_argument("--no-sync", action="store_true",
+                   help="leave AI provider directories alone: no skill links and no rule copies")
+    p.add_argument("--no-sync-rules", action="store_true",
+                   help="link skills, but do not copy your rules into each client's global rules file")
     init_project.scaffold_flags(p)
     p.add_argument("--link-code-pointer", action="store_true", help="create a Git-excluded local AGENTS.md pointer")
     p.set_defaults(run=run)
@@ -207,10 +249,50 @@ def _is_legacy_slug_entry(key, entry, owner):
     )
 
 
-def _set_user_language(home_dir, owner, language):
+def _replace_language(text, key, language):
+    """Set one person's language in humans.toml, leaving every other byte as it was."""
+    lines = text.splitlines(keepends=True)
+    header = None
+    position = len(lines)
+    for number, line in enumerate(lines):
+        if header is not None and (line.lstrip().startswith("[") or re.match(r"\s*language\s*=", line)):
+            position = number
+            break
+        if header is None and line.lstrip().startswith("["):
+            with contextlib.suppress(ValueError):
+                if tomllib.loads(line) == {"humans": {key: {}}}:
+                    header = number
+    if header is not None:
+        ending = "\r\n" if lines[header].endswith("\r\n") else "\n"
+        found = position < len(lines) and re.match(r"\s*language\s*=", lines[position])
+        at = position if found else header + 1
+        if not lines[header].endswith("\n"):
+            lines[header] += ending
+        lines[at:at + bool(found)] = [f"language = {json.dumps(language, ensure_ascii=False)}{ending}"]
+    updated = "".join(lines)
+    expected = tomllib.loads(text)
+    expected["humans"][key]["language"] = language
+    if tomllib.loads(updated) != expected:
+        raise ValueError(f"cannot update the language of {key!r} in config/humans.toml. Edit that file and retry")
+    return updated
+
+
+def _set_user_language(home_dir, owner, language, *, explicit=False):
+    """Record the person's language. A later run changes it only when the language was given explicitly."""
     humans_path = home_dir / "config" / "humans.toml"
     if not humans_path.is_file():
         return False
+
+    def change(key):
+        if not explicit or not isinstance(humans.get(key), dict) or humans[key].get("language") == language:
+            return False
+        target = humans_path.resolve()  # dotfile managers link configuration files
+        text = target.read_bytes().decode("utf-8")
+        atomic_write(target, _replace_language(text, key, language).encode("utf-8"),
+                     mode=stat.S_IMODE(target.stat().st_mode))
+        print(f"language: {language} is now the preference of {owner}")
+        return True
+
     with locked(home_dir / ".wayslate-state" / "home.lock"):
         data = tomllib.loads(humans_path.read_text(encoding="utf-8"))
         humans = data.get("humans", {})
@@ -224,11 +306,11 @@ def _set_user_language(home_dir, owner, language):
             if owner_match not in (None, existing, lang._AMBIGUOUS):
                 if not _is_legacy_slug_entry(owner_match, humans.get(owner_match), owner):
                     raise ValueError(f"human alias collision: {owner!r}")
-            return False
+            return existing is not lang._AMBIGUOUS and change(existing)
         owner_match = known.get(owner_key)
         if owner_match not in (None, lang._AMBIGUOUS) and _is_legacy_slug_entry(owner_match, humans.get(owner_match), owner):
             # Reuse legacy 0.18.x slug-keyed entry rather than colliding with OS login.
-            return False
+            return change(owner_match)
         aliases = sorted({owner_key, init_project.slugify(owner)})
         entry = dict(login=login, display_name=owner, aliases=aliases, language=language)
         lang.identities({**humans, login: entry})
@@ -267,7 +349,8 @@ def _link_pointer(code, target):
         with exclude.open("a", encoding="utf-8") as stream:
             stream.write("\n/AGENTS.md\n")
     # check-ignore rejects the --literal-pathspecs added by our Git wrapper.
-    if subprocess.run(["git", "-C", code, "check-ignore", "-q", "--", pointer.name]).returncode:
+    if subprocess.run(["git", "-C", code, "check-ignore", "-q", "--", pointer.name],
+                      env=clean_git_env()).returncode:
         raise ValueError("Git does not ignore AGENTS.md, skipping local pointer")
     atomic_write(pointer, body.encode("utf-8"))
 
@@ -293,6 +376,31 @@ def _rules_are_copied(home_dir):
         return bool(rule_blocks.recorded_owners(home_dir))
     except (OSError, ValueError):
         return False
+
+
+def _offer_rule_copies(home_dir, installed, non_interactive):
+    """Preview the rule copies for the clients on this machine, then write them unless the answer is no."""
+    configured = {name: provider for name, provider in providers().items() if provider.rules_file is not None
+                  and not is_link(provider.rules_file) and name in installed}
+    preview = io.StringIO()
+    try:
+        # A file this step would refuse is explained by `wayslate sync --rules`, not here.
+        with contextlib.redirect_stdout(preview), contextlib.redirect_stderr(io.StringIO()):
+            rule_blocks.sync(home_dir, configured, set(configured), dry_run=True)
+        if "would write" not in preview.getvalue():
+            return
+        print("\nYour AI clients can load your rules in any folder and after context compaction. Wayslate adds one "
+              "marked block\nto each file below, with the core rules, the automatic triggers and your rules/user.md, "
+              "and keeps your own text:")
+        print("".join(f"  {line}\n" for line in preview.getvalue().splitlines()), end="")
+        if _prompt("Copy the rules now? (yes or no)", "yes", non_interactive).lower() not in ("y", "yes"):
+            print("No rules were copied.")
+            return
+        with locked(home_dir / ".wayslate-state" / "home.lock"):
+            rule_blocks.sync(home_dir, configured, set(configured))
+        print("  Undo: wayslate sync --rules --unsync")
+    except (OSError, ValueError) as error:
+        print(f"Note: your rules were not copied into the AI clients ({error}).", file=sys.stderr)
 
 
 def _register_knowledge_root(home_dir, slug, repo, mode="solo"):
@@ -353,12 +461,10 @@ def run(args):
     match = companion_for(repo) if args.layout != "inline" else None
     if match:
         repo = match[0]
-    elif (args.layout != "inline" and repo == Path.cwd().resolve()
-          and not detect_code_repository(repo)
-          and not (repo / "AI_BOOTSTRAP.md").is_file() and not (repo / "CONTEXT.toml").is_file()):
-        parent = git_root(repo)
-        if parent and parent != repo and detect_code_repository(parent) and not (parent / "AI_BOOTSTRAP.md").is_file():
-            repo = parent
+    elif repo == Path.cwd().resolve():
+        repo = project_folder(repo)
+        if repo != Path.cwd().resolve():
+            print(f"Using the project folder that contains this one: {repo}")
     default_owner = human()
     default_name = repo.name or "My Project"
 
@@ -376,9 +482,6 @@ def run(args):
     owner = args.owner or _prompt("Your name or public alias", default_owner, non_interactive)
     language = args.language or _prompt("Language (auto detects what you write; or e.g. en, es, zh)", "auto", non_interactive)
     name = args.name or _prompt("Project name", default_name, non_interactive)
-    mode = args.mode or _prompt("Working mode (solo or team)", "solo", non_interactive).lower()
-    if mode not in ("solo", "team"):
-        mode = "solo"
     slug = init_project.slugify(name)
 
     use_companion = False
@@ -419,6 +522,11 @@ def run(args):
     else:
         target_dir = repo
 
+    default_mode = init_project.existing_mode(target_dir) or "solo"
+    mode = args.mode or _prompt("Working mode (solo or team)", default_mode, non_interactive).lower()
+    if mode not in ("solo", "team"):
+        mode = default_mode
+    init_project.require_mode(target_dir, mode, minimal=args.minimal)
     state, _ = init_project.surfaces(target_dir)
     goal = "" if (target_dir / state).is_file() else _prompt("Project goal (one line, optional)", "", non_interactive)
     link_pointer = args.link_code_pointer
@@ -431,11 +539,12 @@ def run(args):
         if link_pointer:
             _check_link_pointer(code_repo, target_dir)
 
+    installed = installed_clients()  # before linking skills, which can create a configured client's folder
     print("\nSetting up Wayslate...")
     init_home.run(argparse.Namespace(no_seed=False))
     home_dir = home()
     config_changed = []
-    if _set_user_language(home_dir, owner, language):
+    if _set_user_language(home_dir, owner, language, explicit=bool(args.language)):
         config_changed.append("config/humans.toml")
 
     if not args.no_sync:
@@ -473,6 +582,8 @@ def run(args):
         register_companion(code_repo, target_dir)
         if link_pointer:
             _link_pointer(code_repo, target_dir)
+    if not args.no_sync and not args.no_sync_rules:
+        _offer_rule_copies(home_dir, installed, non_interactive)
     print("\nReady.")
     print(f"  Core rules (universal): {home_dir / 'rules' / 'core.md'}")
     print(f"  Your rules (grows with you): {home_dir / 'rules' / 'user.md'}")

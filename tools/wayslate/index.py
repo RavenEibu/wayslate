@@ -1,6 +1,8 @@
 """CLI adapter for the disposable knowledge index."""
 import json
 import os
+import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,13 +13,25 @@ _checkout_root = Path(__file__).resolve().parents[2]
 if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) not in sys.path:
     sys.path.insert(0, str(_checkout_root))
 from modules.knowledge.query import projection
-from modules.knowledge.store import database, policy_outdated, roots, update
+from modules.knowledge.store import built, database, policy_outdated, roots, scan, unbuilt, update
+
+LOCK_WAIT = 5.0  # seconds another refresh may hold the index before this one answers from the last commit
+FIRST_BUILD_WAIT = 60  # there is nothing to answer from yet
+
+
+def _account(uid):
+    import pwd
+    try:
+        return pwd.getpwuid(uid).pw_name
+    except KeyError:
+        # Minimal containers can run under a user ID that has no passwd entry. The ID still identifies it.
+        return f"uid-{uid}"
 
 
 def login():
+    """The operating system's identity for the requester. Never a name the session can choose."""
     if hasattr(os, "getuid"):
-        import pwd
-        return pwd.getpwuid(os.getuid()).pw_name
+        return _account(os.getuid())
     import ctypes
     from ctypes import wintypes
     size = wintypes.DWORD(257)
@@ -30,22 +44,75 @@ def login():
 def sources():
     root = home()
     config = read_config("knowledge")
-    owner = root.owner() if os.name == "posix" else login()
+    owner = _account(root.stat().st_uid) if os.name == "posix" else login()
+    tables = config.get("roots", {})
+    if isinstance(tables, dict) and any(isinstance(spec, dict) and "auto_update" in spec for spec in tables.values()):
+        raise ValueError("auto_update belongs above the first [roots.*] table in config/knowledge.toml")
     return roots(root, config, owner)
 
 
-def refresh_policy(configured, *, read_only=False):
-    """Rebuild an index made under an older kit policy; owner configuration changes still ask first."""
+def auto_update():
+    value = read_config("knowledge").get("auto_update", True)
+    if not isinstance(value, bool):
+        raise ValueError("auto_update in config/knowledge.toml must be true or false")
+    return value
+
+
+def refresh(configured, *, names=None, write=True):
+    """Bring the index up to date before a question. Returns True when it may lag behind the files.
+
+    ``names`` limits the comparison to the roots this question may use. Without ``write`` nothing
+    is created or changed; the comparison only reports. A failed refresh keeps the previous
+    complete index, so a question never breaks because of it.
+    """
     path = home() / ".wayslate-state" / "index.sqlite"
-    if read_only or not path.is_file():
-        return False
-    with database(home(), readonly=True) as db:
-        if not policy_outdated(db, configured):
-            return False
-    with database(home()) as db:
-        update(db, configured)
-    print("knowledge: index rebuilt for the current retrieval policy", file=sys.stderr)
-    return True
+    unavailable = any(not root.path.is_dir() for root in configured if names is None or root.name in names)
+    if not write:
+        if not path.is_file():
+            return False  # the caller reports the missing index
+        with database(home(), readonly=True) as db:
+            try:
+                return built(db, configured) and (
+                    unavailable or any(scan(db, configured, names=names, lenient=True)))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return True  # freshness could not be proved
+    missing = not path.is_file()
+    try:
+        with database(home(), timeout=LOCK_WAIT) as db:
+            missing = unbuilt(db)
+            if missing:
+                db.execute(f"PRAGMA busy_timeout={FIRST_BUILD_WAIT * 1000}")
+                print("knowledge: building the index (first use)", file=sys.stderr)
+            elif built(db, configured):
+                if not any(scan(db, configured, names=names, lenient=True)):
+                    return unavailable
+            elif policy_outdated(db, configured):
+                print("knowledge: index rebuilt for the current retrieval policy", file=sys.stderr)
+            else:
+                return False  # the owner changed the roots; projection() explains the next step
+            db.commit()  # end the read before asking for the write lock
+            update(db, configured, names=names, lenient=True)
+        return unavailable
+    except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
+        # Only the type: a message can carry a private path into a shared answer.
+        reason = type(error).__name__
+        if missing:
+            raise ValueError(f"the knowledge index could not be built ({reason}); "
+                             "run wayslate index build to see why") from error
+        print(f"warning: knowledge index not refreshed ({reason}); using the last one", file=sys.stderr)
+        return True
+
+
+def save_vectors(cache):
+    """Keep new vectors for the next question. Losing them only costs time, never an answer."""
+    if not cache.new:
+        return
+    try:
+        with database(home(), timeout=1.0) as db:
+            db.executemany("INSERT OR REPLACE INTO vectors VALUES(?,?,?)",
+                           ((key, cache.space, vector) for key, vector in cache.new.items()))
+    except (OSError, sqlite3.Error):
+        pass
 
 
 def register(commands):

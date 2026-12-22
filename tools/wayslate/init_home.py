@@ -92,7 +92,8 @@ def _ensure_git_repo(root: Path, created) -> None:
         if git_root(root) != root:
             git(root, "init", "-q")
         if created:
-            git(root, "add", "--", *created)
+            # A personal gitignore often lists names such as AGENTS.md. These files belong to the home anyway.
+            git(root, "add", "-f", "--", *created)
             if git(root, "diff", "--cached", "--name-only", "--", *created).stdout:
                 commit(root, "init: wayslate home", *created)
     except (FileNotFoundError, OSError, subprocess.CalledProcessError) as exc:

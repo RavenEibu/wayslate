@@ -327,8 +327,11 @@ def _provider_settings(overrides, installed):
     return settings
 
 
-def resolve_providers(root, overrides):
-    """Return the installed or explicitly configured clients for a Wayslate home."""
+def resolve_providers(root, overrides, *, disabled=False):
+    """Return the installed or explicitly configured clients for a Wayslate home.
+
+    With ``disabled``, return only the clients the configuration turned off, so their links can be cleaned up.
+    """
     profiles = _profiles()
     installed = {name for name, (found, _) in profiles.items() if found}
     settings = _provider_settings(overrides, installed)
@@ -337,8 +340,10 @@ def resolve_providers(root, overrides):
         if name not in settings and name not in installed:
             continue
         own = settings.get(name, {})
-        if own.get("enabled", True) is False:
+        if (own.get("enabled", True) is False) != disabled:
             continue
+        if disabled and name not in profiles and "skills_dir" not in own:
+            continue  # nothing says where a custom client kept its skills
         default = profiles[name][1] if name in profiles else None
         directory = own.get("skills_dir", default.skills_dir if default else None)
         logs = own.get("session_log_dirs", default.session_log_dirs if default else ())
@@ -361,6 +366,15 @@ def _provider_overrides():
 
 def providers():
     return resolve_providers(home(), _provider_overrides())
+
+
+def disabled_providers():
+    return resolve_providers(home(), _provider_overrides(), disabled=True)
+
+
+def installed_clients():
+    """Built-in clients found on this machine, whatever the configuration says."""
+    return {name for name, (found, _) in _profiles().items() if found}
 
 
 def provider_disabled(name):
@@ -572,8 +586,11 @@ def _valid_companion_target(candidate: Path, value: str | None) -> Path | None:
     return None
 
 
-def companion_for(directory: Path) -> tuple[Path, Path] | None:
-    """Look up the nearest mapping without walking out of a nested repo/worktree."""
+def _companion_entry(directory: Path) -> tuple[Path, str, Path | None] | None:
+    """Return (code folder, registered value, usable target or None) for the nearest mapping.
+
+    The search never walks out of a nested repo/worktree.
+    """
     directory = directory.expanduser().resolve()
     if not directory.is_dir():
         return None
@@ -585,10 +602,7 @@ def companion_for(directory: Path) -> tuple[Path, Path] | None:
             break
         value = entries.get(str(candidate))
         if value:
-            target = _valid_companion_target(candidate, value)
-            if target is not None:
-                return candidate, target
-            break
+            return candidate, value, _valid_companion_target(candidate, value)
         marker = candidate / ".git"
         if marker.is_file():
             # Linked Git worktrees may share their main worktree's companion mapping.
@@ -601,16 +615,30 @@ def companion_for(directory: Path) -> tuple[Path, Path] | None:
                     else:
                         common_dir = common_dir.resolve()
                     if common_dir.name == ".git":
-                        main_wt = common_dir.parent
-                        target = _valid_companion_target(candidate, entries.get(str(main_wt)))
-                        if target is not None:
-                            return candidate, target
+                        value = entries.get(str(common_dir.parent))
+                        if value:
+                            return candidate, value, _valid_companion_target(candidate, value)
             except FileNotFoundError:
                 pass
             break
         if marker.is_dir() or (candidate / "AI_BOOTSTRAP.md").is_file():
             break
     return None
+
+
+def companion_for(directory: Path) -> tuple[Path, Path] | None:
+    """Return the nearest (code folder, companion context) whose mapping still works."""
+    entry = _companion_entry(directory)
+    return (entry[0], entry[2]) if entry and entry[2] else None
+
+
+def require_working_companion(directory: Path) -> None:
+    """Stop a write when the registered context is gone, instead of falling back to the code repository."""
+    entry = _companion_entry(directory)
+    if entry and entry[2] is None:
+        code, value, _ = entry
+        raise ValueError(f"the context folder registered for {code} is missing or no longer valid: {value}. "
+                         f'Restore it, or run `wayslate start "{code}" --context-repo PATH` to register another one')
 
 
 def companion_context_root(directory: Path) -> Path | None:

@@ -26,20 +26,26 @@ wayslate ask "How are references checked?" --budget 4096
 wayslate ask "How are references checked?" --shared --json > pack.json
 wayslate ask --shared --check answer.txt
 wayslate ask --feedback miss "Where are the reference rules?"
-wayslate index update
+wayslate index update                                      # only after changing your roots
 ```
 
 Pass the pack to your model of choice. Text and JSON work offline. Use `--shared` for an export, even when you own private roots. The shared pack omits private sources and chunks with explicit references into inaccessible roots. Unqualified paths and aliases resolve inside their own repository. Authors control what they publish in shared source prose.
 
 ## Source selection and updates
 
-The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Update checks file modification time and the Git tree, removes deleted paths and refreshes links when targets change. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. After a manual edit, run `wayslate index update`. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
+The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Each `ask` first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
+
+If the refresh cannot finish, for example because another process holds the index for more than five seconds or a source folder is missing, `ask` answers from the last complete index and prints `Index: STALE`. With `--json`, the `index` field says `CURRENT` or `STALE`. To update only by hand, pass `--no-auto-update` to `ask` or `mcp`, or put this line above the first `[roots.*]` table in `config/knowledge.toml`:
+
+```toml
+auto_update = false
+```
 
 Globs match case-sensitive root-relative paths, with `*` spanning directories. The default includes Markdown files. Hidden paths, symlinks, binary files and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks. Long paragraphs split at line boundaries. Each chunk carries an inclusive one-based range, file mtime, base Git commit if available, visibility and a path-derived evidence class. Rules files in the home are standing rules. Archived material is history.
 
 Unapproved material never enters the index, whatever the globs say. In the home that covers `learning/inbox/`, `learning/proposals/`, `learning/decisions/` and `*.patch`. In every other root it covers `proposals/` and `candidates/` folders at any depth, a root `PROPOSALS.md` and `*.patch`. The comparison ignores letter case. A project's `decisions/` folder holds accepted decisions and stays searchable.
 
-When an upgrade changes these built-in rules, the next `ask` rebuilds the index. A change to your own roots still needs `wayslate index update`. `ask --read-only` opens the index without writing anything, saves no receipt and fails when a rebuild is needed.
+When an upgrade changes these built-in rules, the next `ask` rebuilds the index. A change to your own roots still needs `wayslate index update`, so a new folder is never searched before you confirm it. `ask --read-only` opens the index without writing anything, saves no receipt, reports `STALE` when files changed and fails when a rebuild is needed.
 
 A committed citation looks like `manual:guide.md:L4-L6@<commit>`. Paths use percent encoding. Dirty, untracked and non-Git files use `@worktree-<sha256>` to identify the actual bytes. A changed or missing file or unreachable base commit marks an indexed result `STALE`. Review current source and refresh the index before citing it.
 
@@ -57,4 +63,4 @@ A failed check returns exit 1. Add `--record-gap` to capture the original questi
 
 ## Optional semantic ranking
 
-Leave `WAYSLATE_EMBED_URL` unset for local retrieval. When configured, the embedding adapter can send the question and the first 1,000 characters of up to 128 eligible chunks to that endpoint before pack budgeting. Text from private or excluded sources is removed first, and candidates include passages that share no word with the question. An endpoint outside this machine, such as a model server on your network, works and prints a warning. Check the audience and endpoint first. `WAYSLATE_EMBED_MODEL` selects the model and `WAYSLATE_EMBED_API_KEY` supplies optional credentials. A failed request can leave only lexical ranking. `--tokens N` sets the pack budget to four times N bytes, overriding `--budget` regardless of ranking method.
+Leave `WAYSLATE_EMBED_URL` unset for local retrieval. When configured, the embedding adapter can send the question and the first 1,000 characters of up to 128 eligible chunks to that endpoint before pack budgeting. Text from private or excluded sources is removed first, and candidates include passages that share no word with the question. An endpoint outside this machine, such as a model server on your network, works and prints a warning. Check the audience and endpoint first. `WAYSLATE_EMBED_MODEL` selects the model and `WAYSLATE_EMBED_API_KEY` supplies optional credentials. Vectors are kept in the index by content, so later questions send only new text and the question. All requests for one question share a five-second limit. When it passes or a request fails, word search answers alone and a warning says so. `--tokens N` sets the pack budget to four times N bytes, overriding `--budget` regardless of ranking method.
