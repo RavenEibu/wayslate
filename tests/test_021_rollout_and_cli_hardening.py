@@ -30,7 +30,7 @@ from wayslate import common, team_status, upgrade  # noqa: E402
 
 KIT_VERSION = rollout_upgrade.resolve_target_release(ROOT)["version"]
 OLD_COMMIT, NEW_COMMIT = "a" * 40, "b" * 40
-IDENTITY = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
+IDENTITY = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "core.autocrlf=false")
 
 
 def git(repo, *args, check=True):
