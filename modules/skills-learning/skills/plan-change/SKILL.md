@@ -15,7 +15,7 @@ Serious mistakes come from unverified assumptions: a directory change that faile
 | **Medium** | Multi-file edits; scripts; installs or symlinks; moving files between folders | Written plan + dry run + verification |
 | **High** | Recursive delete/move/permission changes; credentials; system config, services, storage/filesystems; shared folders; other machines; irreversible operations | Plan + **independent review** + explicit human OK before executing |
 
-When in doubt, step one level up. (For Linux/shell/ACL/btrfs/Ansible-specific checklists, activate `wayslate/linux-ops-safety` from the catalog.)
+When in doubt, step one level up. (For OS and infrastructure operational checklists, activate optional catalog packs such as `wayslate/linux-ops-safety`.)
 
 ## 2. Written plan (before executing)
 

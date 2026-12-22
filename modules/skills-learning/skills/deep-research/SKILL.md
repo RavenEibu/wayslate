@@ -1,6 +1,6 @@
 ---
 name: deep-research
-description: Run rigorous, multi-source deep research on any topic: across the web, inside a repository or multi-repo codebase, or combining both (architecture, code flows, libraries, specs, science, market/competitors, post-cutoff facts, or naming/namespaces): with primary citations, adversarial steel-manning, quantitative checks, coverage manifests, and explicit gap reporting. Use whenever a question needs thorough verified investigation instead of a quick single-pass answer.
+description: "Run rigorous, multi-source deep research on any topic: across the web, inside a repository or multi-repo codebase, or combining both (architecture, code flows, libraries, specs, science, market/competitors, post-cutoff facts, or naming/namespaces) with primary citations, adversarial steel-manning, quantitative checks, coverage manifests, and explicit gap reporting. Use whenever a question needs thorough verified investigation instead of a quick single-pass answer."
 ---
 
 # Deep research

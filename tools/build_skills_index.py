@@ -54,12 +54,15 @@ def _catalog_pack_license(pack_dir: Path, skill_mds: list[Path]) -> str:
                     if lic:
                         frontmatter_licenses.add(lic)
     if len(frontmatter_licenses) == 1:
-        lic = next(iter(frontmatter_licenses))
-        if lic.startswith("Apache-2.0"):
-            return f"{lic} (Wayslate first-party)"
-        return lic
-    if (pack_dir / "LICENSE").is_file():
-        return f"MIT (third-party; `{pack_dir.name}/LICENSE`)"
+        return next(iter(frontmatter_licenses))
+    license_file = pack_dir / "LICENSE"
+    if license_file.is_file():
+        head = license_file.read_text(encoding="utf-8", errors="replace")[:400].lower()
+        if "mit license" in head or "permission is hereby granted, free of charge" in head:
+            return f"MIT (third-party; `{pack_dir.name}/LICENSE`)"
+        if "apache license" in head:
+            return f"Apache-2.0 (third-party; `{pack_dir.name}/LICENSE`)"
+        return f"See `{pack_dir.name}/LICENSE`"
     return "See pack directory"
 
 

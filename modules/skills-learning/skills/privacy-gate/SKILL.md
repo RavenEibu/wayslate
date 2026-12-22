@@ -1,6 +1,6 @@
 ---
 name: privacy-gate
-description: Run pre-persistence privacy checks with wayslate privacy-check: typed privacy projection preserving provenance, multi-source protected-registry union, secret-value scanning, diagnostic path masking, and public-prose sanitization. Use before committing, pushing, dispatching provider payloads, sharing diagnostics, or for "check privacy", "sanitize before publish", or "privacy gate".
+description: "Run pre-persistence privacy checks with wayslate privacy-check: typed privacy projection preserving provenance, multi-source protected-registry union, secret-value scanning, diagnostic path masking, and public-prose sanitization. Use before committing, pushing, dispatching provider payloads, sharing diagnostics, or for 'check privacy', 'sanitize before publish', or 'privacy gate'."
 ---
 
 # Privacy gate

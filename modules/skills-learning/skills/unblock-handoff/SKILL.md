@@ -1,6 +1,6 @@
 ---
 name: unblock-handoff
-description: Treat BLOCKED as an active investigation state: exhaust cheap authorized routes, separate query-shape timeouts from capability gaps, and build an executable handoff preflighted with wayslate handoff-check when another environment must run. Use when blocked on missing evidence or access, on broad-query timeouts, or for "I'm blocked", "unblock this", or "prepare an execution handoff".
+description: "Treat BLOCKED as an active investigation state: exhaust cheap authorized routes, separate query-shape timeouts from capability gaps, and build an executable handoff preflighted with wayslate handoff-check when another environment must run. Use when blocked on missing evidence or access, on broad-query timeouts, or for 'I am blocked', 'unblock this', or 'prepare an execution handoff'."
 ---
 
 # Unblock and handoff
