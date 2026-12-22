@@ -128,6 +128,15 @@ class OptimisticReconciler:
                     intermediate_paths.append((entry["version"], entry["writer_id"], p))
 
             conflicts: list[dict[str, Any]] = []
+            # Without the delta of every version in between, an overlap could go unseen.
+            covered = {h["version"] for h in intermediate if h["version"] <= current.version}
+            missing = current.version - proposal.base_version - len(covered)
+            if missing:
+                conflicts.extend({
+                    "path": path,
+                    "missing_versions": missing,
+                    "reason": "INCOMPLETE_HISTORY",
+                } for path in sorted({op.path for op in proposal.operations}))
             for op in proposal.operations:
                 for ver, other_writer, other_path in intermediate_paths:
                     if _paths_overlap(op.path, other_path):

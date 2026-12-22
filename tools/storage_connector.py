@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from functools import cache
 from pathlib import Path
 from typing import Any, Callable
@@ -25,11 +26,28 @@ except ImportError:
 FORBIDDEN_SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"ya29\.[A-Za-z0-9._-]{10,}"),
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
-    re.compile(r"sk-[A-Za-z0-9]{20,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"glpat-[A-Za-z0-9_.-]{12,}"),
+    re.compile(r"sk-[A-Za-z0-9_-]{20,}"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"(?i)\b(?:https?|mysql|postgres(?:ql)?|oracle|webdavs?)://[^\s/:@]+:[^\s/@]+@"),
 )
+
+
+def _shared_detector() -> Callable[[str], bool] | None:
+    """The screening that lessons and the knowledge index use, or None in a partial kit without it."""
+    kit = str(Path(__file__).resolve().parents[1])  # run as a script, only tools/ is importable
+    for attempt in range(2):
+        try:
+            from modules.knowledge.secrets import has_secret
+
+            return has_secret
+        except ModuleNotFoundError:
+            if attempt or kit in sys.path:
+                return None
+            sys.path.insert(0, kit)
+    return None
 
 
 def _schema_path() -> Path:
@@ -69,6 +87,9 @@ def detect_inline_secrets(manifest: Any) -> list[str]:
     for pat in FORBIDDEN_SECRET_PATTERNS:
         if pat.search(serialized):
             hits.append(f"inline secret detected matching {pat.pattern}")
+    detector = _shared_detector()
+    if not hits and detector and detector(serialized):
+        hits.append("inline secret detected by the shared screening policy")
     return hits
 
 
@@ -173,6 +194,15 @@ def validate_storage_boundary(
                 errors.append(f"NO_REMOVABLE_MEDIA could not inspect {field}: {exc}")
         return errors
     return []
+
+
+def _normalized_mount(path: str) -> bool:
+    """Accept one spelling per location, so a read-only mount cannot be written under another name."""
+    if path in (".", "/"):
+        return True  # the whole root
+    if "\\" in path or "\0" in path or "//" in path:
+        return False
+    return all(part not in ("", ".", "..") for part in path.strip("/").split("/"))
 
 
 def validate_schema(
@@ -281,6 +311,8 @@ def validate_schema(
                     errors.append(f"mounts[{idx}] invalid surface: {m['surface']!r}")
                 if "path" in m and (not isinstance(m["path"], str) or not m["path"]):
                     errors.append(f"mounts[{idx}] path must be non-empty string")
+                elif "path" in m and not _normalized_mount(m["path"]):
+                    errors.append(f"mounts[{idx}] path must be normalized, without '.', '..', '//' or '\\'")
                 if "read_only" in m and not isinstance(m["read_only"], bool):
                     errors.append(f"mounts[{idx}] read_only must be boolean")
 
@@ -308,6 +340,7 @@ import difflib
 import hashlib
 import secrets
 import shutil
+import tempfile
 import time
 import urllib.request
 from collections import deque
@@ -516,17 +549,22 @@ def _validate_driver(manifest, backends):
         raise StorageConnectorError("; ".join(errors) or "connector backend mismatch")
 
 
+def _comparable(path: str) -> str:
+    """Some filesystems treat letter case and Unicode composition as the same name."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).casefold())
+
+
 def _check_write(manifest, path, *, commit=False):
     parts = _parts(path)
+    wanted = _comparable(path)
     policy = manifest.get("write_policy", "propose_only")
     if policy == "read_only" or (commit and policy != "approved_apply"):
         raise StorageConnectorError(f"write forbidden by {policy}")
     if commit and (parts[0].casefold() in {"applied", "proposals"} or any(p.startswith(".") for p in parts)):
         raise StorageConnectorError("reserved target path")
     for mount in manifest.get("mounts", []):
-        prefix = mount["path"].strip("/").casefold()
-        if mount.get("read_only") and (prefix in ("", ".") or path.casefold() == prefix
-                                       or path.casefold().startswith(prefix + "/")):
+        prefix = _comparable(mount["path"].strip("/"))
+        if mount.get("read_only") and (prefix in ("", ".") or wanted == prefix or wanted.startswith(prefix + "/")):
             raise StorageConnectorError("read-only mount")
 
 
@@ -549,13 +587,19 @@ def _safe_proposal_name(name: str) -> str:
 def _checked_proposal(content: bytes | str) -> bytes:
     data = content.encode("utf-8") if isinstance(content, str) else bytes(content)
     text = data.decode("utf-8", errors="replace")
-    if any(pattern.search(text) for pattern in FORBIDDEN_SECRET_PATTERNS):
+    detector = _shared_detector()
+    if detector is None:
+        raise StorageConnectorError("cannot screen the proposal: modules/knowledge is missing from this kit")
+    if detector(text) or any(pattern.search(text) for pattern in FORBIDDEN_SECRET_PATTERNS):
         raise StorageConnectorError("refusing to stage proposal containing an inline secret")
     return data
 
 
 def _mirror(connector, cache_dir: Path, fetch: Callable[[str, Path], None]) -> dict[str, Any]:
-    """Copy the listed files and remove only copies this connector made and nobody edited."""
+    """Copy the listed files. Replace or remove only copies this connector made and nobody edited.
+
+    Any other file already in the way stays as it is and is reported.
+    """
     dest_root = cache_dir.expanduser().resolve()
     _check_cache(connector.manifest, dest_root)
     items = connector.list()  # complete, or an error: a partial listing must never prune
@@ -572,13 +616,24 @@ def _mirror(connector, cache_dir: Path, fetch: Callable[[str, Path], None]) -> d
         except (ValueError, KeyError, TypeError) as exc:
             raise StorageConnectorError("cache directory belongs to another connector or has a damaged record") from exc
 
-    pruned, kept = 0, []
+    synced, pruned, kept, unmanaged = 0, 0, [], []
     try:
         for item in items:
-            dst = _safe_rel(dest_root, item["path"])
+            rel = item["path"]
+            dst = _safe_rel(dest_root, rel)
             dst.parent.mkdir(parents=True, exist_ok=True)
-            fetch(item["path"], dst)
-            managed[item["path"]] = _sha256(dst.read_bytes())
+            with tempfile.TemporaryDirectory(dir=dest_root, prefix=".wayslate-sync-") as folder:
+                fresh = Path(folder) / "file"
+                fetch(rel, fresh)
+                digest = _sha256(fresh.read_bytes())
+                if dst.exists():
+                    local = _sha256(dst.read_bytes()) if dst.is_file() else None
+                    if local not in (digest, managed.get(rel, digest)):
+                        (kept if rel in managed else unmanaged).append(rel)
+                        continue
+                fresh.replace(dst)
+            managed[rel] = digest
+            synced += 1
         for rel in sorted(managed.keys() - {item["path"] for item in items}):
             dst = _safe_rel(dest_root, rel)
             digest = managed.pop(rel)
@@ -596,7 +651,8 @@ def _mirror(connector, cache_dir: Path, fetch: Callable[[str, Path], None]) -> d
     finally:
         payload = {"source": source, "files": dict(sorted(managed.items()))}
         record.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    return {"cache_dir": str(dest_root), "synced_files": len(items), "pruned_files": pruned, "kept_modified": kept}
+    return {"cache_dir": str(dest_root), "synced_files": synced, "pruned_files": pruned,
+            "kept_modified": sorted(kept), "kept_unmanaged": sorted(unmanaged)}
 
 
 class LocalFsConnector:
@@ -728,7 +784,8 @@ def _strong_etag(value: str | None) -> str | None:
 
 def _read_bounded(response, limit: int, deadline: float | None = None) -> bytes:
     chunks, size = [], 0
-    while chunk := response.read(min(65_536, limit - size + 1)):
+    # read() waits for the whole amount, so a slow server could outlast the deadline.
+    while chunk := response.read1(min(65_536, limit - size + 1)):
         size += len(chunk)
         if size > limit:
             raise StorageConnectorError("WebDAV response exceeds the size limit")

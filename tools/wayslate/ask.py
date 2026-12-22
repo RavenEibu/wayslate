@@ -16,7 +16,8 @@ def register(commands):
     parser = commands.add_parser("ask", help="assemble evidence for a BYO model")
     parser.add_argument("question", nargs="?")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", type=Path)
+    mode.add_argument("--check", type=Path, metavar="FILE",
+                      help="check the citations in an answer file, or in standard input with -")
     mode.add_argument("--feedback", choices=["miss"])
     parser.add_argument("--record-gap", action="store_true", help="with --check, record a retrieval-gap lesson when citations fail")
     parser.add_argument("--budget", type=positive_int, default=4096, help="character budget (default: 4096)")
@@ -94,7 +95,8 @@ def run(args):
                 sr = short_citation(r)
                 short_counts[sr] = short_counts.get(sr, 0) + 1
             valid.update(sr for sr, count in short_counts.items() if count == 1)
-            passed = cited(args.check.read_text(encoding="utf8"), valid)
+            answer = sys.stdin.read() if str(args.check) == "-" else args.check.read_text(encoding="utf8")
+            passed = cited(answer, valid)
         else:
             if not question:
                 raise ValueError("provide a question")
@@ -116,9 +118,18 @@ def run(args):
     else:
         print(result["question"])
         print(result["instructions"])
+        print(result["rules_floor"])
         for chunk in result["chunks"]:
             print(f"\n[{chunk['citation']}] {chunk['status']} | {chunk['evidence_class']}")
             if "via" in chunk:
                 print(f"EXPLICIT link from [{chunk['via']}]")
             print(chunk["text"])
+        if result["omitted"]:
+            print(f"\nOMITTED: {result['omitted_total']} matching sections did not fit the budget of "
+                  f"{result['budget']} bytes. Raise --budget or read them directly:")
+            for item in result["omitted"]:
+                print(f"- {item['repo']}:{item['path']} lines {item['lines']} "
+                      f"({item['bytes']} bytes, {item['evidence_class']})")
+            if result["omitted_total"] > len(result["omitted"]):
+                print(f"- and {result['omitted_total'] - len(result['omitted'])} more")
     return 0
