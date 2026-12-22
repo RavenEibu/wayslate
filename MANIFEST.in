@@ -10,6 +10,7 @@ include modules/private-state/reconcile.py modules/private-state/acl_gateway.py 
 include tests/_env.py
 recursive-include tests/replay_fixtures *
 recursive-include tools *.py
+include tools/bin/wayslate
 prune tools/site
 prune tools/dev
 global-exclude __pycache__ *.py[cod] .DS_Store

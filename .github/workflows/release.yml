@@ -130,7 +130,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          if ! gh release view "$TAG" > /dev/null; then
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "Wayslate $TAG" --notes "See CHANGELOG.md."
           fi
           gh release upload "$TAG" zipapp/wayslate.pyz --clobber

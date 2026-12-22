@@ -53,7 +53,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNEC
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 `raw.githubusercontent.com` URLs? Web chats (Gemini, ChatGPT, Claude) often cannot read `github.com` HTML pages and block recursive secondary links for security; pasting the 5 raw URLs directly lets any cloud AI read the core protocol and the directory of all 35 active skills on Turn 1.
+> Why 5 `raw.githubusercontent.com` URLs? Web chats (Gemini, ChatGPT, Claude) often cannot read `github.com` HTML pages and block recursive secondary links for security; pasting the 5 raw URLs directly lets any cloud AI read the core protocol and the directory of all 36 active skills on Turn 1.
 
 The AI detects your language automatically and creates domain-tailored `AI_BOOTSTRAP`, `RULES`, `CONTEXT`, `SKILLS` (with a starter skill), and `PROPOSALS` (with a staging queue). Tomorrow, in the same AI or a different one, point it to `AI_BOOTSTRAP`.
 

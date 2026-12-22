@@ -14,7 +14,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNEC
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats (including Gemini, ChatGPT, and Claude web) cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 35 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
+> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats (including Gemini, ChatGPT, and Claude web) cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 36 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
 
 **Honest scope note:** In a pure web chat without CLI or MCP, Wayslate runs in **portable protocol mode** (same 5 workspace files, rules, continuity loop, and on-demand raw skill URLs from `SKILLS_INDEX.md`). When you want deterministic code gates (offline SQLite FTS5 `wayslate ask`, literal `wayslate slice`, HMAC `wayslate privacy-check`, `wayslate replay`), run `wayslate mcp` (any MCP client), `python3 wayslate.pyz` (single-file zipapp for Python sandboxes), or `pipx install wayslate` (local CLI) on the exact same files.
 
