@@ -160,9 +160,8 @@ def database(home, *, readonly=False):
         db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     try:
-        if readonly:
-            # Temporary tables hold visible text. Keep them out of files as well.
-            db.execute("PRAGMA temp_store=MEMORY")
+        # Temporary tables hold visible text. Keep them out of files for all queries.
+        db.execute("PRAGMA temp_store=MEMORY")
         with db:
             yield db
     finally:
@@ -285,11 +284,16 @@ def update(db, sources, full=False, home_paths=None):
         backend = "python"
     previous = db.execute("SELECT * FROM settings").fetchone()
     reset = full or not previous or tuple(previous) != (signature(sources), backend)
-    if reset and backend == "fts5":
-        db.execute("DELETE FROM lexical")
     old = {(r["repo"], r["path"]): (r["head"], r["mtime"], r["blob"]) for r in db.execute(
         "SELECT DISTINCT repo,path,head,mtime,blob FROM chunks")}
+    if reset:
+        if backend == "fts5":
+            db.execute("DROP TABLE IF EXISTS lexical")
+            db.execute("CREATE VIRTUAL TABLE lexical USING fts5(text)")
+        db.execute("DELETE FROM chunks")
     def remove(key):
+        if reset:
+            return
         if backend == "fts5":
             db.execute("DELETE FROM lexical WHERE rowid IN (SELECT id FROM chunks WHERE repo=? AND path=?)", key)
         db.execute("DELETE FROM chunks WHERE repo=? AND path=?", key)

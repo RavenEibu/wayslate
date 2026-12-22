@@ -83,7 +83,9 @@ def visibility(sources, requester):
     def restricted(repo, source, reference):
         """Whether a reference reaches a configured root that this requester cannot read."""
         if reference.repo is not None:
-            return reference.repo in by_name and reference.repo not in allowed
+            return (reference.repo in by_name
+                    and (reference.repo not in allowed
+                         or reachable(by_name[reference.repo].path / reference.path, repo) is False))
         base = by_name[repo].path
         return any(reachable(base / folder / reference.path, repo) is False
                    for folder in (posixpath.dirname(source), ""))

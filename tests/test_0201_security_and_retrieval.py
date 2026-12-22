@@ -91,7 +91,7 @@ class RuleAuthority(Fixture):
         self.assertEqual(self.ask("seedlings", "--shared")["chunks"], [])
         self.assertEqual(self.ask("seedlings")["chunks"][0]["path"], "RULES.md")
         # A root that belongs to someone else stays hidden, even from a rule you may read.
-        for reference in ("vault:a.md", "../vault/a.md"):
+        for reference in ("vault:a.md", "../vault/a.md", "garden:../vault/a.md"):
             self.write({"garden/RULES.md": f"- Water seedlings, see {reference}.\n"})
             self.cli("index", "update")
             self.assertEqual(self.ask("seedlings")["chunks"], [], reference)

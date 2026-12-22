@@ -539,7 +539,11 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
             if workspace:
                 raise ValueError("workspace outside allowed workspace roots")
             return None, "The server's current directory is not a workspace it may read. Pass workspace or project."
-    path = directory / "RULES.md"
+    try:
+        rules_name = common.workspace_entries(directory).get("rules.md", "RULES.md")
+    except ValueError:
+        rules_name = "RULES.md"
+    path = directory / rules_name
     if common.is_link(path) or not path.is_file():
         return None, "This workspace has no RULES.md file."
     raw = path.read_bytes()
@@ -615,10 +619,15 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
             argv.append("--read-only")
         argv.extend(["--", q])
         rc, out, err = _run_subcommand(ask, argv)
-        if _POLICY.shared_only and rc == 0 and err:
-            # Index warnings can name private files. They are for the operator, not the client.
-            print(err.strip(), file=sys.stderr)
-            err = ""
+        if _POLICY.shared_only and err:
+            # Index warnings can name private files. Keep them for the operator, never the client.
+            keep = []
+            for line in err.splitlines():
+                if line.startswith(("warning:", "knowledge:")):
+                    print(line, file=sys.stderr)
+                else:
+                    keep.append(line)
+            err = "\n".join(keep).strip()
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
 
     if name == "wayslate_ask_check":
@@ -639,6 +648,17 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         if _POLICY.read_only:
             argv.append("--read-only")
         rc, out, err = _run_subcommand(ask, argv, stdin_text=draft)
+        if _POLICY.shared_only and err:
+            keep = []
+            for line in err.splitlines():
+                if line.startswith(("warning:", "knowledge:")):
+                    print(line, file=sys.stderr)
+                elif "last-pack-" in line or ".wayslate-state" in line:
+                    print(line, file=sys.stderr)
+                    keep.append("wayslate: no saved evidence pack for this audience; run wayslate_ask first")
+                else:
+                    keep.append(line)
+            err = "\n".join(keep).strip()
         text = (out + ("\n" + err if err else "")).strip() or ("EVIDENCE_GATE=PASS" if rc == 0 else "EVIDENCE_GATE=FAIL")
         return _text_result(text, is_error=(rc != 0))
 
