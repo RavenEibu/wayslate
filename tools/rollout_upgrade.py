@@ -1267,12 +1267,12 @@ def _process_checkout(
             if orig_branch:
                 restore_proc = git_no_hooks(repo_dir, "checkout", orig_branch)
                 cur_branch = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
-                restore_ok = restore_proc.returncode == 0 and cur_branch == orig_branch
+                restore_ok = not restore_detail and restore_proc.returncode == 0 and cur_branch == orig_branch
                 restore_detail = restore_detail or (restore_proc.stderr or restore_proc.stdout).strip()
             elif orig_head:
                 restore_proc = git_no_hooks(repo_dir, "checkout", "--detach", orig_head)
                 cur_head = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD").stdout.strip()
-                restore_ok = restore_proc.returncode == 0 and cur_head == orig_head
+                restore_ok = not restore_detail and restore_proc.returncode == 0 and cur_head == orig_head
                 restore_detail = restore_detail or (restore_proc.stderr or restore_proc.stdout).strip()
             if created_branch and not made_commit and restore_ok:
                 git_cmd(repo_dir, "branch", "-D", created_branch)

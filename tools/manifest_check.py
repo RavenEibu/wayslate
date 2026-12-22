@@ -103,7 +103,7 @@ def _is_wayslate_kit(root: Path) -> bool:
 
 def _marker_pattern(terms: list[str]) -> re.Pattern[str]:
     # `\b` counts "_" as a word character and needs one next to a marker such as "@name".
-    joined = "|".join(re.escape(term) for term in terms)
+    joined = "|".join(re.escape(term) for term in sorted(terms, key=len, reverse=True))
     return re.compile(rf"(?<![A-Za-z0-9])(?:{joined})(?![A-Za-z0-9])", re.I)
 
 
