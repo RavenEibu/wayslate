@@ -278,6 +278,53 @@ class TransportTests(McpCase):
         self.assertEqual((empty["id"], empty["error"]["code"]), (None, -32600))
         self.assertEqual(single, {"jsonrpc": "2.0", "id": 3, "result": {}})
 
+    def test_oversized_batch_is_rejected(self):
+        over = [{**self.PING, "id": n} for n in range(mcp_server.MAX_BATCH_SIZE + 1)]
+        reply = mcp_server.handle_message(over)
+        self.assertEqual(reply["id"], None)
+        self.assertEqual(reply["error"]["code"], -32600)
+        self.assertIn(str(mcp_server.MAX_BATCH_SIZE), reply["error"]["message"])
+
+    def test_shared_ask_during_build_keeps_private_warnings_out(self):
+        secret_folder = self.base / "vault"
+        shared_folder = self.base / "shared"
+        (secret_folder / "locked").mkdir(parents=True)
+        shared_folder.mkdir()
+        (secret_folder / "RULES.md").write_text("- Use https://alice:topsecretpass@private.invalid\n", encoding="utf-8")
+        (secret_folder / "locked" / "note.md").write_text("hidden vault note\n", encoding="utf-8")
+        (shared_folder / "guide.md").write_text("# Guide\nShared sunbeam facts live here.\n", encoding="utf-8")
+        (self.home / "config").mkdir(parents=True, exist_ok=True)
+        (self.home / "config" / "knowledge.toml").write_text(
+            '[roots.shared_docs]\n'
+            f'path = {json.dumps(str(shared_folder))}\n'
+            'visibility = "shared"\n'
+            'include = ["*.md"]\n\n'
+            '[roots.vault_docs]\n'
+            f'path = {json.dumps(str(secret_folder))}\n'
+            'visibility = "private"\n'
+            f'owner = {json.dumps(self.env.get("USER") or "user")}\n'
+            'include = ["*.md"]\n',
+            encoding="utf-8",
+        )
+        locked = secret_folder / "locked"
+        locked_closed = False
+        if os.name != "nt" and getattr(os, "geteuid", lambda: 1)() != 0:
+            locked.chmod(0)
+            locked_closed = True
+            self.addCleanup(locked.chmod, 0o700)
+        with patch.dict(os.environ, self.env, clear=True):
+            mcp_server._POLICY = mcp_server.ServerPolicy()
+            with contextlib.redirect_stderr(io.StringIO()):
+                result = mcp_server.call_tool("wayslate_ask", {"question": "sunbeam", "shared": True})
+        text = result["content"][0]["text"]
+        self.assertFalse(result.get("isError"), text)
+        self.assertIn("sunbeam", text)
+        self.assertNotIn("vault_docs", text)
+        self.assertNotIn("locked", text)
+        self.assertNotIn("RULES.md", text)
+        if locked_closed:
+            self.assertNotIn("Index: STALE", text)
+
     def test_http_batches_and_missing_event_stream(self):
         servers = []
 

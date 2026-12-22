@@ -46,6 +46,7 @@ _SUBCOMMAND_LOCK = threading.Lock()
 USER_RULES_URI = "home/rules/user.md"
 MAX_FRAME_BYTES = 10_000_000
 MAX_HEADER_LINE = 8_192
+MAX_BATCH_SIZE = 100
 HTTP_TIMEOUT = 30  # seconds a client may stay silent before its connection closes
 
 # How to use this server. The rules and triggers themselves come from floor.py, their only source.
@@ -653,7 +654,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
             argv.append("--no-auto-update")
         argv.extend(["--", q])
         rc, out, err = _run_subcommand(ask, argv)
-        if _POLICY.shared_only and err:
+        if (_POLICY.shared_only or args.get("shared")) and err:
             # Index warnings can name private files. Keep them for the operator, never the client.
             keep = []
             for line in err.splitlines():
@@ -682,7 +683,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         if _POLICY.read_only:
             argv.append("--read-only")
         rc, out, err = _run_subcommand(ask, argv, stdin_text=draft)
-        if _POLICY.shared_only and err:
+        if (_POLICY.shared_only or args.get("shared")) and err:
             keep = []
             for line in err.splitlines():
                 if line.startswith(("warning:", "knowledge:")):
@@ -915,6 +916,9 @@ def handle_message(msg: Any) -> dict[str, Any] | list[dict[str, Any]] | None:
         return handle_rpc(msg)
     if not msg:
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: empty batch"}}
+    if len(msg) > MAX_BATCH_SIZE:
+        return {"jsonrpc": "2.0", "id": None,
+                "error": {"code": -32600, "message": f"Invalid Request: batch exceeds {MAX_BATCH_SIZE} items"}}
     return [reply for reply in map(handle_rpc, msg) if reply is not None] or None
 
 

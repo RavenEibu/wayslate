@@ -115,7 +115,11 @@ def refuse_home(folder: Path) -> None:
         raise ValueError(f"{folder} is your Wayslate home. It is already searched in every project, and registering it "
                          "again would stop `wayslate ask`. Choose a project folder, "
                          "for example `wayslate start ~/my-project`")
-    if same(Path.home().resolve()):
+    try:
+        account = Path.home().resolve()
+    except (OSError, RuntimeError):
+        account = None
+    if account is not None and same(account):
         raise ValueError(f"{folder} is your home folder. Wayslate would treat your whole account as one project. "
                          "Choose or create a folder inside it, for example `wayslate start ~/my-project`")
 

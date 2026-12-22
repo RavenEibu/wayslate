@@ -74,8 +74,11 @@ def _signal_group(process, number):
 def _stop_group(process):
     """End the shell and everything it started. Killing only the shell would leave the real check running."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        try:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        except OSError:
+            process.kill()
     else:
         deadline = time.monotonic() + STOP_GRACE
         running = _signal_group(process, signal.SIGTERM)
@@ -83,7 +86,8 @@ def _stop_group(process):
             time.sleep(0.05)
             process.poll()  # collects the shell, so that an empty group can disappear
             running = _signal_group(process, 0)
-        _signal_group(process, signal.SIGKILL)
+        if running:
+            _signal_group(process, signal.SIGKILL)
     try:
         process.communicate(timeout=STOP_GRACE)
     except subprocess.TimeoutExpired:  # a process that left the group still holds the pipe

@@ -232,7 +232,7 @@ def run(args):
 
     with locked(lock):
         # Another command may have changed the home while the question was open.
-        if not patch.is_file() or patch.read_bytes() != data:
+        if is_link(patch) or not patch.is_file() or patch.read_bytes() != data:
             raise ValueError("the proposal changed while it was being confirmed. Nothing was applied")
         current = _plan(root, patch, data, candidate_id)
         if current is None:

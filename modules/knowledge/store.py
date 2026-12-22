@@ -187,8 +187,11 @@ def _use_rollback_journal(db, path):
     """Convert an index that another program, or a copy from one, left in write-ahead mode."""
     db.execute("SELECT count(*) FROM sqlite_master").fetchone()  # SQLite finds the log only when it reads
     db.execute("PRAGMA journal_mode=DELETE")
-    if _log(path).is_file() and not _log(path).stat().st_size:
-        _log(path).unlink()  # SQLite ignores an empty log and never removes it
+    try:
+        if _log(path).is_file() and not _log(path).stat().st_size:
+            _log(path).unlink(missing_ok=True)  # SQLite ignores an empty log and never removes it
+    except FileNotFoundError:
+        pass
 
 
 @contextmanager
@@ -523,6 +526,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
     db.execute("BEGIN IMMEDIATE")
     backend = _schema(db)
     previous = db.execute("SELECT * FROM settings").fetchone()
+    scope = set(names) if names is not None else None
     reset = full or not previous or tuple(previous) != (signature(sources), backend)
     before = {}
     if reset:
@@ -567,7 +571,8 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                            ((root.name, path) for path in delta.unread))
         if delta.blocked and (reset or delta.unread):
             print(delta.warning(), file=sys.stderr)
-        unread += len(delta.unread)
+        if scope is None or root.name in scope:
+            unread += len(delta.unread)
         if not delta:
             continue
         blobs = git_blobs(root.path, head)

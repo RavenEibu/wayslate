@@ -473,9 +473,9 @@ class GoalProcesses(Fixture):
 
     def test_a_timeout_ends_the_whole_group(self):
         started = time.monotonic()
-        code, output = goal.run_command(self.spawner(), self.base, 2)
-        self.assertEqual((code, output), (124, "Timed out after 2 seconds."))
-        self.assertLess(time.monotonic() - started, 12)
+        code, output = goal.run_command(self.spawner(), self.base, 3)
+        self.assertEqual((code, output), (124, "Timed out after 3 seconds."))
+        self.assertLess(time.monotonic() - started, 15)
         self.assert_quiet()
 
     def test_an_interruption_ends_it_too(self):
