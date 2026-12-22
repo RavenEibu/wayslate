@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import subprocess
 import sys
 import unicodedata
@@ -33,7 +34,7 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
 })
 HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
 # Bump when the built-in include, exclude or evidence rules change.
-INDEX_POLICY = 5
+INDEX_POLICY = 6
 # A changed secret pattern rebuilds the index without anyone remembering to bump the number above.
 SCREENING = hashlib.sha256(SECRET.pattern.encode()).hexdigest()[:16]
 # Git exports these to hooks, where they override `git -C <root>`. See clean_git_env() in the CLI.
@@ -87,7 +88,13 @@ class Root:
         return self._matches(path, self.exclude)
 
     def accepts(self, path):
-        return not self.excluded(path) and self._matches(path, self.include) and not self.omits(path)
+        if self.excluded(path) or self.omits(path):
+            return False
+        if self.name != "home" and _parts(path) == ("rules.md",):
+            # Rules.md and RULES.MD are the same standing rules everywhere else, so the globs agree here.
+            include, exclude = ([glob.casefold() for glob in globs] for globs in (self.include, self.exclude))
+            return self._matches(path.casefold(), include) and not self._matches(path.casefold(), exclude)
+        return self._matches(path, self.include)
 
 
 def home_root(home, owner=""):
@@ -165,6 +172,28 @@ def _snapshot(source):
         source.close()
 
 
+def _write_ahead(path):
+    """Whether opening this index would create -wal and -shm files next to it, even for a read."""
+    with path.open("rb") as stream:
+        header = stream.read(20)
+    return header[18:20] == b"\x02\x02" or _log(path).exists()
+
+
+def _log(path):
+    return path.with_name(path.name + "-wal")
+
+
+def _use_rollback_journal(db, path):
+    """Convert an index that another program, or a copy from one, left in write-ahead mode."""
+    db.execute("SELECT count(*) FROM sqlite_master").fetchone()  # SQLite finds the log only when it reads
+    db.execute("PRAGMA journal_mode=DELETE")
+    try:
+        if _log(path).is_file() and not _log(path).stat().st_size:
+            _log(path).unlink(missing_ok=True)  # SQLite ignores an empty log and never removes it
+    except FileNotFoundError:
+        pass
+
+
 @contextmanager
 def database(home, *, readonly=False, timeout=5.0):
     directory = home / ".wayslate-state"
@@ -172,6 +201,9 @@ def database(home, *, readonly=False, timeout=5.0):
     if readonly:
         if not path.is_file():
             raise ValueError("knowledge index not built; run wayslate index build")
+        if _write_ahead(path):
+            raise ValueError("the knowledge index uses SQLite's write-ahead log, so reading it would write files. "
+                             "Run `wayslate index update` once to convert it, then retry")
         db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=timeout)
         db = _snapshot(db)
     else:
@@ -182,7 +214,14 @@ def database(home, *, readonly=False, timeout=5.0):
         except FileExistsError:
             pass
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
+        write_ahead = _write_ahead(path)
         db = sqlite3.connect(path, timeout=timeout)
+        if write_ahead:
+            try:
+                _use_rollback_journal(db, path)
+            except BaseException:
+                db.close()
+                raise
     db.row_factory = sqlite3.Row
     try:
         # Temporary tables hold visible text. Keep them out of files for all queries.
@@ -282,13 +321,41 @@ def git_reachable(root, commits):
     return bool(result) and result.returncode == 0 and not result.stdout.strip()
 
 
-def files(root, boundaries):
-    if not root.path.is_dir():
-        raise ValueError("configured source directory unavailable")
+def available(root):
+    """Whether the root's folder can be reached. A folder behind a closed parent counts as missing."""
+    return os.path.isdir(root.path)
+
+
+def unavailable(root):
+    return ValueError(f"[roots.{root.name}] is unavailable: {root.path}. Restore the folder, "
+                      "or change that table in config/knowledge.toml")
+
+
+def files(root, boundaries, blocked=None):
+    """Yield (relative path, file) for everything the root accepts.
+
+    ``blocked`` collects what could not be inspected, which is not the same as absent: "folder/" for a
+    directory ("" for the whole root) and "folder/file.md" for one file.
+    """
+    if not available(root):
+        raise unavailable(root)
+    blocked = set() if blocked is None else blocked
     base = os.fspath(root.path)
     boundaries = {os.fspath(path) for path in boundaries}
-    for directory, dirs, names in os.walk(base):
-        prefix = "" if directory == base else os.path.relpath(directory, base).replace(os.sep, "/") + "/"
+
+    def prefix_of(directory):
+        return "" if directory == base else os.path.relpath(directory, base).replace(os.sep, "/") + "/"
+
+    def closed(error):
+        if not isinstance(error, (FileNotFoundError, NotADirectoryError)):  # those were removed meanwhile
+            blocked.add(prefix_of(os.fspath(error.filename)) if error.filename else "")
+
+    for directory, dirs, names in os.walk(base, onerror=closed):
+        prefix = prefix_of(directory)
+        if not os.access(directory, os.X_OK):  # its names can be listed, but nothing in it can be inspected
+            blocked.add(prefix)
+            dirs[:] = []
+            continue
         dirs[:] = sorted(
             d for d in dirs
             if not d.startswith(".")
@@ -301,18 +368,36 @@ def files(root, boundaries):
             path = prefix + name
             if not name.startswith(".") and root.accepts(path):
                 file = os.path.join(directory, name)
-                if not os.path.islink(file) and os.path.isfile(file):
+                try:
+                    regular = stat.S_ISREG(os.lstat(file).st_mode)
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    blocked.add(path)
+                    continue
+                if regular:
                     yield path, file
 
 
-def _named_files(root, paths):
+def _named_files(root, paths, blocked):
     for path in sorted(paths):
         file = root.path / path
         *folders, name = path.split("/")
         if (root.accepts(path) and not name.startswith(".")
-                and not any(part.startswith(".") or part in DEFAULT_EXCLUDED_DIRS for part in folders)
-                and file.resolve() == file and file.is_file() and not file.is_symlink()):
-            yield path, file
+                and not any(part.startswith(".") or part in DEFAULT_EXCLUDED_DIRS for part in folders)):
+            try:
+                regular = file.resolve() == file and stat.S_ISREG(os.lstat(file).st_mode)
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError:
+                blocked.add(path)
+                continue
+            if regular:
+                yield path, file
+
+
+def _under(path, blocked):
+    return any(path == item or not item or (item.endswith("/") and path.startswith(item)) for item in blocked)
 
 
 def home_files(home):
@@ -323,20 +408,31 @@ def home_files(home):
 
 @dataclass
 class Delta:
-    """What one root needs. ``moved`` means its Git HEAD differs from the last full comparison."""
+    """What one root needs. ``moved`` means its Git HEAD differs from the last full comparison.
+
+    ``unread`` lists indexed files that could not be inspected. They keep their rows and are not up to date.
+    """
     root: Root
     head: str
     moved: bool
     changed: list
     removed: list
+    unread: list
+    blocked: set
 
     def __bool__(self):
         return bool(self.moved or self.changed or self.removed)
 
+    def warning(self):
+        shown = sorted(self.blocked)
+        more = f", and {len(shown) - 1} more" if len(shown) > 1 else ""
+        return (f"warning: {self.root.name}:{shown[0]} cannot be read{more}. "
+                "What was indexed there before may be out of date")
 
-def _stamp(stat):
+
+def _stamp(info):
     # ctime also catches edits that keep the modification time, and a permission that was fixed.
-    return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+    return info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def scan(db, sources, *, names=None, paths=None, lenient=False):
@@ -350,29 +446,34 @@ def scan(db, sources, *, names=None, paths=None, lenient=False):
     for root in sources:
         if (names is not None and root.name not in names) or (paths is not None and root.name not in paths):
             continue
-        if not root.path.is_dir():
+        if not available(root):
             if lenient:
                 continue  # keep the last rows; they are reported STALE
-            raise ValueError("configured source directory unavailable")
+            raise unavailable(root)
         head = git_head(root.path)
         moved = head != heads.get(root.name)
         blobs = git_blobs(root.path, head) if moved else {}
         old = known.get(root.name, {})
+        blocked = set()
         if paths is None:
-            candidates = files(root, boundaries)
+            candidates = files(root, boundaries, blocked)
         else:
             old = {path: old[path] for path in paths[root.name] if path in old}
-            candidates = _named_files(root, paths[root.name])
-        delta = Delta(root, head, moved, [], [])
+            candidates = _named_files(root, paths[root.name], blocked)
+        delta = Delta(root, head, moved, [], [], [], blocked)
         for path, file in candidates:
             try:
                 stamp = _stamp(os.stat(file))
+            except FileNotFoundError:
+                continue
             except OSError:
+                blocked.add(path)
                 continue
             last = old.pop(path, None)
             if not last or last[0] != stamp or (moved and last[1] != blobs.get(path)):
                 delta.changed.append((path, stamp))
-        delta.removed = list(old)
+        for path in old:
+            (delta.unread if _under(path, blocked) else delta.removed).append(path)
         deltas.append(delta)
     return deltas
 
@@ -415,14 +516,22 @@ def _schema(db):
 
 
 def update(db, sources, full=False, home_paths=None, *, names=None, lenient=False):
-    """Apply every difference in one transaction. ``names`` limits the comparison to those roots."""
+    """Apply every difference in one transaction. ``names`` limits the comparison to those roots.
+
+    The result counts ``withheld`` passages, left out because they look like secrets, and ``unread`` files,
+    which are indexed or were before this rebuild but cannot be inspected now.
+    """
     # A spilled page cache would lock readers out for the whole build instead of the final commit.
     db.execute("PRAGMA cache_spill=OFF")
     db.execute("BEGIN IMMEDIATE")
     backend = _schema(db)
     previous = db.execute("SELECT * FROM settings").fetchone()
+    scope = set(names) if names is not None else None
     reset = full or not previous or tuple(previous) != (signature(sources), backend)
+    before = {}
     if reset:
+        for repo, path in db.execute("SELECT repo,path FROM files"):
+            before.setdefault(repo, set()).add(path)
         if backend == "fts5":
             db.execute("DROP TABLE IF EXISTS lexical")
             db.execute("CREATE VIRTUAL TABLE lexical USING fts5(text)")
@@ -449,24 +558,38 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             absolute = home / path
             root = next(root for root in by_depth if absolute.is_relative_to(root.path))
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
-    changed = removed = 0
+    changed = removed = withheld = unread = 0
     relink = reset
     for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
+        root, head = delta.root, delta.head
+        if reset and delta.blocked:
+            # The rebuild dropped these rows. An empty entry keeps the files known, so they stay reported as
+            # out of date until they can be read or are really gone.
+            delta.unread = sorted(path for path in before.get(root.name, ())
+                                  if root.accepts(path) and _under(path, delta.blocked))
+            db.executemany("INSERT OR REPLACE INTO files VALUES(?,?,-1,-1,-1,NULL,NULL)",
+                           ((root.name, path) for path in delta.unread))
+        if delta.blocked and (reset or delta.unread):
+            print(delta.warning(), file=sys.stderr)
+        if scope is None or root.name in scope:
+            unread += len(delta.unread)
         if not delta:
             continue
-        root, head = delta.root, delta.head
         blobs = git_blobs(root.path, head)
         for path in delta.removed:
             remove((root.name, path))
             removed, relink = removed + 1, True
         if delta.moved and touched is None:
-            db.execute("INSERT OR REPLACE INTO heads VALUES(?,?)", (root.name, head))
+            if not delta.unread:  # otherwise the comparison with this commit is not finished
+                db.execute("INSERT OR REPLACE INTO heads VALUES(?,?)", (root.name, head))
             used = [r[0] for r in db.execute("SELECT DISTINCT head FROM chunks WHERE repo=?", (root.name,))]
             # A commit an unchanged file was read at stays a valid citation while HEAD descends from it.
             if used and not git_reachable(root.path, used):
                 relink = True
-                db.execute("""UPDATE chunks SET head=?, revision=CASE WHEN revision=head
-                              THEN ? ELSE revision END WHERE repo=?""", (head, head, root.name))
+                compared = {r[0] for r in db.execute("SELECT DISTINCT path FROM chunks WHERE repo=?", (root.name,))}
+                db.executemany("""UPDATE chunks SET head=?, revision=CASE WHEN revision=head
+                                  THEN ? ELSE revision END WHERE repo=? AND path=?""",
+                               ((head, head, root.name, path) for path in compared.difference(delta.unread)))
         for path, stamp in delta.changed:
             key = root.name, path
             changed += 1
@@ -506,6 +629,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                 keys = private_key_ranges(lines)
                 for start, end, body in _split(lines):
                     if has_secret(body) or overlaps(keys, start, end):
+                        withheld += 1
                         if kind == "standing rule":
                             print(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, "
                                   "so `wayslate ask` cannot show these rules. Remove the value", file=sys.stderr)
@@ -527,4 +651,5 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
     if reset:
         db.execute("DELETE FROM settings")
         db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
-    return {"backend": backend, "updated_files": changed, "removed_files": removed}
+    return {"backend": backend, "updated_files": changed, "removed_files": removed,
+            "withheld_passages": withheld, "unread_files": unread}

@@ -39,14 +39,14 @@ wayslate index stats</code></pre>
 
       <p>Before checking, write <code>answer.txt</code> from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add <code>--record-gap</code> to the check to save the original question on failure, or use <code>--feedback miss</code> for an explicit miss.</p>
       <h2>Search that keeps itself up to date</h2>
-      <p>Before each answer, <code>ask</code> and the MCP tool <code>wayslate_ask</code> compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice <code>Index: STALE</code>.</p>
+      <p>Before each answer, <code>ask</code> and the MCP tool <code>wayslate_ask</code> compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice <code>Index: STALE</code>. The same notice appears while a folder with indexed files cannot be opened.</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Setting</th><th>Refreshes the index</th><th>Writes to disk</th></tr></thead>
           <tbody>
             <tr><td>Default</td><td>Before every question</td><td>The index when files changed, and the receipt that <code>--check</code> reads</td></tr>
             <tr><td><code>--no-auto-update</code>, or <code>auto_update = false</code></td><td>Only when you run <code>wayslate index update</code></td><td>The receipt only</td></tr>
-            <tr><td><code>--read-only</code></td><td>Never</td><td>Nothing at all</td></tr>
+            <tr><td><code>--read-only</code></td><td>Never</td><td>Nothing in the home or your files</td></tr>
           </tbody>
         </table>
       </div>
@@ -57,8 +57,9 @@ wayslate index stats</code></pre>
       </div>
       <p>New folders are never searched by surprise. After you change the roots, run <code>wayslate index update</code> to confirm them. After you upgrade Wayslate itself, restart a running MCP server so that it loads the new code.</p>
       <h2>What leaves your computer?</h2>
-      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. A server on your local network works too, and prints a warning because the text leaves this computer. Private and excluded passages are filtered out before anything is sent. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
+      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and sends the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. An ordinary question includes your own private passages, such as your personal rules and private roots. Only <code>--shared</code> limits them to shared roots. If private text must stay on this computer, use <code>--shared</code> or a model server on this computer. Excluded files and passages that look like secrets are never sent. A server on your local network works too, and prints a warning because the text leaves this computer. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
       <p>Use <code>--shared</code> for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.</p>
+      <p>Passages that look like a password, token or key never enter the index, including web addresses with a user name and password. The command says how many were left out, without showing them.</p>
       <h2>3. How chunking, ranking, and 1-hop expansion work</h2>
       <ul>
         <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and reports that a rebuild is needed.</li>
@@ -68,4 +69,4 @@ wayslate index stats</code></pre>
       </ul>
 
       <h2>4. Citations, staleness, and answer checking</h2>
-      <p>Committed files produce citations like <code>manual:guide.md:L4-L6@&lt;commit&gt;</code>. Dirty, untracked, or non-Git files use <code>@worktree-&lt;sha256&gt;</code>. If a file changes on disk or its base commit becomes unreachable, the chunk is marked <code>STALE</code>. When checking an answer with <code>--check</code>, write one claim per sentence with its exact citation in square brackets before the period, or <code>UNKNOWN</code> alone when evidence is insufficient.</p>
+      <p>Committed files produce citations like <code>manual:guide.md:L4-L6@&lt;commit&gt;</code>. Dirty, untracked, or non-Git files use <code>@worktree-&lt;sha256&gt;</code>. If a file changes on disk or its base commit becomes unreachable, the chunk is marked <code>STALE</code>. When checking an answer with <code>--check</code>, write one claim per sentence with its exact citation in square brackets before the period, or <code>UNKNOWN</code> alone when evidence is insufficient. Numbered and bulleted lists work with one claim per item. Tables always fail, because the check reads sentences. Write their rows as a list.</p>

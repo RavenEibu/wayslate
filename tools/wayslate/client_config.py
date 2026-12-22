@@ -1,7 +1,19 @@
 """Edit just the Wayslate server entry and validate the resulting configuration."""
+import functools
 import json
 import re
 import tomllib
+
+BOM = "\ufeff"  # some Windows editors start a file with it, and neither parser accepts it
+
+
+def _keep_bom(edit):
+    """Edit the text behind a byte order mark, and leave the mark where it was."""
+    @functools.wraps(edit)
+    def wrapper(raw, *args, **options):
+        text = raw.removeprefix(BOM)
+        return raw[:len(raw) - len(text)] + edit(text, *args, **options)
+    return wrapper
 
 
 def _complete(text):
@@ -18,6 +30,7 @@ def _servers(data, key):
     return data.get(key, {})
 
 
+@_keep_bom
 def edit_toml(raw, command, uninstall, args=("mcp",)):
     args = list(args)
     data = tomllib.loads(raw)
@@ -105,6 +118,7 @@ def _members(text, start):
         pos = comma.end()
 
 
+@_keep_bom
 def edit_json(raw, section, entry, *, jsonc):
     raw = raw if raw.strip() else "{}"
     text = _mask(raw) if jsonc else raw
@@ -160,6 +174,7 @@ def _redact_command(value):
 
 def entry_view(raw, section, *, fmt, jsonc=False):
     """Show only the Wayslate entry. Settings this tool does not manage are named, never printed."""
+    raw = raw.removeprefix(BOM)
     if fmt == "toml":
         data = tomllib.loads(raw)
     else:

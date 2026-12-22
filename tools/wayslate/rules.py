@@ -3,7 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import re
-import tomllib
+
+from .common import read_toml
 
 # Closed catalog of presentation and workflow methods. Every entry is a display
 # preference: none can grant permissions, relax gates or change what is allowed.
@@ -100,8 +101,7 @@ def run(args):
     if missing:
         args.parser.error("the following arguments are required: " + ", ".join(missing))
     try:
-        with args.project.open("rb") as project, args.private.open("rb") as private:
-            result = resolve(tomllib.load(project), tomllib.load(private))
+        result = resolve(read_toml(args.project), read_toml(args.private))
     except (OSError, ValueError):
         raise ValueError("Cannot validate methods. Use project rules only.") from None
     print(json.dumps(result if args.action == "explain" else result["rejected"]))

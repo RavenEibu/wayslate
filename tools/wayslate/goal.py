@@ -1,6 +1,8 @@
 """Track a project's verifiable objective and answer provider stop hooks."""
 import hashlib
 import json
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -9,6 +11,8 @@ from pathlib import Path
 
 from .common import atomic_write, git_root, home, locked, positive_int
 
+
+STOP_GRACE = 2.0  # seconds a timed-out check has to clean up before it is killed
 
 # The value each client's stop hook expects when the agent should keep working.
 DECISIONS = {"antigravity": "continue", "agy": "continue", "gemini-cli": "deny", "claude": "block", "codex": "block"}
@@ -58,15 +62,59 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _signal_group(process, number):
+    """Send a signal to the whole group. Returns False once nothing in it is left."""
+    try:
+        os.killpg(process.pid, number)
+        return True
+    except (ProcessLookupError, PermissionError):  # macOS refuses a group that has only ended processes
+        return False
+
+
+def _stop_group(process):
+    """End the shell and everything it started. Killing only the shell would leave the real check running."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        except OSError:
+            process.kill()
+    else:
+        deadline = time.monotonic() + STOP_GRACE
+        running = _signal_group(process, signal.SIGTERM)
+        while running and time.monotonic() < deadline:
+            time.sleep(0.05)
+            process.poll()  # collects the shell, so that an empty group can disappear
+            running = _signal_group(process, 0)
+        if running:
+            _signal_group(process, signal.SIGKILL)
+    try:
+        process.communicate(timeout=STOP_GRACE)
+    except subprocess.TimeoutExpired:  # a process that left the group still holds the pipe
+        if os.name != "nt":
+            process.stdout.close()
+
+
+def run_command(command, root, timeout):
+    """Run a check in its own process group. Returns (exit code, output), with 124 after the time limit."""
+    group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else
+             {"start_new_session": True})
+    process = subprocess.Popen(command, shell=True, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, errors="replace", **group)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+        return process.returncode, output
+    except subprocess.TimeoutExpired:
+        _stop_group(process)
+        return 124, f"Timed out after {timeout} seconds."
+    except BaseException:  # Ctrl+C reaches only this process, not the new group
+        _stop_group(process)
+        raise
+
+
 def run_check(goal, root, path):
     start = time.monotonic()
-    try:
-        result = subprocess.run(goal["check"], shell=True, cwd=root, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                errors="replace", timeout=goal["timeout"])
-        code, output = result.returncode, result.stdout
-    except subprocess.TimeoutExpired:
-        code, output = 124, f"Timed out after {goal['timeout']} seconds."
+    code, output = run_command(goal["check"], root, goal["timeout"])
     goal["attempts"] += 1
     goal["last"] = {"ts": timestamp(), "code": code, "seconds": round(time.monotonic() - start, 1),
                     "output": "\n".join(output.strip().splitlines()[-15:])[-1500:]}

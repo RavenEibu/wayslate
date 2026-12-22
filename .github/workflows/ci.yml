@@ -72,6 +72,30 @@ jobs:
           assert lesson.read_bytes().endswith((temp / "utf8-lesson.txt").read_bytes()), "piped lesson was garbled"
           PY
 
+      - name: Verify checks of non-Latin file names on Windows without PYTHONUTF8
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          PYTHONUTF8: "0"
+          PYTHONPATH: tools
+        run: |
+          export WAYSLATE_HOME="$RUNNER_TEMP/names-home"
+          python -m wayslate start "$RUNNER_TEMP/names-project" --name "Names demo" --owner "CI" --yes --no-sync
+          python - <<'PY'
+          import os, pathlib
+          # cp1252 cannot encode this Japanese name, and its broken link makes the validators print it.
+          page = pathlib.Path(os.environ["RUNNER_TEMP"], "names-project", "\u8a08\u753b.md")
+          page.write_text("[plan](missing.md)\n", encoding="utf-8")
+          PY
+          python -m wayslate check "$RUNNER_TEMP/names-project"
+          python -m wayslate check "$RUNNER_TEMP/names-project" --json > "$RUNNER_TEMP/names-check.json"
+          python - <<'PY'
+          import json, os, pathlib
+          report = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "names-check.json").read_text(encoding="utf-8"))
+          assert report["status"] == "PASS", report
+          assert any("\u8a08\u753b.md" in check["stdout"] for check in report["checks"]), report
+          PY
+
       - name: Run core and framework unit tests
         shell: bash
         run: python -m unittest discover -s tests -p "test_*.py"

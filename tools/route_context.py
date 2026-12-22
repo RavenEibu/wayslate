@@ -28,17 +28,42 @@ class AmbiguousTopicRoute(LookupError):
     """A topic ties another registry entry at the strongest match rank."""
 
 
+# Scripts that do not put spaces between words, or that attach particles to them (Hangul).
+UNSPACED = (
+    "\u0e00-\u0eff"  # Thai, Lao
+    "\u1000-\u109f\u1780-\u17ff"  # Myanmar, Khmer
+    "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"  # Kana, Han
+    "\uac00-\ud7af"  # Hangul
+    "\U00020000-\U0003ffff"  # Han extensions
+)
+UNSPACED_RE = re.compile(f"[{UNSPACED}]")
+
+
 def normalize(value: str) -> str:
-    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
-    value = value.casefold()
-    value = re.sub(r"[^a-z0-9]+", " ", value)
-    return " ".join(value.split())
+    """Fold case, width, punctuation and Latin accents, and keep the letters of every script."""
+    kept: list[str] = []
+    base = ""
+    for char in unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", value).casefold()):
+        if unicodedata.combining(char):
+            if not base.isascii():  # "diseño" may be typed "diseno", but "й" and "が" are letters of their own
+                kept.append(char)
+            continue
+        base = char
+        # Vowel signs are marks in many scripts, and they are part of the word.
+        kept.append(char if char.isalnum() or unicodedata.category(char).startswith("M") else " ")
+    return " ".join(unicodedata.normalize("NFC", "".join(kept)).split())
+
+
+def phrase_pattern(normalized: str) -> str:
+    """Match a normalized phrase as whole words, or anywhere in text that has no spaces between words."""
+    before = "" if UNSPACED_RE.match(normalized[0]) else f"(?<![^\\s{UNSPACED}])"
+    after = "" if UNSPACED_RE.match(normalized[-1]) else f"(?![^\\s{UNSPACED}])"
+    return before + re.escape(normalized) + after
 
 
 def phrase_present(query: str, phrase: str) -> bool:
-    q = f" {normalize(query)} "
     p = normalize(phrase)
-    return bool(p) and f" {p} " in q
+    return bool(p) and re.search(phrase_pattern(p), normalize(query)) is not None
 
 
 def expand_aliases(query: str, registry: dict[str, Any]) -> str:
@@ -60,7 +85,7 @@ def expand_aliases(query: str, registry: dict[str, Any]) -> str:
     if not mapping:
         return query
     keys = sorted(mapping, key=lambda k: (-len(k), k))
-    pattern = re.compile(r"(?<!\S)(?:" + "|".join(re.escape(k) for k in keys) + r")(?!\S)")
+    pattern = re.compile("|".join(phrase_pattern(key) for key in keys))
     replaced = pattern.sub(lambda m: mapping[m.group(0)], norm_q)
     return replaced if replaced != norm_q else query
 
@@ -76,8 +101,9 @@ def query_variants(query: str, registry: dict[str, Any]) -> list[str]:
 def load_registry(root: Path = ROOT) -> dict[str, Any]:
     registry_path = root / "CONTEXT.toml"
     try:
-        return tomllib.loads(registry_path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+        # Some Windows editors start the file with a byte order mark, which TOML does not allow.
+        return tomllib.loads(registry_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
         raise RuntimeError(f"cannot read {registry_path}: {exc}") from exc
 
 
@@ -130,7 +156,7 @@ def score_query(query: str, project_id: str, meta: dict[str, Any], source_map: d
 
 def frontmatter(path: Path) -> dict[str, str]:
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     except OSError:
         return {}
     if not lines or lines[0].strip() != "---":
@@ -197,7 +223,7 @@ def task_matches(meta: dict[str, Any], query: str, *, root: Path = ROOT) -> list
             continue
         if norm_task in ids:
             matched_task_keys.add(norm_task)
-        elif len(norm_task) >= 3 and phrase_present(query, raw_task):
+        elif (len(norm_task) >= 3 or UNSPACED_RE.search(norm_task)) and phrase_present(query, raw_task):
             matched_task_keys.add(norm_task)
 
     for task_id in sorted(matched_task_keys | set(ids)):
@@ -319,9 +345,7 @@ def extension_errors(registry: dict[str, Any], *, root: Path | None = None) -> l
                 nk = normalize(k)
                 nt = normalize(v)
                 if not nk or not nt:
-                    errors.append(
-                        f"[aliases].{k} normalizes to empty ASCII token (unsupported key or target)"
-                    )
+                    errors.append(f"[aliases].{k} needs at least one letter or digit in its key and target")
                     continue
                 if nk in seen_norm and seen_norm[nk][1] != nt:
                     prev_k, _ = seen_norm[nk]

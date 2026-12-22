@@ -265,7 +265,7 @@ body {
   --ink-muted: #c9c7bf;
   font-family: var(--font-sans);
 }
-body:not([data-page="docs"]) { font-size: 1.05rem; }
+body:not([data-page="doc-page"]):not([data-page="docs-index"]) { font-size: 1.05rem; }
 
 :root[data-theme="light"] body {
   --bg: #faf9f4;

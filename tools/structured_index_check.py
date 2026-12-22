@@ -88,8 +88,7 @@ def count_rows(path: Path, fmt: str) -> int:
 def check_indexes(root: Path, registry=None):
     """Return row-count findings for structured_indexes or existing structured_files entries."""
     if registry is None:
-        with (root / "CONTEXT.toml").open("rb") as stream:
-            registry = tomllib.load(stream)
+        registry = tomllib.loads((root / "CONTEXT.toml").read_text(encoding="utf-8-sig"))
     root = root.resolve()
     findings = []
     seen = set()

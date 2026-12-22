@@ -44,6 +44,7 @@ SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z0-9.-]+))?(?:\+[A-Za-z0
 CHANGELOG_HEADING_RE = re.compile(r"^##\s+(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)\b")
 LOCK_CANDIDATES = upstream_lock.LOCK_CANDIDATES
 UPSTREAM_REPOSITORY = "RavenEibu/wayslate"
+BOM = "\ufeff"  # some Windows editors start a file with it; TOML does not allow it
 
 
 def parse_semver(version: str) -> tuple[int, int, int, int, tuple[tuple[int, int | str], ...]] | None:
@@ -67,17 +68,28 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run_cmd(cmd: list[str], *, cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess[str]:
+def run_cmd(
+    cmd: list[str], *, cwd: Path | None = None, check: bool = False, extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     env = clean_git_env()
     env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    env.update(extra_env or {})
+    # Git writes UTF-8 whatever the console code page is, and a branch name can hold any bytes.
+    # Escaped bytes turn back into the same name when it is passed to the next command.
     return subprocess.run(
         cmd,
         cwd=str(cwd) if cwd else None,
         env=env,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         capture_output=True,
         check=check,
     )
+
+
+def _printable(text: str) -> str:
+    """Replace bytes that were not UTF-8, which a report or the registry could not store."""
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
 
 
 def git_cmd(repo: Path, *args: str, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -88,8 +100,37 @@ def git_no_hooks(repo: Path, *args: str, check: bool = False) -> subprocess.Comp
     return run_cmd(["git", "-C", str(repo), "-c", f"core.hooksPath={os.devnull}", *args], check=check)
 
 
+def git_switch(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Check out without hooks. Git replaces ignored local files by default, and they have no other copy."""
+    return git_no_hooks(repo, "checkout", "--no-overwrite-ignore", *args)
+
+
+def _export_commit(repo_dir: Path, commit: str, folder: Path) -> tuple[Path, str]:
+    """Write the files of a commit into folder. Returns (tree, error).
+
+    A private index and work tree keep the repository, its index and its checkout exactly as they are.
+    """
+    tree = folder / "tree"
+    tree.mkdir()
+    located = git_cmd(repo_dir, "rev-parse", "--absolute-git-dir")
+    if located.returncode != 0:
+        return tree, (located.stderr or located.stdout).strip() or "git directory not found"
+    git_dir = located.stdout.rstrip("\r\n")
+    base = [
+        "git", f"--git-dir={git_dir}", f"--work-tree={tree}",
+        # Hooks, a file monitor and a split index would all write into the repository.
+        "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false", "-c", "core.splitIndex=false",
+    ]
+    env = {"GIT_INDEX_FILE": str(folder / "index"), "GIT_LFS_SKIP_SMUDGE": "1"}
+    for args in (["read-tree", commit], ["checkout-index", "--all", "--quiet"]):
+        proc = run_cmd([*base, *args], cwd=tree, extra_env=env)
+        if proc.returncode != 0:
+            return tree, (proc.stderr or proc.stdout).strip() or f"git {args[0]} failed"
+    return tree, ""
+
+
 def _add_pending(res: "RepoResult", message: str) -> None:
-    cleaned = str(message or "").strip()
+    cleaned = _printable(str(message or "").strip())
     if cleaned and cleaned not in res.pending:
         res.pending.append(cleaned)
 
@@ -319,7 +360,7 @@ def _lock_version(data: dict[str, Any]) -> str:
 
 def _toml_version(text: str) -> str:
     try:
-        framework = tomllib.loads(text).get("framework")
+        framework = tomllib.loads(text.removeprefix(BOM)).get("framework")
     except ValueError:
         return ""
     return str(framework.get("version") or "").strip() if isinstance(framework, dict) else ""
@@ -366,7 +407,7 @@ def detect_installed_version(repo_dir: Path) -> dict[str, Any]:
     context_toml = repo_dir / "CONTEXT.toml"
     if context_toml.is_file():
         try:
-            data = tomllib.loads(context_toml.read_text(encoding="utf-8"))
+            data = tomllib.loads(context_toml.read_text(encoding="utf-8-sig"))
             fw = data.get("framework")
             if isinstance(fw, dict):
                 version = str(fw.get("version") or "").strip()
@@ -521,6 +562,9 @@ def _update_context_toml_framework(
     Handles basic and literal strings, dotted keys, and one-line inline tables, and keeps comments
     and line endings. Returns the text unchanged when the result cannot be proven equivalent.
     """
+    if text.startswith(BOM):
+        updated, changed = _update_context_toml_framework(text[1:], target=target)
+        return BOM + updated, changed
     updates = {
         "version": target["version"],
     }
@@ -781,9 +825,9 @@ class RepoResult:
             "used_temp_clone": self.used_temp_clone,
             "updated_files": self.updated_files,
             "conflicts": self.conflicts,
-            "pending": self.pending,
+            "pending": [_printable(item) for item in self.pending],
             "upgrade_notes": self.upgrade_notes,
-            "reason": self.reason,
+            "reason": _printable(self.reason),
         }
 
 
@@ -924,8 +968,8 @@ def _process_checkout(
         used_temp_clone=used_temp_clone,
     )
 
-    # Check clean working tree first
-    status_proc = git_cmd(repo_dir, "status", "--porcelain")
+    # Check clean working tree first. A plain `git status` also rewrites the index, which a preview must not do.
+    status_proc = git_cmd(repo_dir, "--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain")
     if status_proc.returncode != 0:
         res.status = "PENDING_GIT_ERROR"
         res.reason = (status_proc.stderr or status_proc.stdout).strip() or "git status failed"
@@ -965,6 +1009,8 @@ def _process_checkout(
     created_branch = ""
     made_commit = False
     snapshot: dict[Path, tuple[bytes, int]] = {}
+    tree = repo_dir  # where the default branch's files are read from
+    export: tempfile.TemporaryDirectory[str] | None = None
 
     if not used_temp_clone:
         base_status, base_reason = _check_base_is_current(repo_dir, default_branch, dry_run=dry_run, no_push=no_push)
@@ -984,27 +1030,26 @@ def _process_checkout(
                 _add_pending(res, res.reason)
                 return res
             if orig_branch != default_branch or orig_head != target_oid:
-                co_base = git_no_hooks(repo_dir, "checkout", "--detach", target_oid)
-                head_after = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD").stdout.strip()
-                if co_base.returncode != 0 or head_after != target_oid:
+                # A preview never moves the user's checkout: it reads a disposable copy of the commit.
+                export = tempfile.TemporaryDirectory(prefix="wayslate-rollout-preview-", ignore_cleanup_errors=True)
+                tree, detail = _export_commit(repo_dir, target_oid, Path(export.name).resolve())
+                if detail:
                     res.status = "PENDING_BRANCH_ERROR"
-                    detail = (co_base.stderr or co_base.stdout).strip() or "HEAD did not move to target commit"
                     res.reason = f"could not inspect default branch {default_branch}: {detail}"
                     _add_pending(res, res.reason)
                     return res
-                switched_branch = True
         elif orig_branch != default_branch:
-            co_base = git_no_hooks(repo_dir, "checkout", default_branch)
+            co_base = git_switch(repo_dir, default_branch)
             branch_after = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+            switched_branch = branch_after != orig_branch
             if co_base.returncode != 0 or branch_after != default_branch:
                 res.status = "PENDING_BRANCH_ERROR"
                 detail = (co_base.stderr or co_base.stdout).strip() or "HEAD did not move to default branch"
                 res.reason = f"could not checkout default branch {default_branch}: {detail}"
                 _add_pending(res, res.reason)
                 return res
-            switched_branch = True
 
-        detected = detect_installed_version(repo_dir)
+        detected = detect_installed_version(tree)
         prev_ver = detected.get("version", "")
         prev_commit = detected.get("commit", "")
         prev_ref = detected.get("ref", "")
@@ -1051,9 +1096,9 @@ def _process_checkout(
 
         lock_data = detected.get("lock_data")
         lock_paths = list(detected.get("lock_paths") or ([detected["source"]] if detected.get("source") in LOCK_CANDIDATES else []))
-        managed_updated, conflicts = _check_managed_surfaces(repo_dir, lock_data, kit_root, dry_run=True)
+        managed_updated, conflicts = _check_managed_surfaces(tree, lock_data, kit_root, dry_run=True)
         prose_notes = _unbumped_lock_files(lock_data, kit_root)
-        prose_notes += _detect_prose_version_mentions(repo_dir, res.previous_version)
+        prose_notes += _detect_prose_version_mentions(tree, res.previous_version)
         res.conflicts.extend(conflicts)
         for item in conflicts:
             _add_pending(res, item)
@@ -1080,7 +1125,7 @@ def _process_checkout(
         planned_files: list[str] = []
         if planned_lock is not None and planned_lock != lock_data:
             planned_files.extend(lock_paths)
-        context_toml = repo_dir / "CONTEXT.toml"
+        context_toml = tree / "CONTEXT.toml"
         planned_toml = ""
         if context_toml.is_file() and not context_toml.is_symlink():
             old_toml = _read_exact(context_toml)
@@ -1260,17 +1305,19 @@ def _process_checkout(
 
         return res
     finally:
+        if export is not None:
+            export.cleanup()
         # A local-only commit stays checked out for review. Everything else returns to where the user was.
         if switched_branch and not (made_commit and no_push):
             restore_ok = False
             restore_detail = "" if made_commit else _restore_files(repo_dir, snapshot)
             if orig_branch:
-                restore_proc = git_no_hooks(repo_dir, "checkout", orig_branch)
+                restore_proc = git_switch(repo_dir, orig_branch)
                 cur_branch = git_cmd(repo_dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
                 restore_ok = not restore_detail and restore_proc.returncode == 0 and cur_branch == orig_branch
                 restore_detail = restore_detail or (restore_proc.stderr or restore_proc.stdout).strip()
             elif orig_head:
-                restore_proc = git_no_hooks(repo_dir, "checkout", "--detach", orig_head)
+                restore_proc = git_switch(repo_dir, "--detach", orig_head)
                 cur_head = git_cmd(repo_dir, "rev-parse", "--verify", "HEAD").stdout.strip()
                 restore_ok = not restore_detail and restore_proc.returncode == 0 and cur_head == orig_head
                 restore_detail = restore_detail or (restore_proc.stderr or restore_proc.stdout).strip()

@@ -80,7 +80,9 @@ wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides.
 
-`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. Both apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It also turns off `wayslate_route`, `wayslate_check`, `wayslate_doctor` and `wayslate_team_status`, because they report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+
+The server may read its working directory, the Wayslate home, the kit and your configured roots. It ignores the working directory when that is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start it in a project, register the project with `wayslate start`, or list other folders in `WAYSLATE_MCP_ALLOWED_ROOTS`.
 
 **Restart the server after you upgrade Wayslate.** A running server picks up edited files on its own, but it keeps the old code until your AI app or the HTTP process starts it again.
 
@@ -95,6 +97,8 @@ python3 dist/wayslate.pyz start ~/my-project
 python3 dist/wayslate.pyz mcp
 ```
 
+The file needs its rules, skills and checkers on disk, so its first run extracts them into a private cache folder named after the file's SHA-256 digest: `wayslate-zipapp/` in `$XDG_CACHE_HOME`, `%LOCALAPPDATA%` or `~/.cache`, or in the temporary folder when none of them can be written. Every later run compares that copy with the archive before using it. This happens with every command, including `--read-only` ones. Nothing is written to your workspace, and you can delete the folder at any time.
+
 ## Start in one command (`wayslate start`)
 
 New users only need one command:
@@ -103,7 +107,7 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
 
 ### Lite profile
 
@@ -120,12 +124,15 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 
 - `CONTEXT.md`, `RULES.md`, `SKILLS.md`, `PROPOSALS.md`, `Tasks/` and `Proposals/` keep their names and contents. `CONTEXT.md` remains the only state file, with no second `context.md`.
 - It adds `CONTEXT.toml`, a `README.md` when missing, and the `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. When `AI_BOOTSTRAP.md` lacks the entry points or the `MODE = READ_ONLY` line, it appends a short note.
+- With `--profile lite`, an `AI_BOOTSTRAP.md` that still holds exactly the text of the Lite prompt is replaced by the short one (at most 1,000 bytes). If you or the chat added anything, it stays as it is and a note says so.
 - Two spellings of the same file (`context.md` and `CONTEXT.md`) stop the command with `WORKSPACE_AMBIGUOUS`. Merge them into one and run it again.
 - The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
 
 ### Companion workspaces for code repositories
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
+
+If the companion folder was moved or deleted, `ask` and `rules add` stop and explain how to recover, so an answer never comes from other projects by accident. `check` and `rules list` continue with the code folder and print a warning. `ask --shared` still works, because it never uses the companion.
 
 New search roots created by `start` are private to your OS login in solo mode and shared with `--mode team`. Existing entries keep their visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
 
@@ -170,7 +177,7 @@ Wayslate detects installed clients by their configuration directory and never cr
 
 | Provider | Default skill directory | Global rules file (`sync --rules`) | Default session logs |
 |---|---|---|---|
-| `claude` | `~/.claude/skills` | `~/.claude/CLAUDE.md` | `~/.claude/projects` |
+| `claude` | `${CLAUDE_CONFIG_DIR}/skills` or `~/.claude/skills` | `CLAUDE.md` in the same folder | `projects` in the same folder |
 | `codex` | `${CODEX_HOME}/skills` or `~/.codex/skills` | `AGENTS.md` in the same Codex home | `${CODEX_HOME}/sessions` or `~/.codex/sessions` |
 | `gemini-cli` | `~/.gemini/skills` | `~/.gemini/GEMINI.md` | None |
 | `antigravity` | `~/.gemini/config/skills` | `~/.gemini/GEMINI.md` | None |
@@ -262,7 +269,7 @@ wayslate skills usage --days 30
 
 `wayslate goal set CONDITION --check COMMAND [--max N] [--timeout SECONDS]` registers a check in the current Git worktree or current directory. The check runs through the platform's shell from that project directory. The defaults are eight hook attempts and a 300-second timeout.
 
-`wayslate goal check` runs the check and records its output and result. It returns 0 on success, 1 when the check fails, and 2 if there is no goal. Use `wayslate goal status` to see the condition and last result and `wayslate goal clear` to remove the goal.
+`wayslate goal check` runs the check and records its output and result. At the time limit it ends the command together with every process it started. It returns 0 on success, 1 when the check fails, and 2 if there is no goal. Use `wayslate goal status` to see the condition and last result and `wayslate goal clear` to remove the goal.
 
 ```sh
 wayslate goal set "The CLI test suite passes" --check "python3 -m unittest discover -s tests"
@@ -320,13 +327,13 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate upgrade [--dry-run] [--force] [--no-sync]`: always refreshes `rules/core.md` inside `$WAYSLATE_HOME`, never touches `rules/user.md`, and keeps other locally modified kit files unless `--force` is passed (preview with `--dry-run` and review changes to your home before updating).
 - `wayslate where [--config FILE] [--no-network] [--json]`: read-only host and environment awareness using optional user-configured `hosts.toml` probes (no hardcoded hosts or shell commands).
 - `wayslate fleet [--registry FILE] [--check] [--json | --markdown]`: read-only multi-repository Git inventory and disk coverage check (`FETCH != PULL`).
-- `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts.
+- `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts. To find conflicts it runs `git merge-tree` in a bare Git folder inside the system's temporary directory. That folder can hold merged copies of your files for a moment, and is then deleted. It never writes to your workspace or its `.git`, apart from the receipt you ask for.
 - `wayslate gov <subcommand>`: grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`); each subcommand also runs directly at the top level.
 - `wayslate onboard`: resumable multi-stage project onboarding emitting `deployment-v2` and deterministic `L0-L4` blueprints (F-015, #15).
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
-- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates.
+- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
@@ -335,7 +342,7 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016). `decide` asks for confirmation, or takes `--yes` in scripts.
 - `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028). Every subcommand requires `--project ID --work-context NAME`. Start with `wayslate thread start --project atlas --work-context rehearsal --title "Book a room"`. Use the returned `thread_id` as a positional argument to pause or resume in that same scope.
 - `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
-- `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. [Full rollout guide](rollout.md)
+- `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
 ## Team safeguards

@@ -160,7 +160,8 @@ task_glob = "tasks/*.md"
             },
         }
         errors = route_context.extension_errors(reg)
-        self.assertEqual(len(errors), 4)
+        self.assertEqual(len(errors), 3)
+        self.assertNotIn("東京", " ".join(errors))  # an alias in any script is valid
 
     def test_release_version_consistent_with_changelog(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))

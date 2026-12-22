@@ -33,16 +33,16 @@ For clients that need HTTP, supply a private bearer token through the server env
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
 
-Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and `Content-Type: application/json` on 415.
+Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and `Content-Type: application/json` on 415. The server answers each POST directly and has no event stream, so `GET /mcp` returns 405. JSON-RPC batches are accepted.
 
-For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. Start the server in a narrowly scoped directory. The `shared` argument of a search does not limit direct file reads. Use `--shared-only` for that.
+For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. The working directory does not count when it is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start the server in a narrowly scoped directory. The `shared` argument of a search does not limit direct file reads. Use `--shared-only` for that.
 
 ## Limit what the server can do
 
 Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
 
 - `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index build` yourself first. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
-- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, home diagnostics, host details and the repository inventory. The working directory is readable only when it belongs to a shared root. A folder that contains a private root cannot be checked as a whole.
+- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It also turns off `wayslate_route`, `wayslate_check`, `wayslate_doctor` and `wayslate_team_status`, because they report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
 
 ```text
 wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
@@ -58,7 +58,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
-| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
 | `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. `{"draft_path": "answer.md", "shared": true}` |
 | `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5. `{"path": "context.md", "outline": true}` |
 | `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files. `{"root": ".", "check": true}` |

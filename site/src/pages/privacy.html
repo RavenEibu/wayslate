@@ -22,3 +22,10 @@
         <li><strong><code>wayslate learn</code>:</strong> Scans stdin for API keys, tokens, and private markers; fails closed with exit code <code>3</code> and line numbers.</li>
         <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans the entire repository tree for secrets or private markers before every commit.</li>
       </ul>
+
+      <h2>4. Files outside your workspace</h2>
+      <p>Two commands use folders of their own. Neither one writes to your workspace.</p>
+      <ul>
+        <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>
+        <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+      </ul>

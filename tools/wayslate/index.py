@@ -13,7 +13,7 @@ _checkout_root = Path(__file__).resolve().parents[2]
 if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) not in sys.path:
     sys.path.insert(0, str(_checkout_root))
 from modules.knowledge.query import projection
-from modules.knowledge.store import built, database, policy_outdated, roots, scan, unbuilt, update
+from modules.knowledge.store import available, built, database, policy_outdated, roots, scan, unbuilt, update
 
 LOCK_WAIT = 5.0  # seconds another refresh may hold the index before this one answers from the last commit
 FIRST_BUILD_WAIT = 60  # there is nothing to answer from yet
@@ -58,22 +58,37 @@ def auto_update():
     return value
 
 
-def refresh(configured, *, names=None, write=True):
+def announce(result):
+    """Say how many passages were left out as possible secrets. Never what they contain or where they are."""
+    count = result["withheld_passages"]
+    if count:
+        print(f"knowledge: {count} {'passage looks' if count == 1 else 'passages look'} like a secret and "
+              f"{'was' if count == 1 else 'were'} not indexed", file=sys.stderr)
+
+
+def warn_unavailable(configured):
+    for root in configured:
+        if not available(root):
+            print(f"warning: knowledge root [roots.{root.name}] is unavailable and was skipped: {root.path}. Restore "
+                  "the folder, or remove that table from config/knowledge.toml", file=sys.stderr)
+
+
+def refresh(configured, *, names=None, write=True, shared=False):
     """Bring the index up to date before a question. Returns True when it may lag behind the files.
 
     ``names`` limits the comparison to the roots this question may use. Without ``write`` nothing
     is created or changed; the comparison only reports. A failed refresh keeps the previous
-    complete index, so a question never breaks because of it.
+    complete index, so a question never breaks because of it. A ``shared`` answer prints no notices.
     """
     path = home() / ".wayslate-state" / "index.sqlite"
-    unavailable = any(not root.path.is_dir() for root in configured if names is None or root.name in names)
+    unavailable = any(not available(root) for root in configured if names is None or root.name in names)
     if not write:
         if not path.is_file():
             return False  # the caller reports the missing index
         with database(home(), readonly=True) as db:
             try:
-                return built(db, configured) and (
-                    unavailable or any(scan(db, configured, names=names, lenient=True)))
+                return built(db, configured) and (unavailable or any(
+                    delta or delta.unread for delta in scan(db, configured, names=names, lenient=True)))
             except (OSError, ValueError, subprocess.SubprocessError):
                 return True  # freshness could not be proved
     missing = not path.is_file()
@@ -84,15 +99,21 @@ def refresh(configured, *, names=None, write=True):
                 db.execute(f"PRAGMA busy_timeout={FIRST_BUILD_WAIT * 1000}")
                 print("knowledge: building the index (first use)", file=sys.stderr)
             elif built(db, configured):
-                if not any(scan(db, configured, names=names, lenient=True)):
-                    return unavailable
+                deltas = scan(db, configured, names=names, lenient=True)
+                if not any(deltas):
+                    unread = [delta for delta in deltas if delta.unread]
+                    for delta in unread if not shared else ():
+                        print(delta.warning(), file=sys.stderr)
+                    return unavailable or bool(unread)
             elif policy_outdated(db, configured):
                 print("knowledge: index rebuilt for the current retrieval policy", file=sys.stderr)
             else:
                 return False  # the owner changed the roots; projection() explains the next step
             db.commit()  # end the read before asking for the write lock
-            update(db, configured, names=names, lenient=True)
-        return unavailable
+            result = update(db, configured, names=names, lenient=True)
+        if not shared:
+            announce(result)
+        return unavailable or bool(result["unread_files"])
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
         # Only the type: a message can carry a private path into a shared answer.
         reason = type(error).__name__
@@ -122,6 +143,7 @@ def register(commands):
 
 
 def run(args):
+    lenient = getattr(args, "lenient", False)
     with database(home()) as db:
         configured = sources()
         if args.action == "stats":
@@ -129,15 +151,28 @@ def run(args):
             result = {"backend": backend, "chunks": len(rows),
                       "files": len({(r["repo"], r["path"]) for r in rows.values()})}
         else:
-            result = update(db, configured, full=args.action == "build")
+            if lenient:
+                warn_unavailable(configured)
+            result = update(db, configured, full=args.action == "build", lenient=lenient)
+            announce(result)
     print(json.dumps(result))
     return 0
 
 
 def after_change(paths=None):
-    """Refresh after a home change; without paths, compare every source incrementally."""
+    """Refresh after a home change; without paths, compare every source incrementally.
+
+    Roots that the owner edited since the last build wait for `wayslate index update`, as they do in `ask`.
+    """
     try:
+        configured = sources()
         with database(home()) as db:
-            update(db, sources(), home_paths=None if paths is None else set(paths))
+            if not (unbuilt(db) or built(db, configured) or policy_outdated(db, configured)):
+                print("warning: the roots in config/knowledge.toml changed; run `wayslate index update` to use them",
+                      file=sys.stderr)
+                return
+            db.commit()  # end the read before asking for the write lock
+            warn_unavailable(configured)
+            announce(update(db, configured, home_paths=None if paths is None else set(paths), lenient=True))
     except Exception:
         print("warning: knowledge index needs an update", file=sys.stderr)

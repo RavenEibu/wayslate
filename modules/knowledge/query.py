@@ -38,7 +38,7 @@ def declared_sources(root):
     """Directories the root's own CONTEXT.toml declares as [[sources]]."""
     try:
         raw, _ = _read(root, "CONTEXT.toml")
-        entries = tomllib.loads(raw.decode("utf-8")).get("sources", [])
+        entries = tomllib.loads(raw.decode("utf-8-sig")).get("sources", [])
     except (OSError, ValueError):
         return ()
     if not isinstance(entries, list):
@@ -359,10 +359,20 @@ def pack(db, sources, requester, question, budget, embedder=None):
         skipped.pop(i, None)
         return True
 
-    for i in leading + others[:max(0, HIT_LIMIT - len(leading))]:
-        if add(i) and selected[i]["status"] == "CURRENT":
+    def follow_links(i):
+        if selected[i]["status"] == "CURRENT":
             for row in db.execute("SELECT dst FROM edges JOIN chunks ON dst=id WHERE src=? ORDER BY repo,path,start", (i,)):
                 add(row[0], selected[i]["citation"])
+
+    # Every rule that leads gets its place before any page that one of them links to.
+    for i in leading:
+        add(i)
+    for i in leading:
+        if i in selected:
+            follow_links(i)
+    for i in others[:max(0, HIT_LIMIT - len(leading))]:
+        if add(i):
+            follow_links(i)
     rules = [item for item in skipped.values() if item["evidence_class"] == "standing rule"]
     other = [item for item in skipped.values() if item["evidence_class"] != "standing rule"]
     return {"question": question, "instructions": INSTRUCTION, "rules_floor": rules_floor(rows, len(rules)),
@@ -390,6 +400,8 @@ def cited(answer, valid):
         # Ignore structural Markdown headings and horizontal rules.
         if re.match(r"^#{1,6}\s+\S", stripped) or re.fullmatch(r"[-*_]{3,}", stripped):
             continue
+        # "1. Claim [ref]." is one claim. Its number would otherwise look like a sentence without a citation.
+        stripped = re.sub(r"^(?:[-*+]\s+)?\d{1,9}[.)]\s+", "", stripped)
         filtered_lines.append(stripped)
     if fence:
         return False

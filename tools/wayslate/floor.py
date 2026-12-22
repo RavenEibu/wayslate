@@ -166,6 +166,8 @@ def bootstrap_section(state="context.md"):
     That file is shared, so it lists every trigger and points to the opt-out instead of applying one person's.
     """
     return (f"{TRIGGERS_HEADING}\n\n"
-            "Run these skills without being asked. Skip any listed under `[autonomy] disabled_triggers` in "
-            "`CONTEXT.toml` or `$WAYSLATE_HOME/config/autonomy.toml`.\n\n"
-            + "\n".join(trigger_lines()) + f"\n\n{seen_once(f'`{state}`')}\n\n{BOUNDARY}\n")
+            "Run these skills without being asked, except the ones switched off in `CONTEXT.toml` or "
+            "`$WAYSLATE_HOME/config/autonomy.toml`. There, `[autonomy] disabled_triggers` switches off single skills, and "
+            f"`[learning] auto_triggers = false` switches off {', '.join(f'`{name}`' for name in SKILLS if name in LEARNING)}."
+            "\n\n" + "\n".join(trigger_lines())
+            + f"\n\n{seen_once(f'`{state}`')} Skip this when `skill-forge` is off.\n\n{BOUNDARY}\n")

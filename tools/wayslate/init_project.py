@@ -7,9 +7,8 @@ from pathlib import Path
 
 from . import floor
 from ._version import __version__
-from .common import is_portable, kit_root, replace_text_file, workspace_entries, workspace_profile
+from .common import TEAM_MODE, is_portable, kit_root, replace_text_file, workspace_entries, workspace_profile
 
-TEAM_MODE = "GIT_REVIEWED_TEAM"
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 # Claude Code expands an @import again after it compacts a conversation. A plain mention would be summarized away.
 CLAUDE_ADAPTER = (
@@ -144,29 +143,19 @@ def surfaces(repo, profile="full"):
 
 
 def existing_mode(repo):
-    """Return "solo" or "team" when the workspace already declares one, else None."""
-    from .standing_rules import _context_toml_is_team
+    """Return "solo" or "team" when the workspace already declares one, else None, exactly as `rules add` sees it."""
+    from .standing_rules import declared_mode
 
-    try:
-        if (repo / "CONTEXT.toml").is_file() and _context_toml_is_team(repo / "CONTEXT.toml"):
-            return "team"
-    except ValueError:
-        pass  # `wayslate check` reports an unreadable registry
-    try:
-        data = json.loads((repo / "deployment.json").read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        return None
-    # Another tool can own a file with this name, so only Wayslate's own values count.
-    mode = data.get("mode") if isinstance(data, dict) else None
-    return {"INDIVIDUAL_WORK": "solo", TEAM_MODE: "team"}.get(mode) if isinstance(mode, str) else None
+    return declared_mode(repo)
 
 
 def require_mode(repo, mode, *, minimal=False):
     """Stop before writing when the requested mode would not be the one the rule gates apply."""
     current = existing_mode(repo)
     if current and current != mode:
-        raise ValueError(f"{repo} already declares {current} mode in deployment.json or CONTEXT.toml, so --mode {mode} "
-                         f"would contradict it. Use --mode {current}, or change that file first")
+        raise ValueError(f"{repo} already declares {current} mode in deployment.json, CONTEXT.toml or "
+                         f".git/wayslate-team.toml, so --mode {mode} would contradict it. Use --mode {current}, "
+                         "or change that file first")
     if (mode == "team" and not current and (repo / "CONTEXT.toml").is_file()
             and (minimal or (repo / "deployment.json").exists())):
         raise ValueError(f'{repo / "CONTEXT.toml"} already exists and does not declare team mode, so rules would skip '
@@ -213,6 +202,8 @@ def update_lite_bootstrap(repo, body, state, rules, heading=""):
 
 def upgraded_registry(text):
     """Return a Lite CONTEXT.toml as a Full one, leaving every other line as it was."""
+    if text.startswith("\ufeff"):  # the byte order mark of some Windows editors, which TOML does not allow
+        return "\ufeff" + upgraded_registry(text[1:])
     expected = tomllib.loads(text)
     del expected["profile"]
     lines = text.splitlines(keepends=True)
@@ -239,6 +230,37 @@ def upgraded_registry(text):
                 except ValueError:
                     pass
     return upgraded
+
+
+def _meaningful_lines(text):
+    """Drop what a chat or an editor adds around a saved file, and the release that its links name."""
+    text = re.sub(r"(?<=/RavenEibu/wayslate/)v[^/\s]+(?=/)", "RELEASE", text)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if lines and re.fullmatch(r"(?:#+\s*)?AI[ _]BOOTSTRAP(?:\.md)?:?", lines[0], re.I):
+        lines = lines[1:]
+    return lines
+
+
+def is_portable_starter(text):
+    """Whether a bootstrap is exactly the text that the Lite prompt in START_WITH_AI.md tells a chat to save."""
+    try:
+        page = (kit_root() / "START_WITH_AI.md").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return any(_meaningful_lines(text) == _meaningful_lines(prompt.split("\nAI_BOOTSTRAP:\n", 1)[1])
+               for prompt in re.findall(r"^```text\n(.*?)^```", page, re.S | re.M) if "\nAI_BOOTSTRAP:\n" in prompt)
+
+
+def adopt_lite_bootstrap(repo, body, state, rules):
+    """Shorten an untouched Portable bootstrap to the Lite one. A person's own text stays as it is."""
+    path = repo / "AI_BOOTSTRAP.md"
+    if not path.is_symlink() and is_portable_starter(path.read_text(encoding="utf-8-sig", errors="replace")):
+        replace_text_file(path, body.encode("utf-8"))
+        return
+    adopt_bootstrap(repo, state, rules)
+    print(f"Note: {path} has text of its own, so it was kept and only missing sections were added. It is "
+          f"{path.stat().st_size} bytes long, and the Lite one has at most {floor.LITE_MAX_BYTES}. To use the short one, "
+          f"move your lines to {rules}, delete the file and run this command again.")
 
 
 def adopt_bootstrap(repo, state, rules):
@@ -293,7 +315,10 @@ def run(args):
     goal = getattr(args, "goal", "")
     existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
     if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and "CONTEXT.toml" not in existing_names:
-        adopt_bootstrap(repo, state, rules)
+        if lite:
+            adopt_lite_bootstrap(repo, bootstrap, state, rules)
+        else:
+            adopt_bootstrap(repo, state, rules)
     written = []
     if (upgrading or lite) and "AI_BOOTSTRAP.md" in existing_names:
         if update_lite_bootstrap(repo, bootstrap, state, rules, "" if lite else "## Kept from Lite\n\n"):

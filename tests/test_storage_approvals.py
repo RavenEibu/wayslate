@@ -199,10 +199,10 @@ class LocalApprovals(Base):
         self.approve()
         real = common.atomic_write
 
-        def fail_on_archive(path, contents):
+        def fail_on_archive(path, contents, **options):
             if path.parent.name == "applied":
                 raise OSError("disk full")
-            real(path, contents)
+            real(path, contents, **options)
 
         with patch.object(common, "atomic_write", fail_on_archive), self.assertRaises(OSError):
             self.commit()

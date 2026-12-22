@@ -389,7 +389,8 @@ class Help(Base):
 
     def test_rules_list_respects_lite_profile_and_bom_and_crlf_upgrade(self):
         lite_rules = self.cli("rules", "list", "--workspace", str(ROOT / "examples/personal-lite")).stdout
-        triggers_section = lite_rules.split("=== Automatic triggers", 1)[1]
+        # The heading itself names the configuration file, whose temporary path can contain any of these words.
+        triggers_section = lite_rules.split("=== Automatic triggers", 1)[1].split("\n", 1)[1]
         for skill in floor.LITE_SKILLS:
             self.assertIn(skill, triggers_section)
         for full_only in ("improve", "agent-retro", "review-change", "privacy-gate", "unblock-handoff", "audit"):

@@ -24,7 +24,7 @@ Recheck before a write, commit, push, pull request, external message or handoff.
 
 ## Automatic triggers
 
-Run these skills without being asked. Skip any listed under `[autonomy] disabled_triggers` in `CONTEXT.toml` or `$WAYSLATE_HOME/config/autonomy.toml`.
+Run these skills without being asked, except the ones switched off in `CONTEXT.toml` or `$WAYSLATE_HOME/config/autonomy.toml`. There, `[autonomy] disabled_triggers` switches off single skills, and `[learning] auto_triggers = false` switches off `epistemic-reconcile`, `learn`, `skill-forge`, `improve`, `agent-retro`.
 
 - user corrects you: `epistemic-reconcile`, `learn`
 - procedure repeats or skill misfires: `skill-forge`
@@ -38,7 +38,7 @@ Run these skills without being asked. Skip any listed under `[autonomy] disabled
 - compaction or agent switch: `handoff`
 - readiness check: `audit`
 
-Seen once: record a new multi-step procedure as `Seen once: <name>` in `context.md`. When it returns in any chat, offer `skill-forge`.
+Seen once: record a new multi-step procedure as `Seen once: <name>` in `context.md`. When it returns in any chat, offer `skill-forge`. Skip this when `skill-forge` is off.
 
 Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 
