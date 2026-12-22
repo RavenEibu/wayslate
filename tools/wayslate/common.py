@@ -11,6 +11,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import time
 import tomllib
 import unicodedata
 import zipfile
@@ -454,7 +455,14 @@ def atomic_write(path, contents, mode=None):
             stream.close()
             if mode is not None:
                 os.chmod(temporary, mode)
-            temporary.replace(path)
+            for attempt in range(25):
+                try:
+                    temporary.replace(path)
+                    break
+                except PermissionError:
+                    if os.name != "nt" or attempt == 24:
+                        raise
+                    time.sleep(min(0.01 * (attempt + 1), 0.05))
         finally:
             stream.close()
             temporary.unlink(missing_ok=True)
