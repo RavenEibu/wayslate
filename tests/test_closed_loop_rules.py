@@ -585,6 +585,31 @@ class Apply(Base):
             self.cli("apply", proposal.name, "--yes", *flags)
             self.assertEqual(path.read_bytes() != before, updated)
 
+    def test_rules_add_detects_team_mode_from_context_toml(self):
+        # Project with team_module in CONTEXT.toml routes to proposals.
+        team_dir = self.base / "team-toml"
+        team_dir.mkdir()
+        (team_dir / "CONTEXT.toml").write_text(
+            '[[projects]]\nid = "demo"\nteam_module = "modules/team/README.md"\n',
+            encoding="utf-8",
+        )
+        out = self.cli("rules", "add", "Prefer explicit rollbacks", "--workspace", str(team_dir), "--yes").stdout
+        self.assertIn("learning/proposals", out)
+        self.assertFalse((team_dir / "RULES.md").exists())
+
+        # Malformed CONTEXT.toml fails closed.
+        bad_dir = self.base / "bad-toml"
+        bad_dir.mkdir()
+        (bad_dir / "CONTEXT.toml").write_text("bad = [\n", encoding="utf-8")
+        self.assertIn("invalid", self.cli("rules", "add", "Any rule", "--workspace", str(bad_dir), "--yes", code=1).stderr)
+
+        # Solo CONTEXT.toml writes RULES.md directly.
+        solo_dir = self.base / "solo-toml"
+        solo_dir.mkdir()
+        (solo_dir / "CONTEXT.toml").write_text('mode = "solo"\n[[projects]]\nid = "solo"\n', encoding="utf-8")
+        self.cli("rules", "add", "Keep summaries brief", "--workspace", str(solo_dir), "--yes")
+        self.assertIn("Keep summaries brief", (solo_dir / "RULES.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

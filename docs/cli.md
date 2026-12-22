@@ -138,7 +138,7 @@ enabled = false
   - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
 - `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope. `--global` omits the project.
 - `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
-  - `--workspace` appends to `RULES.md` and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
+  - `--workspace` appends to `RULES.md` and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
   - `--global` appends to `rules/user.md`, commits only that file, and refreshes the copies you opted into with `sync --rules`.
 
 ```sh

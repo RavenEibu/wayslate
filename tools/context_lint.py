@@ -59,8 +59,12 @@ except ModuleNotFoundError:
             and any((root / name).is_file() for name in {"CONTEXT.md", "RULES.md"} & names)
         )
 
-from route_context import extension_errors
-from structured_index_check import FORMATS, check_indexes
+if __package__:
+    from .route_context import extension_errors
+    from .structured_index_check import FORMATS, check_indexes
+else:
+    from route_context import extension_errors
+    from structured_index_check import FORMATS, check_indexes
 
 DECISION_STATES = {
     "ACTIVE", "ACCEPTED", "PENDING", "DEFERRED", "SATISFIED",

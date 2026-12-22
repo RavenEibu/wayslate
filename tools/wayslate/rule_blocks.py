@@ -261,7 +261,8 @@ def unsync(root, selected=None, *, dry_run=False):
             continue
         label = ", ".join(leaving)
         if staying:
-            print(f"{label}: rules kept in {target}, still used by {', '.join(staying)}")
+            verb = "would be kept" if dry_run else "kept"
+            print(f"{label}: rules {verb} in {target}, still used by {', '.join(staying)}")
             records[name] = {**record, "owners": staying}
         else:
             if skip_link(target, label):

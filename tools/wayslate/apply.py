@@ -63,6 +63,8 @@ def linked_lessons(data: bytes, candidate: dict | None = None) -> dict[str, set[
 
 def lesson_moves(root: Path, expected: dict[str, set[str]]) -> list[tuple[Path, Path]]:
     """Check every linked lesson against its digest and return the inbox -> applied moves."""
+    if expected and (root / "learning").is_symlink():
+        raise ValueError("unsafe learning directory: symlink")
     moves = []
     for name, digests in sorted(expected.items()):
         source = lesson_path(root / "learning" / "inbox", name)

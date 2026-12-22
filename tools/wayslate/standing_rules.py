@@ -55,6 +55,30 @@ def recorded_in(path, rule):
     return any(normalized(line) == normalized(rule) for line in read(path).splitlines())
 
 
+def _context_toml_is_team(context_path):
+    import tomllib
+    try:
+        data = tomllib.loads(context_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise ValueError(f"cannot tell whether this is a team workspace: invalid {context_path}") from None
+    top_mode = data.get("mode")
+    if isinstance(top_mode, str) and top_mode.strip().upper() not in ("INDIVIDUAL_WORK", "SOLO"):
+        return True
+    if data.get("team") or data.get("team_module"):
+        return True
+    projects = data.get("projects")
+    entries = projects if isinstance(projects, list) else (list(projects.values()) if isinstance(projects, dict) else [])
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("team_module"):
+            return True
+        proj_mode = entry.get("mode")
+        if isinstance(proj_mode, str) and proj_mode.strip().upper() not in ("INDIVIDUAL_WORK", "SOLO"):
+            return True
+    return False
+
+
 def is_team(directory):
     """Whether shared rules need review here. Unreadable metadata stops the command instead of guessing."""
     top = git_root(directory)
@@ -72,6 +96,9 @@ def is_team(directory):
                 raise ValueError(f"cannot tell whether this is a team workspace: invalid {deployment}") from None
             if mode != "INDIVIDUAL_WORK":
                 return True
+        context_toml = folder / "CONTEXT.toml"
+        if context_toml.is_file() and _context_toml_is_team(context_toml):
+            return True
     return False
 
 
