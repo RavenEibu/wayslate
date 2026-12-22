@@ -578,9 +578,11 @@ class Apply(Base):
         self.cli("sync", "--rules")
         before = path.read_bytes()
         for flags, updated in ((("--no-sync",), False), ((), True)):
-            with (self.home / "rules/user.md").open("a", encoding="utf-8") as stream:
+            with (self.home / "rules/user.md").open("a", encoding="utf-8", newline="\n") as stream:
                 stream.write(f"- Rule {updated}\n")
-            proposal = self.put(self.home / f"learning/proposals/{updated}.patch", self.git("diff") + "\n")
+            raw_diff = subprocess.run(["git", "-C", str(self.home), "diff"], env=self.env, check=True,
+                                      capture_output=True).stdout
+            proposal = self.put(self.home / f"learning/proposals/{updated}.patch", raw_diff)
             self.git("checkout", "-q", "--", "rules/user.md")
             self.cli("apply", proposal.name, "--yes", *flags)
             self.assertEqual(path.read_bytes() != before, updated)
@@ -594,7 +596,7 @@ class Apply(Base):
             encoding="utf-8",
         )
         out = self.cli("rules", "add", "Prefer explicit rollbacks", "--workspace", str(team_dir), "--yes").stdout
-        self.assertIn("learning/proposals", out)
+        self.assertIn("learning/proposals", out.replace("\\", "/"))
         self.assertFalse((team_dir / "RULES.md").exists())
 
         # Malformed CONTEXT.toml fails closed.
