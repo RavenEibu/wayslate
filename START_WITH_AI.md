@@ -7,14 +7,14 @@ Paste this **general-purpose 5-URL starter prompt** into **any AI assistant or m
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/PROACTIVE_LOOP.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/STORAGE_CONNECTORS.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats (including Gemini, ChatGPT, and Claude web) cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 35 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
+> Why 5 explicit `raw.githubusercontent.com` URLs? Many web chats (including Gemini, ChatGPT, and Claude web) cannot read `github.com` HTML pages and block recursive secondary URL fetches to prevent indirect prompt injection. Listing these 5 raw URLs directly lets any cloud chat read the universal rules, proactive loop, storage contract, and the directory of all 36 active skills on Turn 1. If only `START_WITH_AI.md` is pasted, the self-contained fallback below still runs cleanly.
 
 **Honest scope note:** In a pure web chat without CLI or MCP, Wayslate runs in **portable protocol mode** (same 5 workspace files, rules, continuity loop, and on-demand raw skill URLs from `SKILLS_INDEX.md`). When you want deterministic code gates (offline SQLite FTS5 `wayslate ask`, literal `wayslate slice`, HMAC `wayslate privacy-check`, `wayslate replay`), run `wayslate mcp` (any MCP client), `python3 wayslate.pyz` (single-file zipapp for Python sandboxes), or `pipx install wayslate` (local CLI) on the exact same files.
 
@@ -22,20 +22,20 @@ Examples in any language (paste your own topic and storage, or let the AI ask yo
 
 ```text
 Leé estos archivos de Wayslate y armame mi espacio de trabajo (preguntame el tema y dónde guardarlo si no te lo dije):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/PROACTIVE_LOOP.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/STORAGE_CONNECTORS.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
 ```text
 阅读以下 Wayslate 文件并帮我建立工作区（如果我没说明主题和存储位置，请先问我）：
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/PROACTIVE_LOOP.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/STORAGE_CONNECTORS.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
 No Python, Git, terminal, or language setup is required. Core rules are written in English because they are global; the AI automatically detects the language you write in and works in that language. If you later add the `wayslate` CLI (`pipx install wayslate`) or Git team guards, the files and rules stay the same.
@@ -51,24 +51,24 @@ Follow these steps in order when a user asks you to set up Wayslate:
 If you have HTTP fetch or web-reading capability, **read these three canonical raw files before creating anything** so you apply the complete framework instead of guessing:
 
 1. **Core baseline rules (9 universal invariants):**
-   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CORE_RULES.md`
+   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md`
 2. **Proactive per-turn loop, auto-learning, auto-skills, multi-task & multi-user model:**
-   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/PROACTIVE_LOOP.md`
+   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md`
 3. **Storage connector mapping (Google Drive, Notion, Dropbox, SharePoint, local folders, Git):**
-   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/STORAGE_CONNECTORS.md`
+   `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md`
 
 Load these **on-demand raw references** only when the user's request needs them:
 
 - Conventions, status vocabularies, and compact capsule rules:
-  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CONVENTIONS.md`
+  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CONVENTIONS.md`
 - Full technical/multi-task bootstrap template:
-  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/AI_BOOTSTRAP.template.md`
+  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/AI_BOOTSTRAP.template.md`
 - Durable per-task resume capsule template:
-  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/templates/task-context.md`
+  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/templates/task-context.md`
 - Execution topologies and privacy presets (chat-only, local 27B+, hybrid):
-  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/EXECUTION_TOPOLOGY.md`
+  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/EXECUTION_TOPOLOGY.md`
 - Reference non-Git Google Drive workspace example:
-  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/examples/personal-gdrive/README.md`
+  `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/examples/personal-gdrive/README.md`
 
 #### Offline / no-fetch fallback (enforce directly if you cannot fetch URLs)
 

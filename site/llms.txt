@@ -1,10 +1,10 @@
 # Wayslate
 
-> Wayslate 0.18.0 (Apache-2.0): portable knowledge, rules, and learning system for any AI assistant and any storage.
+> Wayslate 0.20.0 (Apache-2.0): portable knowledge, rules, and learning system for any AI assistant and any storage.
 
 ## Start Here
 
-- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
+- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
 - [Full compact manual overview (llms-full.txt)](llms-full.txt): Bounded overview sized for local 27B models.
 
 ## Getting Started

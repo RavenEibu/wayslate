@@ -46,14 +46,14 @@ Paste this **general-purpose prompt** (in **any language**) into **any AI client
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/PROACTIVE_LOOP.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/core/STORAGE_CONNECTORS.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.18.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/PROACTIVE_LOOP.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/core/STORAGE_CONNECTORS.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 ```
 
-> Why 5 `raw.githubusercontent.com` URLs? Web chats (Gemini, ChatGPT, Claude) often cannot read `github.com` HTML pages and block recursive secondary links for security; pasting the 5 raw URLs directly lets any cloud AI read the core protocol and the directory of all 35 active skills on Turn 1.
+> Why 5 `raw.githubusercontent.com` URLs? Web chats (Gemini, ChatGPT, Claude) often cannot read `github.com` HTML pages and block recursive secondary links for security; pasting the 5 raw URLs directly lets any cloud AI read the core protocol and the directory of all 36 active skills on Turn 1.
 
 The AI detects your language automatically and creates domain-tailored `AI_BOOTSTRAP`, `RULES`, `CONTEXT`, `SKILLS` (with a starter skill), and `PROPOSALS` (with a staging queue). Tomorrow, in the same AI or a different one, point it to `AI_BOOTSTRAP`.
 
@@ -117,7 +117,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.18.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands + `wayslate gov` group + `upgrade`, `rollout`, `rules`, `gate`, `where`, `fleet`, `team-status`; 35 total), inline `wayslate learn -m` and `wayslate review list --inbox`, action-time rules card + fast solo learning loop, pre-rendered one-page-per-section docs site (`site/docs/*.html` + `.md` + `llms.txt` + 27B-budgeted `llms-full.txt` + `sitemap.xml`) with Level-0 beginner onboarding, automatic companion `<project>-context` layout for code repositories, workstation user-path privacy warnings, passive update detection, hardened MCP `2025-03-26` server with multi-client `--install`, single-file `wayslate.pyz` zipapp, Python reference drivers for `local_fs` + `webdav` storage, CJK + optional hybrid embeddings, 35 active skills + 99-skill MIT catalog, `CONTEXT.toml` `[aliases]` normalization, zero-CLI cloud start, and 3-OS CI (`ubuntu`, `macos`, `windows`).
+**Release `0.20.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that puts your standing rules first, opt-in `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).
