@@ -1,26 +1,105 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/upstream-lock.schema.json",
+  "title": "UpstreamLock",
+  "description": "Versioned, backward-compatible consumer lockfile pinning the adopted Wayslate framework release, optional offline/online commit metadata, and managed kit surface hashes while preserving unknown consumer fields.",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
-    "version",
-    "generation",
-    "blobs"
+    "version"
   ],
   "properties": {
     "version": {
-      "const": 1
+      "const": 1,
+      "description": "Lockfile schema version."
+    },
+    "framework": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Adopted framework identifier (typically 'wayslate')."
+    },
+    "framework_version": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Adopted Wayslate semantic version."
     },
     "generation": {
       "type": "string",
-      "pattern": "\\S"
+      "pattern": "\\S",
+      "description": "Generation or offline baseline marker (for example 'local' or a semantic version)."
+    },
+    "upstream_repository": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Upstream repository slug."
+    },
+    "upstream_branch": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Tracked upstream branch name."
+    },
+    "upstream_ref": {
+      "type": "string",
+      "description": "Short upstream reference or tag (optional for offline lockfiles)."
+    },
+    "upstream_commit": {
+      "type": "string",
+      "pattern": "^(?:|[0-9a-f]{40}|[0-9a-f]{64})$",
+      "description": "Optional full upstream commit SHA (empty or omitted for offline lockfiles)."
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^(?:|[0-9a-f]{40}|[0-9a-f]{64})$",
+      "description": "Legacy commit SHA field kept for backward compatibility."
+    },
+    "genealogy": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Optional ordered commit ancestry ending at the pinned commit.",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+      }
+    },
+    "license_status": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "License identifier of the adopted framework release."
+    },
+    "relationship": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Declared relationship between the consumer repository and upstream."
+    },
+    "adoption": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional consumer adoption metadata.",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "adopted_on": {
+          "type": "string"
+        },
+        "updated_on": {
+          "type": "string"
+        },
+        "framework_version": {
+          "type": "string"
+        },
+        "framework_ref": {
+          "type": "string"
+        }
+      }
     },
     "blobs": {
       "type": "array",
+      "description": "Kit-managed files installed in the consumer repository with separated destination path and optional kit source path.",
       "items": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "required": [
           "path",
           "sha256"
@@ -28,15 +107,30 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "Installed destination path relative to the consumer repository root."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Optional source path relative to the Wayslate kit root when different from path."
           },
           "sha256": {
             "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "SHA-256 digest of the managed file content."
           }
         }
       },
       "uniqueItems": true
+    },
+    "files": {
+      "type": "object",
+      "description": "Legacy mapping of repository-relative file paths to SHA-256 digests.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
     }
   }
 }

@@ -69,6 +69,12 @@ class Onboarding(unittest.TestCase):
         self.assertEqual(scaffold(self.repo, VALUES), 0)
         for name, body in blueprint(VALUES).items():
             self.assertEqual((self.repo / name).read_bytes(), body)
+        lock = json.loads((self.repo / "framework/upstream.lock.json").read_text(encoding="utf-8"))
+        self.assertEqual(lock["blobs"][0]["path"], "tasks/task-context.md")
+        self.assertEqual(lock["blobs"][0]["source"], "templates/task-context.md")
+        from tools.context_doctor import diagnose
+        lock_findings = [f for f in diagnose(self.repo) if f["id"] == "BROKEN_UPSTREAM_LOCK"]
+        self.assertEqual(lock_findings, [])
 
     def test_no_partial_overwrite_or_redirect(self):
         self.repo.mkdir()

@@ -170,6 +170,64 @@ class ExecutionPlanTests(unittest.TestCase):
             ])
             self.assertEqual(0, args.run(args))
 
+    def test_environment_schema_reconciles_with_execution_plan_payloads(self):
+        from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+
+        schema = json.loads((ROOT / "contracts" / "environment.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+
+        # 1. Backend capability list accepted directly by tools/execution_plan.py validates cleanly
+        caps = _env_caps()
+        validator.validate(caps)
+
+        # 2. Full ExecutionEnvironment record with optional backends validates cleanly and plans cleanly
+        env_obj = {
+            "version": 1,
+            "deployment_id": "sample-project",
+            "seat_id": "owner",
+            "environment_id": "local-dev-1",
+            "environment_class": "LOCAL_DEVICE",
+            "status": "AVAILABLE",
+            "profile_ref": "profiles/local.json",
+            "capability_refs": ["cap:python", "cap:tests"],
+            "observed_at": "2026-12-20T00:00:00Z",
+            "freshness": "RUNTIME_SNAPSHOT",
+            "authority": "deployment.json",
+            "backends": caps,
+        }
+        validator.validate(env_obj)
+        task = {"task_id": "t-env-obj", "required_capabilities": ["python", "tests"], "fan_out": 1}
+        planned = ep.plan_execution(policy=_base_policy(), env_capabilities=env_obj, task_requirements=task)
+        self.assertTrue(planned["ok"], planned)
+        self.assertEqual("LOCAL_SCRIPT", planned["selected_layer"])
+
+        # 3. UNAVAILABLE ExecutionEnvironment disables its backends
+        unavailable_env = dict(env_obj, status="UNAVAILABLE")
+        validator.validate(unavailable_env)
+        blocked = ep.plan_execution(policy=_base_policy(), env_capabilities=unavailable_env, task_requirements=task)
+        self.assertFalse(blocked["ok"])
+        self.assertEqual("NO_SUFFICIENT_EXECUTION_BACKEND", blocked["error_code"])
+
+        # 4. Malformed backend capability is rejected by schema
+        with self.assertRaises(ValidationError):
+            validator.validate([{"backend": "bad", "layer": "UNKNOWN_LAYER", "cost_class": "LOW", "capabilities": [], "available": True}])
+
+    def test_all_23_contract_schemas_have_metadata_and_readme_entries(self):
+        from jsonschema import Draft202012Validator
+
+        contracts_dir = ROOT / "contracts"
+        schemas = sorted(contracts_dir.glob("*.schema.json"))
+        self.assertEqual(len(schemas), 23)
+        readme = (contracts_dir / "README.md").read_text(encoding="utf-8")
+        for path in schemas:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            Draft202012Validator.check_schema(data)
+            for field in ("$id", "title", "description"):
+                self.assertIsInstance(data.get(field), str, f"{path.name} missing {field}")
+                self.assertTrue(data[field].strip(), f"{path.name} empty {field}")
+            self.assertIn(f"`{path.name}`", readme, f"{path.name} missing from contracts/README.md")
+
 
 if __name__ == "__main__":
     unittest.main()

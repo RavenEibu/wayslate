@@ -9,6 +9,11 @@ from wayslate.common import atomic_write, git, home, kit_root, locked
 from wayslate.contracts import encoded, validate
 from wayslate.init_project import ADAPTER, CONTEXT_MD, RULES_MD, registry_text, surfaces
 
+if __package__:
+    from . import upstream_lock
+else:
+    import upstream_lock
+
 STAGES = {
     "UNINITIALIZED": (),
     "WORK_PROFILE_PENDING": ("project", "user_id", "language"),
@@ -74,21 +79,34 @@ def blueprint(values, root=None):
     }
     for name, profile in profiles.items():
         files[f"{name}.json"] = encoded(validate(name, dict(version=1, **profile)))
-    blobs = [dict(path="templates/task-context.md",
-                  sha256=hashlib.sha256(files[f"{tasks}task-context.md"]).hexdigest())]
+    blobs = [dict(
+        path=f"{tasks}task-context.md",
+        source="templates/task-context.md",
+        sha256=hashlib.sha256(files[f"{tasks}task-context.md"]).hexdigest(),
+    )]
     lock = dict(version=1, generation=values.get("generation", "local"), blobs=blobs)
-    files["upstream.lock"] = encoded(validate("upstream-lock", lock))
+    files[upstream_lock.CANONICAL_LOCK_PATH] = encoded(validate("upstream-lock", lock))
     return files
 
 
 def scaffold(root, values):
     files = blueprint(values, root)
     pending = []
-    for name, content in files.items():
+    for name in files:
         path = root / name
         if path.is_symlink() or path.parent.is_symlink() or (
                 path.parent.exists() and not path.parent.is_dir()):
             raise ValueError(f"unsafe path: {name}")
+    for legacy_lock in upstream_lock.LOCK_CANDIDATES:
+        if legacy_lock == upstream_lock.CANONICAL_LOCK_PATH:
+            continue
+        legacy_path = root / legacy_lock
+        if legacy_path.is_symlink():
+            raise ValueError(f"unsafe path: {legacy_lock}")
+        if legacy_path.exists():
+            raise ValueError(f"refusing overwrite: {legacy_lock}")
+    for name, content in files.items():
+        path = root / name
         if path.exists():
             if path.is_file() and name.casefold() in {"context.md", "rules.md"}:
                 continue

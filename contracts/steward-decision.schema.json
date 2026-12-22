@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/steward-decision.schema.json",
+  "title": "StewardDecision",
+  "description": "Recorded human steward disposition for a learning candidate, including sequence number, rationale, and optional patch digest.",
   "type": "object",
   "additionalProperties": false,
   "required": [

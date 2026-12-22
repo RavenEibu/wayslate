@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Benchmark evaluation bundle",
+  "$id": "https://wayslate.invalid/contracts/benchmark-evaluation.schema.json",
+  "title": "BenchmarkEvaluationBundle",
+  "description": "Integrity contract for holdout benchmark evaluation bundles separating frozen case sets, evaluator-only expectations, frozen run outputs, and scoring decisions.",
   "type": "object",
   "additionalProperties": false,
   "required": ["benchmark_revision", "holdout_sha256", "cases", "expectations", "outputs", "report", "decision"],

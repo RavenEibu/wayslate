@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "framework": "wayslate",
+  "framework_version": "0.18.0",
+  "upstream_repository": "RavenEibu/wayslate",
+  "upstream_branch": "main",
+  "upstream_ref": "01cd973",
+  "upstream_commit": "01cd973939fe5d85b989630f13561fb7cd3d7ef4",
+  "license_status": "APACHE-2.0",
+  "relationship": "PINNED_ADOPTION_OBSERVES_EVOLUTION",
+  "adoption": {
+    "status": "ADOPTED_PILOT",
+    "adopted_on": "2026-12-18",
+    "updated_on": "2026-12-20",
+    "framework_version": "0.18.0",
+    "framework_ref": "01cd973",
+    "consumer_note": "anonymized 0.18.0 pilot baseline"
+  },
+  "custom_consumer_metadata": {
+    "cohort": "example-pilot",
+    "review_channel": "pr-only"
+  },
+  "blobs": [
+    {
+      "path": "tasks/task-context.md",
+      "source": "templates/task-context.md",
+      "sha256": "8657a6099907673c97e912d2ccb12682e0d5c5450001c4125b41ffa278c2a534",
+      "managed_by": "wayslate-init"
+    }
+  ]
+}

@@ -277,25 +277,160 @@ class ReceiptTests(RepoCase):
         result = update(self.root, self.config, "contributor", init=True)
         path = self.root / result["path"]
         original = path.read_bytes()
-        self.assertEqual(verify_receipt(original, self.config, "contributor")["revision"], 1)
+        verified = verify_receipt(original, self.config, "contributor")
+        self.assertEqual(verified["schema"], "wayslate-user-receipt/v1")
+        self.assertEqual(verified["epoch"], 1)
         with self.assertRaises(Blocked):
             update(self.root, self.config, "contributor", init=True)
         with self.assertRaises(Blocked):
             update(self.root, self.config, "contributor", tasks=["duplicate", "duplicate"])
         self.assertEqual(path.read_bytes(), original)
-        update(self.root, self.config, "contributor", tasks=["sample-task"])
-        self.assertEqual(verify_receipt(path.read_bytes(), self.config, "contributor")["revision"], 2)
+        update(self.root, self.config, "contributor", tasks=["sample-task"],
+               blockers=["waiting-review"], next_action="Verify patch")
+        updated = verify_receipt(path.read_bytes(), self.config, "contributor")
+        self.assertEqual(updated["epoch"], 2)
+        self.assertEqual(updated["tasks"], ["sample-task"])
+        self.assertEqual(updated["blockers"], ["waiting-review"])
+        self.assertEqual(updated["next_action"], "Verify patch")
+        self.assertEqual(updated["active_task"], "sample-task")
 
     def test_mismatched_corrupt_and_duplicate_receipts_denied(self):
         result = update(self.root, self.config, "contributor")
         path = self.root / result["path"]
         with self.assertRaises(Blocked):
             verify_receipt(path.read_bytes(), self.config, "different-user")
-        path.write_bytes(path.read_bytes().replace(b'"revision": 1', b'"revision": 2'))
+        path.write_bytes(path.read_bytes().replace(b'"epoch": 1', b'"epoch": 2'))
         with self.assertRaises(Blocked):
             update(self.root, self.config, "contributor")
         with self.assertRaises(Blocked):
+            verify_receipt(b'{"schema": "wayslate-user-receipt/v1", "schema": "wayslate-user-receipt/v1"}',
+                           self.config, "contributor")
+        with self.assertRaises(Blocked):
             verify_receipt(b'{"activity": {}, "activity": {}}', self.config, "contributor")
+
+    def test_unified_schema_matches_contract_and_git_coordination(self):
+        import json
+        from jsonschema import Draft202012Validator, FormatChecker
+
+        repo_root = MODULE.parents[1]
+        sys.path.insert(0, str(repo_root / "tools"))
+        sys.path.insert(0, str(repo_root))
+        from modules.team import git_coordination
+
+        schema = json.loads((repo_root / "contracts" / "user-receipt.schema.json").read_text(encoding="utf-8"))
+        update(self.root, self.config, "contributor", tasks=["task-a", "task-b"],
+               blockers=["blocker-1"], next_action="Run integration tests")
+        rel = f"{self.config.receipt_dir}/contributor.json"
+        data = json.loads((self.root / rel).read_text(encoding="utf-8"))
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(data)
+        git_coordination.validate_receipt(data)
+
+        # Preserve learning_scopes non-lossily when team_receipt updates a receipt written by team-status
+        enriched = git_coordination.make_receipt(
+            user_id="contributor",
+            epoch=2,
+            updated_at="2026-12-20T00:00:00Z",
+            active_task="task-a",
+            branch="user/contributor",
+            learning_scopes=git_coordination.learning_checkpoint(domain=["ref:d1"], framework=["ref:f1"]),
+            tasks=["task-a"],
+            blockers=["blocker-1"],
+            next_action="Original next action",
+            previous=data,
+        )
+        (self.root / rel).write_text(json.dumps(enriched, indent=2) + "\n", encoding="utf-8")
+        update(self.root, self.config, "contributor", next_action="Updated next action")
+        after = json.loads((self.root / rel).read_text(encoding="utf-8"))
+        self.assertEqual(after["epoch"], 3)
+        self.assertEqual(after["learning_scopes"], enriched["learning_scopes"])
+        self.assertEqual(after["tasks"], ["task-a"])
+        self.assertEqual(after["blockers"], ["blocker-1"])
+        self.assertEqual(after["next_action"], "Updated next action")
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(after)
+
+    def test_historical_legacy_receipt_read_and_upgrade_compatibility(self):
+        import json
+
+        rel = f"{self.config.receipt_dir}/contributor.json"
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        legacy_state = {
+            "schema": 1,
+            "login": "contributor",
+            "branch": "user/contributor",
+            "revision": 4,
+            "tasks": ["legacy-task"],
+            "blockers": ["legacy-blocker"],
+            "next_action": "Finish legacy work",
+        }
+        legacy_envelope = {
+            "activity": legacy_state,
+            "sha256": hashlib.sha256(canonical(legacy_state)).hexdigest(),
+        }
+        path.write_bytes(canonical(legacy_envelope))
+        self.git("add", rel)
+        self.git("commit", "-qm", "Historical legacy receipt")
+        head = self.git("rev-parse", "HEAD")
+
+        # verify_receipt and pre_push_check read historical legacy receipt cleanly
+        parsed = verify_receipt(path.read_bytes(), self.config, "contributor")
+        self.assertEqual(parsed["epoch"], 4)
+        self.assertEqual(parsed["tasks"], ["legacy-task"])
+        self.assertEqual(parsed["blockers"], ["legacy-blocker"])
+        self.assertEqual(parsed["next_action"], "Finish legacy work")
+
+        task = self.root / "tasks" / "legacy-task"
+        task.mkdir(parents=True)
+        (task / self.config.task_status_file).write_text("Done\n", encoding="utf-8")
+        self.git("add", "tasks")
+        self.git("commit", "-qm", "Legacy task update")
+        advisories = collect_coordination_advisories(self.root, self.config, "contributor", self.git("rev-parse", "HEAD"))
+        self.assertEqual(advisories, [])
+
+        # Updating migrates legacy receipt to unified v1 with monotonic epoch = 5 and preserves fields
+        update(self.root, self.config, "contributor", next_action="Continue unified")
+        upgraded = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(upgraded["schema"], "wayslate-user-receipt/v1")
+        self.assertEqual(upgraded["epoch"], 5)
+        self.assertEqual(upgraded["tasks"], ["legacy-task"])
+        self.assertEqual(upgraded["blockers"], ["legacy-blocker"])
+        self.assertEqual(upgraded["next_action"], "Continue unified")
+        self.assertNotEqual(head, "")
+
+    def test_epoch_verification_before_writing_rejects_stale_and_survives_delete_readd(self):
+        import json
+        from receipt_schema import make_unified_receipt
+
+        rel = f"{self.config.receipt_dir}/contributor.json"
+        path = self.root / rel
+        update(self.root, self.config, "contributor", tasks=["t1"])
+        update(self.root, self.config, "contributor", tasks=["t2"])
+        self.git("add", rel)
+        self.git("commit", "-qm", "Committed epoch 2")
+
+        # Tamper local file to a valid-checksum stale epoch 1 -> refused before writing
+        stale = make_unified_receipt(
+            user_id="contributor",
+            epoch=1,
+            updated_at="2026-12-20T00:00:00Z",
+            active_task="stale",
+            branch="user/contributor",
+            tasks=["stale"],
+            blockers=[],
+            next_action="",
+        )
+        path.write_text(json.dumps(stale, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(Blocked, "stale"):
+            update(self.root, self.config, "contributor", tasks=["t3"])
+
+        # Delete receipt in a commit, then re-create -> epoch must continue monotonically at 3
+        path.unlink()
+        self.git("rm", rel)
+        self.git("commit", "-qm", "Delete receipt")
+        recreated = update(self.root, self.config, "contributor", tasks=["t3"])
+        self.assertEqual(recreated["epoch"], 3)
+        verified = verify_receipt(path.read_bytes(), self.config, "contributor")
+        self.assertEqual(verified["epoch"], 3)
 
     def test_receipt_writes_refuse_symlinked_paths(self):
         outside = self.root.parent / "outside"
@@ -415,11 +550,22 @@ class HookTests(RepoCase):
     def test_installed_hook_runs_from_git_after_working_tools_removed(self):
         self.install()
         shutil.rmtree(self.tools)
+        snapshot = next(self.hooks.glob("wayslate-team-*"))
+        self.assertTrue((snapshot / "receipt_schema.py").is_file())
         with patch.dict("os.environ", {self.config.token_env: ""}):
             result = subprocess.run(["git", "commit", "--allow-empty", "-m", "Denied"], cwd=self.root,
                                     capture_output=True, text=True, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(self.config.token_env, result.stdout + result.stderr)
+        # Verify installed pre-push hook script imports receipt_schema standalone from snapshot
+        with patch.dict("os.environ", {self.config.token_env: ""}):
+            pre_push = subprocess.run(
+                [str(self.hooks / "pre-push"), "origin", self.config.push_url],
+                cwd=self.root, input="", capture_output=True, text=True, check=False,
+            )
+        self.assertNotEqual(pre_push.returncode, 0)
+        self.assertNotIn("ModuleNotFoundError", pre_push.stdout + pre_push.stderr)
+        self.assertIn(self.config.token_env, pre_push.stdout + pre_push.stderr)
 
     def test_existing_hook_and_custom_hooks_path_are_preserved(self):
         pre_push = self.hooks / "pre-push"

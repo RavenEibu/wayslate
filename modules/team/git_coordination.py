@@ -17,6 +17,8 @@ REQUIRED = {
     "schema", "user_id", "epoch", "updated_at", "active_task", "branch",
     "content_sha256", "no_self_referential_commit_hash",
 }
+OPTIONAL = {"learning_scopes", "tasks", "blockers", "next_action"}
+LEGACY_ACTIVITY_FIELDS = {"schema", "login", "branch", "revision", "tasks", "blockers", "next_action"}
 TIMESTAMP = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:"
     r"(?:[0-5][0-9]|60)(?:\.[0-9]+)?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
@@ -64,9 +66,63 @@ def _strings(value):
             yield from _strings(item)
 
 
+def _validate_string_list(items, field):
+    if (not isinstance(items, list) or len(items) > 30
+            or any(not isinstance(item, str) or not item.strip() or len(item) > 250 for item in items)
+            or len(set(items)) != len(items)):
+        raise ValueError(f"invalid receipt {field}")
+
+
+def _legacy_canonical(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n").encode("utf-8")
+
+
+def parse_historical_receipt(record, *, expected_branch: str | None = None, containing_commit: str | None = None):
+    """Validate a unified v1 receipt or historical legacy activity receipt.
+
+    Returns (normalized_receipt, is_legacy).
+    """
+    if isinstance(record, dict) and set(record) == {"activity", "sha256"}:
+        state = record.get("activity")
+        if (not isinstance(state, dict) or set(state) != LEGACY_ACTIVITY_FIELDS
+                or type(state["schema"]) is not int or state["schema"] != 1
+                or not isinstance(state["login"], str)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", state["login"])
+                or not isinstance(state["branch"], str) or not 1 <= len(state["branch"]) <= 255
+                or type(state["revision"]) is not int or state["revision"] < 1
+                or not isinstance(state["next_action"], str) or len(state["next_action"]) > 500):
+            raise ValueError("invalid legacy activity receipt")
+        _validate_string_list(state["tasks"], "tasks")
+        _validate_string_list(state["blockers"], "blockers")
+        expected_sha = hashlib.sha256(_legacy_canonical(state)).hexdigest()
+        if record.get("sha256") != expected_sha:
+            raise ValueError("legacy activity receipt checksum does not match")
+        if expected_branch is not None and state["branch"] != expected_branch:
+            raise ValueError(f"receipt branch {state['branch']!r} does not match {expected_branch!r}")
+        tasks = list(state["tasks"])
+        normalized = {
+            "schema": SCHEMA,
+            "user_id": state["login"],
+            "epoch": state["revision"],
+            "updated_at": "",
+            "active_task": tasks[0][:128] if tasks else "",
+            "branch": state["branch"],
+            "tasks": tasks,
+            "blockers": list(state["blockers"]),
+            "next_action": state["next_action"],
+            "no_self_referential_commit_hash": True,
+            "content_sha256": expected_sha,
+        }
+        return normalized, True
+    if expected_branch is not None and isinstance(record, dict) and record.get("branch") != expected_branch:
+        raise ValueError(f"receipt branch {record.get('branch')!r} does not match {expected_branch!r}")
+    validate_receipt(record, containing_commit=containing_commit)
+    return record, False
+
+
 def validate_receipt(receipt, *, previous=None, containing_commit: str | None = None):
     if (not isinstance(receipt, dict) or REQUIRED - receipt.keys()
-            or receipt.keys() - (REQUIRED | {"learning_scopes"})):
+            or receipt.keys() - (REQUIRED | OPTIONAL)):
         raise ValueError("receipt has missing or unexpected fields")
     if receipt["schema"] != SCHEMA:
         raise ValueError(f"receipt requires schema {SCHEMA}")
@@ -86,6 +142,13 @@ def validate_receipt(receipt, *, previous=None, containing_commit: str | None = 
         raise ValueError("no_self_referential_commit_hash must be true")
     if "learning_scopes" in receipt:
         _validate_scopes(receipt["learning_scopes"])
+    if "tasks" in receipt:
+        _validate_string_list(receipt["tasks"], "tasks")
+    if "blockers" in receipt:
+        _validate_string_list(receipt["blockers"], "blockers")
+    if "next_action" in receipt:
+        if not isinstance(receipt["next_action"], str) or len(receipt["next_action"]) > 500:
+            raise ValueError("invalid receipt next_action")
     if receipt["content_sha256"] != content_sha256(receipt):
         raise ValueError("receipt content_sha256 does not match its canonical content")
     if containing_commit:
@@ -93,7 +156,10 @@ def validate_receipt(receipt, *, previous=None, containing_commit: str | None = 
         if any(containing_commit.lower() in value.lower() for value in _strings(unsigned)):
             raise ValueError("receipt embeds its containing commit hash")
     if previous is not None:
-        validate_receipt(previous)
+        if isinstance(previous, dict) and set(previous) == {"activity", "sha256"}:
+            previous, _ = parse_historical_receipt(previous)
+        elif not (isinstance(previous, dict) and previous.get("updated_at") == "" and previous.get("schema") == SCHEMA):
+            validate_receipt(previous)
         if user != previous["user_id"]:
             raise ValueError("receipt owner differs from previous receipt")
         if receipt != previous and receipt["epoch"] <= previous["epoch"]:
@@ -101,11 +167,18 @@ def validate_receipt(receipt, *, previous=None, containing_commit: str | None = 
 
 
 def make_receipt(*, user_id, epoch, updated_at, active_task, branch, learning_scopes=None,
+                 tasks=None, blockers=None, next_action=None,
                  previous=None, containing_commit=None):
     receipt = {"schema": SCHEMA, "user_id": user_id, "epoch": epoch, "updated_at": updated_at,
                "active_task": active_task, "branch": branch, "no_self_referential_commit_hash": True}
     if learning_scopes is not None:
         receipt["learning_scopes"] = learning_scopes
+    if tasks is not None:
+        receipt["tasks"] = list(tasks)
+    if blockers is not None:
+        receipt["blockers"] = list(blockers)
+    if next_action is not None:
+        receipt["next_action"] = next_action
     receipt["content_sha256"] = content_sha256(receipt)
     validate_receipt(receipt, previous=previous, containing_commit=containing_commit)
     return receipt
@@ -196,6 +269,38 @@ def user_branches(repo: Path, *, include_remote: bool = False, remote: str = "or
     return sorted(local)
 
 
+def max_history_receipt(repo: Path, head: str, path: str, *, skip_commits: set[str] | None = None):
+    """Scan first-parent Git history for the highest-epoch valid receipt at `path`."""
+    relative = PurePosixPath(path)
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise ValueError("receipt path must be relative to the Git worktree")
+    ref = str(relative)
+    shallow = local_git(repo, "rev-parse", "--is-shallow-repository")
+    if shallow.returncode == 0 and shallow.stdout.decode("ascii", errors="replace").strip() == "true":
+        raise ValueError("cannot verify monotonic receipt epoch in a shallow repository")
+    hist_res = local_git(repo, "--literal-pathspecs", "log", "--first-parent", "--format=%H", head, "--", ref)
+    if hist_res.returncode != 0:
+        return None
+    max_previous = None
+    skip = skip_commits or set()
+    for prior_commit in hist_res.stdout.decode("ascii").splitlines():
+        commit_id = prior_commit.strip()
+        if not commit_id or commit_id in skip:
+            continue
+        prior_blob = local_git(repo, "show", f"{commit_id}:{ref}")
+        if prior_blob.returncode != 0:
+            continue
+        prior_raw = json.loads(prior_blob.stdout)
+        if not isinstance(prior_raw, dict):
+            raise ValueError("previous receipt must be an object")
+        prior_data, _ = parse_historical_receipt(prior_raw, containing_commit=commit_id)
+        prior_epoch = prior_data.get("epoch")
+        if isinstance(prior_epoch, int) and not isinstance(prior_epoch, bool):
+            if max_previous is None or prior_epoch > max_previous["epoch"]:
+                max_previous = prior_data
+    return max_previous
+
+
 def branch_receipt(repo: Path, head: str, path: str, *, expected_branch: str | None = None):
     relative = PurePosixPath(path)
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
@@ -210,23 +315,14 @@ def branch_receipt(repo: Path, head: str, path: str, *, expected_branch: str | N
     blob_result = local_git(repo, "show", f"{head}:{ref}")
     if blob_result.returncode != 0:
         raise ValueError(f"receipt {ref!r} is missing at {head}")
-    receipt = json.loads(blob_result.stdout)
-    if expected_branch is not None and isinstance(receipt, dict) and receipt.get("branch") != expected_branch:
-        raise ValueError(f"receipt branch {receipt.get('branch')!r} does not match {expected_branch!r}")
-    shallow = local_git(repo, "rev-parse", "--is-shallow-repository")
-    if shallow.returncode == 0 and shallow.stdout.decode("ascii", errors="replace").strip() == "true":
-        raise ValueError("cannot verify monotonic receipt epoch in a shallow repository")
-    max_previous = None
-    for prior_commit in history[1:]:
-        prior_blob = local_git(repo, "show", f"{prior_commit.strip()}:{ref}")
-        if prior_blob.returncode != 0:
-            continue
-        prior_data = json.loads(prior_blob.stdout)
-        if not isinstance(prior_data, dict):
-            raise ValueError("previous receipt must be an object")
-        prior_epoch = prior_data.get("epoch")
-        if isinstance(prior_epoch, int) and not isinstance(prior_epoch, bool):
-            if max_previous is None or prior_epoch > max_previous["epoch"]:
-                max_previous = prior_data
-    validate_receipt(receipt, previous=max_previous, containing_commit=containing)
+    raw_receipt = json.loads(blob_result.stdout)
+    receipt, is_legacy = parse_historical_receipt(raw_receipt, expected_branch=expected_branch, containing_commit=containing)
+    max_previous = max_history_receipt(repo, head, ref, skip_commits={containing})
+    if not is_legacy:
+        validate_receipt(receipt, previous=max_previous, containing_commit=containing)
+    elif max_previous is not None:
+        if receipt["user_id"] != max_previous["user_id"]:
+            raise ValueError("receipt owner differs from previous receipt")
+        if receipt != max_previous and receipt["epoch"] <= max_previous["epoch"]:
+            raise ValueError("changed receipt requires a higher epoch")
     return {"containing_commit": containing, "receipt": receipt}

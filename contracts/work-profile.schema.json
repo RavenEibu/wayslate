@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/work-profile.schema.json",
+  "title": "WorkProfile",
+  "description": "Private onboarding work profile capturing project identifier, user identifier, language preference, collaboration mode, and optional private-state toggle.",
   "type": "object",
   "additionalProperties": false,
   "required": [

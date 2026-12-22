@@ -133,6 +133,18 @@ class FrameworkEvolutionTests(unittest.TestCase):
         with self.assertRaises(fe.EvolutionError):
             fe.observe_live("/definitely/missing/evolution/remote", timeout=2)
 
+    def test_bool_generation_is_rejected(self):
+        for bad in (True, False):
+            bad_manifest = dict(self.manifest, generation=bad)
+            with self.subTest(kind="manifest", value=bad), self.assertRaises(fe.EvolutionError):
+                fe.validate_manifest(bad_manifest)
+            with self.subTest(kind="previous", value=bad), self.assertRaises(fe.EvolutionError):
+                fe.validate_manifest(dict(self.manifest, previous_generation=bad))
+            with self.subTest(kind="classify_adopted", value=bad), self.assertRaises(fe.EvolutionError):
+                fe.classify(self.manifest, bad, None)
+            with self.subTest(kind="classify_observed", value=bad), self.assertRaises(fe.EvolutionError):
+                fe.classify(bad_manifest, 1, None)
+
 
 if __name__ == "__main__":
     unittest.main()

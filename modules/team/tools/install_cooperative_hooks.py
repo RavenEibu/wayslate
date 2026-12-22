@@ -14,7 +14,7 @@ from team_common import Blocked, argument_parser, git, git_dir, load_config, rep
 
 
 SCRIPTS = ("cooperative_branch_guard.py", "forge.py", "pre_push_check.py",
-           "single_checkout.py", "team_common.py", "team_receipt.py")
+           "receipt_schema.py", "single_checkout.py", "team_common.py", "team_receipt.py")
 ENTRY_POINTS = {
     "pre-commit": ("cooperative_branch_guard.py", "--action", "commit"),
     "pre-push": ("pre_push_check.py",),

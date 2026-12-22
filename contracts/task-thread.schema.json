@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wayslate.invalid/contracts/task-thread.schema.json",
+  "title": "TaskThread",
+  "description": "Lifecycle state, dependency pointers, and append-only transition events for a task thread bound to a work context.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -31,8 +31,11 @@ def collect_coordination_advisories(root, config, login, head):
             if not entries.startswith(("100644 blob ", "100755 blob ")):
                 raise Blocked("Receipt is not stored as a regular file.")
             raw = git(root, "show", f"{head}:{path}")
-            record = verify_receipt(raw, config, login)
-            missing = sorted(tasks - set(record["tasks"]))
+            record = verify_receipt(raw, config, login, containing_commit=head)
+            recorded_tasks = set(record.get("tasks", ()))
+            if record.get("active_task"):
+                recorded_tasks.add(record["active_task"])
+            missing = sorted(tasks - recorded_tasks)
             if missing:
                 messages.append(f"Activity receipt omits changed tasks: {', '.join(missing)}.")
         elif tasks:

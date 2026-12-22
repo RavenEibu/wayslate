@@ -241,12 +241,15 @@ class TestRolloutUpgrade(unittest.TestCase):
             self.assertIn('version = "0.14.0"', (consumer_ok / "CONTEXT.toml").read_text(encoding="utf-8"))
             self.assertIn('id = "notes"', (consumer_ok / "CONTEXT.toml").read_text(encoding="utf-8"))
 
-            # consumer-conflict preserved local edits and flagged conflict
+            # consumer-conflict failed closed: local edits preserved, status PENDING_CONFLICT, lock untouched
+            self.assertEqual(by_id["consumer-conflict"]["status"], "PENDING_CONFLICT")
             self.assertTrue(by_id["consumer-conflict"]["conflicts"])
             self.assertEqual(
                 (consumer_conflict / "core" / "CONVENTIONS.md").read_text(encoding="utf-8"),
                 "locally edited conventions\n",
             )
+            conflict_lock = json.loads((consumer_conflict / "framework" / "upstream.lock.json").read_text(encoding="utf-8"))
+            self.assertEqual(conflict_lock["framework_version"], "0.12.0")
             self.assertTrue(kit_file.is_file())
 
             # consumer-dirty skipped untouched
@@ -256,11 +259,12 @@ class TestRolloutUpgrade(unittest.TestCase):
             unlisted_lock = json.loads((unlisted / "framework" / "upstream.lock.json").read_text(encoding="utf-8"))
             self.assertEqual(unlisted_lock["framework_version"], "0.12.0")
 
-            # registry updated and still schema-valid
+            # registry updated and still schema-valid; COMMITTED_LOCAL must NEVER advance adopted_version
             reloaded = json.loads(reg_path.read_text(encoding="utf-8"))
             rollout_upgrade.validate_registry(reloaded, kit_root=ROOT)
             ok_entry = next(e for e in reloaded["adoptions"] if e["repository_id"] == "consumer-ok")
-            self.assertEqual(ok_entry["adopted_version"], "0.14.0")
+            self.assertEqual(ok_entry["last_status"], "COMMITTED_LOCAL")
+            self.assertEqual(ok_entry["adopted_version"], "0.12.0")
 
     def test_temp_clone_fallback_and_pending_no_clone(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -401,3 +405,278 @@ class EmbeddedKitPaths(unittest.TestCase):
                     data = (repo / item["path"]).read_bytes()
                     self.assertEqual(data, b"old" if preview else b"new")
                     self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
+
+
+class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
+    def test_prerelease_semver_sorts_numeric_identifiers_correctly(self):
+        ordered = [
+            "0.20.0-alpha.1",
+            "0.20.0-alpha.2",
+            "0.20.0-alpha.10",
+            "0.20.0-rc.1",
+            "0.20.0-rc.2",
+            "0.20.0-rc.10",
+            "0.20.0",
+        ]
+        parsed = [rollout_upgrade.parse_semver(v) for v in ordered]
+        self.assertTrue(all(p is not None for p in parsed))
+        self.assertEqual(parsed, sorted(parsed))
+        self.assertLess(
+            rollout_upgrade.parse_semver("0.20.0-rc.2"),
+            rollout_upgrade.parse_semver("0.20.0-rc.10"),
+        )
+        self.assertLess(
+            rollout_upgrade.parse_semver("0.20.0-1"),
+            rollout_upgrade.parse_semver("0.20.0-alpha"),
+        )
+
+    def test_no_push_temp_clone_with_update_registry_rejected_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "remote-src"
+            _make_consumer_repo(src, version="0.12.0")
+            bare = root / "remote.git"
+            _git(root, "clone", "--bare", str(src), str(bare))
+
+            reg_path = root / "adoptions.json"
+            reg_data = _make_registry([
+                {
+                    "repository_id": "remote-only",
+                    "repository": "example/remote-only",
+                    "clone_url": str(bare),
+                    "default_branch": "main",
+                    "status": "active",
+                    "scope": "personal",
+                    "excluded": False,
+                    "merge_policy": "pr_only",
+                    "adopted_version": "0.12.0",
+                }
+            ])
+            original_text = json.dumps(reg_data, indent=2) + "\n"
+            reg_path.write_text(original_text, encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "temporary clones"):
+                rollout_upgrade.run_rollout(
+                    reg_path,
+                    kit_root=ROOT,
+                    target_version="0.14.0",
+                    target_commit="abcdef1234567890abcdef1234567890abcdef12",
+                    dry_run=False,
+                    no_push=True,
+                    update_registry=True,
+                )
+            self.assertEqual(reg_path.read_text(encoding="utf-8"), original_text)
+
+    def test_dry_run_checks_out_default_branch_for_planning_and_restores_current_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "consumer"
+            _make_consumer_repo(repo, version="0.12.0")
+            # Create a feature branch that already claims 0.14.0 while main is still 0.12.0
+            _git(repo, "checkout", "-b", "feat/work-in-progress")
+            lock_path = repo / "framework" / "upstream.lock.json"
+            lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock_data["framework_version"] = "0.14.0"
+            lock_path.write_text(json.dumps(lock_data, indent=2) + "\n", encoding="utf-8")
+            _git(repo, "add", "framework/upstream.lock.json")
+            _git(repo, "commit", "-m", "feature branch edits lock")
+
+            reg_path = root / "adoptions.json"
+            reg_path.write_text(
+                json.dumps(_make_registry([{
+                    "repository_id": "consumer",
+                    "repository": "example/consumer",
+                    "local_path": str(repo),
+                    "default_branch": "main",
+                    "status": "active",
+                    "scope": "personal",
+                    "excluded": False,
+                    "merge_policy": "pr_only",
+                    "adopted_version": "0.12.0",
+                }]), indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+            report = rollout_upgrade.run_rollout(
+                reg_path,
+                kit_root=ROOT,
+                target_version="0.14.0",
+                target_commit="abcdef1234567890abcdef1234567890abcdef12",
+                dry_run=True,
+            )
+            row = report["results"][0]
+            # Must have planned against `main` (0.12.0), NOT the feature branch (0.14.0)
+            self.assertEqual(row["previous_version"], "0.12.0")
+            self.assertEqual(row["status"], "WOULD_OPEN_PR")
+            # Current branch must be preserved after --dry-run
+            current = subprocess.run(
+                ["git", "-C", str(repo), "symbolic-ref", "--short", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            self.assertEqual(current, "feat/work-in-progress")
+
+    def test_missing_kit_source_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "consumer"
+            _make_consumer_repo(
+                repo,
+                version="0.12.0",
+                managed_blob=("core/DOES_NOT_EXIST_IN_KIT.md", "content\n", hashlib.sha256(b"content\n").hexdigest()),
+            )
+            reg_path = root / "adoptions.json"
+            reg_path.write_text(
+                json.dumps(_make_registry([{
+                    "repository_id": "consumer",
+                    "repository": "example/consumer",
+                    "local_path": str(repo),
+                    "default_branch": "main",
+                    "status": "active",
+                    "scope": "personal",
+                    "excluded": False,
+                    "merge_policy": "auto_merge",
+                    "adopted_version": "0.12.0",
+                }]), indent=2) + "\n",
+                encoding="utf-8",
+            )
+            report = rollout_upgrade.run_rollout(
+                reg_path,
+                kit_root=ROOT,
+                target_version="0.14.0",
+                target_commit="abcdef1234567890abcdef1234567890abcdef12",
+                dry_run=False,
+                no_push=True,
+            )
+            row = report["results"][0]
+            self.assertEqual(row["status"], "PENDING_CONFLICT")
+            self.assertTrue(any("source missing" in c for c in row["conflicts"]))
+            self.assertTrue(rollout_upgrade.has_failures(report))
+
+    def test_cli_rollout_returns_nonzero_on_failure(self):
+        from tests._env import isolated_env
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            env = isolated_env(base)
+            reg_path = base / "adoptions.json"
+            reg_path.write_text(
+                json.dumps(_make_registry([{
+                    "repository_id": "missing-repo",
+                    "repository": "example/missing-repo",
+                    "clone_url": str(base / "nonexistent.git"),
+                    "default_branch": "main",
+                    "status": "active",
+                    "scope": "personal",
+                    "excluded": False,
+                    "merge_policy": "pr_only",
+                    "adopted_version": "0.12.0",
+                }]), indent=2) + "\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, "-m", "tools.wayslate", "rollout", "--registry", str(reg_path), "--dry-run", "--json"],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["results"][0]["status"], "PENDING_NO_CLONE")
+
+    def test_anonymized_0_18_0_consumer_lockfile_backward_compat_and_unknown_fields_preserved(self):
+        import context_doctor
+        import upstream_lock
+        from wayslate.contracts import validate
+
+        fixture_path = ROOT / "tests" / "framework" / "fixtures" / "consumer_0_18_0_upstream.lock.json"
+        fixture_data = json.loads(fixture_path.read_text(encoding="utf-8"))
+        validate("upstream-lock", fixture_data)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "consumer-018"
+            _init_git_repo(repo)
+            (repo / "tasks").mkdir(parents=True, exist_ok=True)
+            template_bytes = (ROOT / "templates" / "task-context.md").read_bytes()
+            (repo / "tasks" / "task-context.md").write_bytes(template_bytes)
+            fixture_data["blobs"][0]["sha256"] = hashlib.sha256(template_bytes).hexdigest()
+            lock_path = repo / "framework" / "upstream.lock.json"
+            lock_path.parent.mkdir(parents=True, exist_ok=True)
+            lock_path.write_text(json.dumps(fixture_data, indent=2) + "\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "0.18.0 consumer baseline")
+
+            # Doctor validates canonical 0.18.0 lockfile cleanly
+            self.assertEqual(context_doctor.diagnose(repo), [])
+
+            # Rollout upgrades cleanly while preserving unknown consumer fields
+            reg_path = root / "adoptions.json"
+            reg_path.write_text(
+                json.dumps(_make_registry([{
+                    "repository_id": "consumer-018",
+                    "repository": "example/consumer-018",
+                    "local_path": str(repo),
+                    "default_branch": "main",
+                    "status": "active",
+                    "scope": "personal",
+                    "excluded": False,
+                    "merge_policy": "pr_only",
+                    "adopted_version": "0.18.0",
+                }]), indent=2) + "\n",
+                encoding="utf-8",
+            )
+            report = rollout_upgrade.run_rollout(
+                reg_path,
+                kit_root=ROOT,
+                target_version="0.20.0",
+                target_commit="1234567890abcdef1234567890abcdef12345678",
+                dry_run=False,
+                no_push=True,
+            )
+            self.assertEqual(report["results"][0]["status"], "COMMITTED_LOCAL")
+            self.assertEqual(report["results"][0]["conflicts"], [])
+            loaded = upstream_lock.load_lock(repo, check_files=True)
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.data["framework_version"], "0.20.0")
+            self.assertEqual(loaded.data["custom_consumer_metadata"], fixture_data["custom_consumer_metadata"])
+            self.assertEqual(loaded.data["adoption"]["consumer_note"], "anonymized 0.18.0 pilot baseline")
+            self.assertEqual(loaded.data["blobs"][0]["managed_by"], "wayslate-init")
+
+    def test_legacy_onboarding_lockfile_and_duplicate_lock_conflict(self):
+        import context_doctor
+        import upstream_lock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "legacy-onboarded"
+            _init_git_repo(repo)
+            (repo / "tasks").mkdir()
+            template_bytes = (ROOT / "templates" / "task-context.md").read_bytes()
+            (repo / "tasks" / "task-context.md").write_bytes(template_bytes)
+            legacy_lock = {
+                "version": 1,
+                "generation": "0.18.0",
+                "blobs": [{"path": "templates/task-context.md", "sha256": hashlib.sha256(template_bytes).hexdigest()}],
+            }
+            (repo / "upstream.lock").write_text(json.dumps(legacy_lock, indent=2) + "\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "legacy onboarding")
+
+            # Doctor and rollout both read legacy offline upstream.lock without false missing-file errors
+            self.assertEqual(context_doctor.diagnose(repo), [])
+            updates, conflicts = rollout_upgrade._check_managed_surfaces(repo, legacy_lock, ROOT, dry_run=True)
+            self.assertEqual(conflicts, [])
+            self.assertEqual(updates, [])
+
+            # Creating a conflicting canonical lockfile triggers duplicate lockfile conflict detection
+            canonical = repo / "framework" / "upstream.lock.json"
+            canonical.parent.mkdir(parents=True, exist_ok=True)
+            canonical.write_text(json.dumps({"version": 1, "framework_version": "0.17.0"}) + "\n", encoding="utf-8")
+            with self.assertRaises(upstream_lock.UpstreamLockConflictError):
+                upstream_lock.load_lock(repo)
+            doctor_ids = {f["id"] for f in context_doctor.diagnose(repo)}
+            self.assertIn("BROKEN_UPSTREAM_LOCK", doctor_ids)
+            info = rollout_upgrade.check_workspace_update(repo, kit_root=ROOT, online=False)
+            self.assertEqual(info["status"], "LOCK_CONFLICT")
