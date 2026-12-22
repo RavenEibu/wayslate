@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 from . import rule_blocks
-from .common import author, commit, git, git_root, home, is_link, locked, replace_text_file
+from .common import author, commit, companion_for, git, git_root, home, is_link, locked, replace_text_file, workspace_root
 
 from modules.knowledge.secrets import has_secret
 
@@ -37,11 +37,19 @@ def show(workspace, *, global_only):
 def project_directory(workspace):
     if workspace is None:
         current = Path.cwd()
-        return current if (current / "RULES.md").is_file() else git_root(current) or current
+        if (current / "RULES.md").is_file() or (current / "CONTEXT.toml").is_file():
+            return current
+        match = companion_for(current)
+        if match is not None:
+            return match[1]
+        root = git_root(current)
+        if root is not None:
+            return workspace_root(root)
+        return current
     directory = workspace.expanduser().resolve()
     if not directory.is_dir():
         raise ValueError(f"workspace is not a directory: {directory}")
-    return directory
+    return workspace_root(directory)
 
 
 def normalized(text):
@@ -145,23 +153,33 @@ def add(text, *, workspace, confirmed):
     directory = project_directory(workspace)
     root = home()
     with locked(root / ".wayslate-state" / "home.lock") if root.is_dir() else nullcontext():
-        return add_to_workspace(directory, rule, confirmed)
+        code, saved = _save_to_workspace(directory, rule, confirmed)
+    if saved and (root / ".wayslate-state" / "index.sqlite").is_file():
+        from .index import after_change
+
+        after_change()
+    return code
 
 
 def add_to_workspace(directory, rule, confirmed):
+    code, _ = _save_to_workspace(directory, rule, confirmed)
+    return code
+
+
+def _save_to_workspace(directory, rule, confirmed):
     path = directory / "RULES.md"
     if is_link(path):
         raise ValueError(f"{path} is a symbolic link. Add the rule to its source")
     if recorded_in(path, rule):
         print(f"NOOP: this rule is already in {path}")
-        return 0
+        return 0, False
     if is_team(directory):
-        return propose(directory, rule, confirmed)
+        return propose(directory, rule, confirmed), False
     if not confirm(rule, path, confirmed):
-        return 2
+        return 2, False
     append_rule(path, rule, PROJECT_HEADER)
     print(f"saved: {path} (not committed)")
-    return 0
+    return 0, True
 
 
 def propose(directory, rule, confirmed):

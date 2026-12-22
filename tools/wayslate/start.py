@@ -457,6 +457,6 @@ def run(args):
         print(f"  Code repository (kept clean): {code_repo}")
         print(f"  Companion context workspace: {target_dir}")
     print(f"  Project entry point: {target_dir / 'AI_BOOTSTRAP.md'}")
-    print("\nNext step: open any AI client (web chat, OpenCode, Copilot, OpenRouter, or a local model) in this folder and start working.")
+    print("\nNext step: open any AI client (web chat, CLI agent, IDE assistant, MCP client, or local model) in this folder and start working.")
     print('Try: wayslate ask "What is the current goal?"')
     return 0
