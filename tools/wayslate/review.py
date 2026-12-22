@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from .common import atomic_write, author, home, locked
 from .contracts import encoded, schema, validate
+from .lessons import lesson_path, parse as parse_lesson
 
 
 def _enum(contract, field):
@@ -78,14 +79,10 @@ def review(args):
     if learning.is_symlink() or root.is_symlink():
         raise ValueError("unsafe learning directory")
     if args.action == "nominate":
-        inbox = learning / "inbox"
-        path = inbox / args.lesson
-        if path.name != args.lesson or path.suffix != ".md" or inbox.is_symlink() or path.is_symlink():
-            raise ValueError("expected an inbox lesson filename")
-        header, separator, body = path.read_bytes().partition(b"\n---\n\n")
-        key = hashlib.sha256(body).hexdigest()
-        if not separator or not body.strip() or f"sha: {key}".encode() not in header.splitlines():
+        lesson = parse_lesson(lesson_path(learning / "inbox", args.lesson).read_bytes())
+        if lesson is None or not lesson.body.strip() or not lesson.verified:
             raise ValueError("lesson digest mismatch")
+        key = lesson.sha256
         if (root / key).is_symlink():
             raise ValueError("unsafe candidate directory")
         return record(root / key / "candidate.json", "learning-candidate",
@@ -109,17 +106,13 @@ def review(args):
                     raise ValueError("unsafe inbox lesson symlink")
                 if not path.is_file():
                     continue
-                header, separator, body = path.read_bytes().partition(b"\n---\n\n")
-                meta = {}
-                if header.startswith(b"---\n") and separator:
-                    for raw_line in header.decode("utf-8", errors="replace").splitlines()[1:]:
-                        if ":" in raw_line:
-                            k, v = raw_line.split(":", 1)
-                            meta[k.strip()] = v.strip()
-                digest = meta.get("sha") or hashlib.sha256(body if separator else header).hexdigest()
+                raw = path.read_bytes()
+                lesson = parse_lesson(raw)
+                meta, body = (lesson.meta, lesson.body) if lesson else ({}, raw)
+                digest = lesson.sha256 if lesson else hashlib.sha256(raw).hexdigest()
                 if digest in nominated:
                     continue
-                text_body = (body if separator else header).decode("utf-8", errors="replace")
+                text_body = body.decode("utf-8", errors="replace")
                 summary = ""
                 for line in text_body.splitlines():
                     stripped = line.strip()
@@ -129,6 +122,7 @@ def review(args):
                 pending.append({
                     "lesson": path.name,
                     "sha256": digest,
+                    "verified": bool(lesson and lesson.verified),
                     "observed_at": meta.get("observed_at", ""),
                     "provider": meta.get("provider", ""),
                     "task": meta.get("task", ""),

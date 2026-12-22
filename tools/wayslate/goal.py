@@ -10,6 +10,10 @@ from pathlib import Path
 from .common import atomic_write, git_root, home, locked, positive_int
 
 
+# The value each client's stop hook expects when the agent should keep working.
+DECISIONS = {"antigravity": "continue", "agy": "continue", "gemini-cli": "deny", "claude": "block", "codex": "block"}
+
+
 def register(commands):
     parser = commands.add_parser("goal", help="track a verifiable project objective")
     subcommands = parser.add_subparsers(dest="action", required=True)
@@ -22,7 +26,8 @@ def register(commands):
     for name in ("check", "status", "clear"):
         subcommands.add_parser(name).set_defaults(run=run)
     hook = subcommands.add_parser("stop-hook")
-    hook.add_argument("--format", choices=("agy", "claude", "codex"), default="agy")
+    hook.add_argument("--format", choices=("generic", *DECISIONS), default="generic",
+                      help="client response format (generic infers it from the event)")
     hook.set_defaults(run=stop_hook)
 
 
@@ -114,6 +119,13 @@ def run(args):
         return 0 if ok else 1
 
 
+def keep_working(format, event):
+    if format == "generic":
+        # Antigravity's events carry terminationReason. The other clients accept "block".
+        format = "antigravity" if "terminationReason" in event else "claude"
+    return DECISIONS[format]
+
+
 def hook_response(args):
     event = json.loads(sys.stdin.read() or "{}")
     if event.get("terminationReason") in ("USER_CANCELED", "ERROR"):
@@ -136,7 +148,7 @@ def hook_response(args):
         )
         if goal["attempts"] >= goal["max"]:
             reason += "\nLast allowed attempt. Report what is blocking the objective."
-        return {"decision": "continue" if args.format == "agy" else "block", "reason": reason}
+        return {"decision": keep_working(args.format, event), "reason": reason}
 
 
 def stop_hook(args):

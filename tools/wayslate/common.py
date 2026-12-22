@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import site
+import stat
 import subprocess
 import sys
 import tempfile
@@ -209,45 +210,150 @@ def read_config(name):
 @dataclass(frozen=True)
 class Provider:
     skills_dir: Path
-    session_log_dirs: tuple[Path, ...]
+    session_log_dirs: tuple[Path, ...] = ()
+    rules_file: Path | None = None
 
 
-def providers():
-    codex_home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser()
-    defaults = {
-        "claude": Provider(Path("~/.claude/skills"), (Path("~/.claude/projects"),)),
-        "codex": Provider(codex_home / "skills", (codex_home / "sessions",)),
-        "gemini": Provider(Path("~/.gemini/antigravity-cli/skills"), ()),
+# Older releases used one "gemini" profile for two separate clients.
+LEGACY_ALIASES = {"gemini": ("gemini-cli", "antigravity")}
+
+
+def _gemini_home():
+    return Path.home() / ".gemini"
+
+
+def antigravity_legacy_skills():
+    """The directory older releases linked skills into, before Antigravity had a shared one."""
+    return _gemini_home() / "antigravity-cli" / "skills"
+
+
+def _antigravity_installed():
+    base = _gemini_home()
+    if (base / "antigravity").is_dir() or (base / "config").is_dir():
+        return True
+    # Older releases created antigravity-cli/skills themselves, even without the client.
+    # Only contents that Wayslate did not put there show that the client is installed.
+    legacy = antigravity_legacy_skills()
+    if not legacy.parent.is_dir():
+        return False
+    if any(entry != legacy for entry in legacy.parent.iterdir()):
+        return True
+    return legacy.is_dir() and any(
+        not entry.is_symlink() and not (entry / ".wayslate-managed").is_file() for entry in legacy.iterdir())
+
+
+def _gemini_cli_installed():
+    base = _gemini_home()
+    own = ("settings.json", "installation_id", "oauth_creds.json", "google_accounts.json", "skills", "tmp", "history")
+    if any((base / name).exists() for name in own):
+        return True
+    return base.is_dir() and not (base / "antigravity-cli").is_dir() and not _antigravity_installed()
+
+
+def _profiles():
+    """Built-in clients as {name: (installed, defaults)}. No client is preferred over another."""
+    user = Path.home()
+    claude = user / ".claude"
+    codex = Path(os.environ.get("CODEX_HOME") or user / ".codex").expanduser()
+    gemini = _gemini_home()
+    cursor = user / ".cursor"
+    windsurf = user / ".codeium" / "windsurf"
+    opencode = Path(os.environ.get("XDG_CONFIG_HOME") or user / ".config").expanduser() / "opencode"
+    copilot = Path(os.environ.get("COPILOT_HOME") or user / ".copilot").expanduser()
+    return {
+        "claude": (claude.is_dir(), Provider(claude / "skills", (claude / "projects",), claude / "CLAUDE.md")),
+        "codex": (codex.is_dir(), Provider(codex / "skills", (codex / "sessions",), codex / "AGENTS.md")),
+        "gemini-cli": (_gemini_cli_installed(), Provider(gemini / "skills", (), gemini / "GEMINI.md")),
+        "antigravity": (_antigravity_installed(), Provider(gemini / "config" / "skills", (), gemini / "GEMINI.md")),
+        # Cursor keeps user rules in its settings, not in a file.
+        "cursor": (cursor.is_dir(), Provider(cursor / "skills")),
+        "windsurf": (windsurf.is_dir(),
+                     Provider(windsurf / "skills", (), windsurf / "memories" / "global_rules.md")),
+        "opencode": (opencode.is_dir(), Provider(opencode / "skills", (), opencode / "AGENTS.md")),
+        "copilot": (copilot.is_dir(), Provider(copilot / "skills", (), copilot / "copilot-instructions.md")),
     }
-    overrides = read_config("providers").get("providers", {})
-    configured = {}
-    for name in dict.fromkeys([*defaults, *overrides]):
-        settings = overrides.get(name, {})
-        if settings.get("enabled", True) is False:
+
+
+def _provider_settings(overrides, installed):
+    """Validate the [providers] tables and expand legacy aliases into the clients they stood for."""
+    if not isinstance(overrides, dict) or not all(isinstance(item, dict) for item in overrides.values()):
+        raise ValueError("config/providers.toml requires [providers.<name>] tables")
+    settings = {name: dict(item) for name, item in overrides.items() if name not in LEGACY_ALIASES}
+    for alias, names in LEGACY_ALIASES.items():
+        if alias not in overrides:
             continue
-        default = defaults.get(name)
-        directory = settings.get("skills_dir", default.skills_dir if default else None)
-        logs = settings.get("session_log_dirs", default.session_log_dirs if default else ())
+        shared = overrides[alias]
+        present = [name for name in names if name in installed] or names
+        for name in names:
+            own = settings.get(name)
+            if shared.get("enabled", True) is False:
+                # An opt-out covers both clients unless one of them is explicitly enabled.
+                if own is None or own.get("enabled") is not True:
+                    settings[name] = {**(own or {}), "enabled": False}
+            elif own is not None or name in present:
+                settings[name] = {**shared, **(own or {})}
+    return settings
+
+
+def resolve_providers(root, overrides):
+    """Return the installed or explicitly configured clients for a Wayslate home."""
+    profiles = _profiles()
+    installed = {name for name, (found, _) in profiles.items() if found}
+    settings = _provider_settings(overrides, installed)
+    configured = {}
+    for name in dict.fromkeys([*profiles, *settings]):
+        if name not in settings and name not in installed:
+            continue
+        own = settings.get(name, {})
+        if own.get("enabled", True) is False:
+            continue
+        default = profiles[name][1] if name in profiles else None
+        directory = own.get("skills_dir", default.skills_dir if default else None)
+        logs = own.get("session_log_dirs", default.session_log_dirs if default else ())
+        rules = own.get("rules_file", default.rules_file if default else None)
         if not isinstance(directory, (str, Path)) or not directory:
             raise ValueError(f"provider {name} requires a skills_dir")
         if not isinstance(logs, (list, tuple)):
             raise ValueError(f"provider {name} requires a list of session_log_dirs")
-        configured[name] = Provider(expand_path(directory), tuple(expand_path(path) for path in logs))
+        if rules is not None and (not isinstance(rules, (str, Path)) or not rules):
+            raise ValueError(f"provider {name} requires a path in rules_file")
+        configured[name] = Provider(
+            expand_path(directory, root), tuple(expand_path(path, root) for path in logs),
+            expand_path(rules, root) if rules is not None else None)
     return configured
 
 
-def expand_path(value):
+def _provider_overrides():
+    return read_config("providers").get("providers", {})
+
+
+def providers():
+    return resolve_providers(home(), _provider_overrides())
+
+
+def provider_disabled(name):
+    """Whether the configuration opts this client out, directly or through a legacy alias."""
+    return _provider_settings(_provider_overrides(), ()).get(name, {}).get("enabled", True) is False
+
+
+def expand_path(value, root=None):
     if not isinstance(value, (str, Path)):
         raise ValueError("provider paths must be strings")
     path = Path(os.path.expandvars(str(value))).expanduser()
-    return path if path.is_absolute() else home() / path
+    return path if path.is_absolute() else (root or home()) / path
 
 
-def git(root, *args, check=True, input=None):
+def git(root, *args, check=True, input=None, env=None):
     return subprocess.run(
         ["git", "--literal-pathspecs", "-C", str(root), *args],
-        capture_output=True, check=check, input=input,
+        capture_output=True, check=check, input=input, env=env,
     )
+
+
+def git_paths(root, *args, paths, check=True):
+    """Run a pathspec-aware Git command without hitting the platform's argument limit."""
+    return git(root, *args, "--pathspec-from-file=-", "--pathspec-file-nul", check=check,
+               input=b"\0".join(os.fsencode(path) for path in paths))
 
 
 def git_root(directory):
@@ -261,22 +367,46 @@ def git_root(directory):
 
 
 def commit(root, message, *paths):
+    """Commit the given paths only (other staged work stays staged), or the whole index without paths."""
     identity = []
     for field, fallback in (("name", "Wayslate"), ("email", "wayslate@localhost")):
         key = f"user.{field}"
         if git(root, "config", "--get", key, check=False).returncode:
             identity.extend(("-c", f"{key}={fallback}"))
-    args = ("--", *paths) if paths else ()
-    git(root, *identity, "commit", "-q", "-m", message, *args)
+    command = (*identity, "commit", "-q", "-m", message)
+    if paths:
+        git_paths(root, *command, paths=paths)
+    else:
+        git(root, *command)
 
 
-def atomic_write(path, contents):
+def is_link(path):
+    """Whether the path itself is a symbolic link or a Windows junction."""
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
+def replace_text_file(path, contents):
+    """Replace a user-visible file atomically, keeping its mode and never replacing a link."""
+    if is_link(path):
+        raise ValueError(f"refusing to replace a symbolic link: {path}")
+    if path.exists():
+        mode = stat.S_IMODE(path.stat().st_mode)
+    else:
+        mask = os.umask(0)
+        os.umask(mask)
+        mode = 0o666 & ~mask
+    atomic_write(path, contents, mode=mode)
+
+
+def atomic_write(path, contents, mode=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
         temporary = Path(stream.name)
         try:
             stream.write(contents)
             stream.close()
+            if mode is not None:
+                os.chmod(temporary, mode)
             temporary.replace(path)
         finally:
             stream.close()

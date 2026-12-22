@@ -11,6 +11,9 @@ import sys
 
 AGENT_ENV = {"CLAUDECODE", "T3CODE_THREAD_ID", "GEMINI_CLI", "WAYSLATE_AGENT_SESSION"}
 AGENT_ENV_PREFIXES = ("CODEX_", "CLAUDE_CODE_", "T3CODE_")
+# Settings people export in their own shell profile. They say nothing about a running session.
+# Match exact names only: an unknown prefixed variable still counts as a session.
+STATIC_CONFIG_ENV = {"CODEX_HOME", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"}
 # Directories and files that configure agents or hooks inside a workspace.
 SETTINGS = (".git", ".claude", ".codex", ".gemini", ".cursor", ".vscode", ".mcp.json")
 READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch"}
@@ -23,7 +26,8 @@ DANGEROUS_COMMAND = re.compile(
 
 def in_agent_session(environ=None):
     environ = os.environ if environ is None else environ
-    return any(k in AGENT_ENV or k.startswith(AGENT_ENV_PREFIXES) for k in environ)
+    return any(k in AGENT_ENV or (k.startswith(AGENT_ENV_PREFIXES) and k not in STATIC_CONFIG_ENV)
+               for k in environ)
 
 
 def _inside(path, base):

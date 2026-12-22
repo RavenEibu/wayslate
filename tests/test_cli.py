@@ -104,7 +104,9 @@ class CLI(unittest.TestCase):
         rejected = self.cli("learn", "secret-inline", "-m", "password = synth-secret", code=3)
         self.assertNotIn("synth-secret", rejected.stdout + rejected.stderr)
         self.cli("learn", "empty-inline", "-m", "   ", code=1)
-        self.cli("learn", "both-sources", "-m", "inline", data="piped\n", code=1)
+        # --message is the only source: piped input is neither read nor mixed in.
+        inline = Path(self.cli("learn", "both-sources", "-m", "inline", data="piped\n").stdout.strip())
+        self.assertTrue(inline.read_text(encoding="utf-8").endswith("\n---\n\ninline\n"))
 
     def test_review_list_inbox_preserves_default_and_surfaces_pending(self):
         self.repo()
@@ -172,12 +174,17 @@ class CLI(unittest.TestCase):
         (self.root / "config/humans.toml").unlink()
         self.assertEqual(self.cli("lang").stdout.strip(), "auto")
 
-    def test_goal_hooks_for_three_formats_and_fail_open(self):
+    def test_goal_hooks_for_every_format_and_fail_open(self):
         event = json.dumps({"cwd": str(self.directory)})
-        self.cli("goal", "set", "A check passes", "--check", "exit 7", "--max", "3")
-        for provider, decision in (("agy", "continue"), ("claude", "block"), ("codex", "block")):
-            with self.subTest(provider=provider):
-                payload = json.loads(self.cli("goal", "stop-hook", "--format", provider, data=event).stdout)
+        antigravity_event = json.dumps({"cwd": str(self.directory), "terminationReason": "NO_TOOL_CALL"})
+        cases = (("--format", "agy", event, "continue"), ("--format", "antigravity", event, "continue"),
+                 ("--format", "gemini-cli", event, "deny"), ("--format", "claude", event, "block"),
+                 ("--format", "codex", event, "block"), ("--format", "generic", event, "block"),
+                 (event, "block"), (antigravity_event, "continue"))
+        self.cli("goal", "set", "A check passes", "--check", "exit 7", "--max", str(len(cases)))
+        for *options, stdin, decision in cases:
+            with self.subTest(options=options, stdin=stdin):
+                payload = json.loads(self.cli("goal", "stop-hook", *options, data=stdin).stdout)
                 self.assertEqual(payload["decision"], decision)
                 self.assertIn("code 7", payload["reason"])
         self.assertEqual(json.loads(self.cli("goal", "stop-hook", data=event).stdout), {})

@@ -64,7 +64,12 @@ def list_skills(args):
 def count_usage(args):
     since = time.time() - args.days * 86400
     counts, scanned = Counter(), set()
-    for provider in providers().values():
+    uncovered = []
+    for provider_name, provider in providers().items():
+        if not provider.session_log_dirs:
+            uncovered.append(f"not instrumented for {provider_name}")
+        elif not any(root.is_dir() for root in provider.session_log_dirs):
+            uncovered.append(f"no session logs found for {provider_name}")
         for root in provider.session_log_dirs:
             for file in root.rglob("*.jsonl"):
                 try:
@@ -81,6 +86,10 @@ def count_usage(args):
                 except (OSError, RuntimeError):
                     continue
     print(f"Approximate skill use over {args.days} days ({len(scanned)} session logs scanned).")
+    for gap in uncovered:
+        print(f"  {gap}")
+    if uncovered:
+        print("  These counts miss that use, so a zero here is not a reason to retire a skill.")
     active = {file.parent.name for file in active_skills(home())}
     for name in sorted(active, key=lambda name: (-counts[name], name)):
         print(f"  {name:<30} {counts.pop(name, 0):>5}")

@@ -9,7 +9,9 @@ import tempfile
 import unittest
 from contextlib import closing, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
+from tests._env import isolated_env
 from tools.wayslate import doctor
 from tools.context_doctor import diagnose, diagnose_home
 
@@ -146,6 +148,8 @@ supersedes = "old"
     def test_home_diagnostics_and_provider_symlinks(self):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td).resolve()
+            # Installed clients are detected from the account, so never use the real one.
+            self.enterContext(patch.dict(os.environ, isolated_env(base / "isolated"), clear=True))
             missing = base / "nonexistent-home"
             self.assertEqual({f["id"] for f in diagnose_home(missing)}, {"HOME_MISSING"})
 

@@ -39,7 +39,7 @@ Use this as a complete example in a folder with both named files. In an existing
 ## 2. `providers.toml` (AI client skill mounts)
 
 ```text
-# Built-in defaults (override or disable any entry with enabled = false)
+# Installed clients are detected. Add a table to override one or opt out (enabled = false)
 [providers.claude]
 skills_dir = "~/.claude/skills"
 session_log_dirs = ["~/.claude/projects"]
@@ -48,13 +48,22 @@ session_log_dirs = ["~/.claude/projects"]
 skills_dir = "~/.codex/skills"
 session_log_dirs = ["~/.codex/sessions"]
 
-[providers.gemini]
-skills_dir = "~/.gemini/antigravity-cli/skills"
+[providers.gemini-cli]
+skills_dir = "~/.gemini/skills"
 
-# Add any other client (OpenCode, Copilot, local MCP host)
-[providers.opencode]
-skills_dir = "~/.config/opencode/skills"
+[providers.antigravity]
+skills_dir = "~/.gemini/config/skills"
+
+# Cursor, Windsurf, OpenCode and Copilot also have built-in defaults.
+# Add any other client with its own table
+[providers.my-client]
+skills_dir = "~/.my-client/skills"
+rules_file = "~/.my-client/RULES.md"
 ```
+
+An existing `[providers.gemini]` table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.
+
+`wayslate sync` links skills only. To also copy your approved `rules/user.md` into each client’s global rules file, preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. `wayslate sync --rules --unsync` disconnects the clients and removes the block.
 
 ## 3. `knowledge.toml` & `humans.toml`
 

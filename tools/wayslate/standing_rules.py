@@ -1,0 +1,209 @@
+"""Standing rules in plain Markdown: a workspace's RULES.md and the user's own rules/user.md."""
+from contextlib import nullcontext
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from . import rule_blocks
+from .common import author, commit, git, git_root, home, is_link, locked, replace_text_file
+
+from modules.knowledge.secrets import has_secret
+
+PROJECT_HEADER = "# Project rules\n\nStanding rules approved for this workspace.\n"
+_MARKER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+
+def read(path):
+    return path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+
+
+def show(workspace, *, global_only):
+    root = home()
+    sections = []
+    if not global_only:
+        sections.append(("Project rules", project_directory(workspace) / "RULES.md"))
+    sections += [("User rules (every project)", root / "rules" / "user.md"),
+                 ("Core rules (Wayslate baseline)", root / "rules" / "core.md")]
+    for index, (label, path) in enumerate(sections):
+        print(f"{chr(10) if index else ''}=== {label}: {path} ===\n")
+        print(read(path).strip() if path.is_file() else "(none)")
+    return 0
+
+
+def project_directory(workspace):
+    if workspace is None:
+        current = Path.cwd()
+        return current if (current / "RULES.md").is_file() else git_root(current) or current
+    directory = workspace.expanduser().resolve()
+    if not directory.is_dir():
+        raise ValueError(f"workspace is not a directory: {directory}")
+    return directory
+
+
+def normalized(text):
+    """Compare rules without list markers, case, spacing, or a final period."""
+    return " ".join(_MARKER.sub("", text).split()).casefold().rstrip(".")
+
+
+def recorded_in(path, rule):
+    if not path.is_file():
+        return False
+    return any(normalized(line) == normalized(rule) for line in read(path).splitlines())
+
+
+def is_team(directory):
+    """Whether shared rules need review here. Unreadable metadata stops the command instead of guessing."""
+    top = git_root(directory)
+    if top:
+        for option in ("--git-dir", "--git-common-dir"):
+            located = git(directory, "rev-parse", option).stdout.decode("utf-8").strip()
+            if (directory / located / "wayslate-team.toml").exists():
+                return True
+    for folder in dict.fromkeys((directory, top or directory)):
+        deployment = folder / "deployment.json"
+        if deployment.is_file():
+            try:
+                mode = json.loads(deployment.read_text(encoding="utf-8"))["mode"]
+            except (ValueError, KeyError, TypeError):
+                raise ValueError(f"cannot tell whether this is a team workspace: invalid {deployment}") from None
+            if mode != "INDIVIDUAL_WORK":
+                return True
+    return False
+
+
+def confirm(rule, destination, confirmed):
+    """Ask in the terminal, or trust --yes. The same check applies whoever runs the command."""
+    print(f"Rule: {rule}\nTo: {destination}")
+    if confirmed:
+        return True
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise ValueError("no terminal to confirm in. Show the human this exact rule, and pass --yes once they agree")
+    try:
+        answer = input("Save this rule? [y/N]: ").strip().lower()
+    except EOFError:
+        answer = ""
+    if answer in ("y", "yes"):
+        return True
+    print("aborted: the rule was not saved", file=sys.stderr)
+    return False
+
+
+def append_rule(path, rule, header):
+    """Append one bullet, keeping the file's BOM, line endings, and mode."""
+    data = path.read_bytes() if path.exists() else header.encode("utf-8")
+    data.decode("utf-8")
+    newline = rule_blocks.newline_of(data)
+    lines = data.decode("utf-8-sig").splitlines()
+    separator = b"" if not data or data.endswith(b"\n") else newline
+    if lines and lines[-1].strip() and not re.match(r"\s*[-*+]\s", lines[-1]):
+        separator += newline
+    replace_text_file(path, data + separator + f"- {rule}".encode("utf-8") + newline)
+
+
+def add(text, *, workspace, confirmed):
+    if has_secret(text):
+        print("REJECTED: possible secret value in the rule. Remove the value and retry.", file=sys.stderr)
+        return 3
+    rule = " ".join(_MARKER.sub("", text).split())
+    if not rule:
+        raise ValueError("provide a nonempty rule")
+    if "wayslate:rules:" in rule:
+        raise ValueError("a rule cannot contain a managed block marker")
+    if workspace is None:
+        return add_global(rule, confirmed)
+    directory = project_directory(workspace)
+    root = home()
+    with locked(root / ".wayslate-state" / "home.lock") if root.is_dir() else nullcontext():
+        return add_to_workspace(directory, rule, confirmed)
+
+
+def add_to_workspace(directory, rule, confirmed):
+    path = directory / "RULES.md"
+    if is_link(path):
+        raise ValueError(f"{path} is a symbolic link. Add the rule to its source")
+    if recorded_in(path, rule):
+        print(f"NOOP: this rule is already in {path}")
+        return 0
+    if is_team(directory):
+        return propose(directory, rule, confirmed)
+    if not confirm(rule, path, confirmed):
+        return 2
+    append_rule(path, rule, PROJECT_HEADER)
+    print(f"saved: {path} (not committed)")
+    return 0
+
+
+def propose(directory, rule, confirmed):
+    """Leave shared rules alone and write one reviewable file per proposed rule."""
+    folder = directory / "learning" / "proposals"
+    if folder.resolve() != folder:
+        raise ValueError(f"{folder} crosses a symbolic link")
+    key = hashlib.sha256(normalized(rule).encode("utf-8")).hexdigest()[:12]
+    pending = next(iter(sorted(folder.glob(f"*-rule-{key}.md"))), None)
+    if pending:
+        print(f"NOOP: this rule is already proposed in {pending}")
+        return 0
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = folder / f"{stamp}-rule-{key}.md"
+    if not confirm(rule, f"{path} (proposal for team review)", confirmed):
+        return 2
+    path.parent.mkdir(parents=True, exist_ok=True)
+    replace_text_file(path, (
+        f"# Proposed team rule\n\n- **Status:** PENDING\n- **Proposed by:** {author()}\n- **Proposed at:** {stamp}\n"
+        f"- **Target:** `RULES.md`\n\nAfter review, add this line to `RULES.md`:\n\n```markdown\n- {rule}\n```\n"
+    ).encode("utf-8"))
+    print(f"proposal: {path}\nThis is a team workspace, so RULES.md was not changed. Submit the proposal for review.")
+    return 0
+
+
+def add_global(rule, confirmed):
+    root = home()
+    path = root / "rules" / "user.md"
+    if not path.parent.is_dir():
+        raise ValueError(f"{path.parent} does not exist. Run `wayslate init-home`")
+    with locked(root / ".wayslate-state" / "home.lock"):
+        if is_link(path) or path.parent.resolve() != path.parent:
+            raise ValueError(f"{path} crosses a symbolic link. Add the rule to its source")
+        for existing in (path, root / "rules" / "core.md"):
+            if recorded_in(existing, rule):
+                print(f"NOOP: this rule is already in {existing}")
+                return 0
+        if not confirm(rule, path, confirmed):
+            return 2
+        from .init_home import CONFIG
+
+        append_rule(path, rule, CONFIG["rules/user.md"])
+        print(f"saved: {path}")
+        commit_user_rules(root)
+        try:
+            if rule_blocks.refresh_recorded(root):
+                print("warning: some copied rules were not refreshed", file=sys.stderr)
+        except (OSError, ValueError) as error:
+            print(f"warning: copied rules need `wayslate sync --rules` ({error})", file=sys.stderr)
+    if (root / ".wayslate-state" / "index.sqlite").is_file():
+        from .index import after_change
+
+        after_change(["rules/user.md"])
+    return 0
+
+
+def commit_user_rules(root):
+    """Commit rules/user.md alone. Anything else staged or edited in the home stays as it was."""
+    relative = "rules/user.md"
+    if git_root(root) != root:
+        return
+    added = False
+    try:
+        if not git(root, "ls-files", "--", relative).stdout:
+            git(root, "add", "-f", "--", relative)
+            added = True
+        commit(root, "rules: add a user rule", relative)
+    except (OSError, subprocess.CalledProcessError) as error:
+        if added:
+            git(root, "rm", "-q", "--cached", "--", relative, check=False)
+        detail = (getattr(error, "stderr", None) or b"").decode("utf-8", errors="replace").strip()
+        print(f"warning: rule saved without a Git commit{f' ({detail})' if detail else ''}", file=sys.stderr)
