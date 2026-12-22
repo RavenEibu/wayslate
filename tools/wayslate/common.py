@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import unicodedata
 import zipfile
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -196,7 +197,9 @@ def human():
 
 
 def author():
-    return re.sub(r"[^A-Za-z0-9_.-]", "_", human())[:32]
+    normalized = unicodedata.normalize("NFC", human().strip())
+    cleaned = re.sub(r"[^\w.-]", "_", normalized)[:32]
+    return cleaned if any(ch.isalnum() for ch in cleaned) else "user"
 
 
 def read_config(name):

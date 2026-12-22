@@ -206,7 +206,90 @@ class Rules(Base):
         for order in (("explain", *files), (*files, "explain")):
             self.assertEqual(json.loads(self.cli("rules", *order).stdout),
                              {"effective": {"planning": "checklist"}, "rejected": []})
-        self.assertIn("required: --private", self.cli("rules", "check", "--project", project, code=2).stderr)
+        self.assertIn("required: --private", self.cli("rules", "check", *files[:2], code=2).stderr)
+
+    def test_companion_code_repo_routes_rules_for_solo_and_team_and_refreshes_index(self):
+        # Team companion: running rules add from the code repo must hit the proposal gate in <project>-context.
+        team_code = self.base / "team-app"
+        self.put(team_code / "pyproject.toml", '[project]\nname = "team-app"\n')
+        (team_code / "src").mkdir()
+        self.cli("start", team_code, "--yes", "--mode", "team", "--name", "Team App", "--no-sync")
+        team_ctx = self.base / "team-app-context"
+        self.assertTrue((team_ctx / "CONTEXT.toml").is_file())
+
+        added_team = self.cli("rules", "add", "Require two reviewers", "--workspace", ".", "--yes", cwd=team_code)
+        self.assertIn("proposal:", added_team.stdout)
+        self.assertFalse((team_code / "RULES.md").exists())
+        proposals = list((team_ctx / "learning" / "proposals").glob("*-rule-*.md"))
+        self.assertEqual(len(proposals), 1)
+        self.assertIn("- Require two reviewers", proposals[0].read_text(encoding="utf-8"))
+        self.assertIn("NOOP", self.cli("rules", "add", "require two reviewers.", "--workspace", ".", "--yes",
+                                       cwd=team_code / "src").stdout)
+        self.assertIn(str(team_ctx / "RULES.md"), self.cli("rules", "list", cwd=team_code).stdout)
+
+        # Solo companion: rules add from code repo writes to <project>-context/RULES.md and refreshes the index.
+        solo_code = self.base / "solo-app"
+        self.put(solo_code / "pyproject.toml", '[project]\nname = "solo-app"\n')
+        (solo_code / "sub").mkdir()
+        self.cli("start", solo_code, "--yes", "--name", "Solo App", "--no-sync")
+        solo_ctx = self.base / "solo-app-context"
+        self.cli("index", "build")
+
+        added_solo = self.cli("rules", "add", "Measure rainfall in millimetres", "--workspace", ".", "--yes", cwd=solo_code)
+        self.assertIn(str(solo_ctx / "RULES.md"), added_solo.stdout)
+        self.assertFalse((solo_code / "RULES.md").exists())
+        self.assertIn("- Measure rainfall in millimetres", (solo_ctx / "RULES.md").read_text(encoding="utf-8"))
+        self.assertIn("Measure rainfall in millimetres", self.cli("rules", "list", cwd=solo_code / "sub").stdout)
+
+        ask_out = json.loads(self.cli("ask", "rainfall millimetres", "--json", cwd=solo_code).stdout)
+        rule_hits = [c for c in ask_out["chunks"] if c["path"] == "RULES.md" and "millimetres" in c["text"]]
+        self.assertTrue(rule_hits, ask_out)
+        self.assertTrue(all(c.get("freshness") != "STALE" for c in rule_hits), rule_hits)
+
+    def test_unicode_author_stays_distinct_in_audit_records(self):
+        team_dir = self.base / "unicode-team"
+        self.put(team_dir / "deployment.json", '{"mode": "GIT_REVIEWED_TEAM"}')
+        self.put(team_dir / "RULES.md", "# Shared\n")
+
+        seen_authors = set()
+        for idx, (human_name, expected) in enumerate((
+            ("Zoë", "Zoë"),
+            ("Zoé", "Zoé"),
+            ("東京", "東京"),
+            ("大阪", "大阪"),
+            ("Ana López", "Ana_López"),
+        )):
+            with patch.dict(self.env, {"WAYSLATE_HUMAN": human_name}):
+                lesson_path = Path(self.cli("learn", f"note-{idx}", "-m", f"Distinct rule {idx}.").stdout.strip())
+                self.assertIn(f"\nuser: {expected}\n", lesson_path.read_text(encoding="utf-8"))
+                self.cli("rules", "add", f"Team rule {idx} for {human_name}", "--workspace", team_dir, "--yes")
+                seen_authors.add(expected)
+        self.assertEqual(len(seen_authors), 5)
+
+        proposals_text = "\n".join(p.read_text(encoding="utf-8") for p in (team_dir / "learning/proposals").glob("*.md"))
+        for expected in ("Zoë", "Zoé", "東京", "大阪", "Ana_López"):
+            self.assertIn(f"**Proposed by:** {expected}", proposals_text)
+
+        # Confirm nominated_by and steward preserve Unicode and pass review commands cleanly.
+        with patch.dict(self.env, {"WAYSLATE_HUMAN": "Zoë"}):
+            pending = json.loads(self.cli("review", "list", "--inbox").stdout)["pending"]
+            first = pending[0]
+            self.cli("review", "nominate", first["lesson"], "--origin", "HUMAN_NOMINATED",
+                     "--ownership-level", "PROJECT", "--severity", "LOW")
+        with patch.dict(self.env, {"WAYSLATE_HUMAN": "Zoé"}):
+            self.cli("review", "decide", first["sha256"], "KEEP_LOCAL", "--reason", "Reviewed")
+        inbox = json.loads(self.cli("review", "list", "--inbox").stdout)
+        record = next(item for item in inbox["candidates"] if item["candidate"]["candidate_id"] == first["sha256"])
+        self.assertEqual(record["candidate"]["nominated_by"], "Zoë")
+        self.assertEqual(record["decisions"][0]["steward"], "Zoé")
+
+    def test_user_rules_header_and_start_next_step_are_current_and_neutral(self):
+        header = (self.home / "rules/user.md").read_text(encoding="utf-8")
+        self.assertIn("`RULES.md`", header)
+        self.assertNotIn("`AI_BOOTSTRAP.md`", header)
+        started = self.cli("start", self.base / "neutral-proj", "--yes", "--no-sync").stdout
+        self.assertIn("Next step: open any AI client", started)
+        self.assertNotIn("OpenRouter", started)
 
 
 class Providers(Base):
