@@ -16,6 +16,7 @@ Synthetic non-Git workspace showing how any person can run Wayslate in Google Dr
 ## How to test locally
 
 ```sh
+wayslate check examples/personal-gdrive
 wayslate doctor examples/personal-gdrive
 wayslate slice examples/personal-gdrive/CONTEXT.md --outline
 ```

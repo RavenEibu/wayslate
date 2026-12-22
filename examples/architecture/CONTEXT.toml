@@ -9,4 +9,6 @@ id = "courtyard-house-04"
 label = "Courtyard House 04"
 readme = "README.md"
 context = "context.md"
+
+[projects.routes]
 skills = "skills/"

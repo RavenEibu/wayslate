@@ -20,7 +20,7 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 | Pluggable storage backends (`wayslate-storage-connector/v1`) and MCP bindings | [`core/STORAGE_CONNECTORS.md`](../core/STORAGE_CONNECTORS.md) |
 | Execution modes (`CHAT_ONLY` to `HYBRID`), privacy presets, and 27B local floor | [`core/EXECUTION_TOPOLOGY.md`](../core/EXECUTION_TOPOLOGY.md) |
 | Progressive context routing (`CONTEXT.toml`) | [`core/DISCOVERY_ROUTING.md`](../core/DISCOVERY_ROUTING.md) |
-| Gen11 adaptive context compiler & rule cards | [`core/CONTEXT_COMPILER.md`](../core/CONTEXT_COMPILER.md) |
+| Adaptive context compiler & rule cards | [`core/CONTEXT_COMPILER.md`](../core/CONTEXT_COMPILER.md) |
 | Evidence, freshness, source coherence, privacy projection, safe writes | [`core/README.md`](../core/README.md) |
 
 ## 3. Retrieval, Languages & Teams
@@ -55,7 +55,7 @@ Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserv
 
 Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
 
-## 0.17.0 team safeguards
+## Team safeguards
 
 Wayslate owns generic development. See the [rollout policy](rollout.md) for
 one-way work imports, [private methods](../modules/private-state/README.md)

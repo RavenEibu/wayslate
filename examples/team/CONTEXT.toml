@@ -11,4 +11,6 @@ aliases = ["billing", "northwind billing"]
 readme = "README.md"
 context = "context.md"
 task_glob = "tasks/*/current.md"
-team_module = "modules/team/README.md"
+
+[projects.routes]
+tasks = "tasks/"

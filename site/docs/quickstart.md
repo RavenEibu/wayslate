@@ -49,9 +49,9 @@ Open the printed project entry point. Use `--layout inline` to keep the files to
 wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo
 ```
 
-## The four daily commands
+## Starter commands for day-to-day work
 
-Open your preferred AI client or local model in your project folder after setup. Day-to-day work uses four commands:
+Open your preferred AI client or local model in your project folder after setup. These four commands cover the core daily loop (part of the 8 everyday commands out of [35 total CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |

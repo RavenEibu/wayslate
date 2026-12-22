@@ -30,14 +30,15 @@ Share only the linked material with a fresh assistant. Compare its answer with t
 
 ## Try an example locally
 
-Run these from a Wayslate checkout. The sample folders ship in the repository. The first two checks should report zero findings and the last should print `ROUTING_CHECK=PASS`.
+Run these from a Wayslate checkout. All five sample folders ship in the repository and pass `wayslate check` (exit 0); `examples/personal-gdrive` runs as a portable 5-file workspace and emits only the expected `WARN` about `CONTEXT.toml` until adopted via `wayslate start`.
 
 ```text
+# Run unified read-only checks on any of the five examples
+wayslate check examples/personal-gdrive
+wayslate check examples/team
+
 # Validate a non-Git Google Drive connector manifest
 wayslate doctor examples/personal-gdrive
-
-# Run semantic diagnostics on the team example
-wayslate doctor examples/team
 
 # Test deterministic routing on the individual example
 wayslate route --root examples/individual --check
@@ -45,9 +46,9 @@ wayslate route --root examples/individual --check
 
 ## Starter templates (`templates/`)
 
-When you run `wayslate init`, Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:
+When you run `wayslate init --full` or `wayslate init --mode team` (without `--minimal`), Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:
 
-- `templates/project-readme.md`: Project front door listing purpose, authority boundaries, and entry points.
-- `templates/project-context.md`: L1 startup capsule (Goal, Current State, Active Tasks, Decisions, Next Steps).
-- `templates/task-context.md`: L2 bounded task capsule for resuming a single task without loading full history.
-- `templates/task-artifacts.md`: Index of evidence, diffs, and outputs linked from a task.
+- `templates/project-readme.md`: Project front door listing role, priorities, evidence discipline, and safety boundaries.
+- `templates/project-context.md`: L1 startup capsule aligned with `wayslate init` and `examples/*` (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`, plus optional `ACTIVE TASKS`, `DECISIONS`, and environment notes).
+- `templates/task-context.md`: L2 bounded task capsule (`tasks/<id>/current.md` or `projects/<project>/tasks/<id>.md`) covering `GOAL`, `CURRENT`, `NEXT`, `CONSTRAINTS`, provenance, and blockers.
+- `templates/task-artifacts.md`: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.

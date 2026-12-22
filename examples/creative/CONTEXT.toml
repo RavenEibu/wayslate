@@ -9,4 +9,6 @@ id = "harbor-lights"
 label = "Harbor Lights EP"
 readme = "README.md"
 context = "context.md"
+
+[projects.routes]
 canon = "canon/sonic-palette.md"

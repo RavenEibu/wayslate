@@ -31,7 +31,7 @@ AUTOLEARNING != ACCUMULATE_DATA
 - **Creative & authorial projects:** Writing, music, and design where authorial decisions outrank AI drafts (`EXPERIMENT != ACCEPTED_CANON`).
 - **Software, infrastructure & teams:** Deterministic routing, cooperative branches, privacy projection, local executors, and verified readback.
 
-## Team safeguards in 0.17.0
+## Team safeguards
 
 Wayslate is the primary generic framework. Work deployments may import reviewed releases internally. No work content, metadata or lessons flow back.
 

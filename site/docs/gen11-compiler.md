@@ -4,9 +4,9 @@
 
 HTML page: `gen11-compiler.html`
 
-## 1. Gen11 Adaptive Context Compiler (`tools/context_compiler.py`)
+## 1. Adaptive Context Compiler (`tools/context_compiler.py`)
 
-Specified in `core/CONTEXT_COMPILER.md`, the Gen11 Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (`scope`, `key`, `revision`, `sha256`) and compiles an immutable `ContextPlan`:
+Specified in `core/CONTEXT_COMPILER.md`, the Adaptive Context Compiler is a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (`scope`, `key`, `revision`, `sha256`) and compiles an immutable `ContextPlan`:
 
 - **Mandatory closure:** Closes `registry.kernel`, `intent.required`, and `explicit` modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with `status="BLOCKED"`.
 - **Atomic optional selection:** Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.

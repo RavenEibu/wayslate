@@ -3,14 +3,21 @@ task: <id>
 title: <title>
 status: <task-lifecycle-or-stage>
 snapshot: YYYY-MM-DD
+canonical: true
 artifact_index: artifacts/<id>.md   # optional
 ---
 
 # Task <id> — durable resume capsule
 
-Target: keep the active task capsule compact (normally <= 14 KB). Move dated transcripts, long command output, detailed test matrices, and historical evidence to `artifacts/` or dedicated routed docs instead of growing this file indefinitely.
+Use this L2 capsule either as `tasks/<id>/current.md` (multi-task folder layout as in `examples/team/` and `examples/personal-gdrive/Tasks/`) or `projects/<project>/tasks/<id>.md`. Target <= 14 KB: move dated transcripts, long command output, detailed test matrices, and historical evidence to `artifacts/`, `candidates/`, or dedicated routed docs instead of growing this file indefinitely.
 
-## 1. Current state
+For lightweight solo tasks you may keep the four core sections (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`); for engineering, operations, or handoff-heavy workstreams fill the structured sections below.
+
+## GOAL
+
+One-line objective for this task.
+
+## 1. Current state (CURRENT)
 
 - **Environment:**
 - **Current stage:**
@@ -20,11 +27,11 @@ Target: keep the active task capsule compact (normally <= 14 KB). Move dated tra
 
 This section should let a new session understand task state before reading deep evidence.
 
-## 2. Exact next action
+## 2. Exact next action (NEXT)
 
 One bounded next action or short ordered sequence. Keep it near the top so resumption does not require reading the whole file first.
 
-## 3. Authority / scope
+## 3. Authority / scope (CONSTRAINTS)
 
 List only the authority order relevant to this task. Keep requirement, design, source, and runtime evidence separate.
 
