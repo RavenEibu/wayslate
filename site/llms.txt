@@ -1,6 +1,8 @@
 # Wayslate
 
-> Wayslate 0.20.0 (Apache-2.0): portable knowledge, rules, and learning system for any AI assistant and any storage.
+> Wayslate 0.20.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
+
+Profiles over one file format: Portable (web chat, no install), Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models), Full (`wayslate start DIR`, several projects, teams, MCP).
 
 ## Start Here
 
@@ -12,15 +14,15 @@
 - [New to AI? Start here](docs/new-to-wayslate.md): What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
 - [Get started in a chat](docs/start-with-ai.md): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying...
 - [Verify your first answer](docs/first-answer.md): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise withou...
-- [CLI quickstart](docs/quickstart.md): One command sets up a project, or adopts a folder you started in a chat.
+- [CLI quickstart](docs/quickstart.md): Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
 - [Installation and home layout](docs/installation.md): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 - [Example workspaces and templates](docs/examples.md): Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music a...
 - [Troubleshooting](docs/troubleshooting.md): Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produc...
-- [About Wayslate](docs/about.md): Why Wayslate exists, what it stands for, and what is new in this version.
+- [About Wayslate](docs/about.md): What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
 
 ## Core Concepts
 
-- [Context updates and auto-skills](docs/proactive-loop.md): What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
+- [Context updates and auto-skills](docs/proactive-loop.md): What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
 - [Execution modes and privacy](docs/execution-modes.md): Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
 - [Core rules vs. personal rules](docs/core-rules.md): Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
 - [Project and task routing](docs/routing.md): Resolve projects, storage mounts, and task files offline before an AI starts searching.
@@ -42,8 +44,8 @@
 
 ## Team And Advanced Features
 
-- [Local search and citations](docs/knowledge.md): Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
-- [Context slicing for long files](docs/gen11-compiler.md): Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud mo...
+- [Local search and citations](docs/knowledge.md): Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your...
+- [Context slicing for long files](docs/gen11-compiler.md): Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.
 - [Working with a team](docs/team-mode.md): Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, se...
 - [Personal data and privacy](docs/privacy.md): Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators wh...
 - [Task threads, handoffs and replay](docs/threads-handoffs.md): Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral repla...

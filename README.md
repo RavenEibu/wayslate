@@ -8,10 +8,18 @@
 
 # Wayslate
 
-**Your knowledge, rules, and learning system for any AI, any storage, and anyone.**
+**Your notes, rules and skills live in files you own, so any AI can pick up where the last one left off.**
 *Tua scientia · Tuae leges · Quavis mente.*
 
 Wayslate keeps what an AI needs to work with you (context, standing rules, decisions, and reusable skills) in **storage you own**: Git, a local folder, Google Drive, Dropbox, Notion, Nextcloud, or S3. Switch models, providers, or machines anytime; your context stays with you.
+
+In technical terms, it is a **local-first, federated context and learning environment**:
+
+- **Local-first:** plain files in your own storage. Search, checks and the command line run on your computer.
+- **Federated:** every AI client and teammate reads the same context, approved rules and skills. Private notes stay in your own space and out of shared exports.
+- **Learning:** a correction you approve becomes a rule, and a task you repeat becomes a skill. This is text you can read, edit and delete. **No model is trained and no neural weights change.**
+
+A cloud assistant still sees what you share with it. See [what leaves your device](https://raveneibu.github.io/wayslate/#privacy).
 
 <p align="center">
   <img alt="26-second Wayslate handoff from Claude Code to Codex CLI with zero shared chat history" src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/demo-wayslate-handoff.gif" width="840">
@@ -30,6 +38,22 @@ Wayslate keeps what an AI needs to work with you (context, standing rules, decis
 | New to AI tools or terminals | [What to expect](#new-to-ai-or-wayslate-what-to-expect), then [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat and a folder |
 | Already using AI chats every day | [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat that can open links |
 | A developer or operator | [Option B](#option-b-run-the-full-engine-anywhere-cli-mcp-server-or-single-file-zipapp), then [Fast paths](#fast-paths-for-developers-and-operators) | Python 3.11+ |
+
+## Choose a profile
+
+All three use the **same file format**, so you can start small and grow in the same folder.
+
+| | **Wayslate Portable** | **Wayslate Lite** | **Wayslate Full** |
+|---|---|---|---|
+| **Best for** | Web chats, with nothing to install | Small personal projects and local models of 1B to 4B | Several projects, teams, MCP, storage connectors and rollouts |
+| **Start with** | [Paste one prompt](#option-a-start-in-any-web-chat-no-terminal-required) | `wayslate start DIR --profile lite` | `wayslate start DIR` |
+| **What the AI reads first** | Three files, at most 32,000 bytes. Or the [Lite Web prompt](START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | An `AI_BOOTSTRAP.md` of at most 1,000 bytes | `AI_BOOTSTRAP.md`, `RULES.md` and the active context |
+| **Files created** | Five items in your storage | Four files | The workspace, client adapters, and team files on request |
+| **Skills that start on their own** | 12 | 6 | 12 |
+| **Search** (`wayslate ask`) | Later, with the command line | 2,048 bytes of evidence by default | 4,096 bytes of evidence by default |
+| **To grow** | Run `wayslate start` on the folder | Run it again with `--profile full` | You are there |
+
+All nine core rules and your approval step are the same in every profile. Portable opens the storage and per-turn guides only when a request needs them. Not sure? Start with Portable in a chat, or Full in a terminal.
 
 ## New to AI or Wayslate? What to expect
 
@@ -98,7 +122,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.20.0/SKILLS_INDEX.md
 
 > Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
 
-**Small context window, or a chat that cannot open links?** Copy the [Lite Portable prompt](START_WITH_AI.md#lite-portable). It is one self-contained text of under 2,500 bytes with the same nine rules.
+**Small context window, or a chat that cannot open links?** Copy the [Lite Web prompt](START_WITH_AI.md#lite-portable). It is one self-contained text of under 2,500 bytes with the same nine rules and the same automatic skills.
 
 The assistant creates five items in your language: `AI_BOOTSTRAP` (where any assistant starts reading), `RULES`, `CONTEXT`, `SKILLS` with one starter skill, and `PROPOSALS`. Tomorrow, in the same AI or a different one, say: *"Read AI_BOOTSTRAP in my project folder and tell me where we left off."*
 
@@ -122,7 +146,7 @@ Download [`wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/
 
 Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 35 in total. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic.
 
-**Want the smallest setup?** `wayslate start ~/my-notes --profile lite` creates four short files for one person, with an `AI_BOOTSTRAP.md` under 1,000 bytes and all nine core rules. `wayslate start ~/my-notes --profile full` upgrades the same folder later and keeps your rules and notes.
+**Want the smallest setup?** `wayslate start ~/my-notes --profile lite` creates four short files for one person. `wayslate start ~/my-notes --profile full` upgrades the same folder later and keeps your rules and notes.
 
 ### One workspace, both ways
 
@@ -148,7 +172,15 @@ wayslate sync --rules --dry-run                                        # preview
 ```
 
 - `rules add` asks in the terminal. An agent without one must show you the exact rule and pass `--yes` only after you agree. In a team workspace, it writes a proposal and leaves `RULES.md` alone.
-- `start` previews `sync --rules` and runs it unless you say no or pass `--no-sync-rules`. It writes one marked block per client file, keeps your own text and skips symbolic links. `gemini-cli` and `antigravity` share `GEMINI.md`, so disconnecting one keeps the block for the other.
+- `start` previews `sync --rules` and then asks, with **yes** as the default. `--yes` accepts it too. Answer no or pass `--no-sync-rules` to skip it, or `--no-sync` to leave client folders alone entirely.
+- The copy is one marked block per client file. It keeps your own text, skips symbolic links and, when your rules are too long for a client, keeps the newest ones. Undo it with `wayslate sync --rules --unsync`.
+- `wayslate review decide ID DECISION --reason "..." --yes` records a decision from a script. Pass `--yes` only after a person agreed to that exact decision.
+
+**Search that updates itself.** Ask right after you edit. `wayslate ask` and the MCP tool `wayslate_ask` pick up new and changed files before they answer. To turn that off, pass `--no-auto-update` or set `auto_update = false` in `config/knowledge.toml`. `--read-only` never writes to disk. [How search stays current](docs/knowledge.md#source-selection-and-updates)
+
+**Runs on its own, with an off switch.** Twelve skills start without being asked, such as `diagnose` for a bug. They only draft. List the ones you do not want in `config/autonomy.toml`, and see what is on or off with `wayslate rules list`. The core rules and your approval have no off switch. [Choose what runs on its own](docs/cli.md#choose-what-runs-on-its-own)
+
+**After an upgrade, restart your AI app or MCP server.** A running server keeps the old code until then.
 
 **Code repositories stay clean.** `wayslate start` on a code project creates a sibling `<project>-context` folder. `check`, `doctor`, `route`, `ask`, and `rules` then find it automatically from the code repository, its subdirectories, and its linked worktrees. The mapping stays in your private home (`companions.toml`). Add `--link-code-pointer` for an untracked local `AGENTS.md` pointer, or `--layout inline` to keep everything together.
 
@@ -182,7 +214,7 @@ All examples under [`examples/`](examples/README.md) are synthetic and runnable:
 | Example | Storage | Highlights |
 |---|---|---|
 | [`examples/personal-gdrive/`](examples/personal-gdrive/README.md) | Google Drive (non-Git) | Zero-CLI 5-file workspace, `Tasks/` folder, validated `storage-connector.json` |
-| [`examples/personal-lite/`](examples/personal-lite/CONTEXT.md) | Local folder (Lite profile) | Four short files: a personal agenda and weekly tasks |
+| [`examples/personal-lite/`](examples/personal-lite/CONTEXT.md) | Local folder (**Lite** profile) | Four short files: a personal agenda and weekly tasks |
 | [`examples/individual/`](examples/individual/README.md) | Git | Solo workspace with personal context and decisions |
 | [`examples/team/`](examples/team/README.md) | Git (multi-user) | Per-user branches (`user/<login>`), `tasks/<id>/current.md` + `candidates/`, human merge gates |
 | [`examples/creative/`](examples/creative/README.md) | Git | Canon and evolving creative direction |
@@ -209,7 +241,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.20.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that puts your standing rules first, opt-in `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.20.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with three profiles over one file format (Portable, Lite, Full), a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that refreshes itself and puts your standing rules first, `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

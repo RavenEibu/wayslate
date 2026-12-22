@@ -144,6 +144,7 @@ wayslate doctor . --home</code></pre>
         <div class="code-head"><span>LAYOUT</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>~/.wayslate/
 ├── config/
+│   ├── autonomy.toml        # Skills that should not start on their own
 │   ├── humans.toml          # Optional language override (default: auto)
 │   ├── providers.toml       # Skill directories and session log paths
 │   └── knowledge.toml       # Registered source roots / storage caches
@@ -169,6 +170,15 @@ wayslate doctor . --home</code></pre>
         <p>Re-running <code>wayslate init-home</code> preserves your customized <code>rules/user.md</code> and custom skills. It creates only missing files.</p>
       </div>
 
+      <h2 id="sec-upgrade-to-a-newer-version">Upgrade to a newer version</h2>
+      <div class="code-block">
+        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>pipx upgrade wayslate          # or: uv tool upgrade wayslate
+wayslate upgrade --dry-run
+wayslate upgrade</code></pre>
+      </div>
+      <p><strong>Then restart your AI apps.</strong> A running <a href="mcp-integration.html">MCP server</a> notices edited files on its own, but it keeps the old Wayslate code until it starts again. The search index needs nothing: the next question rebuilds it if the new version requires it.</p>
+
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="quickstart.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">CLI quickstart</span></a>
         <a class="pager-card next" href="examples.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Example workspaces and templates</span></a>
@@ -180,6 +190,7 @@ wayslate doctor . --home</code></pre>
       <ul class="toc-list" id="docToc">
         <li><a href="#sec-setting-wayslate-home" class="" data-toc="sec-setting-wayslate-home">Setting WAYSLATE_HOME</a></li>
         <li><a href="#sec-home-directory-structure" class="" data-toc="sec-home-directory-structure">Home directory structure</a></li>
+        <li><a href="#sec-upgrade-to-a-newer-version" class="" data-toc="sec-upgrade-to-a-newer-version">Upgrade to a newer version</a></li>
       </ul>
     </nav>
   </div>

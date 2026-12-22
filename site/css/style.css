@@ -348,6 +348,7 @@ footer a:hover, .reference nav a:hover { color: var(--accent); }
   margin-top: 26px;
 }
 
+.intro p a { text-decoration: underline; text-underline-offset: 4px; }
 .intro .byline { font-size: 0.87rem; margin-top: 22px; }
 .byline a { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -838,18 +839,21 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   border: 1px solid var(--line-strong);
 }
 
-.doc-main td code:not(pre code) {
+.doc-main td code:not(pre code),
+.chapter td code {
   overflow-wrap: normal;
 }
 
-.doc-main table {
+.doc-main table,
+.chapter table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.88rem;
   background: var(--bg-elev);
 }
 
-.doc-main th {
+.doc-main th,
+.chapter th {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
@@ -861,7 +865,8 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   color: var(--ink-strong);
 }
 
-.doc-main td {
+.doc-main td,
+.chapter td {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;

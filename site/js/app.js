@@ -149,7 +149,7 @@
       <div class="prompt-preview">
         <span translate="no"></span>
         <details>
-          <summary>5 links included</summary>
+          <summary>3 links included</summary>
           <pre translate="no"></pre>
         </details>
       </div>

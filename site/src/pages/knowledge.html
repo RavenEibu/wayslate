@@ -1,4 +1,4 @@
-<p>Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model.</p>
+<p>Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model. Edit a file and ask right away: Wayslate reads your latest changes first.</p>
       <p>New to citations? <a href="#first-answer">Try a complete example</a>. From a code repository, <code>ask</code> also finds its companion <code>&lt;project&gt;-context</code> folder. If you used <code>start</code>, inspect the existing project root before adding another one. Relative paths below start at the Wayslate home. Replace <code>seat-a</code> with the private owner’s OS login.</p>
       <h2>1. Configure source roots (<code>knowledge.toml</code>)</h2>
       <p>Run <code>wayslate init-home</code> and edit <code>$WAYSLATE_HOME/config/knowledge.toml</code>. Give each repository a stable name for citations and declare its visibility policy (<code>shared</code> vs. <code>private</code>):</p>
@@ -21,12 +21,8 @@ owner = "seat-a"</code></pre>
       <h2>2. Build, query, and check answers</h2>
       <div class="code-block">
         <div class="code-head"><span>SHELL // Complete retrieval workflow</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code># Build or incrementally refresh the disposable SQLite FTS5 index
-wayslate index build
-wayslate index stats
-wayslate index update
-
-# Assemble a byte-budgeted context pack (text or JSON, local by default)
+        <pre><code># Assemble a byte-budgeted context pack (text or JSON, local by default).
+# The index is built on first use and refreshed before every question.
 wayslate ask "How are references checked?" --budget 4096
 wayslate ask "How are references checked?" --shared --json &gt; pack.json
 
@@ -34,10 +30,32 @@ wayslate ask "How are references checked?" --shared --json &gt; pack.json
 wayslate ask --shared --check answer.txt
 
 # Record a retrieval miss into the secret-filtered learning inbox
-wayslate ask --feedback miss "Where are the reference rules?"</code></pre>
+wayslate ask --feedback miss "Where are the reference rules?"
+
+# Only after you change the roots in knowledge.toml
+wayslate index update
+wayslate index stats</code></pre>
       </div>
 
       <p>Before checking, write <code>answer.txt</code> from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add <code>--record-gap</code> to the check to save the original question on failure, or use <code>--feedback miss</code> for an explicit miss.</p>
+      <h2>Search that keeps itself up to date</h2>
+      <p>Before each answer, <code>ask</code> and the MCP tool <code>wayslate_ask</code> compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice <code>Index: STALE</code>.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Refreshes the index</th><th>Writes to disk</th></tr></thead>
+          <tbody>
+            <tr><td>Default</td><td>Before every question</td><td>The index when files changed, and the receipt that <code>--check</code> reads</td></tr>
+            <tr><td><code>--no-auto-update</code>, or <code>auto_update = false</code></td><td>Only when you run <code>wayslate index update</code></td><td>The receipt only</td></tr>
+            <tr><td><code>--read-only</code></td><td>Never</td><td>Nothing at all</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first <code>[roots.*]</code> table:</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>auto_update = false</code></pre>
+      </div>
+      <p>New folders are never searched by surprise. After you change the roots, run <code>wayslate index update</code> to confirm them. After you upgrade Wayslate itself, restart a running MCP server so that it loads the new code.</p>
       <h2>What leaves your computer?</h2>
       <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and can send the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. A server on your local network works too, and prints a warning because the text leaves this computer. Private and excluded passages are filtered out before anything is sent. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
       <p>Use <code>--shared</code> for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.</p>
@@ -46,7 +64,7 @@ wayslate ask --feedback miss "Where are the reference rules?"</code></pre>
         <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and reports that a rebuild is needed.</li>
         <li><strong>Chunking rules:</strong> Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.</li>
         <li><strong>Ranker &amp; 1-hop graph expansion:</strong> Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (<code>relation: EXPLICIT</code>).</li>
-        <li><strong>Byte budget:</strong> Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>
+        <li><strong>Byte budget:</strong> Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. The default is 4,096, or 2,048 in a <a href="#quickstart/lite-the-smallest-workspace">Lite workspace</a>. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>
       </ul>
 
       <h2>4. Citations, staleness, and answer checking</h2>

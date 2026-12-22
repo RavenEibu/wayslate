@@ -3,6 +3,24 @@
         <p>This page uses a terminal. If you would rather stay in a chat, use <a class="inline-link" href="#start-with-ai">Get started in a chat</a>. You can add these tools to the same folder later.</p>
       </div>
 
+      <h2 data-slug="choose-a-profile">Choose a profile</h2>
+      <p>All three profiles use one file format. Starting small costs nothing later.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th></th><th>Wayslate Portable</th><th>Wayslate Lite</th><th>Wayslate Full</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Best for</strong></td><td>Web chats, with nothing to install</td><td>Small personal projects and local models of 1B to 4B</td><td>Several projects, teams, MCP, storage connectors and rollouts</td></tr>
+            <tr><td><strong>Start with</strong></td><td><a href="#start-with-ai">Paste one prompt</a></td><td><code>wayslate start DIR --profile lite</code></td><td><code>wayslate start DIR</code></td></tr>
+            <tr><td><strong>What the AI reads first</strong></td><td>Three files, at most 32,000 bytes, or the Lite Web prompt, at most 10,000</td><td>An <code>AI_BOOTSTRAP.md</code> of at most 1,000 bytes</td><td><code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code> and the active context</td></tr>
+            <tr><td><strong>Files</strong></td><td>Five items in your storage</td><td>Four files</td><td>The workspace and client adapters. Team files on request</td></tr>
+            <tr><td><strong>Skills that start on their own</strong></td><td>12</td><td>6</td><td>12</td></tr>
+            <tr><td><strong>Evidence per question</strong></td><td>Needs Lite or Full</td><td>2,048 bytes by default</td><td>4,096 bytes by default</td></tr>
+            <tr><td><strong>To grow</strong></td><td>Run <code>wayslate start</code> on the folder</td><td>Run it again with <code>--profile full</code></td><td>You are there</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The nine core rules and your approval step are the same in all of them. The rest of this page covers Lite and Full.</p>
+
       <h2>Prerequisites</h2>
       <ul>
         <li><strong>Python 3.11+:</strong> The CLI, governance tools, and retrieval index use only the Python standard library.</li>
@@ -31,12 +49,13 @@
         <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>wayslate start ~/my-project</code></pre>
       </div>
-      <p>The wizard asks for your name, your language (<code>auto</code> replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does four things:</p>
+      <p>The wizard asks for your name, your language (<code>auto</code> replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:</p>
       <ol>
         <li>Creates your personal home, <code>~/.wayslate</code>, with the universal <code>rules/core.md</code>, your own <code>rules/user.md</code>, {{ACTIVE_SKILLS_COUNT}} active skills, and a {{CATALOG_SKILLS_COUNT}}-skill optional catalog.</li>
         <li>Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in <a href="#configuration">providers.toml</a>.</li>
         <li>Writes the workspace: <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>context.md</code>, <code>CONTEXT.toml</code>, <code>README.md</code> and short adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>). Existing files are kept. Add <code>--full</code> or <code>--mode team</code> for <code>deployment.json</code> and starter templates.</li>
         <li>Builds the local search index and runs <code>wayslate check</code>.</li>
+        <li>Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. <a href="#learning/copy-your-rules-into-each-ai-client-optional">What it copies and how to undo it</a>. Skip it with <code>--no-sync-rules</code>, or leave client folders alone entirely with <code>--no-sync</code>.</li>
       </ol>
 
       <p>You are done when you see <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>AI_BOOTSTRAP.md</code>. Open that folder in the AI client you prefer and ask, &ldquo;Where did we leave off?&rdquo;</p>
@@ -51,7 +70,7 @@
       </ul>
       <p>To see it on sample data, <a href="#examples">adopt a copy of the example budget</a>.</p>
 
-      <h2>Lite: the smallest workspace</h2>
+      <h2 data-slug="lite-the-smallest-workspace">Lite: the smallest workspace</h2>
       <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes --profile lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code>--budget</code>.</p>
       <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="#examples">Lite example</a>.</p>
 
@@ -66,6 +85,7 @@
         <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo</code></pre>
       </div>
+      <p><code>--yes</code> accepts every default, including the copy of your rules into installed clients. Add <code>--no-sync-rules</code> or <code>--no-sync</code> if a script should not touch them.</p>
 
       <h2 data-slug="the-four-daily-commands">Starter commands for day-to-day work</h2>
       <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="#cli-reference">{{CLI_COUNT}} CLI commands</a>):</p>
@@ -73,9 +93,10 @@
         <table>
           <thead><tr><th>Command</th><th>What it does</th></tr></thead>
           <tbody>
+            <tr><td><code>wayslate help</code></td><td>Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
             <tr><td><code>wayslate start [DIR]</code></td><td>Set up a project or adopt an existing folder.</td></tr>
-            <tr><td><code>wayslate ask "question"</code></td><td>Find the passages that answer a question, with citations you can check.</td></tr>
-            <tr><td><code>wayslate rules list</code></td><td>Show the project, personal and core rules in force.</td></tr>
+            <tr><td><code>wayslate ask "question"</code></td><td>Find the passages that answer a question, with citations you can check. It reads your latest edits first.</td></tr>
+            <tr><td><code>wayslate rules list</code></td><td>Show the project, personal and core rules in force, and which skills start on their own.</td></tr>
             <tr><td><code>wayslate rules add "RULE" --global</code></td><td>Save a rule for every project after you confirm it. Use <code>--workspace DIR</code> for one project.</td></tr>
             <tr><td><code>wayslate learn SLUG -m "NOTE"</code></td><td>Keep a lesson for later review. It does not change any rule.</td></tr>
             <tr><td><code>wayslate check [DIR]</code></td><td>Check that the workspace is healthy. It changes nothing.</td></tr>

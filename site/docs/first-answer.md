@@ -32,11 +32,10 @@ Look for `WAYSLATE_CHECK=PASS` and a project entry point ending in `atlas/AI_BOO
 
 ```text
 printf '%s\n' 'The lanternfish rehearsal is on Friday.' > "$demo/atlas/schedule.md"
-wayslate index update
 wayslate ask lanternfish --json
 ```
 
-Look inside `chunks` for `schedule.md`, status `CURRENT` and the sentence about Friday. `ask` returns source passages. You or your assistant write the answer. A citation names the file, the lines and a fingerprint of the content, so a later edit cannot go unnoticed.
+There is no index to rebuild: `ask` notices the new file by itself. Look inside `chunks` for `schedule.md`, status `CURRENT` and the sentence about Friday. `ask` returns source passages. You or your assistant write the answer. A citation names the file, the lines and a fingerprint of the content, so a later edit cannot go unnoticed.
 
 ## 3. Check the answer
 
@@ -56,10 +55,9 @@ printf '%s\n' 'The lanternfish rehearsal is on Monday.' > "$demo/atlas/schedule.
 wayslate ask --check "$demo/answer.md"
 ```
 
-Expect `citations_valid` to be false and exit code 1. The checker reads the source again even before an index update. Refresh, then ask again.
+Expect `citations_valid` to be false and exit code 1. The checker reads the source again, so the old answer fails right away. Ask again to get the new passage.
 
 ```text
-wayslate index update
 wayslate ask lanternfish --json
 ```
 

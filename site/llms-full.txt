@@ -2,6 +2,7 @@
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 35 CLI commands, 36 active skills, 100 inactive catalog skills.
+Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
 ## Getting started
@@ -19,12 +20,12 @@ Save a decision, cite it in an answer, then change the source and watch the old 
 Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### CLI quickstart (`docs/quickstart.md`)
-One command sets up a project, or adopts a folder you started in a chat.
-Sections: Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
+Sections: Choose a profile; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
-Sections: Setting WAYSLATE_HOME; Home directory structure
+Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer version
 
 ### Example workspaces and templates (`docs/examples.md`)
 Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.
@@ -32,17 +33,17 @@ Sections: Why start from an example; The 6 reference workspaces; Try a question 
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; WORKSPACE_AMBIGUOUS; rules add says there is no terminal; A skill is missing or a patch failed; What to include in a bug report
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; A skill starts when I do not want it; My AI app still behaves like the old version; WORKSPACE_AMBIGUOUS; rules add says there is no terminal; A skill is missing or a patch failed
 
 ### About Wayslate (`docs/about.md`)
-Why Wayslate exists, what it stands for, and what is new in this version.
-Sections: The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
+What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
+Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ## Core concepts
 
 ### Context updates and auto-skills (`docs/proactive-loop.md`)
-What the assistant does by itself during a chat, what waits for your yes, and how you continue tomorrow in any AI.
-Sections: Automatic vs. always-ask boundary; How every turn works; Real user cases; Proactive auto-skills
+What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
+Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; Proactive auto-skills
 
 ### Execution modes and privacy (`docs/execution-modes.md`)
 Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
@@ -62,7 +63,7 @@ Sections: Invariants enforced in code; Freshness gate & freshness classes; Evide
 
 ### Self-learning and review (`docs/learning.md`)
 How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
-Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client (optional); The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
+Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
 
 ## Skills
 
@@ -99,12 +100,12 @@ Sections: Choosing a non-Git storage backend; Example: Local folder or Obsidian 
 ## Team and advanced features
 
 ### Local search and citations (`docs/knowledge.md`)
-Find passages you can cite and verify. By default, search runs locally and returns evidence for you or your model to interpret.
-Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
+Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.
+Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; Search that keeps itself up to date; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
 
 ### Context slicing for long files (`docs/gen11-compiler.md`)
-Adaptive context compiler, context epochs, and exact Markdown section slicing built for small local models (27B) up to cloud models.
-Sections: 1. Adaptive Context Compiler (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context Epochs (tools/context_epoch.py)
+Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.
+Sections: 1. Context compiler, a Python library (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context epochs, a Python library (tools/context_epoch.py)
 
 ### Working with a team (`docs/team-mode.md`)
 Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.
@@ -134,7 +135,7 @@ Sections: Find a command by task; Daily & MCP commands; Home, skills, and rule g
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
-Sections: Connect a desktop client; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
 ### Tools and safety guards (`docs/tools-reference.md`)
 Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
@@ -142,7 +143,7 @@ Sections: Why deterministic tools instead of prompts?; Trace a decision from req
 
 ### Configuration files (`docs/configuration.md`)
 Find the settings that control your workspace, search roots, provider connections and team checkout.
-Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml & humans.toml
+Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml
 
 ### JSON schemas and contracts (`docs/schemas.md`)
 All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.

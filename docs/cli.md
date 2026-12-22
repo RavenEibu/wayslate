@@ -15,7 +15,29 @@ pip install -e .
 ./tools/bin/wayslate --help
 ```
 
-With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslate`. Run `wayslate help` for a short guide by task, `wayslate help TOPIC` for one topic (`start`, `rules`, `skills`, `rag`, `lite`, `portable`, `mcp`, `autonomy`, `all`), and `wayslate help COMMAND` or `wayslate COMMAND --help` for full option details.
+With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslate`.
+
+## Get help in plain words (`wayslate help`)
+
+| Run | You get |
+|---|---|
+| `wayslate help` | A one-page guide by task |
+| `wayslate help TOPIC` | One topic: `start`, `rules`, `skills`, `rag`, `lite`, `portable`, `mcp`, `autonomy` or `all` |
+| `wayslate help COMMAND` | Every option of one command, such as `wayslate help check` or `wayslate help rules add` |
+
+Help reads and writes nothing in your home. An unknown topic exits 2 and lists the valid ones.
+
+## Which profile do I need?
+
+All profiles use the same file format, so moving up keeps your files.
+
+| Profile | Start | Best for |
+|---|---|---|
+| **Wayslate Portable** | Paste a prompt from [`START_WITH_AI.md`](../START_WITH_AI.md). No command line | Web chats |
+| **Wayslate Lite** | `wayslate start DIR --profile lite` | Small personal projects and local models of 1B to 4B |
+| **Wayslate Full** | `wayslate start DIR` | Several projects, teams, MCP, storage connectors and rollouts |
+
+See [Lite profile](#lite-profile) for what each one creates and how to upgrade.
 
 ## Command overview (35 commands)
 
@@ -36,7 +58,9 @@ With `tools/` on `PYTHONPATH`, the equivalent entry point is `python3 -m wayslat
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
 | Apply a reviewed patch without touching client folders | `wayslate apply PATCH --no-sync` |
-| Copy my rules into installed clients (opt-in) | `wayslate sync --rules --dry-run`, then without `--dry-run` |
+| Copy my rules into installed clients | `wayslate start` offers it. Later: `wayslate sync --rules --dry-run`, then without `--dry-run` |
+| See or change what runs on its own | `wayslate rules list`, then [edit `config/autonomy.toml`](#choose-what-runs-on-its-own) |
+| Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Check that a workspace is healthy | `wayslate check DIR` |
 
@@ -58,6 +82,8 @@ To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the p
 
 `--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. Both apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
 
+**Restart the server after you upgrade Wayslate.** A running server picks up edited files on its own, but it keeps the old code until your AI app or the HTTP process starts it again.
+
 ## Run from a single portable file (`wayslate.pyz`)
 
 For machines without `pipx`/`uv` or Python sandboxes (chat code interpreters, Colab, air-gapped servers), [download the zero-dependency zipapp](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) or build it:
@@ -77,7 +103,7 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and makes it unless you answer no. `--no-sync-rules` skips that copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
 
 ### Lite profile
 
@@ -164,6 +190,24 @@ session_log_dirs = ["~/agents/codex/sessions"]
 enabled = false
 ```
 
+## Choose what runs on its own
+
+Twelve skills start without being asked when their moment comes, for example `diagnose` for a bug or `learn` after a correction. They only draft: changing a rule, a skill or a shared file always needs your yes.
+
+`wayslate rules list` ends with the triggers that are on and a line with the ones you turned off. To turn some off, edit `config/autonomy.toml` in your Wayslate home:
+
+```toml
+[autonomy]
+disabled_triggers = ["agent-retro", "audit"]
+```
+
+- The same `[autonomy]` table in one workspace's `CONTEXT.toml` applies to that workspace only. The two lists add up.
+- To turn off the five learning skills together (`epistemic-reconcile`, `learn`, `skill-forge`, `improve`, `agent-retro`), write `auto_triggers = false` under `[learning]`.
+- Then refresh the copies: `wayslate sync --rules` for client files, and `wayslate start DIR` for a Lite workspace.
+- You can still ask for any skill by name. The core rules, your own rules and your approval have no off switch. A file that cannot be read keeps every trigger on and prints a warning.
+
+A [Lite workspace](#lite-profile) starts six of the twelve.
+
 ## Capture and apply changes
 
 A correction becomes a standing rule in one of two ways. Both need a human yes.
@@ -173,18 +217,19 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 | **Direct** | One short rule you already agree with | `rules add` |
 | **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `review`, then a patch and `apply` |
 
-`sync --rules` also copies your personal rules into the global file of each installed client. `wayslate start` offers the same copy.
+`sync --rules` also copies the core rules, the automatic triggers and your personal rules into the global file of each installed client. `wayslate start` offers the same copy.
 
 - `wayslate learn SLUG [-m/--message TEXT] [--provider PROVIDER] [--task TYPE]` reads a Markdown lesson from standard input or `-m/--message`. With `-m`, standard input is never read, so the command returns even when an agent leaves a pipe open (text is normalized with a trailing newline to match stdin/MCP deduplication; prefer stdin/heredoc for multi-line or sensitive prose so text never enters shell history). An identical body in the inbox or applied lessons makes the command a no-op. Suspected secret values produce exit status 3 and input line numbers. A lesson stays in the inbox when its Git commit fails.
 - `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`). `sha256` is computed from the lesson body each time. `"verified": false` means the body no longer matches the digest recorded at capture.
+- `wayslate review decide ID DECISION --reason REASON [--patch PATCH] [--yes]` records a decision after it shows it and asks. Without a terminal it stops unless `--yes` is present. A script or agent passes `--yes` only after a person agreed to that exact decision. The record goes to standard output as JSON and the question to standard error, so the output is safe to parse.
 - `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links and any rule copies you opted into (`--no-sync` skips both). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
   - Link the lessons behind a patch with a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
-- `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies your approved `rules/user.md` into each client's global rules file, for clients that cannot read outside the workspace. Without `--rules`, sync never adds a block to those files.
-  - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. Copies are capped at 16,000 bytes (4,000 for Windsurf) and say when they are truncated.
+- `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies the core rules, the automatic triggers and your approved `rules/user.md` into each client's global rules file. Clients load that file in any folder and after they compact a long chat. Without `--rules`, sync never adds a block to those files.
+  - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. The rules inside are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules and triggers always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows, such as `Showing 12 of 30 user rules (newest kept)`.
   - Symbolic links are skipped with a warning. A block edited by hand or with duplicate markers is left unchanged, and the command exits 1. If `rules/user.md` holds a suspected secret, nothing is copied.
   - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
-- `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope. `--global` omits the project.
+- `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope, then the automatic triggers that are on and off. `--global` omits the project.
 - `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
   - `--workspace` resolves a registered companion `<project>-context` folder automatically, appends to `RULES.md`, refreshes an existing search index, and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
   - `--global` appends to `rules/user.md`, commits only that file, and refreshes the copies you opted into with `sync --rules`.
@@ -200,7 +245,7 @@ wayslate sync --rules --dry-run
 ## Manage skills
 
 - `wayslate skills list [--catalog]` lists active skills and optionally the catalog.
-- `wayslate skills usage [--days N]` counts invocation markers, slash commands, and references to `SKILL.md` in recent JSONL session logs from the active clients. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate. The report names every active client without logs (`not instrumented for <provider>`). Do not retire a skill because of a zero in that case.
+- `wayslate skills usage [--days N]` counts skill use in recent JSONL session logs from the active clients: skill calls, slash commands and tool calls that read a `SKILL.md`. A skill that is only named, for example in a listing, a diff or a search result, is a mention. Mentions are shown apart and not counted. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate. The report names every active client without logs (`not instrumented for <provider>`). Do not retire a skill because of a zero in that case.
 - `wayslate skills activate CATALOG_PATH [--name NAME]` proposes copying a catalog skill to `skills/`. Reactivating from `catalog/retired/` proposes a move.
 - `wayslate skills install DIRECTORY [--name NAME]` proposes importing a local directory containing `SKILL.md`. Review the source and any bundled scripts.
 - `wayslate skills retire NAME` proposes moving an active skill to `catalog/retired/`.
@@ -238,7 +283,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Run `wayslate index build` after configuring source roots. Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. [Configuration, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots. [Configuration, updates, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -287,7 +332,7 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
 - `wayslate plan --policy FILE --env FILE --task FILE`: lowest-sufficient execution plan and worker provenance without mandatory `SeatContext` (#12).
 - `wayslate handoff-check MANIFEST`: four-part active blocker handoff preflight (F-036).
-- `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016).
+- `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016). `decide` asks for confirmation, or takes `--yes` in scripts.
 - `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028). Every subcommand requires `--project ID --work-context NAME`. Start with `wayslate thread start --project atlas --work-context rehearsal --title "Book a room"`. Use the returned `thread_id` as a positional argument to pause or resume in that same scope.
 - `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. [Full rollout guide](rollout.md)

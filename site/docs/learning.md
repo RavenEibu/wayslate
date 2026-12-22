@@ -8,6 +8,8 @@ HTML page: `learning.html`
 
 You correct the assistant. It drafts one short rule. You reply *save*, *tweak* or *skip*. The next chat starts with what you saved, so you explain less each time. Small lessons wait and arrive in one list when the task is done.
 
+What it saves is text you can read, edit and delete. No AI model is trained.
+
 **Using a chat?** That is all you need. The rest of this page is for people who use the command line or work in a team.
 
 ## A correction becomes a rule
@@ -18,7 +20,7 @@ You correct the assistant. It drafts one short rule. You reply *save*, *tweak* o
 | **2. Draft** | “Save as a rule: cite the source of every figure?” | You or the assistant write the same line. |
 | **3. Your yes** | “Save.” | `wayslate rules add "Cite the source of every figure" --global` |
 | **4. Proof** | “Show me the line you saved.” | `wayslate rules list` |
-| **5. Every client** | Any assistant that reads your folder follows it. | Optional: `wayslate sync --rules` |
+| **5. Every client** | Any assistant that reads your folder follows it. | `wayslate start` offers it, or run `wayslate sync --rules` |
 
 ## Easy default vs. advanced promotion
 
@@ -48,9 +50,11 @@ wayslate rules add "Cite the source of every figure" --global
 - **Commits and search.** `--global` commits `rules/user.md` alone; `--workspace` leaves the commit to you. Both refresh an existing search index automatically.
 - **Code projects.** When you run `rules list` or `rules add --workspace .` inside a code repository, Wayslate resolves its companion `<project>-context` folder automatically (including team proposal routing) so the code repo stays clean.
 
-## Copy your rules into each AI client (optional)
+## Copy your rules into each AI client
 
-Some clients cannot read files outside the open project. `wayslate sync --rules` copies your approved personal rules into the global rules file of each installed client. It never runs unless you ask for it. Preview it first:
+Some clients cannot read files outside the open project, and a long chat can lose the rules when it is compacted. A copy in each client’s global rules file fixes both. It holds the core rules, the automatic triggers and your approved personal rules.
+
+`wayslate start` shows a preview and asks, with yes as the default. Say no, or pass `--no-sync-rules` (`--no-sync` leaves client folders alone entirely). You can also do it at any time:
 
 ```text
 wayslate sync --rules --dry-run
@@ -60,8 +64,9 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run
 
 - The copy sits between two markers. Everything else in that file stays as it was. If you edited the block by hand, Wayslate leaves it alone and says so.
 - Symbolic links are skipped with a warning, so a shared or linked file is never overwritten.
+- The rules are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows.
 - `gemini-cli` and `antigravity` read the same `GEMINI.md`. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client’s links to your skills.
-- Later global rules refresh the copies you already opted into. See [which file each client uses](configuration.md).
+- Later global rules refresh the copies you already have. See [which file each client uses](configuration.md).
 
 ## The CLI promotion lifecycle (Advanced)
 
@@ -93,6 +98,8 @@ wayslate review list
 ```
 
 Use the returned `candidate_id` with `wayslate review history ID`. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"`, then `wayslate apply PATCH --candidate ID` after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.
+
+`review decide` shows the decision and asks in the terminal. A script needs `--yes`, and should pass it only after a person agreed to that exact decision.
 
 `apply` commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add `--no-sync` to leave client folders alone. Run `wayslate sync` when you are ready.
 

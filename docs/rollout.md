@@ -82,12 +82,33 @@ wayslate rollout \
 ```
 
 Useful flags:
-- `--target-version X.Y.Z` / `--target-commit SHA`: override the default target read from Wayslate's `pyproject.toml` and `HEAD`.
+- `--target-version X.Y.Z` / `--target-commit SHA`: state the target instead of reading it from Wayslate's `pyproject.toml` and `HEAD`. The version must match the installed kit, so run the rollout from the release you want to install.
 - `--workspace-root DIR`: fallback directory for locating local clones by `repository_id`.
 - `--no-push`: commit changes on local `wayslate/upgrade-<version>` branches without pushing or opening PRs. Local commits (`COMMITTED_LOCAL`) never advance `adopted_version` in the registry, and `--no-push` cannot be combined with temporary clones and `--update-registry`.
 - `--no-clone`: disable temporary cloning for repositories missing on disk (marks them `PENDING_NO_CLONE`).
 - `--json`: emit a machine-readable JSON report instead of Markdown.
 - **Exit codes:** `wayslate rollout` and `tools/rollout_upgrade.py` return exit code `0` when no repository fails closed, and exit code `1` whenever any repository records a `PENDING_*` failure or a lockfile error/conflict occurs.
+
+### What each status means
+
+| Status | Meaning | What to do |
+|---|---|---|
+| `WOULD_OPEN_PR`, `WOULD_AUTO_MERGE` | Dry run: what a real run would do | Review the plan |
+| `UP_TO_DATE`, `MERGED` | The default branch has the target version | Nothing |
+| `PR_OPEN` | A pull request is waiting, from this run or an earlier one | Review and merge it |
+| `COMMITTED_LOCAL` | Committed on a local branch (`--no-push`) | Push it when ready |
+| `BRANCH_PUSHED_NO_PR_CLI` | The branch is on origin, but `gh` cannot open the pull request | Open it yourself |
+| `SKIPPED_*` | Inactive, excluded or with uncommitted changes (`SKIPPED_DIRTY`) | Commit your work if it should be included |
+| `PENDING_BASE_BEHIND` | The local default branch lacks commits from origin | Pull it and run again |
+| `PENDING_FETCH_ERROR` | Origin could not be reached | Check access and run again |
+| `PENDING_DOWNGRADE` | The repository already has a newer version | Run the rollout from a newer Wayslate |
+| `PENDING_UNSUPPORTED_METADATA` | The version is written in a form the tool cannot edit | Update it by hand |
+| `PENDING_NO_LOCK`, `PENDING_INVALID_LOCK`, `PENDING_LOCK_CONFLICT` | The lockfile is missing, invalid or contradicts a second copy | Repair the lockfile |
+| `PENDING_CONFLICT` | A managed file has local edits, or a kit file is missing | Resolve it by hand |
+| `PENDING_BRANCH_EXISTS` | The upgrade branch exists without an open pull request | Finish or delete that branch |
+| Other `PENDING_*` | Git, push, clone or pull request failure. The report has the reason | Fix the reason and run again |
+
+Every `PENDING_*` status makes the command exit 1. The other repositories continue, and a repository that fails before its commit gets its files and original branch back.
 
 ## 4. Multi-Version Jumps, Missing Clones, and Conflicts
 

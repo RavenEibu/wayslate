@@ -12,11 +12,11 @@ Setup gives you structure and safety rules. The assistant does not know your hab
 
 ## 1. Paste the setup prompt
 
-Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, about 8,000 tokens in total. You can start without installing anything.
+This is **Wayslate Portable**, the profile with nothing to install. Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
 
-**Small context window or no links at all?** Copy the [Lite Portable prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable) instead. It is one short text with the same nine rules and needs no other file.
+**Small context window or no links at all?** Copy the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable) instead (it is named Lite Portable on that page). It is one short text, never over 10,000 bytes, with the same nine rules and the same automatic skills. It needs no other file.
 
 ## 2. Choose where to save your work
 
@@ -73,5 +73,5 @@ For a reproducible test with local files, try [the same handoff with citations](
 
 You can stay in chat mode forever. If you want offline search and automatic checks, add the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an [MCP client](mcp-integration.md) to the **same folder**. `wayslate start` keeps your `CONTEXT.md` as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.
 
-- **Level 2 (CLI):** Add offline search with citations (`wayslate ask`), rules from the terminal (`wayslate rules add`), secret checks on what you save, and 36 active skills + 100 catalog skills.
+- **Level 2 (Wayslate Lite or Full):** Add offline search with citations that keeps itself up to date (`wayslate ask`), rules from the terminal (`wayslate rules add`), secret checks on what you save, and 36 active skills + 100 catalog skills.
 - **Level 3 (Teams and operators):** Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.

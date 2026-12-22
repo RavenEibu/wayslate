@@ -11,6 +11,11 @@
       </div>
       <p>Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run <code>wayslate mcp --install vscode</code> in the intended project to write <code>.vscode/mcp.json</code>. Restart the client, then ask it to list active skills and read <code>diagnose</code>. Expect the procedure text. To undo the entry, preview <code>wayslate mcp --uninstall vscode --dry-run</code>, then repeat without the preview flag.</p>
       <p>The same command works for every supported client: <code>antigravity</code> (<code>~/.gemini/config/mcp_config.json</code>), <code>claude-code</code>, <code>claude-desktop</code>, <code>codex</code>, <code>copilot</code> (same as vscode), <code>cursor</code>, <code>gemini-cli</code> (<code>~/.gemini/settings.json</code>), <code>opencode</code>, <code>vscode</code>, <code>windsurf</code> and <code>zed</code>. For any other MCP client, use the JSON example at the end of this page. When you run the install from <code>wayslate.pyz</code>, the entry starts that same file with the current Python. Use <code>--command</code> with the absolute executable path if the client cannot find Wayslate, and <code>--command-arg</code> for anything that must come before <code>mcp</code>. Use the same <code>--config-path</code> override for install and removal.</p>
+      <h2>Search stays current, upgrades need a restart</h2>
+      <ul>
+        <li><strong>Your files:</strong> <code>wayslate_ask</code> picks up new and edited files before each answer. You do not need to rebuild anything. To turn that off, start or install the server with <code>--no-auto-update</code>.</li>
+        <li><strong>Wayslate itself:</strong> after you upgrade, restart the AI app, or the process if you run the server over HTTP. A running server keeps the code it started with.</li>
+      </ul>
       <h2>Starting the MCP server</h2>
       <p>For clients that need HTTP, supply a private bearer token through the server environment first. Keep the service on loopback for a local client.</p>
       <div class="code-block">
@@ -22,7 +27,7 @@
       <h2>Limit what the server can do</h2>
       <p>Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.</p>
       <ul>
-        <li><code>--read-only</code> refuses every write. It removes <code>wayslate_learn</code>, saves no search receipt and never creates or rebuilds the index. Run <code>wayslate index build</code> yourself first. Answers from the same session can still be checked.</li>
+        <li><code>--read-only</code> refuses every write. It removes <code>wayslate_learn</code>, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run <code>wayslate index build</code> yourself first. Answers say <code>STALE</code> when files changed since then. Answers from the same session can still be checked.</li>
         <li><code>--shared-only</code> serves the kit and the roots you marked <code>shared</code>. It hides your personal rules and skills, private roots, the learning inbox, home diagnostics, host details and the repository inventory. The working directory is readable only when it belongs to a shared root. A folder that contains a private root cannot be checked as a whole.</li>
       </ul>
       <div class="code-block">
@@ -38,7 +43,7 @@
         <table>
           <thead><tr><th>MCP tool</th><th>Usage and example arguments</th></tr></thead>
           <tbody>
-            <tr data-entry="wayslate_ask"><td><code>wayslate_ask</code></td><td>Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Read CURRENT passages and their citations. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
+            <tr data-entry="wayslate_ask"><td><code>wayslate_ask</code></td><td>Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. Read CURRENT passages and their citations. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
             <tr data-entry="wayslate_ask_check"><td><code>wayslate_ask_check</code></td><td>Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>.<br><code>{"draft_path": "answer.md", "shared": true}</code></td></tr>
             <tr data-entry="wayslate_slice"><td><code>wayslate_slice</code></td><td>Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br><code>{"path": "context.md", "outline": true}</code></td></tr>
             <tr data-entry="wayslate_route"><td><code>wayslate_route</code></td><td>Resolve a query or project ID deterministically against <code>CONTEXT.toml</code>. After validation, replace check with a query or project ID to see the selected files.<br><code>{"root": ".", "check": true}</code></td></tr>

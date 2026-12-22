@@ -6,9 +6,11 @@ Verifies deterministically from a repository checkout:
   1. Single-source version parity across code, CLI, MCP, upgrade, docs, SKILLS_INDEX, and site.
   2. Packaging leak gate (wayslate.pyz, MANIFEST.in/sdist, and real .whl + .tar.gz archives).
   3. Isolated zipapp smoke checks with whole-account immutability & enabled-provider --no-sync guard.
-  4. All example workspaces under examples/* pass `wayslate check`.
+  4. All example workspaces under examples/* pass `wayslate check` without unexpected warnings.
   5. All contracts/*.schema.json pass JSON Schema checks and README listing.
   6. Static site build check (`tools/site/build.py --check`) and `tools/manifest_check.py`.
+  7. Ceilings on what a model reads first: the rules floor, the Lite bootstrap, the Portable starter, the Lite Web
+     prompt, and whole descriptions in SKILLS_INDEX.md.
 """
 from __future__ import annotations
 
@@ -36,6 +38,16 @@ FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
 FORBIDDEN_ROOT_PREFIXES = ("dev/",)
 FORBIDDEN_PACKAGE_NAMES = {"release_audit.py", "context_budget_probe.py"}
 STAGE_SKIP_DIRS = {".git", "build", "dist", ".cache", "__pycache__", ".wayslate-state"}
+# The portable example has no CONTEXT.toml until `wayslate start` adopts it, so this one warning is expected.
+EXPECTED_EXAMPLE_WARNINGS = {"personal-gdrive": re.compile(r"WARN CRITICAL_MARKER_MISSING .*'CONTEXT\.toml'$")}
+# Literal limits on purpose: raising a constant in the product must not raise the release ceiling with it.
+FLOOR_MAX_BYTES = 1_200
+LITE_BOOTSTRAP_MAX_BYTES = 1_000
+PORTABLE_TURN_1_MAX_BYTES = 32_000
+LITE_WEB_PROMPT_MAX_BYTES = 10_000
+PORTABLE_STARTER_FILES = ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"]
+RAW_FILE_RE = re.compile(r"https://raw\.githubusercontent\.com/RavenEibu/wayslate/v[^/\s]+/([\w./-]+)")
+SKILL_ROW_RE = re.compile(r"^\| `([^`]+)` \| (.*) \|$")
 RAW_VERSION_RE = re.compile(r"raw\.githubusercontent\.com/RavenEibu/wayslate/v([^/\s`]+)/")
 
 
@@ -909,6 +921,11 @@ def check_examples(root: Path) -> dict[str, Any]:
             res = _run_subprocess([sys.executable, str(cli_bin), "check", str(example_dir)], cwd=root, env=env)
             if res.returncode != 0 or "WAYSLATE_CHECK=PASS" not in res.stdout:
                 errors.append(f"examples/{example_dir.name} failed wayslate check (exit {res.returncode}): {res.stdout.strip()}")
+                continue
+            expected = EXPECTED_EXAMPLE_WARNINGS.get(example_dir.name)
+            for line in map(str.strip, res.stdout.splitlines()):
+                if line.startswith(("WARN ", "ERROR ")) and not (expected and expected.match(line)):
+                    errors.append(f"examples/{example_dir.name} is not clean: {line}")
 
     return {
         "name": "examples",
@@ -1007,6 +1024,91 @@ def check_contracts(
     }
 
 
+def _measure_floor(root: Path) -> dict[str, int]:
+    """Return the largest floor and Lite bootstrap that any combination of opt-outs can produce."""
+    probe = (
+        "import json, sys; from itertools import combinations; sys.path.insert(0, sys.argv[1]); "
+        "import wayslate; wayslate._ensure_runtime_paths(); from wayslate import floor; "
+        "off = [c for n in range(len(floor.SKILLS) + 1) for c in combinations(floor.SKILLS, n)]; "
+        "size = lambda text: len(text.encode('utf-8')); "
+        "print(json.dumps({'floor': max(size(floor.render(disabled=c)) for c in off), "
+        "'lite_bootstrap': max(size(floor.lite_bootstrap(disabled=c)) for c in off)}))"
+    )
+    with tempfile.TemporaryDirectory() as td:
+        res = _run_subprocess([sys.executable, "-I", "-c", probe, str(root / "tools")], cwd=root,
+                              env=_isolated_env(Path(td)))
+    if res.returncode != 0:
+        raise RuntimeError(f"could not measure floor.py: {res.stderr.strip()}")
+    return json.loads(res.stdout)
+
+
+def _skill_descriptions(root: Path) -> dict[str, str]:
+    """Map every name used in SKILLS_INDEX.md to the whole description in its SKILL.md."""
+    tools_dir = str(ROOT / "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    from build_skills_index import _extract_meta  # noqa: PLC0415
+
+    found = dict(_extract_meta(path) for path in sorted(root.glob("modules/*/skills/*/SKILL.md")))
+    catalog = root / "modules" / "skills-learning" / "catalog"
+    for path in sorted((catalog / "wayslate").rglob("SKILL.md")):
+        found[path.parent.relative_to(catalog).as_posix()] = _extract_meta(path)[1]
+    return found
+
+
+def check_ceilings(root: Path) -> dict[str, Any]:
+    """Keep the text a model reads first inside its budget, and keep every skill description whole."""
+    root = root.resolve()
+    errors: list[str] = []
+    measured: dict[str, int] = {}
+
+    def limit(name: str, size: int, maximum: int) -> None:
+        measured[name] = size
+        if size > maximum:
+            errors.append(f"{name} is {size} bytes, over the {maximum}-byte ceiling")
+
+    try:
+        sizes = _measure_floor(root)
+        limit("floor.render()", sizes["floor"], FLOOR_MAX_BYTES)
+        limit("floor.lite_bootstrap()", sizes["lite_bootstrap"], LITE_BOOTSTRAP_MAX_BYTES)
+    except (RuntimeError, ValueError, KeyError) as exc:
+        errors.append(str(exc))
+
+    try:
+        start = (root / "START_WITH_AI.md").read_text(encoding="utf-8")
+        prompts = re.findall(r"```text\n(.*?)```", start, re.S)
+        if len(prompts) != 2:
+            errors.append(f"START_WITH_AI.md has {len(prompts)} copyable prompts, expected Portable and Lite Portable")
+        else:
+            portable, lite = prompts
+            files = RAW_FILE_RE.findall(portable)
+            if files != PORTABLE_STARTER_FILES:
+                errors.append(f"the Portable starter opens {files}, expected {PORTABLE_STARTER_FILES}")
+            limit("Portable starter turn 1", len(portable.encode("utf-8"))
+                  + sum((root / name).stat().st_size for name in files), PORTABLE_TURN_1_MAX_BYTES)
+            limit("Lite Web prompt", len(lite.encode("utf-8")), LITE_WEB_PROMPT_MAX_BYTES)
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"could not measure the Portable starter: {exc}")
+
+    try:
+        index = (root / "SKILLS_INDEX.md").read_text(encoding="utf-8")
+        whole = _skill_descriptions(root)
+        rows = dict(match.groups() for match in map(SKILL_ROW_RE.match, index.splitlines()) if match)
+        described = {name: text for name, text in rows.items() if not name.endswith("/")}  # `pack/` rows hold counts
+        measured["SKILLS_INDEX.md descriptions"] = len(described)
+        for name in sorted(whole.keys() - described.keys()):
+            errors.append(f"SKILLS_INDEX.md does not list {name}")
+        for name, text in described.items():
+            # A description may quote an ellipsis ("keep going until..."), so compare with the source, not only the end.
+            if text.endswith(("...", "\u2026")) or text != whole.get(name):
+                errors.append(f"SKILLS_INDEX.md has a truncated or outdated description for {name}; "
+                              "run tools/build_skills_index.py")
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"could not check SKILLS_INDEX.md: {exc}")
+
+    return {"name": "ceilings", "ok": not errors, "measured": measured, "errors": errors}
+
+
 def check_site_and_manifest(root: Path) -> dict[str, Any]:
     """Run `tools/site/build.py --check` and `tools/manifest_check.py --root <root>`."""
     root = root.resolve()
@@ -1052,7 +1154,7 @@ def run_audit(
     strict_dist: bool = False,
     require_jsonschema: bool = False,
 ) -> dict[str, Any]:
-    """Execute all 6 release audit checks deterministically from a repo checkout."""
+    """Execute all 7 release audit checks deterministically from a repo checkout."""
     root = root.resolve()
     checks: list[dict[str, Any]] = []
 
@@ -1098,6 +1200,7 @@ def run_audit(
         )
     )
     checks.append(_safe_check("site_and_manifest", check_site_and_manifest, root))
+    checks.append(_safe_check("ceilings", check_ceilings, root))
 
     return {
         "root": str(root),
@@ -1153,6 +1256,8 @@ def main(argv: list[str] | None = None) -> int:
             elif check["name"] == "contracts" and check.get("validator"):
                 extra = f" (validator={check['validator']})"
             print(f"- {check['name']}: {mark}{extra}")
+            for name, size in check.get("measured", {}).items():
+                print(f"  {name}: {size}")
             for err in check["errors"]:
                 print(f"  ERROR: {err}")
     return 0 if report["status"] == "PASS" else 1

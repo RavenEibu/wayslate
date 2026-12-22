@@ -131,6 +131,7 @@
 <div class="callout">
         <div class="callout-title">In plain words: how Wayslate learns without feeling tedious</div>
         <p>You correct the assistant. It drafts one short rule. You reply <em>save</em>, <em>tweak</em> or <em>skip</em>. The next chat starts with what you saved, so you explain less each time. Small lessons wait and arrive in one list when the task is done.</p>
+        <p>What it saves is text you can read, edit and delete. No AI model is trained.</p>
         <p><strong>Using a chat?</strong> That is all you need. The rest of this page is for people who use the command line or work in a team.</p>
       </div>
 
@@ -143,7 +144,7 @@
             <tr><td><strong>2. Draft</strong></td><td>&ldquo;Save as a rule: cite the source of every figure?&rdquo;</td><td>You or the assistant write the same line.</td></tr>
             <tr><td><strong>3. Your yes</strong></td><td>&ldquo;Save.&rdquo;</td><td><code>wayslate rules add "Cite the source of every figure" --global</code></td></tr>
             <tr><td><strong>4. Proof</strong></td><td>&ldquo;Show me the line you saved.&rdquo;</td><td><code>wayslate rules list</code></td></tr>
-            <tr><td><strong>5. Every client</strong></td><td>Any assistant that reads your folder follows it.</td><td>Optional: <code>wayslate sync --rules</code></td></tr>
+            <tr><td><strong>5. Every client</strong></td><td>Any assistant that reads your folder follows it.</td><td><code>wayslate start</code> offers it, or run <code>wayslate sync --rules</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -180,8 +181,9 @@ wayslate rules add "Cite the source of every figure" --global</code></pre>
         <li><strong>Code projects.</strong> When you run <code>rules list</code> or <code>rules add --workspace .</code> inside a code repository, Wayslate resolves its companion <code>&lt;project&gt;-context</code> folder automatically (including team proposal routing) so the code repo stays clean.</li>
       </ul>
 
-      <h2 id="sec-copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client (optional)</h2>
-      <p>Some clients cannot read files outside the open project. <code>wayslate sync --rules</code> copies your approved personal rules into the global rules file of each installed client. It never runs unless you ask for it. Preview it first:</p>
+      <h2 id="sec-copy-your-rules-into-each-ai-client-optional" data-slug="copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client</h2>
+      <p>Some clients cannot read files outside the open project, and a long chat can lose the rules when it is compacted. A copy in each client&rsquo;s global rules file fixes both. It holds the core rules, the automatic triggers and your approved personal rules.</p>
+      <p><code>wayslate start</code> shows a preview and asks, with yes as the default. Say no, or pass <code>--no-sync-rules</code> (<code>--no-sync</code> leaves client folders alone entirely). You can also do it at any time:</p>
       <div class="code-block">
         <div class="code-head"><span>Preview, copy, disconnect one client</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>wayslate sync --rules --dry-run
@@ -191,8 +193,9 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
       <ul>
         <li>The copy sits between two markers. Everything else in that file stays as it was. If you edited the block by hand, Wayslate leaves it alone and says so.</li>
         <li>Symbolic links are skipped with a warning, so a shared or linked file is never overwritten.</li>
+        <li>The rules are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows.</li>
         <li><code>gemini-cli</code> and <code>antigravity</code> read the same <code>GEMINI.md</code>. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client&rsquo;s links to your skills.</li>
-        <li>Later global rules refresh the copies you already opted into. See <a href="configuration.html">which file each client uses</a>.</li>
+        <li>Later global rules refresh the copies you already have. See <a href="configuration.html">which file each client uses</a>.</li>
       </ul>
 
       <h2 id="sec-the-cli-promotion-lifecycle-advanced">The CLI promotion lifecycle (Advanced)</h2>
@@ -221,6 +224,7 @@ wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PR
 wayslate review list</code></pre>
       </div>
       <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"</code>, then <code>wayslate apply PATCH --candidate ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
+      <p><code>review decide</code> shows the decision and asks in the terminal. A script needs <code>--yes</code>, and should pass it only after a person agreed to that exact decision.</p>
       <p><code>apply</code> commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add <code>--no-sync</code> to leave client folders alone. Run <code>wayslate sync</code> when you are ready.</p>
       <p>For a worked example of proposing and applying a skill, see <a href="skills-overview.html">skill management</a>.</p>
 
@@ -239,7 +243,7 @@ wayslate review list</code></pre>
         <li><a href="#sec-a-correction-becomes-a-rule" class="" data-toc="sec-a-correction-becomes-a-rule">A correction becomes a rule</a></li>
         <li><a href="#sec-easy-default-vs-advanced-promotion" class="" data-toc="sec-easy-default-vs-advanced-promotion">Easy default vs. advanced promotion</a></li>
         <li><a href="#sec-save-an-approved-rule-wayslate-rules" class="" data-toc="sec-save-an-approved-rule-wayslate-rules">Save an approved rule (wayslate rules)</a></li>
-        <li><a href="#sec-copy-your-rules-into-each-ai-client-optional" class="" data-toc="sec-copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client (optional)</a></li>
+        <li><a href="#sec-copy-your-rules-into-each-ai-client-optional" class="" data-toc="sec-copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client</a></li>
         <li><a href="#sec-the-cli-promotion-lifecycle-advanced" class="" data-toc="sec-the-cli-promotion-lifecycle-advanced">The CLI promotion lifecycle (Advanced)</a></li>
         <li><a href="#sec-capture-and-review-a-lesson-cli-team-mode" class="" data-toc="sec-capture-and-review-a-lesson-cli-team-mode">Capture and review a lesson (CLI / Team mode)</a></li>
         <li><a href="#sec-secret-scanning-on-lesson-capture" class="" data-toc="sec-secret-scanning-on-lesson-capture">Secret scanning on lesson capture</a></li>

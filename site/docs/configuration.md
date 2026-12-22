@@ -12,7 +12,8 @@ HTML page: `configuration.html`
 | `storage-connector.json` | Project root | BYO-Storage backend descriptor (`wayslate-storage-connector/v1`). |
 | `RULES.md` | Project root | Rules for this project, in plain Markdown. Add one with `wayslate rules add "RULE" --workspace DIR`. |
 | `deployment.json` | Project root | Optional (`--full` or team mode). Deployment topology (`INDIVIDUAL_WORK` vs. `GIT_REVIEWED_TEAM`) and per-user language settings. |
-| `config/knowledge.toml` | `$WAYSLATE_HOME` | Indexed repository roots, glob includes/excludes, and `shared`/`private` visibility. |
+| `config/knowledge.toml` | `$WAYSLATE_HOME` | Indexed repository roots, glob includes/excludes, `shared`/`private` visibility, and `auto_update`. |
+| `config/autonomy.toml` | `$WAYSLATE_HOME` | Skills that should [not start on their own](proactive-loop.md#choose-what-runs-on-its-own). Everything is on by default. |
 | `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
 | `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
 | `rules/user.md` | `$WAYSLATE_HOME` | Your personal rules for every project. Upgrades never change it. |
@@ -88,8 +89,8 @@ rules_file = "~/.my-client/RULES.md"
 
 An existing `[providers.gemini]` table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.
 
-`wayslate sync` links skills only. To also copy your approved `rules/user.md` into each client’s global rules file, preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. When two clients share a file, the block stays until the last one disconnects. `wayslate sync --rules --unsync` disconnects the clients and removes the block. See [Self-learning and review](learning.md).
+`wayslate sync` links skills only. To also copy the core rules, the automatic triggers and your approved `rules/user.md` into each client’s global rules file, accept the offer at the end of `wayslate start`, or preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. `wayslate sync --rules --unsync` disconnects the clients and removes the block. See [Self-learning and review](learning.md).
 
-## 3. `knowledge.toml` & `humans.toml`
+## 3. `knowledge.toml`, `humans.toml` and `autonomy.toml`
 
-See [Cited Retrieval](knowledge.md) for full `knowledge.toml` root configuration and [Multi-Language (i18n)](i18n.md) for `humans.toml` precedence rules.
+See [Cited Retrieval](knowledge.md) for full `knowledge.toml` root configuration and [Multi-Language (i18n)](i18n.md) for `humans.toml` precedence rules. `autonomy.toml` is explained under [Choose what runs on its own](proactive-loop.md#choose-what-runs-on-its-own).

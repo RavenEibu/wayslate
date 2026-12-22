@@ -21,6 +21,8 @@ You do not need to know their names. Ask for the result, or name the skill if yo
 | “Prepare this for someone else to continue.” | [handoff](skills-active.md#handoff) | A short document another person or AI can pick up. |
 | “Turn this into a skill.” | [skill-forge](skills-active.md#skill-forge) | A new recipe, drafted for your approval. |
 
+Twelve skills also [start on their own](proactive-loop.md#choose-what-runs-on-its-own) when their moment comes, such as `diagnose` for a bug. You can turn off each one.
+
 ## What is a Wayslate skill?
 
 A skill is a directory containing a `SKILL.md` file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.
@@ -55,7 +57,7 @@ wayslate skills activate mattpocock/engineering/code-review --name review-checkl
 
 Find `Apply with:` in the output. Review the file in `learning/proposals/` first, including scripts it adds. The command printed there uses your actual patch filename. Run it in an interactive terminal. Answering “no” leaves the proposal pending.
 
-Applying needs a clean Git worktree rooted at the Wayslate home. It commits the change, archives the proposal and refreshes provider links. Check `wayslate skills list` for `review-checklist`, then ask your assistant to read it. Usage estimates come from recent session logs and can miss invocations.
+Applying needs a clean Git worktree rooted at the Wayslate home. It commits the change, archives the proposal and refreshes provider links. Check `wayslate skills list` for `review-checklist`, then ask your assistant to read it. `skills usage` reads recent session logs. It counts skill calls, slash commands and reads of a `SKILL.md`, and lists mere mentions apart. The numbers are estimates and can miss use, so a zero is not a reason to retire a skill.
 
 ## Import, disconnect or retire?
 

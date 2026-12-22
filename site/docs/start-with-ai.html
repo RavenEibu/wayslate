@@ -134,10 +134,10 @@
         <p>Setup gives you structure and safety rules. The assistant does not know your habits yet, so correct it as you would in any chat. Each correction you approve is saved as a rule, and the next chat starts with it.</p>
       </div>
       <h2 id="sec-step-1-paste-the-general-purpose-5-url-prompt-in-your-language" data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
-      <p>Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, about 8,000 tokens in total. You can start without installing anything.</p>
+      <p>This is <strong>Wayslate Portable</strong>, the profile with nothing to install. Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
       <div class="setup-prompt"></div>
       <p><strong>If your assistant cannot open a link,</strong> download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.</p>
-      <p><strong>Small context window or no links at all?</strong> Copy the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Portable prompt</a> instead. It is one short text with the same nine rules and needs no other file.</p>
+      <p><strong>Small context window or no links at all?</strong> Copy the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a> instead (it is named Lite Portable on that page). It is one short text, never over 10,000 bytes, with the same nine rules and the same automatic skills. It needs no other file.</p>
 
       <h2 id="sec-step-2-full-framework-read-minimal-questions" data-slug="step-2-full-framework-read-minimal-questions">2. Choose where to save your work</h2>
       <p>Tell the assistant your project’s name and where to keep the files. Give it access to that folder or share the files manually. If it can’t write to the folder, save the suggested changes yourself.</p>
@@ -186,7 +186,7 @@
       <h2 id="sec-when-you-want-more-optional" data-slug="when-you-want-more-optional">Optional tools</h2>
       <p>You can stay in chat mode forever. If you want offline search and automatic checks, add the <a href="quickstart.html">command-line tools</a>, the portable <code>wayslate.pyz</code> file or an <a href="mcp-integration.html">MCP client</a> to the <strong>same folder</strong>. <code>wayslate start</code> keeps your <code>CONTEXT.md</code> as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.</p>
       <ul>
-        <li><strong>Level 2 (CLI):</strong> Add offline search with citations (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and 36 active skills + 100 catalog skills.</li>
+        <li><strong>Level 2 (Wayslate Lite or Full):</strong> Add offline search with citations that keeps itself up to date (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and 36 active skills + 100 catalog skills.</li>
         <li><strong>Level 3 (Teams and operators):</strong> Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.</li>
       </ul>
 

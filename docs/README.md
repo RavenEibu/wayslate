@@ -1,10 +1,24 @@
 # Wayslate Documentation
 
-Choose the path that matches how you use Wayslate. Every level builds on the same files and rules, so nothing you do at one level is lost at the next.
+Wayslate keeps your notes, rules and skills in files you own, so any AI can pick up where the last one left off. In technical terms, it is a local-first, federated context and learning environment: clients and teammates share context and approved rules, and private notes stay in your own space. Learning means text you approve. No model is trained.
+
+Choose the path that matches how you use it. Every level builds on the same files and rules, so nothing you do at one level is lost at the next.
 
 **The idea in four lines:** `CONTEXT` is where we left off. `RULES` is how I always want you to work. `SKILLS` is how to repeat a task step by step. `PROPOSALS` holds drafts waiting for your yes or no. Day 1 gives structure and safety. The corrections you approve make it yours over time.
 
-## 1. Getting Started (By Experience Level)
+## 1. Getting Started
+
+### Choose a profile
+
+| Profile | Best for | Guide |
+|---|---|---|
+| **Wayslate Portable** | Web chats. A starter of three files (at most 32,000 bytes) or one self-contained Lite Web prompt (at most 10,000 bytes) | [`START_WITH_AI.md`](../START_WITH_AI.md) |
+| **Wayslate Lite** | Small personal projects and local models of 1B to 4B. Four files, six automatic skills, 2,048 bytes of evidence per question | [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
+| **Wayslate Full** | Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | [Start in one command](cli.md#start-in-one-command-wayslate-start) |
+
+One file format serves all three. `wayslate start DIR` adopts a Portable folder, and `--profile full` upgrades a Lite one.
+
+### By experience level
 
 | Experience level & goal | Read first |
 |---|---|
@@ -21,6 +35,9 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 | Save a rule and have every client follow it | [Capture and apply changes](cli.md#capture-and-apply-changes) |
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
+| Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |
+| Turn an automatic skill off | [Choose what runs on its own](cli.md#choose-what-runs-on-its-own) |
+| Understand a rollout status | [What each status means](rollout.md#what-each-status-means) |
 | Search my files offline and cite the source | [`docs/knowledge.md`](knowledge.md) |
 | Set my name or language | [`docs/i18n.md`](i18n.md) |
 
@@ -33,14 +50,14 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 | Pluggable storage backends (`wayslate-storage-connector/v1`) and MCP bindings | [`core/STORAGE_CONNECTORS.md`](../core/STORAGE_CONNECTORS.md) |
 | Execution modes (`CHAT_ONLY` to `HYBRID`), privacy presets, and 27B local floor | [`core/EXECUTION_TOPOLOGY.md`](../core/EXECUTION_TOPOLOGY.md) |
 | Progressive context routing (`CONTEXT.toml`) | [`core/DISCOVERY_ROUTING.md`](../core/DISCOVERY_ROUTING.md) |
-| Adaptive context compiler & rule cards | [`core/CONTEXT_COMPILER.md`](../core/CONTEXT_COMPILER.md) |
+| Adaptive context compiler & rule cards (Python library for tool builders) | [`core/CONTEXT_COMPILER.md`](../core/CONTEXT_COMPILER.md) |
 | Evidence, freshness, source coherence, privacy projection, safe writes | [`core/README.md`](../core/README.md) |
 
 ## 3. Retrieval, Languages & Teams
 
 | Topic | Document |
 |---|---|
-| Local SQLite FTS5 / BM25 index and cited context packs (`wayslate index`, `wayslate ask`) | [`docs/knowledge.md`](knowledge.md) |
+| Local search that updates itself, with cited context packs (`wayslate ask`, `wayslate index`) | [`docs/knowledge.md`](knowledge.md) |
 | English canonical rules, per-user language detection and names in any script (`wayslate lang`, `WAYSLATE_HUMAN`) | [`docs/i18n.md`](i18n.md) |
 | Cooperative per-user Git branches, hooks, receipts, and human merge gates | [`modules/team/README.md`](../modules/team/README.md) |
 | Release rollout updater for registered consumer repositories (`wayslate rollout`) | [`docs/rollout.md`](rollout.md) |
@@ -50,7 +67,7 @@ Choose the path that matches how you use Wayslate. Every level builds on the sam
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 35 commands including `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces and the `0.20.0` additions to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, the `0.20.0` additions and the work after them to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 
@@ -67,7 +84,9 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 
 Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserve existing page IDs and heading slugs for bookmarks. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`.
 
-Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Before a release, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` from a checkout to check version parity, packaging, examples, schemas and the generated site. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
+Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Before a release, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` from a checkout to check version parity, packaging, examples, schemas, the generated site and the size limits of the first text a model reads.
+
+The site links to raw files under the release tag. `.github/workflows/pages.yml` therefore publishes only when the tag `v<version>` from `pyproject.toml` exists on origin. Until then a push to `main` skips the deployment with a warning, and pushing the tag publishes the site from `main`. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
 
 ## Team safeguards
 

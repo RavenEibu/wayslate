@@ -665,7 +665,11 @@ def render_llms_txt(groups: list[dict], version: str) -> str:
     lines = [
         "# Wayslate",
         "",
-        f"> Wayslate {version} (Apache-2.0): portable knowledge, rules, and learning system for any AI assistant and any storage.",
+        f"> Wayslate {version} (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. "
+        "It is a local-first, federated context and learning environment. Learning means approved text, not model training.",
+        "",
+        "Profiles over one file format: Portable (web chat, no install), Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models), "
+        "Full (`wayslate start DIR`, several projects, teams, MCP).",
         "",
         "## Start Here",
         "",
@@ -700,6 +704,7 @@ def render_llms_full_txt(
         "",
         "License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate",
         f"Inventory: {inventory['cli_commands']} CLI commands, {inventory['active_skills']} active skills, {inventory['catalog_skills']} inactive catalog skills.",
+        "Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.",
         "This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.",
         "",
     ]

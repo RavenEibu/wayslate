@@ -1,6 +1,6 @@
 # Ask a repository question
 
-Ask a question and get the passages that answer it, each with a citation you can check. Search runs on your machine by default. Your standing rules are indexed too and lead the answer when they match. Drafts and proposals stay out.
+Ask a question and get the passages that answer it, each with a citation you can check. Search runs on your machine by default, and it always starts from your current files: new and edited text is picked up before each question. Your standing rules are indexed too and lead the answer when they match. Drafts and proposals stay out.
 
 If you used `wayslate start`, your project is already registered: private to your login in solo mode, shared with `--mode team`. From a code repository, `ask` finds its companion `<project>-context` folder. To add other sources, run `wayslate init-home` and edit `$WAYSLATE_HOME/config/knowledge.toml`. Give each repository a stable name for citations. Paths are relative to the home or absolute. Each directory has one configured name. Nested roots own their subtrees and apply their own visibility policy.
 
@@ -20,26 +20,33 @@ owner = "seat-a"
 Set the owner to the requester's OS login. Wayslate takes the identity from the OS account running the CLI. Session display names and model inputs cannot grant access. The built-in private root indexes `rules/core.md`, `rules/user.md`, `skills/`, `learning/applied/` and `library.md` under the home. Its owner defaults to the home directory owner on POSIX and the current login on Windows. Set the top-level `home_owner` to override it. Use an access-controlled home per seat. Anyone who can directly read the SQLite file can read its contents.
 
 ```sh
-wayslate index build
-wayslate index stats
-wayslate ask "How are references checked?" --budget 4096
+wayslate ask "How are references checked?" --budget 4096   # builds or refreshes the index first
 wayslate ask "How are references checked?" --shared --json > pack.json
 wayslate ask --shared --check answer.txt
 wayslate ask --feedback miss "Where are the reference rules?"
 wayslate index update                                      # only after changing your roots
+wayslate index stats
 ```
 
 Pass the pack to your model of choice. Text and JSON work offline. Use `--shared` for an export, even when you own private roots. The shared pack omits private sources and chunks with explicit references into inaccessible roots. Unqualified paths and aliases resolve inside their own repository. Authors control what they publish in shared source prose.
 
 ## Source selection and updates
 
-The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Each `ask` first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
+The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Each `ask`, and the MCP tool `wayslate_ask`, first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Indexing failures produce a warning and preserve the original action.
 
 If the refresh cannot finish, for example because another process holds the index for more than five seconds or a source folder is missing, `ask` answers from the last complete index and prints `Index: STALE`. With `--json`, the `index` field says `CURRENT` or `STALE`. To update only by hand, pass `--no-auto-update` to `ask` or `mcp`, or put this line above the first `[roots.*]` table in `config/knowledge.toml`:
 
 ```toml
 auto_update = false
 ```
+
+| Setting | Refreshes the index | Writes to disk |
+|---|---|---|
+| Default | Before every question | The index when files changed, and the receipt that `--check` reads |
+| `--no-auto-update`, or `auto_update = false` | Only when you run `wayslate index update` | The receipt only |
+| `--read-only` on `ask` or `mcp` | Never | Nothing at all |
+
+A running MCP server follows file edits on its own. After you upgrade Wayslate itself, restart the AI app or the server so that it loads the new code.
 
 Globs match case-sensitive root-relative paths, with `*` spanning directories. The default includes Markdown files. Hidden paths, symlinks, binary files and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks. Long paragraphs split at line boundaries. Each chunk carries an inclusive one-based range, file mtime, base Git commit if available, visibility and a path-derived evidence class. Rules files in the home are standing rules. Archived material is history.
 
