@@ -55,7 +55,7 @@ Profiles over one file format: Portable (web chat, no install), Lite (`wayslate 
 ## Reference
 
 - [CLI command reference (35)](docs/cli-reference.md): All 35 top-level CLI commands and the built-in MCP server.
-- [MCP server and AI clients](docs/mcp-integration.md): Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
+- [MCP server and AI clients](docs/mcp-integration.md): Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
 - [Tools and safety guards](docs/tools-reference.md): Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
 - [Configuration files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
 - [JSON schemas and contracts](docs/schemas.md): All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
