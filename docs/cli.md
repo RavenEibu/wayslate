@@ -456,6 +456,12 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
   model is needed. A file that is not in standard JSON layout is never reformatted without
   `--reformat`. The command is refused inside an agent session.
+  `hooks install` wires five hooks: `tool-guard` (needs `--root` and `--state`; also applies your `protect_repos`
+  and the project's commit format), `prompt-cards` (the rule cards for each request), `reload-start` and
+  `reload-compact` (the standing rules at session start and after compaction, within each client's byte limit), and
+  `draft-review` (holds a reply that contains a forbidden term, once per turn; `--audience NAME` adds that audience's
+  terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event
+  or, when the client only names its transcript, from the last assistant message there.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
   (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
   and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
