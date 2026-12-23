@@ -86,3 +86,13 @@ agent. If a check cannot be completed (Git fails, the receipt directory is unrea
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
 by default all four do. A shell command that runs another program (`python3 tool.py`) cannot be inspected: keep the
 operating system's permissions as the real boundary, as above.
+
+## Your own folder is covered too
+
+Hooks that `wayslate hooks install` writes live in your user folder, outside the project, so a guard that only
+watched the project would leave them open to a terminal. `gate guard` therefore also protects, by their resolved path:
+the client files that hold Wayslate hooks (the record of which they are is `config/hooks-installed.json` in your
+Wayslate home), that record, and your personal `rules/controls.toml`. Editing them, or removing or moving the folder
+that holds them (`rm -rf ~/.client`, `mv ~/.client ...`), is refused. The match is by path, not by name, so a folder
+with the same name somewhere else is a different place. The agent can still read them with its read tool. Removing the
+hooks yourself with `wayslate hooks remove` releases them.
