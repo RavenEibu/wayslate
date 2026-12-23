@@ -68,7 +68,7 @@ Use `team-status --include-remote --remote NAME` to compare local and remote-tra
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
+Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -359,6 +359,11 @@ id = "commit-review"
 topics = ["commit", "git commit", "push"]
 text = "Before committing, run the tests and read the diff once."
 ```
+
+A client that cannot run a hook still gets the same cards. Mark a card `always = true` (it then needs no `topics`) and
+`wayslate sync --rules` copies it into the client's rules file, within 600 bytes, after the core floor; and an MCP
+client can call the `wayslate_rule_cards` tool with the request, which returns the same text `rules card` prints.
+Topic cards need a hook or MCP; always-on cards work everywhere a rules file does.
 
 With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
