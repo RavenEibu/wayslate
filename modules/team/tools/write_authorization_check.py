@@ -23,6 +23,17 @@ def evaluate_intent(root, config, raw, approval=None):
         and approval.get("kind") in ("write", "governance")
     )
 
+    def own_task(operation):
+        """Keeping your own task current needs no approval; removing anything still does."""
+        return (operation.get("action") != "delete"
+                and any(under(operation["target"], path) for path in config.own_task_paths))
+
+    def classify(operation):
+        target = operation["target"]
+        if any(under(target, path) or under(path, target) for path in config.governance_paths):
+            return "governance"
+        return "own-task" if own_task(operation) else "write"
+
     def check(operation):
         if not isinstance(operation, dict) or operation.get("action") not in ("create", "update", "delete"):
             return "Specify a supported file action."
@@ -45,6 +56,8 @@ def evaluate_intent(root, config, raw, approval=None):
             return "Target requires a designated reviewer's governance approval for this intent."
         if not any(under(target, path) for path in config.writable_paths):
             return "Target is outside the configured write scope."
+        if own_task(operation):
+            return None
         if not approved:
             return "Provide human approval for the exact intent bytes."
         return None
@@ -52,8 +65,11 @@ def evaluate_intent(root, config, raw, approval=None):
     results = []
     for index, operation in enumerate(intent["operations"]):
         reason = check(operation)
-        results.append({"operation": index + 1, "decision": "DENY" if reason else "ALLOW",
-                        "reason": reason or "The approved intent covers this file operation."})
+        kind = classify(operation) if isinstance(operation, dict) and valid_path(operation.get("target")) else None
+        allowed_text = ("Maintaining your own task needs no approval." if kind == "own-task" and not approved
+                        else "The approved intent covers this file operation.")
+        results.append({"operation": index + 1, "decision": "DENY" if reason else "ALLOW", "class": kind,
+                        "reason": reason or allowed_text})
     return {"decision": "DENY" if any(item["decision"] == "DENY" for item in results) else "ALLOW",
             "intent_sha256": digest, "operations": results}
 

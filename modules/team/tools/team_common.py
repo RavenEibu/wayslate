@@ -84,6 +84,7 @@ class Config:
     receipt_dir: str
     task_root: str
     task_status_file: str
+    own_task_paths: tuple = ()
 
     def own_branch(self, login):
         if not isinstance(login, str) or not LOGIN.fullmatch(login):
@@ -97,7 +98,7 @@ class Config:
 def load_config(root, path=None):
     path = path or git_dir(root) / "wayslate-team.toml"
     data = tomllib.loads(path.read_text(encoding="utf-8"))
-    list_keys = ("reviewers", "protected_paths", "governance_paths", "writable_paths")
+    list_keys = ("reviewers", "protected_paths", "governance_paths", "writable_paths", "own_task_paths")
     for key, value in data.items():
         if key in list_keys:
             if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
@@ -132,13 +133,19 @@ def load_config(root, path=None):
         raise Blocked("Invalid token environment variable name.")
     if not config.reviewers or not all(LOGIN.fullmatch(login) for login in config.reviewers):
         raise Blocked("Configure at least one designated reviewer login.")
-    paths = (*config.protected_paths, *config.governance_paths, *config.writable_paths,
+    paths = (*config.protected_paths, *config.governance_paths, *config.writable_paths, *config.own_task_paths,
              config.receipt_dir, config.task_root, config.task_status_file)
     if not all(valid_path(path) for path in paths):
         raise Blocked("Policy paths must be literal repository-relative paths.")
     if any(under(config.receipt_dir, path) or under(path, config.receipt_dir)
            for path in (*config.protected_paths, *config.governance_paths)):
         raise Blocked("The receipt directory overlaps a protected or governance path.")
+    for own in config.own_task_paths:
+        # Self-service paths must be writable and can never reach protected or governance ones.
+        if (not any(under(own, path) for path in config.writable_paths)
+                or any(under(own, path) or under(path, own)
+                       for path in (*config.protected_paths, *config.governance_paths))):
+            raise Blocked("Own-task paths must sit inside writable paths and outside protected or governance paths.")
     return config
 
 

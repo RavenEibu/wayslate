@@ -352,6 +352,23 @@ command for the need (`Try: wayslate check`); `--json` adds a `commands` list. T
 `tools/wayslate/command_index.py`, works from `wayslate.pyz`, and a test checks that every command in it
 parses and is documented.
 
+## Rule cards
+
+`wayslate rules card --query "ready to commit"` prints the short rules that apply to a request, from
+`rules/cards.toml` in the workspace and in your Wayslate home (or `--cards FILE`). A request that names
+no topic gets nothing. Cards are data, matching is deterministic (case, accents and whole words, so
+"commit" does not fire on "committee") and nothing needs a model or the network:
+
+```toml
+[[card]]
+id = "commit-review"
+topics = ["commit", "git commit", "push"]
+text = "Before committing, run the tests and read the diff once."
+```
+
+With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
+prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
