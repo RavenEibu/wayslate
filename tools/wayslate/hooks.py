@@ -20,12 +20,16 @@ from .hook_clients import CLIENTS
 
 # id -> what runs, when. `event` is neutral; hook_clients maps it to the client's own name.
 DEFINITIONS = {
-    "tool-guard": {
-        "event": "before-tool",
-        "match": None,
-        "needs": ("root", "state"),
-        "timeout": 10,
-    },
+    # Keep the gate's own surface, protected repositories and commit formats out of an agent's reach.
+    "tool-guard": {"event": "before-tool", "match": None, "needs": ("root", "state"), "timeout": 10},
+    # Show the short rule cards that apply to what the person just asked.
+    "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10},
+    # Hand the standing rules back at session start and after compaction, within the client's limit.
+    "reload-start": {"event": "session-start", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
+    "reload-compact": {"event": "after-compact", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
+    # Hold a reply that holds a forbidden term, once per turn.
+    "draft-review": {"event": "stop", "match": None, "needs": (), "timeout": 15, "client_args": ("format",),
+                     "fixed_args": ("--mode", "block")},
 }
 OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:\.pyz)?|__main__\.py)[\"']?\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)")
 
@@ -53,7 +57,7 @@ def launcher(portable=None, python=None):
     return ["wayslate"]
 
 
-def command_for(identifier, options, words):
+def command_for(identifier, options, words, client):
     definition = DEFINITIONS[identifier]
     extra = []
     for name in definition["needs"]:
@@ -61,6 +65,11 @@ def command_for(identifier, options, words):
         if not value:
             raise HookError(f"Hook {identifier} needs --{name}")
         extra += [f"--{name}", str(value)]
+    for name in definition.get("client_args", ()):
+        extra += {"limit": ["--limit", str(client["context_limit"])], "format": ["--format", client["decision"]]}[name]
+    extra += definition.get("fixed_args", ())
+    if identifier == "draft-review" and options.get("audience"):
+        extra += ["--audience", options["audience"]]
     return subprocess_quote([*words, "hooks", "run", identifier, *extra])
 
 
@@ -132,7 +141,7 @@ def install_plan(client_name, data, identifiers, options, words):
     client = CLIENTS[client_name]
     wanted = {}
     for identifier in identifiers:
-        event, group = _desired(client, identifier, command_for(identifier, options, words))
+        event, group = _desired(client, identifier, command_for(identifier, options, words, client))
         wanted.setdefault(event, []).append(group)
     hooks = data.get("hooks")
     if hooks is not None and not isinstance(hooks, dict):
@@ -192,12 +201,18 @@ def diff(old, new, name):
 
 
 def run_hook(args):
-    if args.hook not in DEFINITIONS:
-        print("Unknown hook", file=sys.stderr)
-        return 2
+    from . import cards, drafts, reload
     if args.hook == "tool-guard":
         return agent_guard.run(args)
-    return 0
+    if args.hook == "prompt-cards":
+        return cards.run(args)
+    if args.hook in ("reload-start", "reload-compact"):
+        args.event = args.hook.split("-")[1]
+        return reload.run(args)
+    if args.hook == "draft-review":
+        return drafts.run(args)
+    print("Unknown hook", file=sys.stderr)
+    return 2
 
 
 def registry_path():
@@ -282,16 +297,17 @@ def _apply(args, build):
 
 def _options(args):
     return {"root": args.root.resolve() if args.root else None,
-            "state": args.state.resolve() if args.state else None}
+            "state": args.state.resolve() if args.state else None, "audience": args.audience}
 
 
 def run_install(args):
     words = launcher(args.portable, args.python)
-    identifiers = list(args.only or DEFINITIONS)
+    options = _options(args)
+    # Without --only, install every hook whose inputs were given (the tool guard needs --root and --state).
+    identifiers = list(args.only or [name for name, d in DEFINITIONS.items() if all(options.get(n) for n in d["needs"])])
     unknown = [i for i in identifiers if i not in DEFINITIONS]
     if unknown:
         raise HookError("Unknown hook " + unknown[0])
-    options = _options(args)
     return _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
 
 
@@ -368,6 +384,7 @@ def register(commands):
     install.add_argument("--python", help="interpreter to put before the portable path")
     install.add_argument("--root", type=Path)
     install.add_argument("--state", type=Path)
+    install.add_argument("--audience", help="draft-review: also refuse the terms listed for this audience")
     install.set_defaults(run=_guarded(run_install))
 
     remove = actions.add_parser("remove", help="remove only the hooks Wayslate added")
@@ -381,6 +398,17 @@ def register(commands):
     show.set_defaults(run=_guarded(run_status))
 
     hook = actions.add_parser("run", help="run one hook; clients call this")
-    hook.add_argument("hook")
-    agent_guard.add_arguments(hook)
+    each = hook.add_subparsers(dest="hook", required=True, metavar="HOOK")
+    from . import cards, drafts, reload
+    guard = each.add_parser("tool-guard")
+    agent_guard.add_arguments(guard)
+    prompt = each.add_parser("prompt-cards")
+    cards.add_arguments(prompt)
+    for name in ("reload-start", "reload-compact"):
+        reloading = each.add_parser(name)
+        reload.add_arguments(reloading)
+    review = each.add_parser("draft-review")
+    drafts.add_arguments(review)
+    for sub in (guard, prompt, review, *each.choices.values()):
+        sub.set_defaults(run=run_hook)
     hook.set_defaults(run=run_hook)
