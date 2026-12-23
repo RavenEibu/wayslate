@@ -363,6 +363,14 @@ text = "Before committing, run the tests and read the diff once."
 With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
 
+## Reloading rules after compaction
+
+`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
+start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
+rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
+a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
+`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
