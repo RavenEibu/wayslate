@@ -345,6 +345,19 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Verifying a copy by hand
+
+`wayslate selfcheck` starts a Lite and a Full workspace in a throwaway home, runs `check`, `doctor`, `replay` and
+the hook and rule smoke tests, and prints one line you can paste into a review:
+
+```
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.22.0 commit=1a2b3c4
+```
+
+It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
+and exits non-zero on any failure. Inside a checkout, `wayslate selfcheck --suite` also runs the manifest and site
+gates and the unit tests CI runs. It is optional, and it complements CI: it does not replace the macOS job.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
