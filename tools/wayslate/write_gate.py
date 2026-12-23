@@ -9,6 +9,7 @@ import tempfile
 import time
 
 from . import agent_guard, commit_format
+from .hook_clients import ATTRIBUTION_SIGNATURES
 from .agent_guard import in_agent_session
 
 
@@ -72,7 +73,7 @@ _TRAILER = re.compile(
     r"|^(?:authored|written|created|made)\s+with\b",
     re.IGNORECASE,
 )
-_SIGNATURE = re.compile(r"noreply@anthropic\.com|claude\.com/claude-code", re.IGNORECASE)
+_SIGNATURE = re.compile("|".join(ATTRIBUTION_SIGNATURES), re.IGNORECASE)
 
 
 def check_message(message, policy=None, branch=None):
