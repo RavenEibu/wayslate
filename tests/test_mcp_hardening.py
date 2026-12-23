@@ -78,7 +78,7 @@ class PolicyTests(Fixture):
 
     def test_new_tools_and_private_rules_resource(self):
         self.populate()
-        self.assertEqual(len(mcp_server.TOOLS), 15)
+        self.assertEqual(len(mcp_server.TOOLS), 16)
         error, text = self.call("rules_list")
         self.assertFalse(error, text)
         self.assertEqual([(r["scope"], r["text"]) for r in json.loads(text)["rules"]],
