@@ -73,7 +73,7 @@ class Portable(unittest.TestCase):
             base = Path(folder).resolve()
             pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
             root = workspace(base / "w", "full", 400, extra=300)
-            env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(base / "home"),
+            env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),
                    "XDG_CACHE_HOME": str(base / "cache")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "doctor", str(root)], cwd=base, env=env,
                                  capture_output=True, text=True)

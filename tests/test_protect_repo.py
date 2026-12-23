@@ -170,7 +170,7 @@ class Broker(Base):
 class Portable(Base):
     def test_the_archive_enforces_receipts_without_an_installation(self):
         pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache"),
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache"),
                "WAYSLATE_HOME": str(self.base / "home"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
 
         def guard(path):
