@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: ["main"]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: macOS architecture for this manual verification
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-latest
 
 permissions:
   contents: read
@@ -30,7 +38,8 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
-          - os: macos-latest
+          # Use the Intel pool for routine checks. Manual runs can also verify ARM64.
+          - os: ${{ inputs.macos_runner || 'macos-15-intel' }}
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
