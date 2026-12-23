@@ -197,6 +197,7 @@ wayslate sync --rules --dry-run                                        # preview
 | Team branches, review gates and receipts | [`modules/team/README.md`](modules/team/README.md) |
 | JSON schemas | [`contracts/`](contracts/README.md) |
 | Upgrades across many repositories | [`docs/rollout.md`](docs/rollout.md) |
+| Version numbers and release checklist (Spanish) | [`docs/releasing.md`](docs/releasing.md) |
 | Release checks (from a checkout) | `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` |
 
 ## How Wayslate Works
