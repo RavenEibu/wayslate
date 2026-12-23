@@ -1,3 +1,5 @@
 #!/bin/sh
 set -eu
-exec wayslate gate consume --root "${WAYSLATE_PRODUCT_ROOT:?}" --state "${WAYSLATE_GATE_STATE:?}" edit -- "$@"
+# WAYSLATE may name the portable archive, for example: WAYSLATE="python3 /path/to/wayslate.pyz"
+WAYSLATE=${WAYSLATE:-wayslate}
+exec $WAYSLATE gate consume --root "${WAYSLATE_PRODUCT_ROOT:?}" --state "${WAYSLATE_GATE_STATE:?}" edit -- "$@"
