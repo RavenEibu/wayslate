@@ -127,6 +127,20 @@ def newest_rules(rules, limit):
     return "\n".join(lines).strip("\n"), len(kept)
 
 
+def _always_cards(root):
+    """Cards marked `always` in rules/cards.toml, for clients that cannot run a hook."""
+    from . import cards
+    try:
+        text = cards.always_text(root / "rules" / "cards.toml")
+    except ValueError as error:
+        warn(f"rules/cards.toml was not copied: {error}")
+        return ""
+    if has_secret(text):
+        warn("rules/cards.toml may contain a secret value, so its always-on cards were not copied")
+        return ""
+    return f"## Cards (always on)\n{text}\n" if text else ""
+
+
 def render(root, cap):
     """Return the managed block with LF line endings: the invariant floor, then the approved rules."""
     source = root / "rules" / "user.md"
@@ -140,7 +154,8 @@ def render(root, cap):
         raise ValueError("rules/user.md contains a managed block marker")
     text = text.replace("\r\n", "\n").strip()
     invariant = floor.render(root=root)
-    limit = cap - len(invariant.encode("utf-8"))
+    always = _always_cards(root)
+    limit = cap - len(invariant.encode("utf-8")) - len(always.encode("utf-8"))
     notice = ""
     if len(text.encode("utf-8")) > limit:
         rules = split_rules(text)
@@ -152,7 +167,7 @@ def render(root, cap):
             f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
             "A project's stricter rule wins.\n\n"
-            f"{invariant}\n{notice}{text}\n{END.decode()}").encode("utf-8")
+            f"{invariant}\n{always}{notice}{text}\n{END.decode()}").encode("utf-8")
 
 
 def digest(block):

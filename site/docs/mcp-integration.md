@@ -68,6 +68,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 | `wayslate_skill_read` | Read the full `SKILL.md` body of a specific skill on demand. Use an active name. Catalog entries need activation first. `{"name": "diagnose"}` |
 | `wayslate_learn` | Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op. `{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}` |
 | `wayslate_rules_list` | Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use `core` or `user` to read one file. `{"scope": "user"}` |
+| `wayslate_rule_cards` | Return the short rule cards that apply to a request, from `rules/cards.toml` in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed. `{"query": "ready to commit"}` |
 | `wayslate_review_list` | List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal. `{"inbox": true}` |
 | `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails. `{}` |
 | `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output. `{}` |
