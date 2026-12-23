@@ -8,9 +8,19 @@ HTML page: `quickstart.html`
 
 This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later.
 
-## Choose a profile
+## Choose a size and a way to run it
 
-All three profiles use one file format. Starting small costs nothing later.
+Two choices that do not depend on each other, on one file format. Starting small costs nothing later.
+
+- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small windows (models of about 1B to 4B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
+- **How to run it: installed or portable.** Installed means the `wayslate` command. Portable needs no installation, no network and no local AI: run the single file `python3 wayslate.pyz ...`, or paste a prompt into any chat (no commands, only the rules and the files).
+
+|  | Installed | Portable (nothing to install) |
+| --- | --- | --- |
+| **Lite** | `wayslate start DIR --profile lite` | `python3 wayslate.pyz start DIR --profile lite`, or the Lite Web prompt in a chat |
+| **Full** | `wayslate start DIR` | `python3 wayslate.pyz start DIR`, or the three-file prompt in a chat |
+
+Hooks can point at `wayslate.pyz` too (`wayslate hooks install --portable PATH`), and `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.
 
 |  | Wayslate Portable | Wayslate Lite | Wayslate Full |
 | --- | --- | --- | --- |

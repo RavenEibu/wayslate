@@ -21,7 +21,7 @@ Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the an
 
 ### CLI quickstart (`docs/quickstart.md`)
 Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
-Sections: Choose a profile; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.

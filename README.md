@@ -39,9 +39,23 @@ A cloud assistant still sees what you share with it. See [what leaves your devic
 | Already using AI chats every day | [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat that can open links |
 | A developer or operator | [Option B](#option-b-run-the-full-engine-anywhere-cli-mcp-server-or-single-file-zipapp), then [Fast paths](#fast-paths-for-developers-and-operators) | Python 3.11+ |
 
-## Choose a profile
+## Choose a size and a way to run it
 
-All three use the **same file format**, so you can start small and grow in the same folder.
+Two choices that do not depend on each other. Every combination uses the **same file format**, so you can start small and grow in the same folder.
+
+- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small windows (models of about 1B to 4B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
+- **How to run it: installed or portable.** Installed means the `wayslate` command. Portable needs no installation, no network and no local AI: run the single file `python3 wayslate.pyz ...` (every command, hook and check works from it), or paste a prompt into any chat (no commands, only the rules and the files).
+
+| | Installed | Portable (nothing to install) |
+|---|---|---|
+| **Lite** | `wayslate start DIR --profile lite` | `python3 wayslate.pyz start DIR --profile lite`, or the [Lite Web prompt](START_WITH_AI.md#lite-portable) in a chat |
+| **Full** | `wayslate start DIR` | `python3 wayslate.pyz start DIR`, or the three-file prompt in a chat |
+
+Hooks that connect Wayslate to your AI client can point at `wayslate.pyz` too (`wayslate hooks install --portable PATH`), and `wayslate doctor` tells *portable*, *installed* and *connected* apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.
+
+### The three starting points
+
+The older names below are starting points on those two choices: **Portable** is the chat prompt, **Lite** and **Full** are sizes.
 
 | | **Wayslate Portable** | **Wayslate Lite** | **Wayslate Full** |
 |---|---|---|---|
@@ -241,7 +255,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.21.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with three profiles over one file format (Portable, Lite, Full), a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that refreshes itself and puts your standing rules first, `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.21.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 35 in total) with two independent choices over one file format (size: Lite or Full; way to run: installed or portable), a closed loop from lesson to live rule (`learn`, `review`, `rules`, transactional `apply`), one workspace layout for folders, drives and companion `<project>-context` repositories, ranked retrieval that refreshes itself and puts your standing rules first, `sync --rules` for every installed client, an MCP `2025-03-26` server with `--read-only` and `--shared-only`, operator receipts for `local_fs` and `webdav` storage writes, release rollout with backward-compatible lockfiles, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

@@ -29,7 +29,10 @@ Help reads and writes nothing in your home. An unknown topic exits 2 and lists t
 
 ## Which profile do I need?
 
-All profiles use the same file format, so moving up keeps your files.
+All profiles use the same file format, so moving up keeps your files. There are two independent choices: the **size**
+(Lite or Full, which follows the project and your model's window) and **how you run it** (installed, or portable with
+`python3 wayslate.pyz ...`: no install, no network, no local AI). Each size works in both ways; `[model] context_tokens`
+plus `wayslate doctor` tells you whether the first read fits your window.
 
 | Profile | Start | Best for |
 |---|---|---|
