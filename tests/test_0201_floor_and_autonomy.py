@@ -5,7 +5,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 import unittest
 from contextlib import redirect_stderr
@@ -14,7 +13,7 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
-from tests._env import isolated_env
+from tests._env import TemporaryWorkspace, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/bin/wayslate"
@@ -38,7 +37,7 @@ def full_description(name):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.base = Path(self.enterContext(TemporaryWorkspace())).resolve()
         self.env = isolated_env(self.base)
         self.home = Path(self.env["WAYSLATE_HOME"])
         self.account = Path(self.env["HOME"])
