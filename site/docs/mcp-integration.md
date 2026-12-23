@@ -54,7 +54,7 @@ The server can read rules and capture lessons. It cannot approve them: saving a 
 
 Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.
 
-## All 15 MCP tools exposed
+## All 16 MCP tools exposed
 
 | MCP tool | Usage and example arguments |
 | --- | --- |

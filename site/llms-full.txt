@@ -135,7 +135,7 @@ Sections: Find a command by task; Daily & MCP commands; Home, skills, and rule g
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
 ### Tools and safety guards (`docs/tools-reference.md`)
 Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
