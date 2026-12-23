@@ -16,6 +16,9 @@ reviewers = ["reviewer"]
 protected_paths = ["private-inputs"]
 governance_paths = ["policy", "AGENTS.md", "learning/accepted"]
 writable_paths = ["src", "docs", "tasks", "coordination", "learning/candidates"]
+# Your own task folders: keeping them current needs no per-intent approval (deleting still does).
+# Optional. Must sit inside writable_paths and outside protected and governance paths.
+own_task_paths = ["tasks/own"]
 receipt_dir = "coordination"
 task_root = "tasks"
 task_status_file = "current.md"
