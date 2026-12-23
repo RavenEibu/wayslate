@@ -127,6 +127,20 @@ def newest_rules(rules, limit):
     return "\n".join(lines).strip("\n"), len(kept)
 
 
+def _always_cards(root):
+    """Cards marked `always` in rules/cards.toml, for clients that cannot run a hook."""
+    from . import cards
+    try:
+        text = cards.always_text(root / "rules" / "cards.toml")
+    except ValueError as error:
+        warn(f"rules/cards.toml was not copied: {error}")
+        return ""
+    if has_secret(text):
+        warn("rules/cards.toml may contain a secret value, so its always-on cards were not copied")
+        return ""
+    return f"## Cards (always on)\n{text}\n" if text else ""
+
+
 def render(root, cap):
     """Return the managed block with LF line endings: the invariant floor, then the approved rules."""
     source = root / "rules" / "user.md"
@@ -140,7 +154,8 @@ def render(root, cap):
         raise ValueError("rules/user.md contains a managed block marker")
     text = text.replace("\r\n", "\n").strip()
     invariant = floor.render(root=root)
-    limit = cap - len(invariant.encode("utf-8"))
+    always = _always_cards(root)
+    limit = cap - len(invariant.encode("utf-8")) - len(always.encode("utf-8"))
     notice = ""
     if len(text.encode("utf-8")) > limit:
         rules = split_rules(text)
@@ -152,7 +167,7 @@ def render(root, cap):
             f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
             "A project's stricter rule wins.\n\n"
-            f"{invariant}\n{notice}{text}\n{END.decode()}").encode("utf-8")
+            f"{invariant}\n{always}{notice}{text}\n{END.decode()}").encode("utf-8")
 
 
 def digest(block):
@@ -247,7 +262,29 @@ def skip_link(target, names):
     return True
 
 
-def sync(root, configured, selected, *, dry_run=False):
+def follow_link(target, label, follow, dry_run):
+    """Return the file to write for a rules file that is a symbolic link, or None to skip it.
+
+    The real file is always named. It is written only when the person asked (--follow-links) or confirms at a
+    terminal; a preview never writes and never asks.
+    """
+    if not is_link(target):
+        return target
+    real = target.resolve()
+    if not real.is_file() or real.is_symlink():
+        warn(f"{label}: {target} is a symbolic link that does not lead to a regular file, skipped")
+        return None
+    print(f"{label}: {target} is a symbolic link to {real}")
+    if dry_run:
+        print(f"{label}: the block would be written into {real} with --follow-links")
+        return None
+    if follow or (sys.stdin.isatty() and input(f"Write the rules block into {real}? Type yes to continue: ").strip().lower() == "yes"):
+        return real
+    warn(f"{label}: {target} is a symbolic link, skipped. Add the block to {real} yourself, or run again with --follow-links")
+    return None
+
+
+def sync(root, configured, selected, *, dry_run=False, follow=False):
     """Install or refresh the block for the selected clients."""
     records = load_receipt(root)
     groups = {}
@@ -263,7 +300,8 @@ def sync(root, configured, selected, *, dry_run=False):
     failed = False
     for target, names in groups.items():
         label = ", ".join(names)
-        if skip_link(target, label):
+        target = follow_link(target, label, follow, dry_run)
+        if target is None:
             continue
         if "codex" in names and (target.parent / "AGENTS.override.md").exists():
             warn(f"codex: {target.parent / 'AGENTS.override.md'} overrides AGENTS.md, so Codex may not load these rules")
