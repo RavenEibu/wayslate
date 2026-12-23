@@ -33,7 +33,7 @@ class SliceRepo(unittest.TestCase):
         (self.ws / "CONTEXT.toml").write_text(
             '[projects.p]\n[[sources]]\nid = "code"\nproject = "p"\npath = "../code"\n'
             '[[sources]]\nid = "loose"\nproject = "p"\npath = "../code/notes.md"\n', encoding="utf-8")
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base)}
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base)}
 
     def slice(self, file, *extra, python=None, **kwargs):
         command = python or [sys.executable, str(ROOT / "tools/bin/wayslate")]
@@ -43,7 +43,7 @@ class SliceRepo(unittest.TestCase):
 
     def test_the_declared_repository_is_verified_and_reported(self):
         code, result = self.slice(self.repo / "notes.md", "--source", "code", "--commit", "HEAD")
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 0, result)
         self.assertEqual(result["repo"]["source"], "code")
         self.assertEqual(len(result["repo"]["commit"]), 40)
         code, result = self.slice(self.repo / "notes.md", "--source", "code")
@@ -72,12 +72,17 @@ class SliceRepo(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("repo", result)
 
+    def test_crlf_on_disk_and_lf_in_the_commit_are_the_same_file(self):
+        (self.repo / "notes.md").write_bytes(b"# Title\r\n\r\nBody\r\n")
+        code, result = self.slice(self.repo / "notes.md", "--source", "code", "--commit", "HEAD")
+        self.assertEqual(code, 0, result)
+
     def test_the_archive_verifies_without_an_installation(self):
         pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache")}
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache")}
         code, result = self.slice(self.repo / "notes.md", "--source", "code", "--commit", "HEAD",
                                   python=[sys.executable, "-I", str(pyz)], env=env)
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 0, result)
         self.assertEqual(result["repo"]["source"], "code")
 
 
