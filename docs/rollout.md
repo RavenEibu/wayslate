@@ -137,9 +137,24 @@ before proposing a regression. Only an approved and tested import changes the
 adopted commit. Keep project policy, evidence and personal state in their stores.
 
 Work deployments can import a reviewed public kit through their own internal
-approval process. Nothing flows back from work deployments, including metadata,
-examples or lesson candidates. The general rollout excludes work, work-* and
-corporate scopes even if the registry omits exclusions. Keep them explicitly
-excluded in local registries as well. For other deployments, obtain consent,
+approval process. The general rollout excludes work, work-* and corporate scopes
+even if the registry omits exclusions. Keep them explicitly excluded in local
+registries as well.
+
+**What may return is a mechanism. What never returns is content.** A mechanism
+is a way of working that makes sense without knowing the domain it came from: a
+check, a hook, a file format, a command, a test technique, or a rule written to
+apply to any project. It can be proposed to Wayslate only after a person at the
+deployment rewrites it from the requirement, with synthetic examples, and
+approves the exact text before it leaves. Content never returns: data, real
+examples, task records, lesson candidates as written, domain findings, logs,
+counts, hostnames, names of systems, customers or people, or the fact that a
+particular deployment adopted something.
+
+A quick test: could someone who has never seen the deployment understand and use
+the proposal, and would removing the deployment change nothing in it? If you
+must explain the domain to make it make sense, it is content. Return happens
+only by explicit human submission, never through an updater, observer or sync.
+For other deployments, obtain consent,
 rewrite a reusable finding with synthetic examples, check privacy and submit
 it for human review. Never copy a private record into a public proposal.
