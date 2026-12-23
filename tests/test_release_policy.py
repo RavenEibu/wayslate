@@ -17,6 +17,13 @@ from wayslate.release_policy import check_changelog, check_release
 
 
 class ReleasePolicyTests(unittest.TestCase):
+    def test_policy_is_reachable_from_all_entry_points(self):
+        self.assertTrue((ROOT / "docs/releasing.md").is_file())
+        for name in ("README.md", "CONTRIBUTING.md"):
+            self.assertIn("](docs/releasing.md)", (ROOT / name).read_text(encoding="utf-8"))
+        self.assertIn('href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md"',
+                      (ROOT / "site/index.html").read_text(encoding="utf-8"))
+
     def test_increment_and_declaration(self):
         for version, kind in (("0.22.0", "MENOR"), ("0.21.1", "PARCHE"), ("1.0.0", "MAYOR")):
             text = f"## {version}\n\nTipo: {kind}\n\nRelease notes\n\n## 0.21.0\n"

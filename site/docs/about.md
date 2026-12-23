@@ -55,9 +55,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-See the [version policy and release checklist](https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md) (in Spanish) for how we number, audit and publish releases.
-
-The current version is **`0.21.0`**, with 35 CLI commands, 36 active skills and 100 optional ones. What it brings:
+The current version is **`0.21.0`**, with 36 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
 - **Three profiles, one file format.** [Portable, Lite and Full](quickstart.md#choose-a-profile) share the same files, and moving up keeps them.
 - **Search that updates itself.** [`ask`](knowledge.md) reads your latest edits before it answers. You can turn that off, and `--read-only` writes nothing.

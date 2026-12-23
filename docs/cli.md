@@ -308,7 +308,16 @@ wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
 wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
+
+# 4. Prove which repository and commit the text came from
+wayslate slice ../code/notes.md --section Goal --json --workspace . --source code --commit HEAD
 ```
+
+`--source ID` checks that the file lies inside the repository a `[[sources]]` entry of the workspace's `CONTEXT.toml`
+declares (its `path` must be the root of a Git repository) and adds a `repo` object with the source, the repository
+root and `HEAD`. A file from any other repository fails with `SLICE_REPO_MISMATCH`. Add `--commit REV` to require the
+file on disk to equal that commit byte for byte (`SLICE_COMMIT_MISMATCH` otherwise); without it `repo.clean` says
+whether the file has local changes. This runs from `wayslate.pyz` with Git and the standard library only.
 
 ## Full-environment diagnostics (`wayslate doctor`)
 
@@ -345,6 +354,47 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
+
+## Verifying a copy by hand
+
+`wayslate selfcheck` starts a Lite and a Full workspace in a throwaway home, runs `check`, `doctor`, `replay` and
+the hook and rule smoke tests, and prints one line you can paste into a review:
+
+```
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.22.0 commit=1a2b3c4
+```
+
+It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
+and exits non-zero on any failure. Inside a checkout, `wayslate selfcheck --suite` also runs the manifest and site
+gates and the unit tests CI runs. It is optional, and it complements CI: it does not replace the macOS job.
+
+## Finding the right command
+
+When `wayslate route --query "is everything ok"` matches no project, it still answers with the documented
+command for the need (`Try: wayslate check`); `--json` adds a `commands` list. The index is plain data in
+`tools/wayslate/command_index.py`, works from `wayslate.pyz`, and a test checks that every command in it
+parses and is documented.
+
+## Personal controls
+
+Put controls only you want in `rules/controls.toml` inside your Wayslate home, and shared ones in a
+`[controls]` table of the project's `CONTEXT.toml`. The two are merged by union, so a personal file adds to
+the project's controls and neither a project nor the Lite profile can remove what you added:
+
+```toml
+[controls]
+deny_terms = ["a-private-word"]      # refused in drafts and output (3 to 64 characters)
+protect_repos = ["/srv/product"]     # absolute paths that need a receipt
+require_receipt = ["commit", "push"] # edit, commit, push, merge-request
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-codename"]
+```
+
+There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
+changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
+of terms. It works from `wayslate.pyz`.
 
 ## Rule cards
 

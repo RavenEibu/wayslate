@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CLI command reference (35): Wayslate Docs</title>
-  <meta name="description" content="All 35 top-level CLI commands and the built-in MCP server.">
+  <title>CLI command reference (36): Wayslate Docs</title>
+  <meta name="description" content="All 36 top-level CLI commands and the built-in MCP server.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <link rel="alternate" type="text/markdown" href="cli-reference.md">
@@ -113,7 +113,7 @@
       <div class="side-group">
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference" class="active" aria-current="page">CLI command reference (35)</a></li>
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference" class="active" aria-current="page">CLI command reference (36)</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -125,8 +125,8 @@
 
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Reference</div>
-      <h1 tabindex="-1">CLI command reference (35)</h1>
-      <p class="doc-lead">All 35 top-level CLI commands and the built-in MCP server.</p>
+      <h1 tabindex="-1">CLI command reference (36)</h1>
+      <p class="doc-lead">All 36 top-level CLI commands and the built-in MCP server.</p>
       <p class="doc-alt-link"><a class="inline-link" href="cli-reference.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-find-a-command-by-task">Find a command by task</h2>
       <div class="doc-table-wrap">
@@ -156,7 +156,7 @@
               <td><code>wayslate start</code></td>
               <td>Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code>--profile lite</code> writes only four short files, and <code>--profile full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code>--no-sync-rules</code> or <code>--no-sync</code> to skip).<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
             </tr>
-            <tr id="sec-rules" data-entry="rules"><td><code>wayslate rules</code></td><td><code>list</code> shows the project, personal and core rules, and the skills that start on their own. <code>add</code> saves one rule you approved (<code>--workspace DIR</code> or <code>--global</code>). It asks first, and needs <code>--yes</code> without a terminal. Team workspaces get a proposal. <code>check</code> and <code>explain</code> compare <a href="about.html">private methods</a> with project policy. <code>card</code> prints the short rule cards whose topics appear in a request (from <code>rules/cards.toml</code>), and nothing when none apply. <code>reload</code> prints the standing rules within a byte limit (<code>--event start|compact --limit N</code>): the core floor first and never cut, then the project's rules, then yours, newest first.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" --global</code></td></tr>
+            <tr id="sec-rules" data-entry="rules"><td><code>wayslate rules</code></td><td><code>list</code> shows the project, personal and core rules, and the skills that start on their own. <code>add</code> saves one rule you approved (<code>--workspace DIR</code> or <code>--global</code>). It asks first, and needs <code>--yes</code> without a terminal. Team workspaces get a proposal. <code>check</code> and <code>explain</code> compare <a href="about.html">private methods</a> with project policy. <code>card</code> prints the short rule cards whose topics appear in a request (from <code>rules/cards.toml</code>), and nothing when none apply. <code>reload</code> prints the standing rules within a byte limit (<code>--event start|compact --limit N</code>): the core floor first and never cut, then the project's rules, then yours, newest first. <code>controls</code> shows the hardening controls in force for you, project and personal merged; the personal ones can only add.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" --global</code></td></tr>
             <tr id="sec-ask" data-entry="ask">
               <td><code>wayslate ask</code></td>
               <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>). It refreshes the index first, unless you pass <code>--no-auto-update</code> or <code>--read-only</code>. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
@@ -207,6 +207,7 @@
               <td>Link active skills into installed AI clients. <code>--rules</code> also copies the core rules, the automatic triggers and your personal rules into each client&rsquo;s global rules file. A symbolic link is shown with the real file it leads to and skipped, unless you add <code>--follow-links</code> (or confirm at a terminal) to write into that file; the link stays. It keeps the newest rules when space runs out. <code>--unsync</code> disconnects a client. Preview with <code>--dry-run</code>.<br><code class="cli-example">wayslate sync --only codex --dry-run</code></td>
             </tr>
             <tr id="sec-gate" data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
+            <tr id="sec-selfcheck" data-entry="selfcheck"><td><code>wayslate selfcheck</code></td><td>Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code>--suite</code>, inside a checkout, also runs the unit tests.<br><code class="cli-example">wayslate selfcheck --json</code></td></tr>
             <tr id="sec-apply" data-entry="apply">
               <td><code>wayslate apply</code></td>
               <td>Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require <code>--yes</code>. <code>--no-sync</code> leaves client folders alone.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
@@ -250,7 +251,7 @@
             </tr>
             <tr id="sec-route" data-entry="route">
               <td><code>wayslate route</code></td>
-              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
+              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). When nothing matches, it also prints the documented command for the need (<code>Try: wayslate check</code>); with <code>--json</code> they are in <code>commands</code>. Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
             </tr>
             <tr id="sec-where" data-entry="where">
               <td><code>wayslate where</code></td>
@@ -266,7 +267,7 @@
             </tr>
             <tr id="sec-slice" data-entry="slice">
               <td><code>wayslate slice</code></td>
-              <td>Deterministic Markdown outline and exact literal section/line extraction with fail-closed <code>--max-bytes</code>. Use --outline first if the section name is unknown.<br><code class="cli-example">wayslate slice context.md --section NEXT</code></td>
+              <td>Deterministic Markdown outline and exact literal section/line extraction with fail-closed <code>--max-bytes</code>. Use --outline first if the section name is unknown. <code>--source ID [--commit REV]</code> proves the file belongs to the repository the workspace declares and matches that commit.<br><code class="cli-example">wayslate slice context.md --section NEXT</code></td>
             </tr>
             <tr id="sec-doctor" data-entry="doctor">
               <td><code>wayslate doctor</code></td>
