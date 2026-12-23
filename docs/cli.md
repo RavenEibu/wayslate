@@ -307,7 +307,16 @@ wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
 wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
+
+# 4. Prove which repository and commit the text came from
+wayslate slice ../code/notes.md --section Goal --json --workspace . --source code --commit HEAD
 ```
+
+`--source ID` checks that the file lies inside the repository a `[[sources]]` entry of the workspace's `CONTEXT.toml`
+declares (its `path` must be the root of a Git repository) and adds a `repo` object with the source, the repository
+root and `HEAD`. A file from any other repository fails with `SLICE_REPO_MISMATCH`. Add `--commit REV` to require the
+file on disk to equal that commit byte for byte (`SLICE_COMMIT_MISMATCH` otherwise); without it `repo.clean` says
+whether the file has local changes. This runs from `wayslate.pyz` with Git and the standard library only.
 
 ## Full-environment diagnostics (`wayslate doctor`)
 
@@ -358,6 +367,34 @@ It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs 
 and exits non-zero on any failure. Inside a checkout, `wayslate selfcheck --suite` also runs the manifest and site
 gates and the unit tests CI runs. It is optional, and it complements CI: it does not replace the macOS job.
 
+## Finding the right command
+
+When `wayslate route --query "is everything ok"` matches no project, it still answers with the documented
+command for the need (`Try: wayslate check`); `--json` adds a `commands` list. The index is plain data in
+`tools/wayslate/command_index.py`, works from `wayslate.pyz`, and a test checks that every command in it
+parses and is documented.
+
+## Personal controls
+
+Put controls only you want in `rules/controls.toml` inside your Wayslate home, and shared ones in a
+`[controls]` table of the project's `CONTEXT.toml`. The two are merged by union, so a personal file adds to
+the project's controls and neither a project nor the Lite profile can remove what you added:
+
+```toml
+[controls]
+deny_terms = ["a-private-word"]      # refused in drafts and output (3 to 64 characters)
+protect_repos = ["/srv/product"]     # absolute paths that need a receipt
+require_receipt = ["commit", "push"] # edit, commit, push, merge-request
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-codename"]
+```
+
+There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
+changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
+of terms. It works from `wayslate.pyz`.
+
 ## Rule cards
 
 `wayslate rules card --query "ready to commit"` prints the short rules that apply to a request, from
@@ -374,6 +411,14 @@ text = "Before committing, run the tests and read the diff once."
 
 With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
+
+## Reloading rules after compaction
+
+`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
+start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
+rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
+a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
+`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
 
 ## Team safeguards
 

@@ -1,0 +1,104 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import build_zipapp  # noqa: E402
+from tools.wayslate import controls  # noqa: E402
+
+PROJECT = '''
+[controls]
+require_receipt = ["push"]
+protect_repos = ["/srv/product"]
+'''
+ALICE = '''
+[controls]
+deny_terms = ["synthetic-term-one", "synthetic-term-two"]
+require_receipt = ["commit"]
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-codename"]
+'''
+
+
+class Controls(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.project = self.base / "CONTEXT.toml"
+        self.project.write_text(PROJECT, encoding="utf-8")
+
+    def home(self, name, text=None):
+        folder = self.base / name
+        (folder / "rules").mkdir(parents=True)
+        if text is not None:
+            (folder / "rules" / "controls.toml").write_text(text, encoding="utf-8")
+        return folder
+
+    def test_same_repository_different_people_different_controls(self):
+        alice, bob = self.home("alice", ALICE), self.home("bob")
+        a = controls.effective(self.project, alice)
+        b = controls.effective(self.project, bob)
+        self.assertEqual(a["require_receipt"], ["commit", "push"])
+        self.assertEqual(b["require_receipt"], ["push"])
+        self.assertTrue(a["scan_output"] and not b["scan_output"])
+        self.assertEqual(len(a["deny_terms"]), 2)
+        self.assertEqual(b["deny_terms"], [])
+        self.assertEqual(a["protect_repos"], b["protect_repos"])
+
+    def test_a_personal_layer_only_adds(self):
+        loose = ('[controls]\nrequire_receipt = []\nscan_output = false\nprotect_repos = []\n')
+        bob = self.home("bob", loose)
+        effective = controls.effective(self.project, bob)
+        self.assertEqual(effective["require_receipt"], ["push"])
+        self.assertEqual(effective["protect_repos"], ["/srv/product"])
+        self.project.write_text(PROJECT + "scan_output = true\n", encoding="utf-8")
+        self.assertTrue(controls.effective(self.project, bob)["scan_output"])
+
+    def test_keys_that_could_relax_anything_do_not_exist(self):
+        for key in ("allow_write = true", "disable_gate = true", "allow = [\"push\"]", "skip_receipt = [\"edit\"]",
+                    "unprotect_repos = [\"/x\"]", "scan_output = \"no\"", "require_receipt = [\"merge\"]",
+                    "protect_repos = [\"relative/path\"]", "deny_terms = [\"ab\"]"):
+            home = self.home("x" + str(abs(hash(key))), f"[controls]\n{key}\n")
+            with self.assertRaises(ValueError, msg=key):
+                controls.effective(self.project, home)
+        home = self.home("extra", "[other]\nx = 1\n[controls]\nscan_output = true\n")
+        with self.assertRaises(ValueError):
+            controls.effective(self.project, home)
+
+    def test_summary_never_prints_terms(self):
+        text = json.dumps(controls.summary(controls.effective(self.project, self.home("alice", ALICE))))
+        for secret in ("synthetic-term-one", "internal-codename"):
+            self.assertNotIn(secret, text)
+
+    def test_cli_in_a_clean_environment_from_the_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder).resolve()
+            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            (base / "p").mkdir()
+            (base / "p" / "CONTEXT.toml").write_text(PROJECT, encoding="utf-8")
+            outputs = []
+            for name, text in (("alice", ALICE), ("bob", None)):
+                home = self.base / ("h-" + name)
+                (home / "rules").mkdir(parents=True)
+                if text:
+                    (home / "rules" / "controls.toml").write_text(text, encoding="utf-8")
+                env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(home),
+                       "XDG_CACHE_HOME": str(base / "cache")}
+                run = subprocess.run([sys.executable, "-I", str(pyz), "rules", "controls", "--project",
+                                      str(base / "p" / "CONTEXT.toml")], cwd=base, env=env, capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                outputs.append(json.loads(run.stdout))
+            self.assertTrue(outputs[0]["scan_output"] and not outputs[1]["scan_output"])
+            self.assertEqual(outputs[1]["require_receipt"], ["push"])
+
+
+if __name__ == "__main__":
+    unittest.main()
