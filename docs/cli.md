@@ -307,7 +307,16 @@ wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
 wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
+
+# 4. Prove which repository and commit the text came from
+wayslate slice ../code/notes.md --section Goal --json --workspace . --source code --commit HEAD
 ```
+
+`--source ID` checks that the file lies inside the repository a `[[sources]]` entry of the workspace's `CONTEXT.toml`
+declares (its `path` must be the root of a Git repository) and adds a `repo` object with the source, the repository
+root and `HEAD`. A file from any other repository fails with `SLICE_REPO_MISMATCH`. Add `--commit REV` to require the
+file on disk to equal that commit byte for byte (`SLICE_COMMIT_MISMATCH` otherwise); without it `repo.clean` says
+whether the file has local changes. This runs from `wayslate.pyz` with Git and the standard library only.
 
 ## Full-environment diagnostics (`wayslate doctor`)
 
@@ -382,6 +391,14 @@ text = "Before committing, run the tests and read the diff once."
 
 With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
+
+## Reloading rules after compaction
+
+`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
+start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
+rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
+a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
+`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
 
 ## Team safeguards
 
