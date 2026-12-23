@@ -307,7 +307,16 @@ wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
 wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
+
+# 4. Prove which repository and commit the text came from
+wayslate slice ../code/notes.md --section Goal --json --workspace . --source code --commit HEAD
 ```
+
+`--source ID` checks that the file lies inside the repository a `[[sources]]` entry of the workspace's `CONTEXT.toml`
+declares (its `path` must be the root of a Git repository) and adds a `repo` object with the source, the repository
+root and `HEAD`. A file from any other repository fails with `SLICE_REPO_MISMATCH`. Add `--commit REV` to require the
+file on disk to equal that commit byte for byte (`SLICE_COMMIT_MISMATCH` otherwise); without it `repo.clean` says
+whether the file has local changes. This runs from `wayslate.pyz` with Git and the standard library only.
 
 ## Full-environment diagnostics (`wayslate doctor`)
 
@@ -355,6 +364,47 @@ context_tokens = 8192
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Verifying a copy by hand
+
+`wayslate selfcheck` starts a Lite and a Full workspace in a throwaway home, runs `check`, `doctor`, `replay` and
+the hook and rule smoke tests, and prints one line you can paste into a review:
+
+```
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.22.0 commit=1a2b3c4
+```
+
+It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
+and exits non-zero on any failure. Inside a checkout, `wayslate selfcheck --suite` also runs the manifest and site
+gates and the unit tests CI runs. It is optional, and it complements CI: it does not replace the macOS job.
+
+## Finding the right command
+
+When `wayslate route --query "is everything ok"` matches no project, it still answers with the documented
+command for the need (`Try: wayslate check`); `--json` adds a `commands` list. The index is plain data in
+`tools/wayslate/command_index.py`, works from `wayslate.pyz`, and a test checks that every command in it
+parses and is documented.
+
+## Personal controls
+
+Put controls only you want in `rules/controls.toml` inside your Wayslate home, and shared ones in a
+`[controls]` table of the project's `CONTEXT.toml`. The two are merged by union, so a personal file adds to
+the project's controls and neither a project nor the Lite profile can remove what you added:
+
+```toml
+[controls]
+deny_terms = ["a-private-word"]      # refused in drafts and output (3 to 64 characters)
+protect_repos = ["/srv/product"]     # absolute paths that need a receipt
+require_receipt = ["commit", "push"] # edit, commit, push, merge-request
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-codename"]
+```
+
+There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
+changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
+of terms. It works from `wayslate.pyz`.
+
 ## Rule cards
 
 `wayslate rules card --query "ready to commit"` prints the short rules that apply to a request, from
@@ -372,6 +422,14 @@ text = "Before committing, run the tests and read the diff once."
 With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
 
+## Reloading rules after compaction
+
+`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
+start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
+rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
+a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
+`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
@@ -384,6 +442,14 @@ prompt hook. It never blocks a request: a broken cards file prints a warning and
 - `wayslate gate guard --root ROOT --state STATE` is an optional pre-tool hook that
   denies agent edits to broker state, Git hooks and workspace settings; `gate approve`
   refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).
+- `wayslate hooks install --client claude --portable ./wayslate.pyz --root ROOT --state STATE --dry-run`
+  shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
+  confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  *not-installed*, *installed-but-launcher-missing* or *connected* and whether the launcher is
+  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
+  model is needed. A file that is not in standard JSON layout is never reformatted without
+  `--reformat`. The command is refused inside an agent session.
 - Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,

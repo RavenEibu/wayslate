@@ -1,0 +1,374 @@
+"""Install neutral hook definitions into a client's own configuration, from the standard library only.
+
+The core below never names a client. Each client is a row in hook_clients.CLIENTS.
+Every installed command is `<launcher> hooks run <id> ...`, where the launcher is either the
+installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs pip, a network or a model.
+"""
+import copy
+import difflib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import sys
+import zipfile
+
+from . import agent_guard
+from .common import edit_text
+from .hook_clients import CLIENTS
+
+# id -> what runs, when. `event` is neutral; hook_clients maps it to the client's own name.
+DEFINITIONS = {
+    "tool-guard": {
+        "event": "before-tool",
+        "match": None,
+        "needs": ("root", "state"),
+        "timeout": 10,
+    },
+}
+OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:\.pyz)?|__main__\.py)[\"']?\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)")
+
+
+class HookError(ValueError):
+    pass
+
+
+def subprocess_quote(words):
+    if os.name == "nt":
+        import subprocess
+        return subprocess.list2cmdline(words)
+    return shlex.join(words)
+
+
+def launcher(portable=None, python=None):
+    """The words that start Wayslate: a portable archive, the running archive, or the installed command."""
+    if portable:
+        if str(portable).startswith("-"):
+            raise HookError("The portable path must not start with a dash")
+        return [python or ("python" if os.name == "nt" else "python3"), str(portable)]
+    running = sys.argv[0] if sys.argv else ""
+    if running and zipfile.is_zipfile(running):
+        return [python or ("python" if os.name == "nt" else "python3"), str(Path(running).resolve())]
+    return ["wayslate"]
+
+
+def command_for(identifier, options, words):
+    definition = DEFINITIONS[identifier]
+    extra = []
+    for name in definition["needs"]:
+        value = options.get(name)
+        if not value:
+            raise HookError(f"Hook {identifier} needs --{name}")
+        extra += [f"--{name}", str(value)]
+    return subprocess_quote([*words, "hooks", "run", identifier, *extra])
+
+
+def owner(command):
+    found = OWNED.search(command) if isinstance(command, str) else None
+    return found.group(1) if found else None
+
+
+def _groups(data, event):
+    hooks = data.get("hooks")
+    if hooks is None:
+        return None
+    if not isinstance(hooks, dict) or not isinstance(hooks.get(event, []), list):
+        raise HookError("The client configuration has an unexpected hooks layout")
+    return hooks.get(event)
+
+
+def _own_handlers(group):
+    handlers = group.get("hooks") if isinstance(group, dict) else None
+    if not isinstance(handlers, list):
+        return []
+    return [h for h in handlers if isinstance(h, dict) and owner(h.get("command")) is not None]
+
+
+def _desired(client, identifier, command):
+    definition = DEFINITIONS[identifier]
+    event_name, matcher = client["events"][definition["event"]]
+    matcher = definition["match"] or matcher
+    handler = {"type": "command", "command": command, client["timeout_key"]: definition["timeout"]}
+    group = {"hooks": [handler]}
+    if matcher:
+        group = {"matcher": matcher, **group}
+    return event_name, group
+
+
+def strip_owned(data):
+    """Remove every entry Wayslate owns and leave all others untouched. Return the pruned copy."""
+    data = copy.deepcopy(data)
+    hooks = data.get("hooks")
+    if hooks is None:
+        return data
+    if not isinstance(hooks, dict):
+        raise HookError("The client configuration has an unexpected hooks layout")
+    for event in list(hooks):
+        groups = hooks[event]
+        if not isinstance(groups, list):
+            raise HookError("The client configuration has an unexpected hooks layout")
+        kept = []
+        for group in groups:
+            own = _own_handlers(group)
+            if not own:
+                kept.append(group)
+                continue
+            rest = [h for h in group["hooks"] if h not in own]
+            if rest:
+                kept.append({**group, "hooks": rest})
+        if kept:
+            hooks[event] = kept
+        else:
+            del hooks[event]
+    if not hooks:
+        del data["hooks"]
+    return data
+
+
+def install_plan(client_name, data, identifiers, options, words):
+    """Return the configuration with the chosen hooks installed. The input is never changed."""
+    client = CLIENTS[client_name]
+    wanted = {}
+    for identifier in identifiers:
+        event, group = _desired(client, identifier, command_for(identifier, options, words))
+        wanted.setdefault(event, []).append(group)
+    hooks = data.get("hooks")
+    if hooks is not None and not isinstance(hooks, dict):
+        raise HookError("The client configuration has an unexpected hooks layout")
+    present = {}
+    for event, groups in (hooks or {}).items():
+        if not isinstance(groups, list):
+            raise HookError("The client configuration has an unexpected hooks layout")
+        own = [group for group in groups if _own_handlers(group)]
+        if own:
+            present[event] = own
+    if present == wanted and all(len(g["hooks"]) == 1 for groups in present.values() for g in groups):
+        return copy.deepcopy(data)  # already installed as asked
+    result = strip_owned(data)
+    for event, groups in wanted.items():
+        result.setdefault("hooks", {}).setdefault(event, []).extend(groups)
+    return result
+
+
+def layout(text):
+    """Return (indent, trailing newline) of a JSON file, or None when it is not in standard layout."""
+    data = json.loads(text)
+    match = re.search(r"^([ \t]+)\S", text, re.M)
+    indent = match.group(1) if match else "  "
+    if indent.strip():
+        return None
+    unit = "\t" if "\t" in indent else len(indent) if len(set(indent)) == 1 else None
+    if unit is None:
+        return None
+    newline = text.endswith("\n")
+    canonical = json.dumps(data, indent=unit, ensure_ascii=False) + ("\n" if newline else "")
+    return (unit, newline) if canonical == text else None
+
+
+def render(data, style):
+    unit, newline = style
+    return json.dumps(data, indent=unit, ensure_ascii=False) + ("\n" if newline else "")
+
+
+def load(path):
+    """Return (data, style, text) of a client file. A missing file is an empty object."""
+    if not path.exists():
+        return {}, (2, True), ""
+    try:
+        text = path.resolve().read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+        data = json.loads(text)
+    except (OSError, ValueError):
+        raise HookError("The client configuration is not valid JSON; fix it first") from None
+    if not isinstance(data, dict):
+        raise HookError("The client configuration is not a JSON object")
+    style = layout(text) if text.strip() else (2, True)
+    return data, style, text
+
+
+def diff(old, new, name):
+    return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"{name} (current)", f"{name} (after)"))
+
+
+def run_hook(args):
+    if args.hook not in DEFINITIONS:
+        print("Unknown hook", file=sys.stderr)
+        return 2
+    if args.hook == "tool-guard":
+        return agent_guard.run(args)
+    return 0
+
+
+def registry_path():
+    from .common import home
+    return home() / "config" / "hooks-installed.json"
+
+
+def _registry():
+    try:
+        data = json.loads(registry_path().read_text(encoding="utf-8"))
+        return data["entries"] if isinstance(data["entries"], list) else []
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def _remember(client, path, present):
+    from .common import atomic_write
+    entry = {"client": client, "path": str(path)}
+    entries = [e for e in _registry() if e != entry]
+    if present:
+        entries.append(entry)
+    atomic_write(registry_path(), (json.dumps({"entries": entries}, indent=2) + "\n").encode("utf-8"))
+
+
+def installed_paths():
+    """Absolute client files that hold Wayslate hooks, for guards that protect them."""
+    return [Path(e["path"]) for e in _registry() if isinstance(e, dict) and isinstance(e.get("path"), str)]
+
+
+def _target(args):
+    return (args.config or CLIENTS[args.client]["path"]).expanduser()
+
+
+def _confirm(args, message):
+    if args.yes:
+        return
+    if not sys.stdin.isatty():
+        raise HookError("Confirmation needs a terminal. Review with --dry-run, then rerun with --yes")
+    if input(f"{message} Type yes to continue: ").strip().lower() != "yes":
+        raise HookError("Cancelled")
+
+
+def _apply(args, build):
+    if agent_guard.in_agent_session() and not args.dry_run:
+        raise HookError("Changing a client's hooks is refused inside an agent session")
+    path = _target(args)
+    data, style, text = load(path)
+    if style is None and not args.reformat:
+        raise HookError("The file layout is not standard JSON, so saving would reformat it. Review with --dry-run, then pass --reformat")
+    style = style or (2, True)
+    plain = text.replace("\r\n", "\n")
+    updated = build(data)
+    new_text = "" if not updated else render(updated, style)
+    if updated == data:
+        print(f"{args.client}: no change in {path}")
+        return 0
+    print(diff(plain, new_text, str(path)) or "(no textual change)", end="")
+    if args.dry_run:
+        return 0
+    _confirm(args, f"Write {path}?")
+    if not new_text:
+        if path.exists():
+            path.resolve().unlink()
+    elif path.exists():
+        edit_text(path, lambda _: new_text)
+    else:
+        from .common import atomic_write
+        atomic_write(path, new_text.encode("utf-8"), mode=0o600)
+    _remember(args.client, path.resolve() if path.exists() else path.absolute(), bool(updated) and args.action == "install")
+    print(f"{args.client}: updated {path}")
+    return 0
+
+
+def _options(args):
+    return {"root": args.root.resolve() if args.root else None,
+            "state": args.state.resolve() if args.state else None}
+
+
+def run_install(args):
+    words = launcher(args.portable, args.python)
+    identifiers = list(args.only or DEFINITIONS)
+    unknown = [i for i in identifiers if i not in DEFINITIONS]
+    if unknown:
+        raise HookError("Unknown hook " + unknown[0])
+    options = _options(args)
+    return _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+
+
+def run_remove(args):
+    return _apply(args, strip_owned)
+
+
+def _launcher_state(command):
+    try:
+        words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
+    except ValueError:
+        return None, False
+    index = next((i for i, w in enumerate(words) if w == "hooks"), 0)
+    head = words[:index]
+    target = next((w for w in head if w.endswith(".pyz")), None)
+    if target:
+        return "portable", Path(target).expanduser().is_file()
+    import shutil
+    return "installed", bool(head) and shutil.which(head[0]) is not None
+
+
+def status(client_name, path):
+    data, _, _ = load(path) if path.exists() else ({}, None, "")
+    found = {}
+    for event, groups in (data.get("hooks") or {}).items():
+        for group in groups if isinstance(groups, list) else []:
+            for handler in _own_handlers(group):
+                mode, reachable = _launcher_state(handler["command"])
+                found[owner(handler["command"])] = {"event": event, "mode": mode, "launcher_found": reachable}
+    ok = bool(found) and all(v["launcher_found"] for v in found.values())
+    return {"client": client_name, "file": str(path), "hooks": found,
+            "state": "connected" if ok else "installed-but-launcher-missing" if found else "not-installed"}
+
+
+def run_status(args):
+    names = [args.client] if args.client else list(CLIENTS)
+    reports = [status(n, (args.config or CLIENTS[n]["path"]).expanduser()) for n in names]
+    if args.json:
+        print(json.dumps(reports, indent=2))
+    else:
+        for r in reports:
+            modes = sorted({v["mode"] for v in r["hooks"].values()}) or ["-"]
+            print(f"{r['client']}: {r['state']} ({'/'.join(modes)}) {r['file']}")
+    return 0
+
+
+def _guarded(function):
+    def wrapper(args):
+        try:
+            return function(args)
+        except (HookError, OSError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+    return wrapper
+
+
+def register(commands):
+    parser = commands.add_parser("hooks", help="connect Wayslate hooks to an AI client, or run one")
+    actions = parser.add_subparsers(dest="action", required=True)
+
+    def client(sub):
+        sub.add_argument("--client", choices=sorted(CLIENTS), required=True)
+        sub.add_argument("--config", type=Path, help="client file to edit instead of the default")
+        sub.add_argument("--dry-run", action="store_true", help="show the change and write nothing")
+        sub.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+        sub.add_argument("--reformat", action="store_true", help="allow rewriting a non-standard JSON layout")
+
+    install = actions.add_parser("install", help="add Wayslate hooks to a client's configuration")
+    client(install)
+    install.add_argument("--only", action="append", choices=sorted(DEFINITIONS))
+    install.add_argument("--portable", help="path to wayslate.pyz, absolute or relative to the project")
+    install.add_argument("--python", help="interpreter to put before the portable path")
+    install.add_argument("--root", type=Path)
+    install.add_argument("--state", type=Path)
+    install.set_defaults(run=_guarded(run_install))
+
+    remove = actions.add_parser("remove", help="remove only the hooks Wayslate added")
+    client(remove)
+    remove.set_defaults(run=_guarded(run_remove))
+
+    show = actions.add_parser("status", help="report whether a client is connected")
+    show.add_argument("--client", choices=sorted(CLIENTS))
+    show.add_argument("--config", type=Path)
+    show.add_argument("--json", action="store_true")
+    show.set_defaults(run=_guarded(run_status))
+
+    hook = actions.add_parser("run", help="run one hook; clients call this")
+    hook.add_argument("hook")
+    agent_guard.add_arguments(hook)
+    hook.set_defaults(run=run_hook)
