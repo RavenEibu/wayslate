@@ -38,7 +38,7 @@ class Wiring(unittest.TestCase):
         (self.work / "home" / "rules" / "cards.toml").write_text(CARDS, encoding="utf-8")
         (self.work / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
         (self.work / "home" / "rules" / "user.md").write_text("- Personal rule: answer plainly.\n", encoding="utf-8")
-        self.env = {"PATH": "/nonexistent", "HOME": str(self.work), "WAYSLATE_HOME": str(self.work / "home"),
+        self.env = {"PATH": "/nonexistent", "HOME": str(self.work), "USERPROFILE": str(self.work), "WAYSLATE_HOME": str(self.work / "home"),
                     "XDG_CACHE_HOME": str(self.work / "cache"), "CODEX_HOME": str(self.work / "codex"),
                     "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
 
