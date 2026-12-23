@@ -33,7 +33,7 @@ class SliceRepo(unittest.TestCase):
         (self.ws / "CONTEXT.toml").write_text(
             '[projects.p]\n[[sources]]\nid = "code"\nproject = "p"\npath = "../code"\n'
             '[[sources]]\nid = "loose"\nproject = "p"\npath = "../code/notes.md"\n', encoding="utf-8")
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base)}
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base)}
 
     def slice(self, file, *extra, python=None, **kwargs):
         command = python or [sys.executable, str(ROOT / "tools/bin/wayslate")]
@@ -79,7 +79,7 @@ class SliceRepo(unittest.TestCase):
 
     def test_the_archive_verifies_without_an_installation(self):
         pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache")}
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache")}
         code, result = self.slice(self.repo / "notes.md", "--source", "code", "--commit", "HEAD",
                                   python=[sys.executable, "-I", str(pyz)], env=env)
         self.assertEqual(code, 0, result)
