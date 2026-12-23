@@ -13,6 +13,8 @@ import sys
 import unicodedata
 from functools import lru_cache
 
+from . import commit_format
+
 AGENT_ENV = {"CLAUDECODE", "T3CODE_THREAD_ID", "GEMINI_CLI", "WAYSLATE_AGENT_SESSION"}
 AGENT_ENV_PREFIXES = ("CODEX_", "CLAUDE_CODE_", "T3CODE_")
 # Settings people export in their own shell profile. They say nothing about a running session.
@@ -192,6 +194,60 @@ def _commit_skips_hooks(words):
     return False
 
 
+_POLICY = None  # the project's commit format while decide() runs
+
+
+def _git_call(words):
+    """Return (subcommand, arguments) of the first git command in these words, or None."""
+    for start, word in enumerate(words):
+        if _program(word) != "git":
+            continue
+        rest = list(words[start + 1:])
+        index = 0
+        while index < len(rest):
+            option = rest[index]
+            if option in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"):
+                index += 2
+            elif option.startswith("-"):
+                index += 1
+            else:
+                return option.lower(), rest[index + 1:]
+    return None
+
+
+def _format_problem(words):
+    """Check a branch creation or a commit message against the project's format."""
+    call = _git_call(words)
+    if call is None:
+        return None
+    sub, arguments = call
+    try:
+        if sub in ("checkout", "switch", "branch"):
+            flags = {"checkout": ("-b", "-B"), "switch": ("-c", "-C", "--create", "--force-create"), "branch": ()}[sub]
+            names = [a for a in arguments if not a.startswith("-")]
+            if sub == "branch" and names and not any(a in ("-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy")
+                                                      for a in arguments):
+                commit_format.check_branch(_POLICY, names[0])
+            elif flags and any(a in flags for a in arguments):
+                at = next(i for i, a in enumerate(arguments) if a in flags)
+                if at + 1 < len(arguments):
+                    commit_format.check_branch(_POLICY, arguments[at + 1])
+        elif sub == "commit":
+            messages = []
+            for position, argument in enumerate(arguments):
+                if (argument == "--message" or re.fullmatch(r"-[A-Za-ln-z]*m", argument)) and position + 1 < len(arguments):
+                    messages.append(arguments[position + 1])
+                elif argument.startswith("--message="):
+                    messages.append(argument.partition("=")[2])
+                elif re.fullmatch(r"-[A-Za-ln-z]*m.+", argument):
+                    messages.append(argument.split("m", 1)[1])
+            if messages:
+                commit_format.check_subject(_POLICY, messages[0].strip().splitlines()[0] if messages[0].strip() else "")
+    except ValueError as error:
+        return str(error)
+    return None
+
+
 def _command_word(words):
     """Return (program, arguments) after shell keywords, assignments and wrappers such as sudo."""
     for position, word in enumerate(words):
@@ -267,6 +323,10 @@ def _check_command(tokens, bases, blocked):
                 bases = saved.pop()
         if _commit_skips_hooks(words):
             return "Protected command"
+        if _POLICY is not None:
+            problem = _format_problem(words)
+            if problem:
+                return problem
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
@@ -371,8 +431,17 @@ def normalize(event):
     return event
 
 
-def decide(event, root, state, extra=()):
+def decide(event, root, state, extra=(), policy=None):
     """Return a denial reason, or None when the call may proceed."""
+    global _POLICY
+    _POLICY = policy
+    try:
+        return _decide(event, root, state, extra)
+    finally:
+        _POLICY = None
+
+
+def _decide(event, root, state, extra=()):
     event = normalize(event)
     if event is None:
         return "Unrecognized tool call"
@@ -426,18 +495,22 @@ def decide(event, root, state, extra=()):
     return None
 
 
+PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
+
+
 def run(args):
     try:
         event = json.load(sys.stdin)
     except ValueError:
         event = None
     try:
-        reason = decide(event, args.root, args.state, args.protect)
+        policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
+        reason = decide(event, args.root, args.state, args.protect, policy)
     except (OSError, RuntimeError, TypeError, ValueError):
         # A hook that crashes lets the call through, so an unreadable event is a denial.
         reason = "Unrecognized tool call"
     if reason:
-        print(reason + ": the gate surface is read-only for agents.", file=sys.stderr)
+        print(reason + (": the gate surface is read-only for agents." if reason in PROTECTED else ""), file=sys.stderr)
         return 2
     return 0
 
@@ -446,3 +519,4 @@ def add_arguments(parser):
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--protect", type=Path, action="append", default=[])
+    parser.add_argument("--policy", type=Path, help="TOML file with [commit_format]: check branch names and commit subjects")
