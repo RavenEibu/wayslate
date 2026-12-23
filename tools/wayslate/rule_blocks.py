@@ -247,7 +247,29 @@ def skip_link(target, names):
     return True
 
 
-def sync(root, configured, selected, *, dry_run=False):
+def follow_link(target, label, follow, dry_run):
+    """Return the file to write for a rules file that is a symbolic link, or None to skip it.
+
+    The real file is always named. It is written only when the person asked (--follow-links) or confirms at a
+    terminal; a preview never writes and never asks.
+    """
+    if not is_link(target):
+        return target
+    real = target.resolve()
+    if not real.is_file() or real.is_symlink():
+        warn(f"{label}: {target} is a symbolic link that does not lead to a regular file, skipped")
+        return None
+    print(f"{label}: {target} is a symbolic link to {real}")
+    if dry_run:
+        print(f"{label}: the block would be written into {real} with --follow-links")
+        return None
+    if follow or (sys.stdin.isatty() and input(f"Write the rules block into {real}? Type yes to continue: ").strip().lower() == "yes"):
+        return real
+    warn(f"{label}: {target} is a symbolic link, skipped. Add the block to {real} yourself, or run again with --follow-links")
+    return None
+
+
+def sync(root, configured, selected, *, dry_run=False, follow=False):
     """Install or refresh the block for the selected clients."""
     records = load_receipt(root)
     groups = {}
@@ -263,7 +285,8 @@ def sync(root, configured, selected, *, dry_run=False):
     failed = False
     for target, names in groups.items():
         label = ", ".join(names)
-        if skip_link(target, label):
+        target = follow_link(target, label, follow, dry_run)
+        if target is None:
             continue
         if "codex" in names and (target.parent / "AGENTS.override.md").exists():
             warn(f"codex: {target.parent / 'AGENTS.override.md'} overrides AGENTS.md, so Codex may not load these rules")

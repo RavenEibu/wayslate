@@ -211,6 +211,7 @@ disabled_triggers = ["agent-retro", "audit"]
 - The same `[autonomy]` table in one workspace's `CONTEXT.toml` applies to that workspace only. The two lists add up.
 - To turn off the five learning skills together (`epistemic-reconcile`, `learn`, `skill-forge`, `improve`, `agent-retro`), write `auto_triggers = false` under `[learning]`.
 - Then refresh the copies: `wayslate sync --rules` for client files, and `wayslate start DIR` for a Lite workspace.
+  A client's rules file that is a symbolic link (a dotfiles repository, say) is shown with the real file it leads to and skipped; `wayslate sync --rules --follow-links` writes the block into that real file after you read it with `--dry-run`, and the link stays in place.
 - You can still ask for any skill by name. The core rules, your own rules and your approval have no off switch. A file that cannot be read keeps every trigger on and prints a warning.
 
 A [Lite workspace](#lite-profile) starts six of the twelve.
