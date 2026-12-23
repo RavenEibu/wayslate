@@ -21,8 +21,9 @@ class SelfCheck(unittest.TestCase):
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "selfcheck", "--json"], cwd=base, env=env,
                                  capture_output=True, text=True)
+            self.assertTrue(run.stdout.strip().startswith("{"), run.stdout[-800:] + run.stderr[-800:])
             report = json.loads(run.stdout)
-            self.assertEqual(run.returncode, 0, run.stdout[-800:] + run.stderr)
+            self.assertEqual(run.returncode, 0, json.dumps(report["checks"])[-1500:] + run.stderr[-800:])
             self.assertTrue(report["ok"])
             for part in (platform.system(), f"python={platform.python_version()}", "commit=n/a"):
                 self.assertIn(part, report["header"])

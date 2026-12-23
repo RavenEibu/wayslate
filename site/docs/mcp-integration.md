@@ -1,6 +1,6 @@
 # MCP server and AI clients
 
-> Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
+> Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
 
 HTML page: `mcp-integration.html`
 

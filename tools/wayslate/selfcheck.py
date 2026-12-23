@@ -45,7 +45,11 @@ def commit(root):
 
 
 def _run(command, env, cwd=None):
-    result = subprocess.run(command, capture_output=True, text=True, env=env, cwd=cwd, timeout=1800)
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                env=env, cwd=cwd, timeout=1800)
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, [f"could not run: {type(error).__name__}"]
     return result.returncode == 0, (result.stdout + result.stderr).strip().splitlines()[-3:]
 
 
@@ -93,7 +97,10 @@ def run(args):
     root = _checkout()
     header = (f"platform={platform.system()} {platform.release()} {platform.machine()} "
               f"python={platform.python_version()} wayslate={_version.__version__} commit={commit(root)}")
-    results = checks(args.suite)
+    try:
+        results = checks(args.suite)
+    except Exception as error:  # a crash is a failed check, and the report still prints
+        results = [("selfcheck itself", False, [f"{type(error).__name__}: {error}"])]
     failed = [name for name, ok, _ in results if not ok]
     if args.json:
         print(json.dumps({"header": header, "ok": not failed,

@@ -6,7 +6,7 @@ Keys that would relax anything do not exist, and any key outside the closed list
 """
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import sys
 import tomllib
@@ -39,7 +39,7 @@ def parse(table):
     result["require_receipt"] = _strings(table.get("require_receipt", []))
     if any(op not in OPERATIONS for op in result["require_receipt"]):
         raise ValueError("Invalid controls file")
-    if any(not Path(p).is_absolute() for p in result["protect_repos"]):
+    if any(not (PurePosixPath(p).is_absolute() or PureWindowsPath(p).is_absolute()) for p in result["protect_repos"]):
         raise ValueError("Invalid controls file")
     flag = table.get("scan_output", False)
     if not isinstance(flag, bool):
