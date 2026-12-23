@@ -133,8 +133,22 @@
         <p>This page uses a terminal. If you would rather stay in a chat, use <a class="inline-link" href="start-with-ai.html">Get started in a chat</a>. You can add these tools to the same folder later.</p>
       </div>
 
-      <h2 id="sec-choose-a-profile" data-slug="choose-a-profile">Choose a profile</h2>
-      <p>All three profiles use one file format. Starting small costs nothing later.</p>
+      <h2 id="sec-choose-a-profile" data-slug="choose-a-profile">Choose a size and a way to run it</h2>
+      <p>Two choices that do not depend on each other, on one file format. Starting small costs nothing later.</p>
+      <ul>
+        <li><strong>Size: Lite or Full.</strong> It follows the project and the model. Lite is four short files for one person and for small windows (models of about 1B to 4B). Full is for several projects, teams and larger windows. Declare your model's window in <code>[model] context_tokens</code> and <code>wayslate doctor</code> says whether the first read fits.</li>
+        <li><strong>How to run it: installed or portable.</strong> Installed means the <code>wayslate</code> command. Portable needs no installation, no network and no local AI: run the single file <code>python3 wayslate.pyz ...</code>, or paste a prompt into any chat (no commands, only the rules and the files).</li>
+      </ul>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th></th><th>Installed</th><th>Portable (nothing to install)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Lite</strong></td><td><code>wayslate start DIR --profile lite</code></td><td><code>python3 wayslate.pyz start DIR --profile lite</code>, or the Lite Web prompt in a chat</td></tr>
+            <tr><td><strong>Full</strong></td><td><code>wayslate start DIR</code></td><td><code>python3 wayslate.pyz start DIR</code>, or the three-file prompt in a chat</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Hooks can point at <code>wayslate.pyz</code> too (<code>wayslate hooks install --portable PATH</code>), and <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th></th><th>Wayslate Portable</th><th>Wayslate Lite</th><th>Wayslate Full</th></tr></thead>
@@ -243,7 +257,7 @@
     <nav class="toc" aria-label="On this page">
       <div class="toc-title">ON THIS PAGE</div>
       <ul class="toc-list" id="docToc">
-        <li><a href="#sec-choose-a-profile" class="" data-toc="sec-choose-a-profile">Choose a profile</a></li>
+        <li><a href="#sec-choose-a-profile" class="" data-toc="sec-choose-a-profile">Choose a size and a way to run it</a></li>
         <li><a href="#sec-prerequisites" class="" data-toc="sec-prerequisites">Prerequisites</a></li>
         <li><a href="#sec-1-install-the-cli" class="" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
         <li><a href="#sec-2-run-the-guided-wizard" class="" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>

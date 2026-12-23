@@ -57,7 +57,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 The current version is **`0.21.0`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
-- **Three profiles, one file format.** [Portable, Lite and Full](quickstart.md#choose-a-profile) share the same files, and moving up keeps them.
+- **Two choices, one file format.** [Lite or Full](quickstart.md#choose-a-profile) follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.
 - **Search that updates itself.** [`ask`](knowledge.md) reads your latest edits before it answers. You can turn that off, and `--read-only` writes nothing.
 - **On by default, with an off switch.** [Each automatic skill](proactive-loop.md#choose-what-runs-on-its-own) can be turned off. Core rules and your approval cannot.
 - **Help in plain words.** `wayslate help` explains common tasks without jargon.
