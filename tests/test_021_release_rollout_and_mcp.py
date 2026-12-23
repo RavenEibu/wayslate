@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import rollout_upgrade
 from wayslate import mcp_server
 
+KIT_VERSION = rollout_upgrade.resolve_target_release(ROOT)["version"]
 OLD_COMMIT, NEW_COMMIT = "a" * 40, "b" * 40
 
 
@@ -88,12 +89,15 @@ class RolloutCheckoutTests(Fixture):
         registry = self.base / "adoptions.json"
         registry.write_text(json.dumps({
             "version": 1, "framework": "wayslate", "updated_at": "2026-01-01",
-            "upstream": {"repository": "example/wayslate", "branch": "main", "latest_version": "0.12.0"},
+            "upstream": {"repository": "example/wayslate", "branch": "main", "latest_version": KIT_VERSION,
+                         "latest_commit": NEW_COMMIT, "published_tag": "v" + KIT_VERSION,
+                         "published_at": "2025-01-01T00:00:00Z"},
             "policy": {}, "adoptions": [{
                 "repository_id": "consumer", "repository": "example/consumer", "local_path": str(self.repo),
                 "default_branch": "main", "status": "active", "scope": "personal", "excluded": False,
                 "merge_policy": "pr_only", "adopted_version": "0.12.0"}]}), encoding="utf-8")
-        report = rollout_upgrade.run_rollout(registry, kit_root=ROOT, target_commit=NEW_COMMIT, no_push=True, **options)
+        with patch.object(rollout_upgrade, "verify_release_checkout"):
+            report = rollout_upgrade.run_rollout(registry, kit_root=ROOT, target_commit=NEW_COMMIT, no_push=True, **options)
         json.dumps(report, ensure_ascii=False).encode("utf-8")  # every report must be printable
         rollout_upgrade.format_markdown_report(report).encode("utf-8")
         return report["results"][0]

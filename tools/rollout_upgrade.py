@@ -187,6 +187,38 @@ def require_kit_version(target: dict[str, str], kit_root: Path) -> None:
         )
 
 
+def verify_release_checkout(root: Path, tag: str, sha: str) -> None:
+    """A checkout must supply exactly the reviewed release, even with --target-commit."""
+    if not (root / ".git").exists():
+        if root.resolve() != bundled_root().resolve():
+            raise ValueError("unverified kit override: use a release checkout or the bundled kit")
+        return
+    for ref in ("HEAD", f"refs/tags/{tag}^{{commit}}"):
+        result = git_cmd(root, "rev-parse", "--verify", ref)
+        if result.returncode or result.stdout.strip() != sha:
+            raise ValueError(f"release checkout {ref} must resolve to the published commit")
+    status = git_cmd(root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal")
+    if status.returncode or status.stdout.strip():
+        raise ValueError("release checkout must be clean")
+
+
+def require_published_release(upstream: dict[str, str], target: dict[str, str], kit_root: Path) -> None:
+    """The reviewed registry is the offline publication authority. Never promote a target from flags."""
+    tag = "v" + target["version"]
+    sha = upstream.get("latest_commit", "")
+    try:
+        published = dt.datetime.strptime(upstream.get("published_at", ""), "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        published = None
+    if (not published or published > dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+            or upstream.get("published_tag") != tag or upstream["latest_version"] != target["version"]
+            or not re.fullmatch("[0-9a-f]{40}", sha) or (target["commit"] and target["commit"] != sha)):
+        raise ValueError("a published release is required: verify published_tag, published_at, "
+                         "latest_version and full latest_commit in the reviewed registry")
+    verify_release_checkout(kit_root, tag, sha)
+    target.update(commit=sha, ref=sha[:7])
+
+
 def parse_changelog_upgrades(
     changelog_path: Path,
     from_version: str | None,
@@ -426,19 +458,22 @@ def fetch_upstream_version(
     *,
     timeout: float = 3.0,
 ) -> str | None:
-    """Best-effort HTTPS check for latest Wayslate version in pyproject.toml. Never raises."""
+    """Read a stable, published release. A branch version may still be in development."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", upstream_repo) or not re.fullmatch(r"[A-Za-z0-9._/-]+", branch):
         return None
-    url = f"https://raw.githubusercontent.com/{upstream_repo}/{branch}/pyproject.toml"
+    url = f"https://api.github.com/repos/{upstream_repo}/releases/latest"
     req = urllib.request.Request(url, headers={"User-Agent": "wayslate-update-check"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if getattr(resp, "status", 200) != 200:
                 return None
             raw = resp.read(32768).decode("utf-8", errors="replace")
-        data = tomllib.loads(raw)
-        ver = str(data.get("project", {}).get("version", "")).strip()
-        return ver if parse_semver(ver) else None
+        data = json.loads(raw)
+        if (not isinstance(data, dict) or data.get("draft") is not False
+                or data.get("prerelease") is not False or not data.get("published_at")):
+            return None
+        tag = str(data.get("tag_name", ""))
+        return tag[1:] if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) else None
     except (OSError, urllib.error.URLError, ValueError):
         return None
 
@@ -484,10 +519,9 @@ def check_workspace_update(
         upstream_branch = str(lock_data.get("upstream_branch") or "main").strip()
         remote_ver = fetch_upstream_version(upstream_repo, upstream_branch, timeout=timeout)
         remote_key = parse_semver(remote_ver) if remote_ver else None
-        local_key = parse_semver(latest)
-        if remote_ver and remote_key and local_key and remote_key >= local_key:
+        if remote_ver and remote_key:
             latest = remote_ver
-            latest_source = f"upstream:{upstream_repo}@{upstream_branch}"
+            latest_source = f"upstream:{upstream_repo}@v{remote_ver}"
 
     inst_key = parse_semver(installed)
     lat_key = parse_semver(latest)
@@ -1384,6 +1418,9 @@ def run_rollout(
                 f"(temporary clone commits are discarded for: {joined}; pass --no-clone or provide local checkouts)"
             )
 
+    if not dry_run:
+        require_published_release(registry["upstream"], target, kit_root)
+
     results: list[RepoResult] = []
     default_merge_policy = policy.get("default_merge_policy", "pr_only")
     for registered in registry["adoptions"]:
@@ -1502,9 +1539,6 @@ def run_rollout(
     if update_registry and not dry_run:
         today = dt.date.today().isoformat()
         registry["updated_at"] = today
-        registry["upstream"]["latest_version"] = target["version"]
-        if target["commit"]:
-            registry["upstream"]["latest_commit"] = target["commit"]
         by_id = {r.repository_id: r for r in results}
         for entry in registry["adoptions"]:
             res = by_id.get(entry["repository_id"])

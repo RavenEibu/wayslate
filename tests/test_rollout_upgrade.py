@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,7 +97,9 @@ def _make_registry(adoptions: list[dict], *, policy: dict | None = None) -> dict
         "upstream": {
             "repository": "example-org/wayslate",
             "branch": "main",
-            "latest_version": "0.14.0",
+            "latest_version": KIT_VERSION,
+            "published_tag": "v" + KIT_VERSION,
+            "published_at": "2025-01-01T00:00:00Z",
             "latest_commit": "abcdef1234567890abcdef1234567890abcdef12",
             "license": "APACHE-2.0",
         },
@@ -109,6 +112,7 @@ def _make_registry(adoptions: list[dict], *, policy: dict | None = None) -> dict
     }
 
 
+@patch.object(rollout_upgrade, "verify_release_checkout", new=lambda *_: None)
 class TestRolloutUpgrade(unittest.TestCase):
     def test_changelog_multi_version_jump_ordered(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -410,6 +414,7 @@ class EmbeddedKitPaths(unittest.TestCase):
                     self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
 
 
+@patch.object(rollout_upgrade, "verify_release_checkout", new=lambda *_: None)
 class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
     def test_prerelease_semver_sorts_numeric_identifiers_correctly(self):
         ordered = [
@@ -644,7 +649,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                 reg_path,
                 kit_root=ROOT,
                 target_version=KIT_VERSION,
-                target_commit="1234567890abcdef1234567890abcdef12345678",
+                target_commit="abcdef1234567890abcdef1234567890abcdef12",
                 dry_run=False,
                 no_push=True,
             )
@@ -699,7 +704,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
         import upstream_lock
 
         old_sha = "a" * 40
-        new_sha = "b" * 40
+        new_sha = "abcdef1234567890abcdef1234567890abcdef12"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo = root / "consumer-genealogy"
@@ -818,7 +823,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
                 }]), indent=2) + "\n",
                 encoding="utf-8",
             )
-            target_sha = "c" * 40
+            target_sha = "abcdef1234567890abcdef1234567890abcdef12"
             r1 = rollout_upgrade.run_rollout(
                 reg_path, kit_root=ROOT, target_version=KIT_VERSION, target_commit=target_sha,
                 dry_run=False, no_push=True,
@@ -950,7 +955,7 @@ class Wave5RolloutAndLockSafetyTests(unittest.TestCase):
             )
             report = rollout_upgrade.run_rollout(
                 reg_path, kit_root=ROOT, target_version=KIT_VERSION,
-                target_commit="e" * 40, dry_run=False, no_push=True,
+                target_commit="abcdef1234567890abcdef1234567890abcdef12", dry_run=False, no_push=True,
             )
             by_id = {r["repository_id"]: r for r in report["results"]}
             self.assertEqual(by_id["nolock"]["status"], "PENDING_NO_LOCK")
