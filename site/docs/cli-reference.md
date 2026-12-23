@@ -1,6 +1,6 @@
-# CLI command reference (36)
+# CLI command reference (37)
 
-> All 36 top-level CLI commands and the built-in MCP server.
+> All 37 top-level CLI commands and the built-in MCP server.
 
 HTML page: `cli-reference.html`
 
@@ -43,6 +43,7 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate gov` | Grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`). The grouped and direct forms run identically. `wayslate gov replay --json` |
 | `wayslate sync` | Link active skills into installed AI clients. `--rules` also copies the core rules, the automatic triggers and your personal rules into each client’s global rules file. A symbolic link is shown with the real file it leads to and skipped, unless you add `--follow-links` (or confirm at a terminal) to write into that file; the link stays. It keeps the newest rules when space runs out. `--unsync` disconnects a client. Preview with `--dry-run`. `wayslate sync --only codex --dry-run` |
 | `wayslate gate` | Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with `gate message` and `gate branch`, or guard agent tool calls with `gate guard`. `wayslate gate message COMMIT_EDITMSG` |
+| `wayslate hooks` | Connect Wayslate's hooks to an AI client without hand-editing its settings. Preview first with `--dry-run`; `remove` takes out only what Wayslate added and keeps other hooks. Point `--portable` at `wayslate.pyz` and nothing needs to be installed. `wayslate hooks install --client claude --portable ./wayslate.pyz --root ./product --state ~/gate-state --dry-run` |
 | `wayslate selfcheck` | Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from `wayslate.pyz` with the standard library only. `--suite`, inside a checkout, also runs the unit tests. `wayslate selfcheck --json` |
 | `wayslate apply` | Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require `--yes`. `--no-sync` leaves client folders alone. `wayslate apply reviewed.patch` |
 | `wayslate skills` | `list`, `usage`, `activate`, `install` from a local folder and `retire`. `usage` counts real invocations and lists mere mentions apart. [Review proposals](skills-overview.md) before applying them. Compare active names with optional paths. `wayslate skills list --catalog` |

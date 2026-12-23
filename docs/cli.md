@@ -438,6 +438,14 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
 - `wayslate gate guard --root ROOT --state STATE` is an optional pre-tool hook that
   denies agent edits to broker state, Git hooks and workspace settings; `gate approve`
   refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).
+- `wayslate hooks install --client claude --portable ./wayslate.pyz --root ROOT --state STATE --dry-run`
+  shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
+  confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  *not-installed*, *installed-but-launcher-missing* or *connected* and whether the launcher is
+  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
+  model is needed. A file that is not in standard JSON layout is never reformatted without
+  `--reformat`. The command is refused inside an agent session.
 - Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,

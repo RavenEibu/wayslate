@@ -418,6 +418,36 @@ def check_providers(home_dir, report):
                        f"{provider_name}: {raw_target}", "WARN")
 
 
+def check_hooks(home_dir, report):
+    """Say whether each client file Wayslate edited is connected, and through the portable or the installed command."""
+    try:
+        entries = json.loads((home_dir / "config" / "hooks-installed.json").read_text(encoding="utf-8"))["entries"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    try:
+        if __package__:
+            from .wayslate import hooks
+        else:
+            from wayslate import hooks
+    except ImportError:
+        return
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict) or entry.get("client") not in hooks.CLIENTS or not isinstance(entry.get("path"), str):
+            continue
+        try:
+            result = hooks.status(entry["client"], Path(entry["path"]))
+        except (hooks.HookError, OSError):
+            result = {"state": "unreadable", "hooks": {}}
+        modes = "/".join(sorted({v["mode"] for v in result["hooks"].values()})) or "none"
+        if result["state"] == "connected":
+            report("HOOKS_CONNECTED", "home", f"home/hooks/{entry['client']}",
+                   f"Connected through the {modes} launcher", entry["client"], "INFO")
+        else:
+            report("HOOKS_NOT_CONNECTED", "home", f"home/hooks/{entry['client']}",
+                   f"Hooks are {result['state']}; the {modes} launcher may be missing",
+                   "run wayslate hooks status, then wayslate hooks install --dry-run", "WARN")
+
+
 def check_home_learning(home_dir, report):
     """Report lessons nobody reviewed and edits that block or bypass `wayslate apply`."""
     inbox = home_dir / "learning" / "inbox"
@@ -512,6 +542,7 @@ def diagnose_home(home_path=None):
     check_index(home_dir, report_path)
 
     check_providers(home_dir, report_rel)
+    check_hooks(home_dir, report_rel)
     check_home_learning(home_dir, report_rel)
 
     return sorted(findings, key=lambda f: (f["path"], f["id"], str(f["evidence"])))

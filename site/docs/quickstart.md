@@ -99,7 +99,7 @@ wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language a
 
 ## Starter commands for day-to-day work
 
-Most days you only talk to your assistant. These commands cover the rest (see all [36 CLI commands](cli-reference.md)):
+Most days you only talk to your assistant. These commands cover the rest (see all [37 CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |
