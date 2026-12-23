@@ -17,12 +17,13 @@ class SelfCheck(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
             pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
-            env = {"PATH": os.environ["PATH"], "HOME": str(base), "XDG_CACHE_HOME": str(base / "cache"),
+            env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache"),
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "selfcheck", "--json"], cwd=base, env=env,
                                  capture_output=True, text=True)
+            self.assertTrue(run.stdout.strip().startswith("{"), run.stdout[-800:] + run.stderr[-800:])
             report = json.loads(run.stdout)
-            self.assertEqual(run.returncode, 0, run.stdout[-800:] + run.stderr)
+            self.assertEqual(run.returncode, 0, json.dumps(report["checks"])[-1500:] + run.stderr[-800:])
             self.assertTrue(report["ok"])
             for part in (platform.system(), f"python={platform.python_version()}", "commit=n/a"):
                 self.assertIn(part, report["header"])
@@ -33,7 +34,7 @@ class SelfCheck(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
             pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
-            env = {"PATH": os.environ["PATH"], "HOME": str(base), "XDG_CACHE_HOME": str(base / "cache"),
+            env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache"),
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "selfcheck", "--suite"], cwd=base, env=env,
                                  capture_output=True, text=True)

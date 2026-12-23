@@ -63,7 +63,7 @@ class Index(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
             (base / "CONTEXT.toml").write_text('[projects.atlas]\naliases = ["atlas"]\n', encoding="utf-8")
-            env = {"PATH": os.environ["PATH"], "HOME": str(base)}
+            env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base)}
             run = subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), "route", "--root", str(base),
                                   "--query", "check my workspace", "--json"], capture_output=True, text=True, env=env)
             self.assertEqual(run.returncode, 3, run.stderr)
@@ -76,7 +76,7 @@ class Portable(unittest.TestCase):
             base = Path(folder).resolve()
             pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
             (base / "CONTEXT.toml").write_text('[projects.atlas]\naliases = ["atlas"]\n', encoding="utf-8")
-            env = {"PATH": "/nonexistent", "HOME": str(base), "XDG_CACHE_HOME": str(base / "cache")}
+            env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "route", "--root", str(base),
                                   "--query", "is everything ok"], capture_output=True, text=True, env=env, cwd=base)
             self.assertEqual(run.returncode, 3, run.stderr)
