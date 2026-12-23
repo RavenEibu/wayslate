@@ -514,6 +514,46 @@ class WriteIntentTests(RepoCase):
         self.assertEqual(self.evaluate("policy/guide.md", kind="governance")["decision"], "DENY")
         self.assertEqual(self.evaluate("policy/guide.md", kind="governance", reviewer="reviewer")["decision"], "ALLOW")
 
+    def test_own_task_passes_without_approval_and_governance_still_needs_it(self):
+        result = self.evaluate("tasks/own/current.md", approved=False)
+        self.assertEqual(result["decision"], "ALLOW")
+        self.assertEqual(result["operations"][0]["class"], "own-task")
+        self.assertEqual(self.evaluate("tasks/other/current.md", approved=False)["decision"], "DENY")
+        self.assertEqual(self.evaluate("src/work.py")["operations"][0]["class"], "write")
+        self.assertEqual(self.evaluate("policy/guide.md", approved=False)["decision"], "DENY")
+        self.assertEqual(self.evaluate("policy/guide.md", approved=False)["operations"][0]["class"], "governance")
+        self.assertEqual(self.evaluate("policy/guide.md", kind="governance", reviewer="reviewer")["decision"], "ALLOW")
+
+    def test_own_task_never_covers_delete_draft_or_mixed_batches(self):
+        def run(action, mode="apply", targets=("tasks/own/current.md",)):
+            intent = canonical({"schema": 1, "mode": mode, "purpose": "Keep my task current",
+                                "operations": [{"action": action, "target": t} for t in targets]})
+            return evaluate_intent(self.root, self.config, intent, None)
+        self.assertEqual(run("create")["decision"], "ALLOW")
+        self.assertEqual(run("delete")["decision"], "DENY")
+        self.assertEqual(run("update", mode="draft")["decision"], "DENY")
+        self.assertEqual(run("update", targets=("tasks/own/current.md", "src/work.py"))["decision"], "DENY")
+
+    def test_checker_runs_from_a_plain_python_without_any_installation(self):
+        intent = self.root / "intent.json"
+        intent.write_bytes(canonical({"schema": 1, "mode": "apply", "purpose": "Keep my task current",
+                                      "operations": [{"action": "update", "target": "tasks/own/current.md"}]}))
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.root)}
+        run = subprocess.run([sys.executable, "-E", "-s", str(MODULE / "tools" / "write_authorization_check.py"),
+                              "--root", str(self.root), str(intent)], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn('"ALLOW"', run.stdout)
+        self.assertIn('"own-task"', run.stdout)
+
+    def test_own_task_paths_cannot_reach_protected_or_governance_paths(self):
+        for bad in ('own_task_paths = ["policy/mine"]', 'own_task_paths = ["private-inputs/mine"]',
+                    'own_task_paths = ["elsewhere/mine"]', 'own_task_paths = ["policy"]'):
+            text = self.config_file.read_text().replace('own_task_paths = ["tasks/own"]', bad)
+            other = self.root / ".git" / "other.toml"
+            other.write_text(text)
+            with self.assertRaises(Blocked, msg=bad):
+                load_config(self.root, other)
+
     def test_symlink_alias_cannot_write_protected_file(self):
         (self.root / "private-inputs").mkdir()
         (self.root / "src").symlink_to(self.root / "private-inputs", target_is_directory=True)
