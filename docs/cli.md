@@ -365,3 +365,11 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
   The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
   model is needed. A file that is not in standard JSON layout is never reformatted without
   `--reformat`. The command is refused inside an agent session.
+- Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
+  (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
+  `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,
+  `text`) and the project never supplies a regular expression. `wayslate gate message FILE`
+  rejects a subject that does not fit and prints the corrected one when it can be built from the
+  branch, `wayslate gate branch NAME` checks a branch name, and `gate guard --policy FILE` applies
+  both to `git commit -m`, `git switch -c`, `git checkout -b` and `git branch` run by an agent.
+  Everything runs from `wayslate.pyz` with the standard library only.
