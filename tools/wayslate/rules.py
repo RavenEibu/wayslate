@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from . import reload
 from .common import read_toml
 
 # Closed catalog of presentation and workflow methods. Every entry is a display
@@ -129,7 +130,7 @@ def register(commands):
         target.add_argument("--private", type=Path, default=argparse.SUPPRESS)
 
     methods(parser)
-    actions = parser.add_subparsers(dest="action", required=True, metavar="{check,explain,list,add}")
+    actions = parser.add_subparsers(dest="action", required=True, metavar="{check,explain,list,add,reload}")
     for name, text in (("check", "report private methods the project rejects"),
                        ("explain", "show accepted and rejected private methods")):
         action = actions.add_parser(name, help=text)
@@ -140,6 +141,10 @@ def register(commands):
     listing.add_argument("--workspace", type=Path, metavar="DIR", help="workspace to read RULES.md from (default: current)")
     listing.add_argument("--global", dest="everywhere", action="store_true", help="omit project rules unless --workspace is given")
     listing.set_defaults(run=run)
+
+    reloading = actions.add_parser("reload", help="print the standing rules within a byte limit, for session start or after compaction")
+    reload.add_arguments(reloading)
+    reloading.set_defaults(run=reload.run)
 
     adding = actions.add_parser("add", help="save one rule a human approved")
     adding.add_argument("rule")

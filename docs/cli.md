@@ -345,6 +345,14 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Reloading rules after compaction
+
+`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
+start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
+rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
+a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
+`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
