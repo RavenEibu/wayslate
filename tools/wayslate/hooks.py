@@ -289,7 +289,8 @@ def _apply(args, build):
     else:
         from .common import atomic_write
         atomic_write(path, new_text.encode("utf-8"), mode=0o600)
-    _remember(args.client, path.resolve() if path.exists() else path.absolute(), bool(updated) and args.action == "install")
+    # Resolve the folder, not the file: the file may be gone after a removal, and /var and /private/var are one place.
+    _remember(args.client, path.absolute().parent.resolve() / path.name, bool(updated) and args.action == "install")
     print(f"{args.client}: updated {path}")
     return 0
 
