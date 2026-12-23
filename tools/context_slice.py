@@ -341,7 +341,8 @@ def verify_source(file: Path, source_id: str, workspace: Path, commit: str | Non
                                            stderr=subprocess.DEVNULL)
         except (OSError, subprocess.CalledProcessError):
             raise SliceError("The file does not exist at that commit", code="SLICE_COMMIT_MISMATCH") from None
-        if blob != target.read_bytes():
+        # A repository that converts line endings stores LF while the disk file may hold CRLF.
+        if blob.replace(b"\r\n", b"\n") != target.read_bytes().replace(b"\r\n", b"\n"):
             raise SliceError("The file on disk differs from that commit", code="SLICE_COMMIT_MISMATCH",
                              details={"commit": resolved})
         report["commit"] = resolved

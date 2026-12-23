@@ -134,7 +134,7 @@ All 37 top-level CLI commands and the built-in MCP server.
 Sections: Find a command by task; Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
-Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.
+Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
 Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 15 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
 
 ### Tools and safety guards (`docs/tools-reference.md`)
