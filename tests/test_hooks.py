@@ -59,6 +59,15 @@ class HookInstall(unittest.TestCase):
             self.assertEqual(self.run_cli("remove", "--yes"), 0)
             self.assertEqual(self.config.read_bytes(), original)
 
+    def test_a_file_with_windows_line_endings_round_trips(self):
+        original = json.dumps({"model": "x"}, indent=2).replace("\n", "\r\n").encode() + b"\r\n"
+        self.config.write_bytes(original)
+        self.assertEqual(self.install("--yes"), 0)
+        self.assertIn(b"\r\n", self.config.read_bytes())
+        self.assertNotIn(b"\r\r", self.config.read_bytes())
+        self.assertEqual(self.run_cli("remove", "--yes"), 0)
+        self.assertEqual(self.config.read_bytes(), original)
+
     def test_new_file_is_created_and_removed_again(self):
         self.assertEqual(self.install("--yes"), 0)
         self.assertTrue(self.config.exists())
@@ -144,7 +153,7 @@ class Portable(unittest.TestCase):
             self.assertEqual(install.returncode, 0, install.stderr)
             command = json.loads(config.read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
             self.assertIn(".pyz", command)
-            words = shlex.split(command)
+            words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
             for target, expected in ((state / "receipt.json", 2), (product / "notes.md", 0)):
                 payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(target)}})
                 result = subprocess.run([sys.executable, "-I", *words[1:]], input=payload, cwd=work, env=env,

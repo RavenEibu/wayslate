@@ -176,7 +176,7 @@ def load(path):
     if not path.exists():
         return {}, (2, True), ""
     try:
-        text = path.resolve().read_bytes().decode("utf-8-sig")
+        text = path.resolve().read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
         data = json.loads(text)
     except (OSError, ValueError):
         raise HookError("The client configuration is not valid JSON; fix it first") from None
@@ -291,7 +291,7 @@ def run_remove(args):
 
 def _launcher_state(command):
     try:
-        words = shlex.split(command) if os.name != "nt" else command.split()
+        words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
     except ValueError:
         return None, False
     index = next((i for i, w in enumerate(words) if w == "hooks"), 0)
