@@ -25,6 +25,14 @@ else:
     import upstream_lock
 
 try:
+    if __package__:
+        from . import profile_fit
+    else:
+        import profile_fit
+except ImportError:  # an isolated copy without the sibling just skips the advice
+    profile_fit = None
+
+try:
     from wayslate.common import workspace_root
     from wayslate.lang import identities
 except ModuleNotFoundError:
@@ -666,6 +674,8 @@ def diagnose(root):
     check_lock(root, report)
     check_storage_connectors(root, report)
     check_team_state(root, report)
+    if profile_fit is not None:
+        findings.extend(profile_fit.assess(root))
     for path in sorted(lint.walk_files(root / "tools")):
         if path.suffix not in (".py", ".sh", ".ps1", ""):
             continue

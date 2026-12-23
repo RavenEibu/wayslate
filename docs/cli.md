@@ -332,6 +332,16 @@ wayslate doctor . --home
 wayslate doctor . --home-dir ~/custom-wayslate --json
 ```
 
+**Does the first read fit your model?** Declare the window once, in tokens, in the workspace's `CONTEXT.toml` or in
+`config/model.toml` of your Wayslate home, and `doctor` says whether the files an assistant reads on entry take at most
+a quarter of it (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`, with the next step, such as `--profile lite`). Wayslate
+never guesses the model: with no declaration, it says nothing.
+
+```toml
+[model]
+context_tokens = 8192
+```
+
 ## Diagnostics, governance, onboarding, and lifecycle
 
 - `wayslate upgrade [--dry-run] [--force] [--no-sync]`: always refreshes `rules/core.md` inside `$WAYSLATE_HOME`, never touches `rules/user.md`, and keeps other locally modified kit files unless `--force` is passed (preview with `--dry-run` and review changes to your home before updating).
