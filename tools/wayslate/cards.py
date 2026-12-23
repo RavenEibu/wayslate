@@ -1,0 +1,113 @@
+"""Rule cards: a short rule shown just before an action it applies to, chosen deterministically from a data file.
+
+A card names the phrases that bring it up. Matching folds case, accents and punctuation and needs
+whole words, so "commit" does not fire on "committee". Nothing here uses a model or the network.
+"""
+import json
+from pathlib import Path
+import re
+import sys
+import tomllib
+
+from .common import tools_dir
+
+MAX_CARDS, MAX_TOPICS, MAX_TEXT, DEFAULT_BUDGET = 64, 8, 400, 1600
+CARD_KEYS = {"id", "topics", "text"}
+PROMPT_KEYS = ("prompt", "user_prompt", "userPrompt")
+
+
+def _router():
+    import sys as _sys
+    folder = str(tools_dir())
+    if folder not in _sys.path:
+        _sys.path.insert(0, folder)
+    import route_context
+    return route_context
+
+
+def load(path):
+    """Read one cards file. A missing file has no cards; a malformed one is an error."""
+    try:
+        data = tomllib.loads(Path(path).read_bytes().decode("utf-8-sig"))
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise ValueError("Cannot read the rule cards file") from None
+    cards = data.get("card", [])
+    if set(data) - {"card"} or not isinstance(cards, list) or len(cards) > MAX_CARDS:
+        raise ValueError("Invalid rule cards file")
+    checked = []
+    for card in cards:
+        if (not isinstance(card, dict) or set(card) != CARD_KEYS
+                or not isinstance(card["id"], str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,39}", card["id"])
+                or not isinstance(card["topics"], list) or not 0 < len(card["topics"]) <= MAX_TOPICS
+                or any(not isinstance(t, str) or not 0 < len(t.strip()) <= 40 for t in card["topics"])
+                or not isinstance(card["text"], str) or not 0 < len(card["text"].strip()) <= MAX_TEXT
+                or "\n" in card["text"].strip()):
+            raise ValueError("Invalid rule cards file")
+        checked.append({"id": card["id"], "topics": card["topics"], "text": card["text"].strip()})
+    return checked
+
+
+def select(cards, query, budget=DEFAULT_BUDGET):
+    """Return the cards whose topics appear in the request, in file order, within the byte budget."""
+    router = _router()
+    chosen, size, seen = [], len("Rule cards for this request:\n"), set()
+    for card in cards:
+        if card["id"] in seen or not any(router.phrase_present(query, topic) for topic in card["topics"]):
+            continue
+        seen.add(card["id"])
+        line = f"- [{card['id']}] {card['text']}\n"
+        if size + len(line.encode("utf-8")) > budget:
+            break
+        chosen.append(card)
+        size += len(line.encode("utf-8"))
+    return chosen
+
+
+def render(chosen):
+    if not chosen:
+        return ""
+    return "Rule cards for this request:\n" + "".join(f"- [{c['id']}] {c['text']}\n" for c in chosen)
+
+
+def request_text(args):
+    if args.query is not None:
+        return args.query
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return ""
+    return next((event[k] for k in PROMPT_KEYS if isinstance(event, dict) and isinstance(event.get(k), str)), "")
+
+
+def card_files(args):
+    if args.cards:
+        return list(args.cards)
+    from .common import home
+    from .standing_rules import nearest_workspace
+    workspace = nearest_workspace(Path.cwd())
+    files = [workspace / "rules" / "cards.toml"] if workspace else []
+    return [*files, home() / "rules" / "cards.toml"]
+
+
+def run(args):
+    try:
+        cards = [card for path in card_files(args) for card in load(path)]
+    except ValueError as error:
+        print(f"warning: {error}; no cards shown", file=sys.stderr)
+        return 0  # advice never blocks a request
+    text = render(select(cards, request_text(args), args.budget))
+    if args.format == "json":
+        print(json.dumps({"cards": text}))
+    elif text:
+        print(text, end="")
+    return 0
+
+
+def add_arguments(parser):
+    parser.add_argument("--query", help="the request text; without it a hook event is read from stdin")
+    parser.add_argument("--cards", type=Path, action="append",
+                        help="cards file (repeatable); default: the workspace's and your own rules/cards.toml")
+    parser.add_argument("--budget", type=int, default=DEFAULT_BUDGET, help="most bytes to print")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
