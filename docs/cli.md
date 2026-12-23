@@ -401,6 +401,12 @@ scan_output = true
 deny_terms = ["internal-codename"]
 ```
 
+`wayslate rules review-draft [--audience NAME] [--file FILE]` reads a draft (or a client's stop-hook event on
+standard input) and reports how many forbidden terms it holds and on which lines, without printing them.
+Matching ignores case and accents and needs whole words, so a term does not fire inside another word. In a hook,
+`--format claude|codex|gemini-cli|antigravity` prints that client's block decision, and a draft is blocked at
+most once per turn: the second time it only warns. `--mode warn` never blocks.
+
 There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
 changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
 of terms. It works from `wayslate.pyz`.
