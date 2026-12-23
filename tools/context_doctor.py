@@ -15,16 +15,22 @@ from pathlib import Path
 
 if __package__:
     from . import context_lint as lint
-    from . import profile_fit
     from . import storage_connector
     from . import upstream_lock
 else:
     if str(Path(__file__).resolve().parent) not in sys.path:  # `python -I` leaves the script's own folder out
         sys.path.append(str(Path(__file__).resolve().parent))
     import context_lint as lint
-    import profile_fit
     import storage_connector
     import upstream_lock
+
+try:
+    if __package__:
+        from . import profile_fit
+    else:
+        import profile_fit
+except ImportError:  # an isolated copy without the sibling just skips the advice
+    profile_fit = None
 
 try:
     from wayslate.common import workspace_root
@@ -637,7 +643,8 @@ def diagnose(root):
     check_lock(root, report)
     check_storage_connectors(root, report)
     check_team_state(root, report)
-    findings.extend(profile_fit.assess(root))
+    if profile_fit is not None:
+        findings.extend(profile_fit.assess(root))
     for path in sorted(lint.walk_files(root / "tools")):
         if path.suffix not in (".py", ".sh", ".ps1", ""):
             continue

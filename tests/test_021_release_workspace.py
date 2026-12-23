@@ -33,7 +33,7 @@ from wayslate import (apply, check, client_config, common, floor, goal, init_pro
 
 VALIDATORS = ("context_doctor.py", "context_lint.py", "route_context.py", "manifest_check.py", "storage_connector.py")
 # What those five import from their own folder.
-SIBLINGS = ("structured_index_check.py", "upstream_lock.py", "wayslate_http.py")
+SIBLINGS = ("profile_fit.py", "structured_index_check.py", "upstream_lock.py", "wayslate_http.py")
 
 
 class Fixture(unittest.TestCase):
