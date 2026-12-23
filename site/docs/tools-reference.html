@@ -113,7 +113,7 @@
       <div class="side-group">
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (36)</a></li>
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference" class="active" aria-current="page">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -168,6 +168,7 @@ wayslate doctor examples/team</code></pre>
             <tr id="sec-source_coherence" data-entry="source_coherence"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/source_coherence.py"><code>source_coherence.py</code></a></td><td>Inspects Git source/remote topology and gates material source actions.<br><code>python3 tools/source_coherence.py --help</code></td></tr>
             <tr id="sec-response_checkpoint" data-entry="response_checkpoint"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/response_checkpoint.py"><code>response_checkpoint.py</code></a></td><td>Deterministic response checkpoint independent of provider or topology.<br>Use ResponseFinalizer to check required writes before publishing a response.</td></tr>
             <tr id="sec-context_epoch" data-entry="context_epoch"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_epoch.py"><code>context_epoch.py</code></a></td><td>Pure <code>uint64</code> context epoch codec and monotonic transition verifier.<br><code>python3 tools/context_epoch.py --help</code></td></tr>
+            <tr id="sec-profile_fit" data-entry="profile_fit"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/profile_fit.py"><code>profile_fit.py</code></a></td><td>Says whether a workspace's first read fits the model window you declared in <code>[model] context_tokens</code>; advice only, never inferred.<br><code>wayslate doctor .</code></td></tr>
             <tr id="sec-privacy_project" data-entry="privacy_project"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/privacy_project.py"><code>privacy_project.py</code></a></td><td>Projects structured JSON without rewriting immutable commit/hash provenance.<br><code>wayslate privacy-check --help</code></td></tr>
             <tr id="sec-synthetic_answer_citation_gate" data-entry="synthetic_answer_citation_gate"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/synthetic_answer_citation_gate.py"><code>synthetic_answer_citation_gate.py</code></a></td><td>Literal citation coverage and staleness checker for retrieved answers.<br>Use check_packet on synthetic fixtures. For live drafts use wayslate ask --check.</td></tr>
             <tr id="sec-eval_integrity" data-entry="eval_integrity"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/eval_integrity.py"><code>eval_integrity.py</code></a></td><td>Checks evaluation bundles against independent holdout pins.<br><code>python3 tools/eval_integrity.py --help</code></td></tr>
