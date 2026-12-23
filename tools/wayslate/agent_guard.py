@@ -9,11 +9,12 @@ import os
 from pathlib import Path
 import re
 import shlex
+import subprocess
 import sys
 import unicodedata
 from functools import lru_cache
 
-from . import commit_format
+from . import commit_format, receipts
 from .hook_clients import MARKERS
 
 # Which environment variables and workspace files belong to which agent client is data: see hook_clients.MARKERS.
@@ -249,6 +250,158 @@ def _format_problem(words):
     return None
 
 
+# ---- Protected repositories: a receipt from the operator for writes, commits, pushes and merge requests ----
+
+_REPOS, _REQUIRED, _STATE, _NEEDS = (), receipts.OPERATIONS, None, []
+WRITE_PROGRAMS = {"cp", "mv", "rm", "rmdir", "unlink", "install", "ln", "touch", "mkdir", "tee", "dd", "truncate",
+                  "chmod", "chown", "chgrp", "patch", "rsync", "scp", "tar", "unzip", "ed", "ex", "vi", "vim", "nvim",
+                  "nano", "emacs", "code", "curl", "wget", "shred", "del", "erase", "move", "copy", "copy-item",
+                  "move-item", "remove-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
+IN_PLACE = {"sed", "perl", "ruby", "awk", "gawk"}
+REMOTE_SHELLS = {"ssh", "sftp", "mosh", "rsh", "telnet"}
+READ_GIT = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "ls-tree", "grep", "describe", "remote",
+            "config", "fetch", "add", "branch", "tag", "shortlog", "cat-file", "rev-list", "for-each-ref", "reflog",
+            "show-ref", "help", "version", "merge-base", "name-rev", "ls-remote", "check-ignore", "check-attr",
+            "count-objects", "diff-tree", "diff-index", "whatchanged", "var", "stripspace", "notes"}
+FORGES = {"gh": "pr", "glab": "mr"}
+FORGE_WRITES = {"create", "merge", "close", "reopen", "edit", "update", "ready", "draft", "approve", "unapprove",
+                "rebase", "revoke", "delete", "review", "comment", "note"}
+REMOTE_PATH = re.compile(r"^(?:[\w.-]+@)?[\w.-]{2,}:(?!//)")
+
+
+class Repo:
+    def __init__(self, root, remote=None):
+        self.root, self.remote = Path(root).expanduser().resolve(), remote
+
+    def __eq__(self, other):
+        return isinstance(other, Repo) and self.root == other.root
+
+    def __hash__(self):
+        return hash(self.root)
+
+
+def parse_repo(text):
+    """`PATH` or `PATH=REMOTE`, where REMOTE must appear in one of the repository's remote URLs."""
+    path, _, remote = str(text).partition("=")
+    return Repo(path, remote or None)
+
+
+def _repo_of(path):
+    return next((repo for repo in _REPOS if _inside(path, repo.root)), None)
+
+
+def _identity(repo):
+    top = Path(receipts.git(repo.root, "rev-parse", "--show-toplevel").decode().strip()).resolve()
+    if top != repo.root:
+        return False
+    return repo.remote is None or repo.remote in receipts.git(repo.root, "remote", "-v").decode()
+
+
+def _git_dirs(words, bases):
+    """Directories a git command runs in: the bases, moved by each -C in order."""
+    dirs, start = list(bases), next((i for i, w in enumerate(words) if _program(w) == "git"), None)
+    if start is None:
+        return dirs
+    rest = words[start + 1:]
+    for i, word in enumerate(rest):
+        if word == "-C" and i + 1 < len(rest):
+            dirs = [(d / _expand(rest[i + 1], d)).resolve() for d in dirs]
+        elif not word.startswith("-") and (i == 0 or rest[i - 1] not in ("-C", "-c", "--git-dir", "--work-tree")):
+            break
+    return dirs
+
+
+def _forge_target(words, bases, program, arguments):
+    """Return the repositories a forge command would act on: where it runs, or the one `-R` names."""
+    slug = next((arguments[i + 1] for i, a in enumerate(arguments[:-1]) if a in ("-R", "--repo")), None)
+    slug = slug or next((a.partition("=")[2] for a in arguments if a.startswith("--repo=")), None)
+    found = {repo for base in bases if (repo := _repo_of(base))}
+    if slug:
+        for repo in _REPOS:
+            try:
+                if slug.lower().removesuffix(".git") in receipts.git(repo.root, "remote", "-v").decode().lower():
+                    found.add(repo)
+            except (OSError, ValueError, subprocess.CalledProcessError):
+                found.add(repo)  # cannot tell, so protect it
+    return found
+
+
+def _collect(words, bases, redirected):
+    """Append what this command needs from the operator to _NEEDS."""
+    program, arguments = _command_word(words)
+    if not program or program in REMOTE_SHELLS:
+        return
+    if program == "git":
+        call = _git_call(words)
+        sub = call[0] if call else ""
+        for repo in {r for d in _git_dirs(words, bases) if (r := _repo_of(d))}:
+            if sub == "commit":
+                if "--dry-run" not in arguments:
+                    _NEEDS.append((repo, "commit", None))
+            elif sub == "push":
+                _NEEDS.append((repo, "push", None))
+            elif sub not in READ_GIT:
+                _NEEDS.append((repo, "refuse", f"git {sub}"))
+        return
+    if program in FORGES:
+        positional = [a for a in arguments if not a.startswith("-")]
+        if positional[:1] == [FORGES[program]] and positional[1:2] and positional[1] in FORGE_WRITES:
+            for repo in _forge_target(words, bases, program, arguments):
+                _NEEDS.append((repo, "merge-request", [program, *arguments]))
+        return
+    writes = program in WRITE_PROGRAMS or (
+        program in IN_PLACE and any(re.match(r"-[a-zA-Z]*i|--in-place", a) for a in arguments)) or (
+        program == "find" and any(a in ("-delete", "-exec", "-execdir", "-fprint", "-fprintf", "-fls") for a in arguments))
+    targets = [w for w in redirected if w in words]
+    if writes:
+        targets += [w for w in words if w != words[0]]
+    for word in dict.fromkeys(targets):
+        if not word or len(word) > MAX_PATH_TEXT or word in ("/dev/null", "&1", "&2") or word.isdigit():
+            continue
+        if program in ("scp", "rsync") and REMOTE_PATH.match(word):
+            continue  # the other end of a copy lives on another machine
+        candidates = [word, word.partition("=")[2]] if "=" in word else [word]
+        for path in dict.fromkeys(p for text in candidates if text for p in _resolved(text, bases)):
+            if (repo := _repo_of(path)):
+                _NEEDS.append((repo, "edit", path.relative_to(repo.root).as_posix() if path != repo.root else "."))
+
+
+def _enforce():
+    """Check every need against the operator's receipts, then spend the single-use ones."""
+    spend, edits, merged = [], {}, {}
+    try:
+        for repo in dict.fromkeys(repo for repo, _, _ in _NEEDS):
+            if not _identity(repo):
+                return f"Protected repository {repo.root.name}: its identity changed, so it is closed to agents"
+        for repo, operation, detail in _NEEDS:
+            if operation == "refuse":
+                return (f"Protected repository {repo.root.name}: `{detail}` changes history or the working tree, "
+                        "so it is refused to agents. Ask the operator")
+            if operation not in _REQUIRED:
+                continue
+            if operation == "edit":
+                edits.setdefault(repo, set()).add(detail)
+            elif operation == "merge-request":
+                merged[(repo, tuple(detail))] = detail
+            elif not receipts.peek_any(_STATE, repo.root, operation):
+                return f"Protected repository {repo.root.name}: it needs a {operation} receipt from the operator"
+        for repo, files in edits.items():
+            request = receipts.intent(repo.root, "edit", sorted(files))
+            if not receipts.peek(_STATE, request):
+                return f"Protected repository {repo.root.name}: it needs an edit receipt for exactly {', '.join(sorted(files))}"
+            spend.append(request)
+        for (repo, _), words in merged.items():
+            request = receipts.intent(repo.root, "merge-request", [], receipts.command_scope(words))
+            if not receipts.peek(_STATE, request):
+                return f"Protected repository {repo.root.name}: it needs a merge-request receipt for this exact command"
+            spend.append(request)
+        for request in spend:
+            receipts.consume(_STATE, request)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return "Protected repository: the receipt check failed, so the repository stays closed"
+    return None
+
+
 def _command_word(words):
     """Return (program, arguments) after shell keywords, assignments and wrappers such as sudo."""
     for position, word in enumerate(words):
@@ -313,9 +466,16 @@ def _hits_parent(raw, bases, blocked):
     return any(_inside(area, path) for path in _resolved(raw, bases) for area in blocked)
 
 
+def _redirect_targets(tokens):
+    """Words that follow an output redirection such as > or >>."""
+    return {tokens[i + 1] for i, token in enumerate(tokens[:-1])
+            if token and set(token) <= set("<>&|") and ">" in token}
+
+
 def _check_command(tokens, bases, blocked):
     """Follow a command line word by word, including its ``cd`` steps and nested shells."""
     bases, saved = list(bases), []
+    redirected = _redirect_targets(tokens)
     for separator, words in _segments(tokens):
         for symbol in separator:
             if symbol == "(":
@@ -328,6 +488,8 @@ def _check_command(tokens, bases, blocked):
             problem = _format_problem(words)
             if problem:
                 return problem
+        if _REPOS:
+            _collect(words, bases, redirected)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
@@ -432,14 +594,17 @@ def normalize(event):
     return event
 
 
-def decide(event, root, state, extra=(), policy=None):
+def decide(event, root, state, extra=(), policy=None, repos=(), required=receipts.OPERATIONS):
     """Return a denial reason, or None when the call may proceed."""
-    global _POLICY
-    _POLICY = policy
+    global _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS
+    _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS = policy, tuple(repos), tuple(required), Path(state).resolve(), []
     try:
-        return _decide(event, root, state, extra)
+        reason = _decide(event, root, state, extra)
+        if reason is None and _NEEDS:
+            reason = _enforce()
+        return reason
     finally:
-        _POLICY = None
+        _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS = None, (), receipts.OPERATIONS, None, []
 
 
 def _decide(event, root, state, extra=()):
@@ -473,6 +638,15 @@ def _decide(event, root, state, extra=()):
         for raw in paths:
             if any(_inside(path, area) for path in _resolved(raw, bases) for area in blocked):
                 return "Protected path"
+        if _REPOS and not shell:
+            explicit = [match[1].strip().strip("\"'") for match in PATCH_PATH.finditer(text)
+                        if key not in CONTENT_KEYS or "patch" in name]
+            if key in PATH_KEYS | SOURCE_KEYS | DESTINATION_KEYS:
+                explicit.append(text)
+            for raw in explicit:
+                for path in dict.fromkeys(_resolved(raw, bases)):
+                    if (repo := _repo_of(path)):
+                        _NEEDS.append((repo, "edit", path.relative_to(repo.root).as_posix() if path != repo.root else "."))
         if (removes or moves) and key in at_risk and any(_hits_parent(raw, bases, blocked) for raw in paths):
             return "Protected path"
     texts = [text for _, text in entries]
@@ -499,6 +673,17 @@ def _decide(event, root, state, extra=()):
 PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
 
 
+def _repos(args):
+    from . import controls
+    from .standing_rules import nearest_workspace
+    project = getattr(args, "project", None)
+    if project is None and (workspace := nearest_workspace(Path.cwd())):
+        project = workspace / "CONTEXT.toml"
+    merged = controls.effective(project)
+    repos = [parse_repo(text) for text in (*merged["protect_repos"], *(getattr(args, "protect_repo", None) or []))]
+    return repos, tuple(merged["require_receipt"]) or receipts.OPERATIONS
+
+
 def run(args):
     try:
         event = json.load(sys.stdin)
@@ -506,7 +691,8 @@ def run(args):
         event = None
     try:
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
-        reason = decide(event, args.root, args.state, args.protect, policy)
+        repos, required = _repos(args)
+        reason = decide(event, args.root, args.state, args.protect, policy, repos, required)
     except (OSError, RuntimeError, TypeError, ValueError):
         # A hook that crashes lets the call through, so an unreadable event is a denial.
         reason = "Unrecognized tool call"
@@ -521,3 +707,6 @@ def add_arguments(parser):
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--protect", type=Path, action="append", default=[])
     parser.add_argument("--policy", type=Path, help="TOML file with [commit_format]: check branch names and commit subjects")
+    parser.add_argument("--protect-repo", action="append", metavar="PATH[=REMOTE]",
+                        help="repository that needs the operator's receipt to write, commit, push or open a merge request")
+    parser.add_argument("--project", type=Path, help="CONTEXT.toml with [controls] (default: the workspace's)")

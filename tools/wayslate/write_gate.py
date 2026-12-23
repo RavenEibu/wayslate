@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -11,60 +12,7 @@ import time
 from . import agent_guard, commit_format
 from .hook_clients import ATTRIBUTION_SIGNATURES
 from .agent_guard import in_agent_session
-
-
-def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args])
-
-
-def intent(root, operation, files, refs=b""):
-    root = root.resolve(strict=True)
-    if Path(git(root, "rev-parse", "--show-toplevel").decode().strip()).resolve() != root:
-        raise ValueError("Expected repository root")
-    branch = git(root, "symbolic-ref", "--short", "HEAD").decode().strip()
-    head = git(root, "rev-parse", "--verify", "HEAD").decode().strip()
-    if operation == "edit":
-        if not files:
-            raise ValueError("Explicit file paths required")
-        paths = []
-        for name in files:
-            target = (root / name).resolve().relative_to(root)
-            if not target.parts or ".git" in [part.lower() for part in target.parts]:
-                raise ValueError("Protected path")
-            paths.append(target.as_posix())
-        scope = sorted(set(paths))
-    elif operation == "commit":
-        scope = git(root, "write-tree").decode().strip()
-    elif operation == "push" and refs.strip():
-        scope = hashlib.sha256(refs).hexdigest()
-    else:
-        raise ValueError("Expected exact push destination and ref updates")
-    return [str(root), branch, head, operation, scope]
-
-
-def receipt(state, request):
-    key = hashlib.sha256(json.dumps(request).encode()).hexdigest()
-    return state / (key + ".json")
-
-
-def consume(state, request):
-    file = receipt(state, request)
-    # Serialize claims before renaming. On Windows two concurrent rename
-    # handles can prevent the winner from reopening the claimed file.
-    import secrets
-    claimed = state / ("used-" + secrets.token_hex(16))
-    lock = file.with_suffix(".claim")
-    try:
-        lock.mkdir()
-    except FileExistsError:
-        raise FileNotFoundError("Approval already being claimed") from None
-    try:
-        file.rename(claimed)
-        data = json.loads(claimed.read_bytes())
-    finally:
-        lock.rmdir()
-    if data["request"] != request or not 0 < data["expires"] - time.time() <= 300:
-        raise ValueError("Invalid or expired approval")
+from .receipts import OPERATIONS, command_scope, consume, git, intent, receipt  # noqa: F401
 
 
 _TRAILER = re.compile(
@@ -120,6 +68,10 @@ def run(args):
         if not updates.strip():
             raise ValueError("Missing ref updates")
         refs = args.destination.encode() + b"\0" + updates
+    elif args.operation == "merge-request":
+        if not args.command:
+            raise ValueError("Missing the exact forge command")
+        refs = command_scope(shlex.split(args.command))
     request = intent(root, args.operation, args.files, refs)
     if args.action == "approve":
         if not sys.stdin.isatty():
@@ -147,10 +99,11 @@ def register(commands):
         child = actions.add_parser(action)
         child.add_argument("--root", type=Path, required=True)
         child.add_argument("--state", type=Path, required=True)
-        child.add_argument("operation", choices=("edit", "commit", "push"))
+        child.add_argument("operation", choices=OPERATIONS)
         child.add_argument("files", nargs="*")
         child.add_argument("--destination")
         child.add_argument("--updates", type=Path)
+        child.add_argument("--command", help="merge-request: the exact forge command to authorize, as one string")
     agent_guard.add_arguments(actions.add_parser("guard", help="deny agent tool calls on the gate surface"))
     message = actions.add_parser("message", help="check attribution footers and the project's commit format")
     message.add_argument("message", type=Path)
