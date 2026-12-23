@@ -1,6 +1,23 @@
 """Temporary user profiles for Wayslate tests. Never inherit provider settings."""
+import errno
 import os
+import sys
+import tempfile
+import time
 from pathlib import Path
+
+
+class TemporaryWorkspace(tempfile.TemporaryDirectory):
+    """Retry only a transient macOS ENOTEMPTY while tearing down a seeded test home."""
+
+    def cleanup(self):
+        for delay in (0.05, 0.1, 0.2, None):
+            try:
+                return super().cleanup()
+            except OSError as error:
+                if sys.platform != "darwin" or error.errno != errno.ENOTEMPTY or delay is None:
+                    raise
+                time.sleep(delay)
 
 
 def isolated_env(tmp_path, *, wayslate_home=None, enable_providers=()):
