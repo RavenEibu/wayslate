@@ -408,6 +408,13 @@ Matching ignores case and accents and needs whole words, so a term does not fire
 `--format claude|codex|gemini-cli|antigravity` prints that client's block decision, and a draft is blocked at
 most once per turn: the second time it only warns. `--mode warn` never blocks.
 
+`wayslate rules scan-output --staged` (or `--range A..B`, `--message FILE`, `--text FILE`) checks what is about to
+leave for the same terms: the names of the files, the lines a commit adds, and the message. It exits 1 and reports
+the kind, the line and a fingerprint, and never the term (a file name that holds a term is withheld too). Removed
+lines do not count. With `--if-enabled` it does nothing unless `scan_output` is on in your controls, which is how the
+`pre-commit` and `commit-msg` hooks in `modules/product-guard/hooks` use it. Those scripts read `WAYSLATE` to run the
+portable archive, for example `WAYSLATE="python3 /path/to/wayslate.pyz"`.
+
 There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
 changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
 of terms. It works from `wayslate.pyz`.
