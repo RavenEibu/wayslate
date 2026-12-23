@@ -28,7 +28,7 @@ class HookInstall(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base)}
+        self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base), "USERPROFILE": str(self.base)}
         self.config = self.base / "settings.json"
 
     def write(self, data, **options):
@@ -142,7 +142,7 @@ class Portable(unittest.TestCase):
             for path in (product, state, work):
                 path.mkdir()
             subprocess.run(["git", "init", "-q", str(product)], check=True)
-            env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(base / "home"),
+            env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),
                    "XDG_CACHE_HOME": str(base / "cache")}
             config = base / "settings.json"
             common = [sys.executable, "-I", str(pyz), "hooks"]
