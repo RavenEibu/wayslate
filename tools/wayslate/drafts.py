@@ -1,0 +1,122 @@
+"""Review a draft for terms a person or an audience must not see, without ever printing a term.
+
+Terms come from the merged hardening controls (personal and project). Matching folds case and accents and needs
+whole words. A hook may block a draft, but at most once per turn, so a reply is never held in a loop.
+"""
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import time
+
+from . import controls
+from .common import tools_dir
+from .goal import DECISIONS
+
+DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "draft", "message", "text")
+TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
+MAX_DRAFT = 1_000_000
+
+
+def _router():
+    folder = str(tools_dir())
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import route_context
+    return route_context
+
+
+def hits(text, terms):
+    """Return [(fingerprint, line number)] for every term present, never the term itself."""
+    if len(text) > MAX_DRAFT:
+        raise ValueError("Draft is too large to review")
+    router = _router()
+    patterns = [(controls.fingerprint(t), re.compile(router.phrase_pattern(router.normalize(t))))
+                for t in terms if router.normalize(t)]
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        folded = router.normalize(line)
+        found += [(fp, number) for fp, pattern in patterns if pattern.search(folded)]
+    return found
+
+
+def terms_for(project, audience, home=None):
+    merged = controls.effective(project, home)
+    return sorted({*merged["deny_terms"], *merged["audience"].get(audience, [])}) if audience else merged["deny_terms"]
+
+
+def _read(args):
+    """Return (draft text, hook event or {})."""
+    raw = args.file.read_text(encoding="utf-8") if args.file else sys.stdin.read()
+    event = {}
+    if raw.lstrip().startswith("{"):
+        try:
+            event = json.loads(raw)
+        except ValueError:
+            event = {}
+    if isinstance(event, dict) and event:
+        return next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), ""), event
+    return raw, {}
+
+
+def _already_blocked(event, text, home):
+    """Record that this turn was blocked. Return True when it already had been."""
+    if event.get("stop_hook_active") is True:
+        return True
+    keys = [str(event[k]) for k in TURN_KEYS if event.get(k)]
+    basis = "|".join(keys) or hashlib.sha256(text.encode()).hexdigest()
+    folder = home / ".wayslate-state" / "draft-review"
+    marker = folder / hashlib.sha256(basis.encode()).hexdigest()[:32]
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        if time.time() - old.stat().st_mtime > 86_400:
+            old.unlink(missing_ok=True)
+    try:
+        marker.touch(exist_ok=False)
+    except FileExistsError:
+        return True
+    return False
+
+
+def run(args):
+    from .common import home
+    from .standing_rules import nearest_workspace
+    project = args.project
+    if project is None:
+        workspace = nearest_workspace(Path.cwd())
+        project = workspace / "CONTEXT.toml" if workspace else None
+    try:
+        terms = terms_for(project, args.audience)
+        text, event = _read(args)
+        found = hits(text, terms) if terms else []
+    except (ValueError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    if not found:
+        return 0
+    lines = sorted({n for _, n in found})
+    shown = ", ".join(map(str, lines[:10])) + (" and more" if len(lines) > 10 else "")
+    reason = (f"{len(found)} forbidden term(s) found on line(s) {shown}"
+              + (f" for audience {args.audience}" if args.audience else "")
+              + ". Rephrase without them; do not repeat them.")
+    if args.mode == "warn":
+        print(f"warning: {reason}", file=sys.stderr)
+        return 0
+    if args.format == "plain":
+        print(reason, file=sys.stderr)
+        return 1
+    if _already_blocked(event, text, home()):
+        print(f"warning: {reason}", file=sys.stderr)
+        return 0
+    print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
+    return 0
+
+
+def add_arguments(parser):
+    parser.add_argument("--file", type=Path, help="draft to review; without it a hook event or text is read from stdin")
+    parser.add_argument("--audience", help="also refuse the terms listed for this audience")
+    parser.add_argument("--project", type=Path, help="CONTEXT.toml with [controls] (default: the workspace's)")
+    parser.add_argument("--mode", choices=("warn", "block"), default="block")
+    parser.add_argument("--format", choices=("plain", *DECISIONS), default="plain",
+                        help="plain exits 1 on a hit; a client name prints that client's block decision")
