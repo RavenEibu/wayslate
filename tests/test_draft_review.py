@@ -27,7 +27,7 @@ class Review(unittest.TestCase):
         self.base = Path(self.tmp.name).resolve()
         (self.base / "home" / "rules").mkdir(parents=True)
         (self.base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "WAYSLATE_HOME": str(self.base / "home")}
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "WAYSLATE_HOME": str(self.base / "home")}
 
     def run_cli(self, text, *extra, **kwargs):
         return subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), "rules", "review-draft", *extra],
@@ -88,7 +88,7 @@ class Portable(unittest.TestCase):
             pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
             (base / "home" / "rules").mkdir(parents=True)
             (base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
-            env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(base / "home"),
+            env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),
                    "XDG_CACHE_HOME": str(base / "cache")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "rules", "review-draft"], input="the moonlight project",
                                  text=True, capture_output=True, env=env, cwd=base)
