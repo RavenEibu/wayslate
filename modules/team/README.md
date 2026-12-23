@@ -59,6 +59,8 @@ Pass a JSON intent to `write_authorization_check.py` before a durable file opera
 
 Run the checker to obtain the intent digest. The authorizing human reviews those exact bytes and supplies a trusted approval file containing `intent_sha256`, `reviewer`, and `kind`. Use `write` for ordinary writes and `governance` with a configured reviewer for governance paths. Pass the approval with `--approval`. Perform the batch only on `ALLOW`. A forbidden or unapproved operation denies the batch. Protected paths take precedence over all approvals.
 
+Each operation in the report carries a class: `write`, `governance`, or `own-task`. List your own task folders in `own_task_paths` (inside `writable_paths`, outside protected and governance paths) and creating or updating files there needs no per-intent approval; deleting, drafts and every other path still do, and a batch that mixes classes is denied unless every operation is allowed.
+
 The checker evaluates the supplied intent and approval and reports reasons. It trusts the caller to establish the approval file's provenance and apply only the evaluated operations. The write checker is a preflight for the caller. The Git hooks enforce the checkout and branch workflow.
 
 Use `goal_check.py` for bounded local evidence checks. It accepts `exists`, `contains`, or `sha256` on a repository-relative file. Checks read the selected file directly. Goal state in Git metadata holds the condition, predicate, attempt count, and result.
