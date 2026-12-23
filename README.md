@@ -222,7 +222,7 @@ All examples under [`examples/`](examples/README.md) are synthetic and runnable:
 
 ## Teams & Safeguards
 
-Wayslate is the primary generic framework. [Private methods](modules/private-state/README.md) customize how each person works within project rules. [Product guards](modules/product-guard/README.md) use a trusted broker and single-use approvals (`wayslate gate`). Work deployments may import reviewed releases internally; no work content, metadata, or lessons flow back to Wayslate.
+Wayslate is the primary generic framework. [Private methods](modules/private-state/README.md) customize how each person works within project rules. [Product guards](modules/product-guard/README.md) use a trusted broker and single-use approvals (`wayslate gate`). Work deployments may import reviewed releases internally. Only a rewritten, domain-free mechanism may be proposed back, by explicit human submission; no work content, data, examples, tasks or lessons return ([policy](docs/rollout.md)).
 
 ## Documentation
 
