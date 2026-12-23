@@ -250,7 +250,7 @@
             </tr>
             <tr id="sec-route" data-entry="route">
               <td><code>wayslate route</code></td>
-              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
+              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). When nothing matches, it also prints the documented command for the need (<code>Try: wayslate check</code>); with <code>--json</code> they are in <code>commands</code>. Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
             </tr>
             <tr id="sec-where" data-entry="where">
               <td><code>wayslate where</code></td>
