@@ -90,7 +90,7 @@ class Controls(unittest.TestCase):
                 (home / "rules").mkdir(parents=True)
                 if text:
                     (home / "rules" / "controls.toml").write_text(text, encoding="utf-8")
-                env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(home),
+                env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(home),
                        "XDG_CACHE_HOME": str(base / "cache")}
                 run = subprocess.run([sys.executable, "-I", str(pyz), "rules", "controls", "--project",
                                       str(base / "p" / "CONTEXT.toml")], cwd=base, env=env, capture_output=True, text=True)
