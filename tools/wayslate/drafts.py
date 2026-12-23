@@ -17,6 +17,8 @@ from .goal import DECISIONS
 DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "draft", "message", "text")
 TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
 MAX_DRAFT = 1_000_000
+TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath")
+MAX_TRANSCRIPT = 20_000_000
 
 
 def _router():
@@ -56,8 +58,35 @@ def _read(args):
         except ValueError:
             event = {}
     if isinstance(event, dict) and event:
-        return next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), ""), event
+        draft = next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), "")
+        return draft or _last_reply(event), event
     return raw, {}
+
+
+def _last_reply(event):
+    """When the event names a transcript instead of carrying the reply, read the last assistant message from it."""
+    name = next((event[k] for k in TRANSCRIPT_KEYS if isinstance(event.get(k), str)), None)
+    try:
+        path = Path(name) if name else None
+        if path is None or not path.is_file() or path.stat().st_size > MAX_TRANSCRIPT:
+            return ""
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        message = record.get("message") if isinstance(record.get("message"), dict) else record
+        if record.get("type") == "assistant" or message.get("role") == "assistant":
+            content = message.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                return "\n".join(part["text"] for part in content
+                                 if isinstance(part, dict) and isinstance(part.get("text"), str))
+    return ""
 
 
 def _already_blocked(event, text, home):

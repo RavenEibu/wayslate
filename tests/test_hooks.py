@@ -110,8 +110,10 @@ class HookInstall(unittest.TestCase):
         archive = self.base / "wayslate.pyz"
         archive.write_bytes(b"")
         data = json.loads(self.config.read_text())
-        command = data["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
-        data["hooks"]["PreToolUse"][0]["hooks"][0]["command"] = command.replace("./wayslate.pyz", str(archive))
+        for groups in data["hooks"].values():
+            for group in groups:
+                for handler in group["hooks"]:
+                    handler["command"] = handler["command"].replace("./wayslate.pyz", str(archive))
         self.config.write_text(json.dumps(data, indent=2) + "\n")
         findings = {f["id"] for f in diagnose_home(home)}
         self.assertIn("HOOKS_CONNECTED", findings)
