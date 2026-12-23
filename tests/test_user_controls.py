@@ -65,7 +65,7 @@ class Controls(unittest.TestCase):
     def test_keys_that_could_relax_anything_do_not_exist(self):
         for key in ("allow_write = true", "disable_gate = true", "allow = [\"push\"]", "skip_receipt = [\"edit\"]",
                     "unprotect_repos = [\"/x\"]", "scan_output = \"no\"", "require_receipt = [\"merge\"]",
-                    "protect_repos = [\"relative/path\"]", "deny_terms = [\"ab\"]"):
+                    "protect_repos = [\"relative/path\"]", "protect_repos = [\"..\\\\x\"]", "deny_terms = [\"ab\"]"):
             home = self.home("x" + str(abs(hash(key))), f"[controls]\n{key}\n")
             with self.assertRaises(ValueError, msg=key):
                 controls.effective(self.project, home)
