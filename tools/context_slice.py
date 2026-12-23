@@ -11,7 +11,9 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import tomllib
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -305,6 +307,50 @@ def slice_lines(path: Path, line_spec: str, *, max_bytes: int | None = None) -> 
     }
 
 
+def _git(root: Path, *args: str) -> str:
+    try:
+        return subprocess.check_output(["git", "-C", str(root), "--no-optional-locks", *args], text=True,
+                                       stderr=subprocess.DEVNULL, encoding="utf-8").strip()
+    except (OSError, subprocess.CalledProcessError):
+        raise SliceError("Git could not answer for this repository", code="SLICE_REPO_MISMATCH") from None
+
+
+def verify_source(file: Path, source_id: str, workspace: Path, commit: str | None) -> dict[str, Any]:
+    """Prove the file belongs to the repository the workspace declares, at the commit asked for."""
+    try:
+        data = tomllib.loads((workspace / "CONTEXT.toml").read_bytes().decode("utf-8-sig"))
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        raise SliceError("Cannot read the workspace's CONTEXT.toml", code="SLICE_REPO_MISMATCH") from None
+    declared = [s for s in data.get("sources", []) if isinstance(s, dict) and s.get("id") == source_id]
+    if len(declared) != 1 or not isinstance(declared[0].get("path"), str):
+        raise SliceError(f"Source {source_id!r} is not declared with a path", code="SLICE_REPO_MISMATCH")
+    root = (workspace / declared[0]["path"]).resolve()
+    if not root.is_dir() or Path(_git(root, "rev-parse", "--show-toplevel")).resolve() != root:
+        raise SliceError(f"Source {source_id!r} is not the root of a Git repository", code="SLICE_REPO_MISMATCH")
+    target = file.resolve()
+    if root not in target.parents:
+        raise SliceError(f"The file is not inside source {source_id!r}", code="SLICE_REPO_MISMATCH",
+                         details={"source": source_id})
+    relative = target.relative_to(root).as_posix()
+    head = _git(root, "rev-parse", "--verify", "HEAD")
+    report: dict[str, Any] = {"source": source_id, "root": str(root), "head": head, "path": relative}
+    if commit:
+        resolved = _git(root, "rev-parse", "--verify", commit + "^{commit}")
+        try:
+            blob = subprocess.check_output(["git", "-C", str(root), "show", f"{resolved}:{relative}"],
+                                           stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.CalledProcessError):
+            raise SliceError("The file does not exist at that commit", code="SLICE_COMMIT_MISMATCH") from None
+        # A repository that converts line endings stores LF while the disk file may hold CRLF.
+        if blob.replace(b"\r\n", b"\n") != target.read_bytes().replace(b"\r\n", b"\n"):
+            raise SliceError("The file on disk differs from that commit", code="SLICE_COMMIT_MISMATCH",
+                             details={"commit": resolved})
+        report["commit"] = resolved
+    else:
+        report["clean"] = not _git(root, "status", "--porcelain", "--", relative)
+    return report
+
+
 def _positive_int(value: str) -> int:
     num = int(value)
     if num <= 0:
@@ -325,6 +371,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-bytes", type=_positive_int, default=None,
                         help="fail closed if literal output exceeds N bytes (never truncates silently)")
     parser.add_argument("--json", action="store_true", help="emit JSON output")
+    parser.add_argument("--source", metavar="ID",
+                        help="verify the file belongs to this [[sources]] repository declared in CONTEXT.toml")
+    parser.add_argument("--workspace", type=Path, default=None, help="workspace whose CONTEXT.toml declares --source")
+    parser.add_argument("--commit", metavar="REV", help="with --source: require the file to match this commit exactly")
     parser.set_defaults(run=run)
 
 
@@ -333,12 +383,19 @@ def run(args: argparse.Namespace) -> int:
         print("wayslate slice: use either --section or --lines, not both", file=sys.stderr)
         return 2
     try:
+        repo = None
+        if args.commit and not args.source:
+            raise SliceError("--commit needs --source", code="SLICE_ERROR")
+        if args.source:
+            repo = verify_source(args.file, args.source, (args.workspace or Path.cwd()).resolve(), args.commit)
         if args.section:
             result = slice_sections(args.file, args.section, shallow=args.shallow, max_bytes=args.max_bytes)
         elif args.lines:
             result = slice_lines(args.file, args.lines, max_bytes=args.max_bytes)
         else:
             result = outline_file(args.file, shallow=args.shallow)
+        if repo:
+            result["repo"] = repo
     except BudgetExceededError as exc:
         if args.json:
             print(json.dumps({"ok": False, "error": exc.code, "message": str(exc), **exc.details}, indent=2))

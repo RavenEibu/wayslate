@@ -308,7 +308,16 @@ wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
 # 3. Extract an exact 1-based line range or stop before child subheadings (--shallow)
 wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
 wayslate slice docs/cli.md --section "Installation" --shallow --json
+
+# 4. Prove which repository and commit the text came from
+wayslate slice ../code/notes.md --section Goal --json --workspace . --source code --commit HEAD
 ```
+
+`--source ID` checks that the file lies inside the repository a `[[sources]]` entry of the workspace's `CONTEXT.toml`
+declares (its `path` must be the root of a Git repository) and adds a `repo` object with the source, the repository
+root and `HEAD`. A file from any other repository fails with `SLICE_REPO_MISMATCH`. Add `--commit REV` to require the
+file on disk to equal that commit byte for byte (`SLICE_COMMIT_MISMATCH` otherwise); without it `repo.clean` says
+whether the file has local changes. This runs from `wayslate.pyz` with Git and the standard library only.
 
 ## Full-environment diagnostics (`wayslate doctor`)
 
