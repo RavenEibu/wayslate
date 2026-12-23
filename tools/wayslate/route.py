@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+from .command_index import commands_for
 from .common import tools_dir, workspace_root
 
 
@@ -25,6 +26,16 @@ def register(commands):
     p.set_defaults(run=run)
 
 
+def _commands(args):
+    return [{"command": command, "why": why} for command, why in commands_for(args.query or "")]
+
+
+def _hint(args):
+    """When a request names no known project, point at the documented command for the need."""
+    for item in _commands(args):
+        print(f"Try: {item['command']}  ({item['why']})", file=sys.stderr)
+
+
 def run(args):
     rc = _load_router()
     root = workspace_root(args.root)
@@ -32,6 +43,7 @@ def run(args):
         registry = rc.load_registry(root)
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
+        _hint(args)
         return 2
 
     if args.check:
@@ -60,10 +72,11 @@ def run(args):
     except (LookupError, RuntimeError) as exc:
         result = rc.unresolved_result(registry, query, exc)
         if args.json:
-            print(json.dumps(result, indent=2))
+            print(json.dumps({**result, "commands": _commands(args)}, indent=2))
         else:
             print(str(exc), file=sys.stderr)
             rc.print_specialists(result, stream=sys.stderr)
+            _hint(args)
         return 3
 
     if args.json:

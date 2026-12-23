@@ -355,6 +355,13 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Finding the right command
+
+When `wayslate route --query "is everything ok"` matches no project, it still answers with the documented
+command for the need (`Try: wayslate check`); `--json` adds a `commands` list. The index is plain data in
+`tools/wayslate/command_index.py`, works from `wayslate.pyz`, and a test checks that every command in it
+parses and is documented.
+
 ## Personal controls
 
 Put controls only you want in `rules/controls.toml` inside your Wayslate home, and shared ones in a
