@@ -149,7 +149,7 @@ class Clients(unittest.TestCase):
         (self.base / "state").mkdir()
         (self.base / "product").mkdir()
         self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base),
-                    "CODEX_HOME": str(self.base / "codex")}
+                    "USERPROFILE": str(self.base), "CODEX_HOME": str(self.base / "codex")}
 
     def run_cli(self, *argv):
         return invoke("hooks", *argv, env=self.env)
