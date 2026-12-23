@@ -31,7 +31,7 @@ class Scan(unittest.TestCase):
         git(self.repo, "commit", "-qm", "seed")
         (self.base / "home" / "rules").mkdir(parents=True)
         (self.base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "WAYSLATE_HOME": str(self.base / "home"),
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "WAYSLATE_HOME": str(self.base / "home"),
                     "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
 
     def scan(self, *argv, command=None, **kwargs):
@@ -112,7 +112,7 @@ class Portable(unittest.TestCase):
             (base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
             text = base / "t.txt"
             text.write_text("about the moonlight project\n", encoding="utf-8")
-            env = {"PATH": "/nonexistent", "HOME": str(base), "WAYSLATE_HOME": str(base / "home"),
+            env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),
                    "XDG_CACHE_HOME": str(base / "cache"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "rules", "scan-output", "--text", str(text)],
                                  cwd=base, env=env, capture_output=True, text=True)
