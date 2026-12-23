@@ -312,10 +312,13 @@ class RolloutCase(TempCase):
         row = {key: value for key, value in row.items() if value is not None}
         write(self.registry, json.dumps({
             "version": 1, "framework": "wayslate", "updated_at": "2026-01-01",
-            "upstream": {"repository": "example/wayslate", "branch": "main", "latest_version": "0.12.0"},
+            "upstream": {"repository": "example/wayslate", "branch": "main", "latest_version": KIT_VERSION,
+                         "latest_commit": NEW_COMMIT, "published_tag": "v" + KIT_VERSION,
+                         "published_at": "2025-01-01T00:00:00Z"},
             "policy": policy or {}, "adoptions": [row]}))
         settings = {"kit_root": ROOT, "target_commit": NEW_COMMIT, "no_push": True, **options}
-        return rollout_upgrade.run_rollout(self.registry, **settings)["results"][0]
+        with patch.object(rollout_upgrade, "verify_release_checkout"):
+            return rollout_upgrade.run_rollout(self.registry, **settings)["results"][0]
 
     def adoption(self):
         return json.loads(self.registry.read_text(encoding="utf-8"))["adoptions"][0]
