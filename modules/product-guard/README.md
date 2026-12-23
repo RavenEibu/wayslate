@@ -62,3 +62,27 @@ This is a convenience layer, not a boundary: an agent can edit a shell command
 in ways a text check misses or clear its own environment. Keep the hook
 configuration in a location the agent cannot write (for example a managed
 settings file) and keep the OS permissions described above as the real control.
+
+## Protected repositories (receipts for agents)
+
+`wayslate gate guard --protect-repo PATH[=REMOTE]` (repeatable, and the `protect_repos` of your
+[controls](../../docs/cli.md#personal-controls)) holds a repository to the operator's receipts. Without one, an agent
+session cannot:
+
+- **write** in it: the edit tools, and shell commands that change a path inside it (redirections, `rm`, `mv`, `cp`
+  into it, `sed -i`, `tee`, `touch`, `dd of=`, `find -delete`, `curl -o`, ...). The receipt is
+  `gate approve ... edit FILE...` for exactly those files, and the guard spends it;
+- **commit** or **push**: the guard only checks that an unspent, unexpired receipt for that branch and HEAD exists. The
+  Git hooks spend it, so the guard never uses it up first (a short window remains between the check and the hook);
+- **open or change a merge request** with `gh pr ...` or `glab mr ...` (create, merge, close, edit, ready, approve...):
+  `gate approve ... merge-request --command "gh pr create --title ..."` authorizes that exact command once.
+
+History and working-tree changes (`reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`...) are refused for
+agents in a protected repository; the operator runs them. Reads, scratch directories, clones in other places and other
+machines (`ssh`, `host:path` copies) are not affected. The repository is identified by its resolved path. `=REMOTE`
+adds a second check: the text must appear in one of the repository's remote URLs, or the repository is closed to the
+agent. If a check cannot be completed (Git fails, the receipt directory is unreadable), writes stay blocked.
+
+`require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
+by default all four do. A shell command that runs another program (`python3 tool.py`) cannot be inspected: keep the
+operating system's permissions as the real boundary, as above.
