@@ -14,6 +14,8 @@ import unittest
 import uuid
 from pathlib import Path
 
+from tests._env import TemporaryWorkspace
+
 if os.name != "posix":
     raise unittest.SkipTest("GenX host storage requires POSIX fcntl, pwd and owner permissions")
 
@@ -23,13 +25,11 @@ CLI = ROOT / "genx_core" / "cli.py"
 TOOLS = str(ROOT.parents[1] / "tools")
 ECHO = json.dumps([sys.executable, "-I", "-c",
                    "import sys,time;time.sleep(float(sys.argv[2]));print(sys.argv[1])", "{prompt}", "0"])
-SLOW = json.dumps([sys.executable, "-I", "-c",
-                   "import sys,time;time.sleep(float(sys.argv[2]));print(sys.argv[1])", "{prompt}", "2"])
 
 
 class GenxHost(unittest.TestCase):
     def setUp(self):
-        t = tempfile.TemporaryDirectory()
+        t = TemporaryWorkspace()
         self.addCleanup(t.cleanup)
         self.home = Path(t.name) / "home"
         self.canary = "CANARY-" + uuid.uuid4().hex
@@ -68,13 +68,31 @@ class GenxHost(unittest.TestCase):
         self.assertEqual(before, self.genx("status").stdout)
 
     def test_concurrent_conflict_withholds_and_preserves_rival(self):
+        started = self.home.parent / "agent-started"
+        release = self.home.parent / "agent-release"
+        script = (
+            "from pathlib import Path\n"
+            "import sys, time\n"
+            "Path(sys.argv[2]).write_text('1', encoding='utf-8')\n"
+            "deadline = time.monotonic() + 30\n"
+            "while not Path(sys.argv[3]).exists() and time.monotonic() < deadline:\n"
+            "    time.sleep(0.05)\n"
+            "print(sys.argv[1])\n"
+        )
+        gated = json.dumps([sys.executable, "-I", "-c", script, "{prompt}", str(started), str(release)])
         slow = subprocess.Popen([sys.executable, str(GENX), "ask", "--note", "turno A", self.canary],
                                 env={"PATH": os.environ["PATH"], "HOME": str(self.home.parent), "GENX_HOME": str(self.home),
-                                     "GENX_AGENT_ARGV": SLOW}, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     "GENX_AGENT_ARGV": gated}, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, stdin=subprocess.DEVNULL)
-        time.sleep(1.0)
-        rival = self.genx("note", "--decision", "rival")
-        self.assertEqual(0, rival.returncode, rival.stderr)
+        try:
+            deadline = time.monotonic() + 30
+            while not started.exists() and slow.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertTrue(started.exists(), "slow agent did not start before deadline")
+            rival = self.genx("note", "--decision", "rival")
+            self.assertEqual(0, rival.returncode, rival.stderr)
+        finally:
+            release.write_text("1", encoding="utf-8")
         out, err = slow.communicate(timeout=60)
         self.assertEqual(3, slow.returncode, err)
         self.assertEqual("", out)
