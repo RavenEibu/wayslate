@@ -456,6 +456,10 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
   model is needed. A file that is not in standard JSON layout is never reformatted without
   `--reformat`. The command is refused inside an agent session.
+  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
+  (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
+  and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
+  Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
 - Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,

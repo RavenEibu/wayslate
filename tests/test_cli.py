@@ -7,14 +7,14 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests._env import isolated_env
+from tests._env import TemporaryWorkspace, isolated_env
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
 
 class CLI(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        temp = TemporaryWorkspace()
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name).resolve()
         self.root = self.directory / "wayslate home"
@@ -277,7 +277,7 @@ if __name__ == "__main__":
 
 class InitHomeSeedTest(unittest.TestCase):
     def test_init_home_seeds_skills_catalog_and_library(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with TemporaryWorkspace() as tmp:
             env = isolated_env(tmp)
             env["PYTHONPATH"] = str(TOOLS)
             subprocess.run([sys.executable, "-m", "wayslate", "init-home"], env=env, check=True, capture_output=True)
@@ -298,7 +298,7 @@ class InitHomeSeedTest(unittest.TestCase):
 
 class InitProjectTest(unittest.TestCase):
     def test_init_writes_bootstrap_adapters_and_is_idempotent(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with TemporaryWorkspace() as tmp:
             env = isolated_env(tmp)
             env["PYTHONPATH"] = str(TOOLS)
             repo = Path(tmp) / "proj"
@@ -319,7 +319,7 @@ class InitProjectTest(unittest.TestCase):
 
 class StartWizardTest(unittest.TestCase):
     def test_start_sets_up_home_project_deployment_index_and_passes_check(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with TemporaryWorkspace() as tmp:
             t = Path(tmp)
             h = t / "home"
             proj = t / "demo-garden"
