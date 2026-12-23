@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MCP server and AI clients: Wayslate Docs</title>
-  <meta name="description" content="Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.">
+  <meta name="description" content="Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/mcp-integration.html">
   <link rel="alternate" type="text/markdown" href="mcp-integration.md">
@@ -126,7 +126,7 @@
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Reference</div>
       <h1 tabindex="-1">MCP server and AI clients</h1>
-      <p class="doc-lead">Let your AI app search files, read skills and check a workspace through 15 MCP tools. Works with any MCP client.</p>
+      <p class="doc-lead">Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.</p>
       <p class="doc-alt-link"><a class="inline-link" href="mcp-integration.md">Read as Markdown (.md)</a></p>
 <div class="callout">
         <div class="callout-title">In plain words: what is MCP?</div>
@@ -168,7 +168,7 @@
       <p>The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your <a href="learning.html">terminal</a>.</p>
       <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
 
-      <h2 id="sec-all-15-mcp-tools-exposed">All 15 MCP tools exposed</h2>
+      <h2 id="sec-all-16-mcp-tools-exposed">All 16 MCP tools exposed</h2>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>MCP tool</th><th>Usage and example arguments</th></tr></thead>
@@ -183,6 +183,7 @@
             <tr id="sec-wayslate_skill_read" data-entry="wayslate_skill_read"><td><code>wayslate_skill_read</code></td><td>Read the full <code>SKILL.md</code> body of a specific skill on demand. Use an active name. Catalog entries need activation first.<br><code>{"name": "diagnose"}</code></td></tr>
             <tr id="sec-wayslate_learn" data-entry="wayslate_learn"><td><code>wayslate_learn</code></td><td>Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op.<br><code>{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}</code></td></tr>
             <tr id="sec-wayslate_rules_list" data-entry="wayslate_rules_list"><td><code>wayslate_rules_list</code></td><td>Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use <code>core</code> or <code>user</code> to read one file.<br><code>{"scope": "user"}</code></td></tr>
+            <tr id="sec-wayslate_rule_cards" data-entry="wayslate_rule_cards"><td><code>wayslate_rule_cards</code></td><td>Return the short rule cards that apply to a request, from <code>rules/cards.toml</code> in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed.<br><code>{"query": "ready to commit"}</code></td></tr>
             <tr id="sec-wayslate_review_list" data-entry="wayslate_review_list"><td><code>wayslate_review_list</code></td><td>List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal.<br><code>{"inbox": true}</code></td></tr>
             <tr id="sec-wayslate_replay" data-entry="wayslate_replay"><td><code>wayslate_replay</code></td><td>Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br><code>{}</code></td></tr>
             <tr id="sec-wayslate_where" data-entry="wayslate_where"><td><code>wayslate_where</code></td><td>Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br><code>{}</code></td></tr>
@@ -231,7 +232,7 @@ clients/genx/genx reconcile          # complete partial write after restoring gr
         <li><a href="#sec-search-stays-current-upgrades-need-a-restart" class="" data-toc="sec-search-stays-current-upgrades-need-a-restart">Search stays current, upgrades need a restart</a></li>
         <li><a href="#sec-starting-the-mcp-server" class="" data-toc="sec-starting-the-mcp-server">Starting the MCP server</a></li>
         <li><a href="#sec-limit-what-the-server-can-do" class="" data-toc="sec-limit-what-the-server-can-do">Limit what the server can do</a></li>
-        <li><a href="#sec-all-15-mcp-tools-exposed" class="" data-toc="sec-all-15-mcp-tools-exposed">All 15 MCP tools exposed</a></li>
+        <li><a href="#sec-all-16-mcp-tools-exposed" class="" data-toc="sec-all-16-mcp-tools-exposed">All 16 MCP tools exposed</a></li>
         <li><a href="#sec-client-configuration-example-json" class="" data-toc="sec-client-configuration-example-json">Client configuration example (JSON)</a></li>
         <li><a href="#sec-optional-terminal-client-genx-clients-genx" class="" data-toc="sec-optional-terminal-client-genx-clients-genx">Optional Terminal Client: GenX (clients/genx/)</a></li>
       </ul>
