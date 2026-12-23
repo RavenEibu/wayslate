@@ -125,10 +125,86 @@ class HookInstall(unittest.TestCase):
         self.assertIsNone(hooks.owner("my-tool hooks run tool-guard"))
         self.assertIsNone(hooks.owner("echo wayslate"))
 
-    def test_core_names_no_client(self):
-        text = (ROOT / "tools/wayslate/hooks.py").read_text(encoding="utf-8").lower()
-        for name in ("claude", "codex", "gemini", "junie", "cursor", "copilot"):
-            self.assertNotIn(name, text)
+    def test_the_core_and_the_guard_name_no_client(self):
+        names = ("claude", "codex", "gemini", "junie", "cursor", "copilot", "windsurf", "opencode", "antigravity",
+                 "t3code", "vscode")
+        for module in ("hooks", "agent_guard", "write_gate", "receipts", "commit_format"):
+            source = ROOT / "tools" / "wayslate" / f"{module}.py"
+            if not source.exists():
+                continue
+            text = source.read_text(encoding="utf-8").lower()
+            for name in names:
+                self.assertFalse(name in text, f"{module} names {name}")
+
+
+class Clients(unittest.TestCase):
+    """Every adapter writes its own file and shape, and all of them make the same decision."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve()
+        (self.base / "state").mkdir()
+        (self.base / "product").mkdir()
+        self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base),
+                    "CODEX_HOME": str(self.base / "codex")}
+
+    def run_cli(self, *argv):
+        return invoke("hooks", *argv, env=self.env)
+
+    def install(self, client, *extra):
+        return self.run_cli("install", "--client", client, "--portable", "./wayslate.pyz", "--root",
+                            str(self.base / "product"), "--state", str(self.base / "state"), *extra)
+
+    def test_each_verified_adapter_round_trips_in_its_own_file(self):
+        from tools.wayslate.hook_clients import CLIENTS
+        for name, row in CLIENTS.items():
+            if not row["verified"]:
+                continue
+            with mock.patch.dict(os.environ, self.env):
+                path = row["path"]()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            original = json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}}, indent=2) + "\n"
+            path.write_text(original, encoding="utf-8")
+            self.assertEqual(self.install(name, "--yes"), 0, name)
+            self.assertNotEqual(path.read_text(), original)
+            self.assertEqual(self.install(name, "--yes"), 0)
+            self.assertEqual(self.run_cli("remove", "--client", name, "--yes"), 0)
+            self.assertEqual(path.read_text(), original, name)
+        self.assertTrue((self.base / "codex").is_dir())  # CODEX_HOME was honored
+
+    def test_two_adapters_give_the_same_decision_for_the_same_call(self):
+        from tools.wayslate.hook_clients import CLIENTS
+        commands = {}
+        for name, row in CLIENTS.items():
+            if not row["verified"]:
+                continue
+            self.assertEqual(self.install(name, "--yes"), 0)
+            with mock.patch.dict(os.environ, self.env):
+                data = json.loads(row["path"]().read_text())
+            event = row["events"]["before-tool"][0]
+            commands[name] = data["hooks"][event][0]["hooks"][0]["command"]
+        self.assertGreaterEqual(len(commands), 2)
+        calls = ((self.base / "state" / "receipt.json", 2), (self.base / "product" / "notes.md", 0))
+        for name, command in commands.items():
+            for target, expected in calls:
+                payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(target)}})
+                words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
+                words[0] = sys.executable
+                words[1:2] = ["-m", "tools.wayslate"] if words[1].endswith(".pyz") else words[1:2]
+                run = subprocess.run(words, input=payload, text=True, capture_output=True, cwd=ROOT,
+                                     env={**os.environ, "PYTHONPATH": str(ROOT)})
+                self.assertEqual(run.returncode, expected, (name, target, run.stderr))
+
+    def test_an_unverified_row_needs_an_explicit_flag(self):
+        self.assertEqual(self.run_cli("install", "--client", "gemini-cli", "--portable", "./wayslate.pyz", "--root",
+                                      str(self.base / "product"), "--state", str(self.base / "state"), "--dry-run"), 0)
+        path = self.base / ".gemini" / "settings.json"
+        self.assertEqual(self.install("gemini-cli", "--yes"), 2)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.install("gemini-cli", "--yes", "--accept-unverified"), 0)
+        data = json.loads(path.read_text())
+        self.assertEqual(data["hooks"]["BeforeTool"][0]["hooks"][0]["timeout"], 10000)  # milliseconds
 
 
 class Portable(unittest.TestCase):

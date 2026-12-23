@@ -89,7 +89,8 @@ def _desired(client, identifier, command):
     definition = DEFINITIONS[identifier]
     event_name, matcher = client["events"][definition["event"]]
     matcher = definition["match"] or matcher
-    handler = {"type": "command", "command": command, client["timeout_key"]: definition["timeout"]}
+    handler = {"type": "command", "command": command,
+               client["timeout_key"]: definition["timeout"] * client.get("timeout_scale", 1)}
     group = {"hooks": [handler]}
     if matcher:
         group = {"matcher": matcher, **group}
@@ -226,8 +227,12 @@ def installed_paths():
     return [Path(e["path"]) for e in _registry() if isinstance(e, dict) and isinstance(e.get("path"), str)]
 
 
+def client_path(name):
+    return CLIENTS[name]["path"]()
+
+
 def _target(args):
-    return (args.config or CLIENTS[args.client]["path"]).expanduser()
+    return (args.config or client_path(args.client)).expanduser()
 
 
 def _confirm(args, message):
@@ -242,6 +247,10 @@ def _confirm(args, message):
 def _apply(args, build):
     if agent_guard.in_agent_session() and not args.dry_run:
         raise HookError("Changing a client's hooks is refused inside an agent session")
+    if (args.action == "install" and not CLIENTS[args.client].get("verified", True) and not args.dry_run
+            and not args.accept_unverified):
+        raise HookError(f"The {CLIENTS[args.client]['label']} row is written from its documentation and not yet "
+                        "checked against the program. Read --dry-run, then pass --accept-unverified")
     path = _target(args)
     data, style, text = load(path)
     if style is None and not args.reformat:
@@ -318,7 +327,7 @@ def status(client_name, path):
 
 def run_status(args):
     names = [args.client] if args.client else list(CLIENTS)
-    reports = [status(n, (args.config or CLIENTS[n]["path"]).expanduser()) for n in names]
+    reports = [status(n, (args.config or client_path(n)).expanduser()) for n in names]
     if args.json:
         print(json.dumps(reports, indent=2))
     else:
@@ -348,6 +357,8 @@ def register(commands):
         sub.add_argument("--dry-run", action="store_true", help="show the change and write nothing")
         sub.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
         sub.add_argument("--reformat", action="store_true", help="allow rewriting a non-standard JSON layout")
+        sub.add_argument("--accept-unverified", action="store_true",
+                         help="write a client row that was not yet checked against the program")
 
     install = actions.add_parser("install", help="add Wayslate hooks to a client's configuration")
     client(install)

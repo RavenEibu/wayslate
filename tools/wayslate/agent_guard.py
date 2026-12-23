@@ -14,15 +14,16 @@ import unicodedata
 from functools import lru_cache
 
 from . import commit_format
+from .hook_clients import MARKERS
 
-AGENT_ENV = {"CLAUDECODE", "T3CODE_THREAD_ID", "GEMINI_CLI", "WAYSLATE_AGENT_SESSION"}
-AGENT_ENV_PREFIXES = ("CODEX_", "CLAUDE_CODE_", "T3CODE_")
+# Which environment variables and workspace files belong to which agent client is data: see hook_clients.MARKERS.
+AGENT_ENV = {name for marker in MARKERS.values() for name in marker.get("env", ())}
+AGENT_ENV_PREFIXES = tuple(prefix for marker in MARKERS.values() for prefix in marker.get("env_prefixes", ()))
 # Settings people export in their own shell profile. They say nothing about a running session.
 # Match exact names only: an unknown prefixed variable still counts as a session.
-STATIC_CONFIG_ENV = {"CODEX_HOME", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"}
+STATIC_CONFIG_ENV = {name for marker in MARKERS.values() for name in marker.get("static_env", ())}
 # Directories and files that configure agents or hooks inside a workspace.
-SETTINGS = (".git", ".claude", ".codex", ".gemini", ".cursor", ".vscode", ".windsurf", ".opencode",
-            "opencode.json", "opencode.jsonc", ".mcp.json", ".github/copilot-instructions.md")
+SETTINGS = tuple(dict.fromkeys(name for marker in MARKERS.values() for name in marker.get("settings", ())))
 READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch"}
 SHELL_HINTS = ("bash", "shell", "exec", "command", "terminal", "run")
 # Compared without case or underscores: clients spell the same field as file_path, filePath or TargetFile.
@@ -415,7 +416,7 @@ def normalize(event):
     event = {"tool_name": names[0], "tool_input": inputs[0] if inputs else None, "cwd": event.get("cwd")}
     if not (isinstance(event.get("tool_name"), str) and event["tool_name"].strip()):
         return None
-    if isinstance(event["tool_input"], str):  # Copilot sends its arguments as JSON text
+    if isinstance(event["tool_input"], str):  # some clients send their arguments as JSON text
         if event["tool_input"].lstrip().startswith("*** Begin Patch"):
             event["tool_input"] = {"patch": event["tool_input"]}
         else:
