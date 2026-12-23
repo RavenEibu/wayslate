@@ -460,6 +460,11 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
   and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
+- `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts: an agent cannot
+  write in it, commit, push or open a merge request (`gh pr`, `glab mr`) without one, and history-changing Git is
+  refused. `gate approve ... merge-request --command "gh pr create ..."` authorizes one exact forge command. Reads,
+  scratch folders, clones elsewhere and other machines are not affected. See the
+  [guard module](../modules/product-guard/README.md#protected-repositories-receipts-for-agents).
 - Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,

@@ -253,10 +253,14 @@ def _format_problem(words):
 # ---- Protected repositories: a receipt from the operator for writes, commits, pushes and merge requests ----
 
 _REPOS, _REQUIRED, _STATE, _NEEDS = (), receipts.OPERATIONS, None, []
-WRITE_PROGRAMS = {"cp", "mv", "rm", "rmdir", "unlink", "install", "ln", "touch", "mkdir", "tee", "dd", "truncate",
-                  "chmod", "chown", "chgrp", "patch", "rsync", "scp", "tar", "unzip", "ed", "ex", "vi", "vim", "nvim",
-                  "nano", "emacs", "code", "curl", "wget", "shred", "del", "erase", "move", "copy", "copy-item",
-                  "move-item", "remove-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
+# Programs whose every path argument is something they change.
+WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "truncate", "chmod", "chown", "chgrp",
+                  "patch", "ed", "ex", "vi", "vim", "nvim", "nano", "emacs", "shred", "del", "erase", "move",
+                  "remove-item", "move-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
+# Programs that only change their last argument, or the directory named by -t.
+COPY_PROGRAMS = {"cp", "install", "ln", "rsync", "scp", "copy", "copy-item"}
+# Programs that write to the file named after one of these flags.
+OUTPUT_FLAGS = {"curl": ("-o", "--output"), "wget": ("-O", "-o", "--output-document", "--output-file")}
 IN_PLACE = {"sed", "perl", "ruby", "awk", "gawk"}
 REMOTE_SHELLS = {"ssh", "sftp", "mosh", "rsh", "telnet"}
 READ_GIT = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "ls-tree", "grep", "describe", "remote",
@@ -355,6 +359,15 @@ def _collect(words, bases, redirected):
     targets = [w for w in redirected if w in words]
     if writes:
         targets += [w for w in words if w != words[0]]
+    elif program in COPY_PROGRAMS:
+        positional = [a for a in arguments if not a.startswith("-")]
+        directory = next((arguments[i + 1] for i, a in enumerate(arguments[:-1]) if a in ("-t", "--target-directory")), None)
+        directory = directory or next((a.partition("=")[2] for a in arguments if a.startswith("--target-directory=")), None)
+        targets += [directory] if directory else positional[-1:]
+    elif program in OUTPUT_FLAGS:
+        targets += [arguments[i + 1] for i, a in enumerate(arguments[:-1]) if a in OUTPUT_FLAGS[program]]
+    elif program == "dd":
+        targets += [a.partition("=")[2] for a in arguments if a.startswith("of=")]
     for word in dict.fromkeys(targets):
         if not word or len(word) > MAX_PATH_TEXT or word in ("/dev/null", "&1", "&2") or word.isdigit():
             continue
