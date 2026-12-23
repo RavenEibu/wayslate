@@ -25,6 +25,8 @@ def register(commands):
     parser.add_argument("--rules", action="store_true",
                         help="also copy your approved rules/user.md into each client's global rules file "
                              "(opt-in; with --unsync, remove those copies)")
+    parser.add_argument("--follow-links", action="store_true",
+                        help="with --rules: when a client's rules file is a symbolic link, write into the real file it names")
     parser.set_defaults(run=run)
 
 
@@ -300,5 +302,6 @@ def _run(root, args):
     code = refresh(root, args.only, dry_run=args.dry_run)
     if rules:
         configured = providers()
-        code = max(code, rule_blocks.sync(root, configured, select(configured, args.only), dry_run=args.dry_run))
+        code = max(code, rule_blocks.sync(root, configured, select(configured, args.only), dry_run=args.dry_run,
+                                                 follow=getattr(args, "follow_links", False)))
     return code
