@@ -12,7 +12,7 @@ import tomllib
 from .common import tools_dir
 
 MAX_CARDS, MAX_TOPICS, MAX_TEXT, DEFAULT_BUDGET = 64, 8, 400, 1600
-CARD_KEYS = {"id", "topics", "text"}
+CARD_KEYS = {"id", "topics", "text", "always"}
 PROMPT_KEYS = ("prompt", "user_prompt", "userPrompt")
 
 
@@ -38,14 +38,17 @@ def load(path):
         raise ValueError("Invalid rule cards file")
     checked = []
     for card in cards:
-        if (not isinstance(card, dict) or set(card) != CARD_KEYS
+        always = card.get("always", False) if isinstance(card, dict) else None
+        topics = card.get("topics", []) if isinstance(card, dict) else None
+        if (not isinstance(card, dict) or not {"id", "text"} <= set(card) or set(card) - CARD_KEYS
+                or type(always) is not bool
                 or not isinstance(card["id"], str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,39}", card["id"])
-                or not isinstance(card["topics"], list) or not 0 < len(card["topics"]) <= MAX_TOPICS
-                or any(not isinstance(t, str) or not 0 < len(t.strip()) <= 40 for t in card["topics"])
+                or not isinstance(topics, list) or len(topics) > MAX_TOPICS or (not topics and not always)
+                or any(not isinstance(t, str) or not 0 < len(t.strip()) <= 40 for t in topics)
                 or not isinstance(card["text"], str) or not 0 < len(card["text"].strip()) <= MAX_TEXT
                 or "\n" in card["text"].strip()):
             raise ValueError("Invalid rule cards file")
-        checked.append({"id": card["id"], "topics": card["topics"], "text": card["text"].strip()})
+        checked.append({"id": card["id"], "topics": topics, "text": card["text"].strip(), "always": always})
     return checked
 
 
@@ -63,6 +66,26 @@ def select(cards, query, budget=DEFAULT_BUDGET):
         chosen.append(card)
         size += len(line.encode("utf-8"))
     return chosen
+
+
+def always_text(path, limit=600):
+    """The cards marked `always`, as one block for clients that cannot run a hook, within `limit` bytes."""
+    lines, size = [], 0
+    for card in load(path):
+        line = f"- [{card['id']}] {card['text']}\n"
+        if not card["always"]:
+            continue
+        if size + len(line.encode("utf-8")) > limit:
+            break
+        lines.append(line)
+        size += len(line.encode("utf-8"))
+    return "".join(lines)
+
+
+def for_request(query, files, budget=DEFAULT_BUDGET):
+    """Rule-card text for a request, from cards files: what a hook, the CLI and an MCP client all print."""
+    cards = [card for path in files for card in load(path)]
+    return render(select(cards, query, budget))
 
 
 def render(chosen):

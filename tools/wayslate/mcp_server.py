@@ -82,7 +82,7 @@ class ServerPolicy:
 # report on every file, branch and registry entry they find, including what the shared roots exclude.
 _WITHHELD_FROM_SHARED = frozenset({
     "wayslate_learn", "wayslate_review_list", "wayslate_where", "wayslate_fleet",
-    "wayslate_doctor", "wayslate_check", "wayslate_team_status", "wayslate_route",
+    "wayslate_doctor", "wayslate_check", "wayslate_team_status", "wayslate_route", "wayslate_rule_cards",
 })
 
 
@@ -481,6 +481,18 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "wayslate_rule_cards",
+        "description": "Return the short rule cards that apply to a request, from rules/cards.toml in the workspace and the home. Call it before acting on a request that names a risky step such as committing, publishing or deleting. Deterministic; nothing is changed.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "The person's request, in their own words."},
+                "workspace": {"type": "string", "description": "Workspace directory whose cards apply (default: the server's current directory)."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
         "name": "wayslate_review_list",
         "description": "List nominated lesson candidates with their decisions, and optionally lessons still waiting in the inbox. Never decides or applies anything.",
         "inputSchema": {
@@ -790,6 +802,21 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
             return _text_result("slug and note are required", is_error=True)
         rc, out, err = _run_subcommand(learn, ["learn", "--", slug], stdin_text=note + "\n")
         return _text_result((out + ("\n" + err if err else "")).strip() or "(no output)", is_error=(rc != 0))
+
+    if name == "wayslate_rule_cards":
+        from . import cards
+        from .common import home
+        from .standing_rules import nearest_workspace
+        query = str(args.get("query", "")).strip()
+        if not query:
+            return _text_result("query is required", is_error=True)
+        workspace = nearest_workspace(Path(str(args.get("workspace") or ".")).expanduser().resolve())
+        files = [*([workspace / "rules" / "cards.toml"] if workspace else []), home() / "rules" / "cards.toml"]
+        try:
+            text = cards.for_request(query, files)
+        except ValueError as exc:
+            return _text_result(str(exc), is_error=True)
+        return _text_result(text or "No rule card applies to this request.")
 
     if name == "wayslate_rules_list":
         scope = args.get("scope")

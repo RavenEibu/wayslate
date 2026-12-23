@@ -490,6 +490,32 @@ class RuleCopies(Base):
         self.assertEqual(source.read_text(encoding="utf-8"), "# Dotfiles\n")
         self.assertEqual(self.receipt(), {})
 
+    def test_follow_links_writes_into_the_real_file_and_keeps_the_link(self):
+        source = self.put(self.base / "dotfiles/CLAUDE.md", "# Dotfiles\n")
+        path = self.claude()
+        self.link(path, source)
+        preview = self.cli("sync", "--rules", "--dry-run")
+        self.assertIn(str(source.resolve()), preview.stdout)
+        self.assertEqual(source.read_text(encoding="utf-8"), "# Dotfiles\n")  # a preview never writes
+        done = self.cli("sync", "--rules", "--follow-links")
+        self.assertIn(str(source.resolve()), done.stdout)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(path.resolve(), source.resolve())
+        text = source.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Dotfiles\n"))
+        self.assertEqual(text.count(BEGIN), 1)
+        self.assertIn(str(source.resolve()), self.receipt())
+        self.cli("sync", "--rules", "--unsync")  # the receipt names the real file, so removal finds it
+        self.assertNotIn(BEGIN, source.read_text(encoding="utf-8"))
+        self.assertTrue(path.is_symlink())
+
+    def test_a_dangling_link_is_skipped_even_with_follow_links(self):
+        path = self.claude()
+        self.link(path, self.base / "dotfiles/missing.md")
+        result = self.cli("sync", "--rules", "--follow-links")
+        self.assertIn("symbolic link", result.stderr)
+        self.assertEqual(self.receipt(), {})
+
     def test_edited_or_duplicate_blocks_are_refused(self):
         path = self.claude(b"# Mine\n")
         self.cli("sync", "--rules")
