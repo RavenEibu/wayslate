@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 
-from . import agent_guard
+from . import agent_guard, commit_format
 from .agent_guard import in_agent_session
 
 
@@ -75,19 +75,34 @@ _TRAILER = re.compile(
 _SIGNATURE = re.compile(r"noreply@anthropic\.com|claude\.com/claude-code", re.IGNORECASE)
 
 
-def check_message(message):
+def check_message(message, policy=None, branch=None):
     for line in message.splitlines():
         # Ignore decoration before the text: emoji, quote and list markers, brackets.
         text = re.sub(r"^[\W_]+", "", line)
         if _TRAILER.search(text) or _SIGNATURE.search(line):
             raise ValueError("Attribution footer prohibited")
+    if policy is not None:
+        lines = [line for line in message.splitlines() if line.strip() and not line.startswith("#")]
+        commit_format.check_subject(policy, lines[0].rstrip() if lines else "", branch)
+
+
+def _current_branch():
+    try:
+        return git(Path("."), "symbolic-ref", "--short", "HEAD").decode().strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def run(args):
     if args.action == "guard":
         return agent_guard.run(args)
     if args.action == "message":
-        check_message(args.message.read_text(encoding="utf-8"))
+        policy = commit_format.load(args.policy) if args.policy else commit_format.discover()
+        check_message(args.message.read_text(encoding="utf-8"), policy, args.branch or _current_branch())
+        return 0
+    if args.action == "branch":
+        policy = commit_format.load(args.policy) if args.policy else commit_format.discover()
+        commit_format.check_branch(policy, args.name)
         return 0
     if args.action == "approve" and in_agent_session():
         raise ValueError("Approval is refused inside an agent session")
@@ -136,5 +151,11 @@ def register(commands):
         child.add_argument("--destination")
         child.add_argument("--updates", type=Path)
     agent_guard.add_arguments(actions.add_parser("guard", help="deny agent tool calls on the gate surface"))
-    actions.add_parser("message").add_argument("message", type=Path)
+    message = actions.add_parser("message", help="check attribution footers and the project's commit format")
+    message.add_argument("message", type=Path)
+    message.add_argument("--policy", type=Path, help="TOML file with [commit_format]; default: CONTEXT.toml of the repository")
+    message.add_argument("--branch", help="branch name used to suggest a corrected subject")
+    branch = actions.add_parser("branch", help="check a branch name against the project's format")
+    branch.add_argument("name")
+    branch.add_argument("--policy", type=Path)
     parser.set_defaults(run=run)
