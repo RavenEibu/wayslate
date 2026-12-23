@@ -1,0 +1,128 @@
+"""Per-user hardening: controls a person adds for themselves that neither a project nor a profile can loosen.
+
+Every control is something that only adds: a term to refuse, a repository to protect, an operation that needs a
+receipt, or a scan to switch on. Layers are merged by union, so no layer can remove what another one added.
+Keys that would relax anything do not exist, and any key outside the closed list is rejected.
+"""
+import hashlib
+import json
+from pathlib import Path, PurePosixPath, PureWindowsPath
+import re
+import sys
+import tomllib
+
+OPERATIONS = ("edit", "commit", "push", "merge-request")
+LISTS = {"deny_terms", "protect_repos", "require_receipt"}
+FLAGS = {"scan_output"}
+MAX_ITEMS, MAX_TEXT = 200, 256
+AUDIENCE = re.compile(r"[a-z][a-z0-9-]{0,31}")
+
+
+def empty():
+    return {"deny_terms": [], "protect_repos": [], "require_receipt": [], "scan_output": False, "audience": {}}
+
+
+def _strings(value, minimum=1, maximum=MAX_TEXT):
+    if not isinstance(value, list) or len(value) > MAX_ITEMS or any(
+            not isinstance(v, str) or not minimum <= len(v.strip()) <= maximum or "\n" in v for v in value):
+        raise ValueError("Invalid controls file")
+    return [v.strip() for v in value]
+
+
+def parse(table):
+    """Validate one `controls` table and return it in canonical form."""
+    if not isinstance(table, dict) or set(table) - (LISTS | FLAGS | {"audience"}):
+        raise ValueError("Invalid controls file")
+    result = empty()
+    result["deny_terms"] = _strings(table.get("deny_terms", []), 3, 64)
+    result["protect_repos"] = _strings(table.get("protect_repos", []))
+    result["require_receipt"] = _strings(table.get("require_receipt", []))
+    if any(op not in OPERATIONS for op in result["require_receipt"]):
+        raise ValueError("Invalid controls file")
+    if any(not (PurePosixPath(p).is_absolute() or PureWindowsPath(p).is_absolute()) for p in result["protect_repos"]):
+        raise ValueError("Invalid controls file")
+    flag = table.get("scan_output", False)
+    if not isinstance(flag, bool):
+        raise ValueError("Invalid controls file")
+    result["scan_output"] = flag
+    audiences = table.get("audience", {})
+    if not isinstance(audiences, dict) or len(audiences) > 16:
+        raise ValueError("Invalid controls file")
+    for name, body in audiences.items():
+        if not AUDIENCE.fullmatch(name) or not isinstance(body, dict) or set(body) - {"deny_terms"}:
+            raise ValueError("Invalid controls file")
+        result["audience"][name] = _strings(body.get("deny_terms", []), 3, 64)
+    return result
+
+
+def load(path, key="controls"):
+    """Read a layer from a TOML file. A missing file adds nothing; a malformed one is an error."""
+    try:
+        data = tomllib.loads(Path(path).read_bytes().decode("utf-8-sig"))
+    except FileNotFoundError:
+        return empty()
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise ValueError("Cannot read the controls file") from None
+    table = data.get(key)
+    if table is None:
+        return empty()
+    if key == "controls" and path_is_user_file(path) and set(data) != {"controls"}:
+        raise ValueError("Invalid controls file")
+    return parse(table)
+
+
+def path_is_user_file(path):
+    return Path(path).name == "controls.toml"
+
+
+def merge(*layers):
+    """Union of every layer. Nothing a layer holds can be taken away by another."""
+    merged = empty()
+    for layer in layers:
+        for name in LISTS:
+            merged[name] = sorted({*merged[name], *layer[name]})
+        merged["scan_output"] = merged["scan_output"] or layer["scan_output"]
+        for audience, terms in layer["audience"].items():
+            merged["audience"][audience] = sorted({*merged["audience"].get(audience, []), *terms})
+    return merged
+
+
+def effective(project_file=None, home=None):
+    """Return the controls in force for this person in this project."""
+    from .common import home as wayslate_home
+    layers = []
+    if project_file is not None and Path(project_file).is_file():
+        layers.append(load(project_file))
+    layers.append(load((home or wayslate_home()) / "rules" / "controls.toml"))
+    return merge(*layers)
+
+
+def fingerprint(term):
+    return hashlib.sha256(term.casefold().encode("utf-8")).hexdigest()[:8]
+
+
+def summary(controls):
+    """Counts and fingerprints only: the terms themselves are private."""
+    return {"deny_terms": [fingerprint(t) for t in controls["deny_terms"]],
+            "protect_repos": controls["protect_repos"], "require_receipt": controls["require_receipt"],
+            "scan_output": controls["scan_output"],
+            "audience": {name: len(terms) for name, terms in controls["audience"].items()}}
+
+
+def run(args):
+    from .standing_rules import nearest_workspace
+    project = args.project
+    if project is None:
+        workspace = nearest_workspace(Path.cwd())
+        project = workspace / "CONTEXT.toml" if workspace else None
+    try:
+        controls = effective(project)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(summary(controls), indent=2))
+    return 0
+
+
+def add_arguments(parser):
+    parser.add_argument("--project", type=Path, help="CONTEXT.toml with a [controls] table (default: the workspace's)")

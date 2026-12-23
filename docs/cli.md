@@ -355,6 +355,27 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Personal controls
+
+Put controls only you want in `rules/controls.toml` inside your Wayslate home, and shared ones in a
+`[controls]` table of the project's `CONTEXT.toml`. The two are merged by union, so a personal file adds to
+the project's controls and neither a project nor the Lite profile can remove what you added:
+
+```toml
+[controls]
+deny_terms = ["a-private-word"]      # refused in drafts and output (3 to 64 characters)
+protect_repos = ["/srv/product"]     # absolute paths that need a receipt
+require_receipt = ["commit", "push"] # edit, commit, push, merge-request
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-codename"]
+```
+
+There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
+changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
+of terms. It works from `wayslate.pyz`.
+
 ## Rule cards
 
 `wayslate rules card --query "ready to commit"` prints the short rules that apply to a request, from
