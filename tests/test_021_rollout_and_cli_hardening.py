@@ -24,7 +24,7 @@ import manifest_check  # noqa: E402
 import rollout_upgrade  # noqa: E402
 import route_context  # noqa: E402
 from modules.team import git_coordination as team  # noqa: E402
-from tests._env import isolated_env  # noqa: E402
+from tests._env import TemporaryWorkspace, isolated_env  # noqa: E402
 from wayslate import __main__ as cli  # noqa: E402
 from wayslate import common, team_status, upgrade  # noqa: E402
 
@@ -68,7 +68,7 @@ def symlink(link, target):
 
 class TempCase(unittest.TestCase):
     def setUp(self):
-        self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.base = Path(self.enterContext(TemporaryWorkspace())).resolve()
 
 
 class CliCase(TempCase):
