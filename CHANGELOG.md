@@ -2,6 +2,8 @@
 
 ## 0.21.0
 
+Tipo: MENOR
+
 `0.20.0` was superseded before tagging; `0.21.0` is the first tagged and published release since `0.18.0`, carrying everything listed under `0.20.0` below plus the following additions and hardening.
 
 - **Three profiles over one file format, plus plain-language help:**
@@ -31,6 +33,8 @@
   - If you run `wayslate mcp --shared-only`, note that repository-wide diagnostic tools (`wayslate_doctor`, `wayslate_check`, `wayslate_team_status`, `wayslate_route`) are now withheld to preserve the shared-only disclosure boundary.
 
 ## 0.20.0
+
+**Versión no publicada.** Included in 0.21.0.
 
 There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
@@ -113,12 +117,16 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
 ## 0.16.0
 
+**Versión no publicada.** Included in 0.16.1.
+
 - **Companion `<project>-context` layout for code repositories (`wayslate start`, `START_WITH_AI.md`):**
   - `wayslate start [REPO]` now detects code repositories (`pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `Makefile`, `src/`, `.github/workflows/`, etc.) and recommends/uses a separate sibling `<project>-context` workspace by default (`--layout auto|companion|inline`, `--context-repo PATH`), linking the code repository via `[[sources]]` in `CONTEXT.toml` while keeping the code repository clean.
   - Personal and non-code workspaces (empty folders, notes, Google Drive, Notion) stay in a single inline workspace by default.
   - Updated `START_WITH_AI.md`, `docs/cli.md`, and `site/` so cloud and zero-CLI AI chats follow the same `<project>-context` vs. inline convention.
 
 ## 0.15.0
+
+**Versión no publicada.** Included in 0.16.1.
 
 - **Passive update detection (default for all users):**
   - Added non-blocking passive update detection (`wayslate rollout --check-update [REPO]` and `wayslate check --check-updates`): compares a consumer workspace's `framework/upstream.lock.json` (or `CONTEXT.toml` `[framework]`) against the latest Wayslate version (local kit or optional upstream check with short timeout; fails open / silent when offline so it never blocks work).
@@ -129,6 +137,8 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
   - Supports multi-version jumps by collecting intermediate `CHANGELOG.md` upgrade notes in ascending SemVer order, temporary-clone fallback for repositories without a local checkout (`PENDING_NO_CLONE` on clone failure), framework-only updates that preserve consumer content and flag local-edit conflicts, per-repo `merge_policy` (`pr_only` default vs explicit `auto_merge`), and registry updates with Markdown/JSON rollout reports.
 
 ## 0.14.1
+
+**Versión no publicada.** Included in 0.16.1.
 
 - **Plain language by default & generalist skills:**
   - Added `explain-simply` as an active skill and promoted plain-language communication to the default baseline in `core/CORE_RULES.md` and `core/PROACTIVE_LOOP.md`: communicate in everyday language without unnecessary programming/tooling jargon while respecting the user's professional domain vocabulary, expanding into explicit technical detail on request.
