@@ -354,6 +354,23 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
+## Rule cards
+
+`wayslate rules card --query "ready to commit"` prints the short rules that apply to a request, from
+`rules/cards.toml` in the workspace and in your Wayslate home (or `--cards FILE`). A request that names
+no topic gets nothing. Cards are data, matching is deterministic (case, accents and whole words, so
+"commit" does not fire on "committee") and nothing needs a model or the network:
+
+```toml
+[[card]]
+id = "commit-review"
+topics = ["commit", "git commit", "push"]
+text = "Before committing, run the tests and read the diff once."
+```
+
+With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
+prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
+
 ## Team safeguards
 
 - `wayslate rules check --project CONTEXT.toml --private ../seat/rules/personal.toml`
