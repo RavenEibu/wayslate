@@ -64,7 +64,7 @@ The current version is **`0.24.0`**, with 37 CLI commands, 36 active skills and 
 
 - **Private documents and a cloud AI.** The optional skill [`scrub-rehydrate`](private-documents.md) replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.
 - **Several AI chats at once.** The optional skill [`peer-threads`](parallel-chats.md) gives each file one writer and keeps approvals with you.
-- **A smaller first read.** The 102 optional skills moved to [their own catalog page](skills-catalog.md), so a web chat starts with 28,728 bytes, 3,089 less than before.
+- **A smaller first read.** The 102 optional skills moved to [their own catalog page](skills-catalog.md), so a web chat starts with 28,839 bytes, 2,978 less than before.
 - **Checks that do not pass by accident.** A check that read nothing, or could not find a file, now [ends with an error](gates.md#before-something-leaves-your-computer) instead of a clean result.
 - **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
 - **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.

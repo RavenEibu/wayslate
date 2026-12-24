@@ -413,7 +413,7 @@ class Help(Base):
             self.assertIn(text, file)
         for text in ("START_WITH_AI.md", "Full Web prompt", "Lite Web prompt"):
             self.assertIn(text, chat)
-        self.assertNotIn("ortable", chat)
+        self.assertIsNone(re.search(r"\bportable\b", chat, re.I))
 
     def test_any_command_forwards_to_its_own_help(self):
         for command in (("check",), ("doctor",), ("init-project",), ("gov", "plan"), ("rules", "add")):

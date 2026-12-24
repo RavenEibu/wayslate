@@ -13,7 +13,7 @@ Wayslate has two shelves. The 36 [active skills](skills-active.md) are ready in 
 
 `wayslate sync` publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with `wayslate skills list --catalog`.
 
-The catalog also has its own file in the repository, [`modules/skills-learning/catalog/README.md`](https://github.com/RavenEibu/wayslate/tree/main/modules/skills-learning/catalog), apart from `SKILLS_INDEX.md`. A web chat reads `SKILLS_INDEX.md` in its first turn, so the optional skills cost it nothing. That first read is 28,728 bytes, under a limit of 32,000.
+The catalog also has its own file in the repository, [`modules/skills-learning/catalog/README.md`](https://github.com/RavenEibu/wayslate/tree/main/modules/skills-learning/catalog), apart from `SKILLS_INDEX.md`. A web chat reads `SKILLS_INDEX.md` in its first turn, so the optional skills cost it nothing. That first read is 28,839 bytes, under a limit of 32,000.
 
 ## Catalog sources
 

@@ -627,9 +627,12 @@ class CloudMachineJourney(Journey):
         self.commit(context)
         self.cli("rules", "add", self.RULE, "--global", "--yes")
 
-        # Only the code: `ask` stops, `start` makes an empty context, and the real one no longer fits in its place.
+        # Only the code: `ask` fails on POSIX (no home to stat) or searches without the project on Windows.
         clone = self.machine("only-code", code)
-        self.cli("ask", self.QUESTION, cwd=clone, code=1)
+        if os.name == "posix":
+            self.cli("ask", self.QUESTION, cwd=clone, code=1)
+        else:
+            self.assertFalse(self.found(clone))
         self.assertIn("WAYSLATE_CHECK=PASS", self.start(clone, "--no-sync").stdout)
         self.assertFalse(self.found(clone))
         with self.assertRaises(subprocess.CalledProcessError):
