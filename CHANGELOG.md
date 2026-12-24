@@ -4,7 +4,7 @@
 
 Tipo: MENOR
 
-An audit of all 36 active skills, two optional skills, a smaller first read for web chats, and outgoing checks that no longer pass when they checked nothing.
+An audit of all 36 active skills, two optional skills, a smaller first read for web chats, outgoing checks that no longer pass when they checked nothing, and a redesigned website.
 
 - **Active skills:**
   - Every command, option, field and example that a skill shows now works as written, and a new test checks them against the CLI. `unblock-handoff` shows a `handoff.json` that passes `wayslate handoff-check`, `improve` builds its patch with `git diff` in a clone, and commands that use `$WAYSLATE_HOME` give its default.
@@ -29,6 +29,13 @@ An audit of all 36 active skills, two optional skills, a smaller first read for 
   - `UNKNOWN.` with a period is accepted, like `UNKNOWN`.
   - The text output of `ask` shows the short citation after the full one, and `--check` accepts both.
 - **`doctor`:** `PROFILE_FIT` and `PROFILE_TOO_LARGE` count `CONTEXT.toml` and, in Full, `rules/core.md` and `rules/user.md` of your home. The message says that this is size, not how capable the model is.
+- **Website:** every page, section link and old bookmark still works, and a test now keeps the list.
+  - Four new guides: "Choose your setup" (six ways to use AI, and teams), "Local and small models" (what we tested from about 1B to 35B, and how much text each setup reads first), "Private documents and a cloud AI" and "Several AI chats at once".
+  - The guides are in seven groups by goal. Each one says who it is for, what you get and what you need. There is a breadcrumb, a contents list on phones and tablets, and a button that copies the page for an AI.
+  - The denser pages (routing, storage, teams, upgrades, privacy, threads, long files) say the same things in plainer words.
+  - Search finds sections, takes several words in any order and marks them. It loads its data only when you open it. Before, each guide built the index on load and asked for four images that do not exist.
+  - Accessibility: larger text that follows your browser's setting, visible focus, named tables that scroll with the keyboard and become lists on phones, commands that do not break inside an option, and pages that show everything without JavaScript.
+  - The README shows the same table of size by way to run as the website.
 - **Upgrade notes:**
   - No migration is needed. Run `wayslate upgrade` to refresh the core rules, skills and catalog in your Wayslate home.
   - If `scan_output = true` is in your controls, the commit hooks now also stop a commit that adds a literal password or key, including one made up for a test or an example. Build such values from parts, as this repository's tests do.
