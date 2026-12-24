@@ -15,7 +15,6 @@ Verifies deterministically from a repository checkout:
 from __future__ import annotations
 
 import argparse
-import ast
 import fnmatch
 import hashlib
 import importlib.util
@@ -33,6 +32,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from wayslate.release_policy import check_release, read_version as _read_expected_version
+
 EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "personal-lite", "team")
 FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
 FORBIDDEN_ROOT_PREFIXES = ("dev/",)
@@ -48,7 +50,6 @@ LITE_WEB_PROMPT_MAX_BYTES = 10_000
 PORTABLE_STARTER_FILES = ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"]
 RAW_FILE_RE = re.compile(r"https://raw\.githubusercontent\.com/RavenEibu/wayslate/v[^/\s]+/([\w./-]+)")
 SKILL_ROW_RE = re.compile(r"^\| `([^`]+)` \| (.*) \|$")
-RAW_VERSION_RE = re.compile(r"raw\.githubusercontent\.com/RavenEibu/wayslate/v([^/\s`]+)/")
 
 
 def _isolated_env(
@@ -107,25 +108,6 @@ def _isolated_env(
             GIT_COMMITTER_EMAIL="audit@example.invalid",
         )
         return env
-
-
-def _read_expected_version(root: Path) -> str:
-    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    version = data.get("project", {}).get("version")
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError("pyproject.toml missing [project].version")
-    return version.strip()
-
-
-def _parse_version_constant(path: Path) -> str | None:
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "__version__":
-                    if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-                        return node.value.value
-    return None
 
 
 def _run_subprocess(
@@ -230,43 +212,14 @@ def _build_temp_zipapp(root: Path, output: Path) -> Path:
     return output
 
 
-def _check_raw_url_versions(path: Path, expected: str, label: str, errors: list[str], checked: list[str]) -> None:
-    if not path.is_file():
-        errors.append(f"missing {label}")
-        return
-    checked.append(label)
-    raw_versions = sorted(set(RAW_VERSION_RE.findall(path.read_text(encoding="utf-8"))))
-    if not raw_versions:
-        errors.append(f"{label} has no versioned raw.githubusercontent.com URLs")
-    elif raw_versions != [expected]:
-        errors.append(f"{label} references versions {raw_versions}, expected [{expected!r}]")
-
-
 def check_version_parity(root: Path) -> dict[str, Any]:
-    """Verify single-source version parity across code, CLI, MCP, upgrade, docs, SKILLS_INDEX, and site."""
+    """Run the portable policy first, then probe this checkout's CLI and server."""
     root = root.resolve()
-    errors: list[str] = []
-    checked: list[str] = []
-
-    try:
-        expected = _read_expected_version(root)
-        checked.append("pyproject.toml")
-    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
-        return {"name": "version_parity", "ok": False, "version": None, "checked": checked, "errors": [str(exc)]}
-
-    # 1. tools/wayslate/_version.py
-    version_py = root / "tools" / "wayslate" / "_version.py"
-    if not version_py.is_file():
-        errors.append("missing tools/wayslate/_version.py")
-    else:
-        checked.append("tools/wayslate/_version.py")
-        try:
-            parsed = _parse_version_constant(version_py)
-        except (OSError, SyntaxError, UnicodeDecodeError) as exc:
-            errors.append(f"failed to parse tools/wayslate/_version.py: {type(exc).__name__}: {exc}")
-        else:
-            if parsed != expected:
-                errors.append(f"tools/wayslate/_version.py has __version__={parsed!r}, expected {expected!r}")
+    result = check_release(root)
+    expected = result["version"]
+    if expected is None:
+        return result
+    errors, checked = result["errors"], result["checked"]
 
     with tempfile.TemporaryDirectory() as td:
         env = _isolated_env(Path(td))
@@ -308,64 +261,6 @@ def check_version_parity(root: Path) -> dict[str, Any]:
                         errors.append(f"{key} version is {actual!r}, expected {expected!r}")
             except json.JSONDecodeError as exc:
                 errors.append(f"invalid version probe JSON: {exc}")
-
-    # 5. SKILLS_INDEX.md, START_WITH_AI.md, README.md raw URL pins + README release line
-    _check_raw_url_versions(root / "SKILLS_INDEX.md", expected, "SKILLS_INDEX.md", errors, checked)
-    _check_raw_url_versions(root / "START_WITH_AI.md", expected, "START_WITH_AI.md", errors, checked)
-    _check_raw_url_versions(root / "README.md", expected, "README.md", errors, checked)
-    readme_path = root / "README.md"
-    if readme_path.is_file():
-        readme_text = readme_path.read_text(encoding="utf-8")
-        rel_matches = sorted(set(re.findall(r"\*\*Release `(\d+\.\d+\.\d+)`", readme_text)))
-        if rel_matches != [expected]:
-            errors.append(f"README.md release badge versions {rel_matches}, expected [{expected!r}]")
-
-    # 6. CHANGELOG.md top release heading
-    changelog = root / "CHANGELOG.md"
-    if not changelog.is_file():
-        errors.append("missing CHANGELOG.md")
-    else:
-        checked.append("CHANGELOG.md")
-        changelog_text = changelog.read_text(encoding="utf-8")
-        headings = re.findall(r"^##\s+(\d+\.\d+\.\d+)\b", changelog_text, re.M)
-        if not headings:
-            errors.append("CHANGELOG.md has no versioned '## X.Y.Z' heading")
-        elif headings[0] != expected:
-            errors.append(f"CHANGELOG.md top release heading is '## {headings[0]}', expected '## {expected}'")
-
-    # 7. site/index.html
-    site_index = root / "site" / "index.html"
-    if not site_index.is_file():
-        errors.append("missing site/index.html")
-    else:
-        checked.append("site/index.html")
-        text = site_index.read_text(encoding="utf-8")
-        byline_versions = sorted(set(re.findall(r">(\d+\.\d+\.\d+)\s*(?:·|&middot;)\s*Apache 2\.0", text)))
-        if byline_versions != [expected]:
-            errors.append(f"site/index.html release byline versions {byline_versions}, expected [{expected!r}]")
-
-    # 8. site/js/app.js
-    app_js = root / "site" / "js" / "app.js"
-    if not app_js.is_file():
-        errors.append("missing site/js/app.js")
-    else:
-        checked.append("site/js/app.js")
-        text = app_js.read_text(encoding="utf-8")
-        m = re.search(r'const\s+setupRef\s*=\s*.*?:\s*"v([^"]+)"', text)
-        if not m:
-            errors.append("site/js/app.js missing setupRef fallback version")
-        elif m.group(1) != expected:
-            errors.append(f"site/js/app.js setupRef fallback is v{m.group(1)}, expected v{expected}")
-
-    # 9. site/src/pages/about.html
-    about_html = root / "site" / "src" / "pages" / "about.html"
-    if not about_html.is_file():
-        errors.append("missing site/src/pages/about.html")
-    else:
-        checked.append("site/src/pages/about.html")
-        text = about_html.read_text(encoding="utf-8")
-        if f"<code>{expected}</code>" not in text:
-            errors.append(f"site/src/pages/about.html does not contain <code>{expected}</code>")
 
     return {
         "name": "version_parity",

@@ -27,6 +27,8 @@ Consumer repositories are tracked in a JSON file validated against [`contracts/a
     "repository": "example-org/wayslate",
     "branch": "main",
     "latest_version": "0.14.0",
+    "published_tag": "v0.14.0",
+    "published_at": "2025-01-01T00:00:00Z",
     "latest_commit": "0123456789abcdef0123456789abcdef01234567",
     "license": "APACHE-2.0"
   },
@@ -62,6 +64,14 @@ Consumer repositories are tracked in a JSON file validated against [`contracts/a
   ]
 }
 ```
+
+### Recording a publication
+
+The reviewed registry is the offline source of release information. Protect it with human review. After publication, verify the stable GitHub Release, its tag on the default branch and its release assets. Record its exact `published_tag`, UTC `published_at`, `latest_version` and full 40-character `latest_commit` together. The values above are synthetic. Keep drafts and prereleases out of the registry.
+
+A preview works with a legacy registry. An actual rollout, including a local commit, requires the publication record to match the kit and requested target. In a checkout, fetch the tag and run from its clean commit. The portable and wheel use the reviewed commit without a Git checkout. Verify downloaded artifacts against the publication before use. Offline checks cannot independently establish the authenticity of a registry or artifact. The updater never writes its own publication record. It advances each adoption only after confirming the default branch contains the update.
+
+The optional online check consults the latest stable GitHub Release. An offline comparison with the local kit is informational and never authorizes a rollout.
 
 ## 3. CLI Usage
 

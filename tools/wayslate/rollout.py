@@ -14,8 +14,10 @@ def register(commands):
         "rollout",
         help="propagate a Wayslate release to registered consumer repositories or check a workspace for updates",
     )
-    p.add_argument("--registry", type=Path, help="adoption registry JSON path")
-    p.add_argument("--check-update", type=Path, nargs="?", const=Path("."), help="non-blocking passive update check on a single workspace")
+    action = p.add_mutually_exclusive_group()
+    action.add_argument("--audit-release", type=Path, metavar="DIR", help="check version declarations and changelog in a checkout offline")
+    action.add_argument("--registry", type=Path, help="adoption registry JSON path")
+    action.add_argument("--check-update", type=Path, nargs="?", const=Path("."), help="non-blocking passive update check on a single workspace")
     p.add_argument("--online", action="store_true", help="with --check-update, also query upstream Wayslate over HTTPS")
     p.add_argument("--projects", type=Path, help="optional projects.toml for local checkout resolution")
     p.add_argument("--workspace-root", type=Path, help="optional root directory with local checkouts")
@@ -31,6 +33,17 @@ def register(commands):
 
 
 def run(args):
+    if args.audit_release is not None:
+        from .release_policy import check_release
+
+        report = check_release(args.audit_release.expanduser())
+        if args.json:
+            print(json.dumps(report, indent=2))
+        elif report["ok"]:
+            print(f"PASS release policy {report['version']}")
+        else:
+            print(*report["errors"], sep="\n")
+        return 0 if report["ok"] else 1
     if args.check_update is not None:
         info = rollout_upgrade.check_workspace_update(
             args.check_update.expanduser().resolve(),
