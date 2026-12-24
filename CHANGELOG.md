@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+No version is assigned yet. `0.22.0` below was never tagged or published.
+
+- **Guardrails for small and local models:**
+  - The Lite `AI_BOOTSTRAP.md` now opens with the files to read and their order (`FIRST read RULES.md, then CONTEXT.md`), says `Never invent missing values.`, and keeps `Seen once:` for repeatable multi-step procedures. It still fits 1,000 bytes with every combination of opt-outs, for which the labels `(never drop)` and `off unless asked` became shorter. Lines written by earlier releases are recognized, so an update replaces them and keeps only the lines a person added.
+  - `wayslate check` and `wayslate doctor` warn when `CONTEXT.md` has a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or repeats a `##` heading (`CONTEXT_HEADING_DUPLICATE`). Code blocks, comments and horizontal rules do not count. These are warnings: a workspace that passed still passes.
+  - Added `templates/cards.toml`, a starter with four rule cards: no card numbers or secrets, no invented values, `CONTEXT.md` updated in place, and `Seen once:` for procedures only.
+- **Outgoing checks:**
+  - `wayslate rules scan-output` also finds payment card numbers (whole or masked), private keys and well-known tokens, with or without deny terms. It reports the kind, the line and a fingerprint that changes on every run, never the value.
+  - Fixed added lines that `scan-output` skipped: those that start with `++ `, and the text after a form feed or a lone carriage return. A range or repository that Git cannot read is now an error (exit 2) instead of a clean result.
+- **pi (unverified):**
+  - Added `clients/pi/`, an extension that runs the tool guard, the rule cards and the rules reload in pi. It was written from pi's documentation and has not run inside pi. There is no `--client pi`, because pi has no JSON hook file to edit.
+  - The tool guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session, so `gate approve` and `hooks install` are refused inside pi.
+- **Upgrade notes:**
+  - No migration is needed. Run `wayslate start DIR` again on a Lite workspace to get the new `AI_BOOTSTRAP.md`.
+  - If `scan_output = true` is in your controls, the commit hooks now also stop a commit that adds a card number, a private key or a token, including published test card numbers.
+
 ## 0.22.0
 
 Tipo: MENOR

@@ -116,7 +116,8 @@ wayslate start ~/my-project
 
 `wayslate start DIR --profile lite` (or `wayslate init DIR --name NAME --owner OWNER --profile lite`) creates four files: `AI_BOOTSTRAP.md` (at most 1,000 bytes), `RULES.md`, `CONTEXT.md` and `CONTEXT.toml` with `profile = "lite"`. It adds no README, adapters, templates or team files.
 
-- All nine core rules and the approval step stay. Six skills start on their own: `epistemic-reconcile`, `learn`, `skill-forge`, `plan-change`, `diagnose` and `handoff`. Triggers you turned off in `config/autonomy.toml` are left off, and running `start` again applies later changes.
+- `AI_BOOTSTRAP.md` opens with the two files to read and their order, because small models often stop at the first file. It also says `Never invent missing values.` and keeps `Seen once:` for procedures that repeat.
+- All nine core rules and the approval step stay. Six skills start on their own: `epistemic-reconcile`, `learn`, `skill-forge`, `plan-change`, `diagnose` and `handoff`. Triggers you turned off in `config/autonomy.toml` are left off, and running `start` again applies later changes, including the wording of a newer release. Lines you added are kept.
 - `wayslate ask` uses a 2048-byte evidence budget in a Lite workspace, and outside any workspace when every folder it searches is Lite. `--budget` and `--tokens` always win.
 - Without adapters, an AI client does not find the files on its own. Say "Read AI_BOOTSTRAP.md" in a new chat, or add adapters with `wayslate init ... --profile lite --adapters core`.
 - `wayslate start DIR --profile full` upgrades the same folder. `RULES.md` and `CONTEXT.md` are not changed, lines you added to `AI_BOOTSTRAP.md` are kept at its end, and the missing files are added. Without `--profile`, a workspace keeps the profile it has. A Full workspace cannot be turned into a Lite one.
@@ -356,7 +357,7 @@ context_tokens = 8192
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
-- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`.
+- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. A warning does not make the check fail.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
@@ -412,9 +413,19 @@ Matching ignores case and accents and needs whole words, so a term does not fire
 most once per turn: the second time it only warns. `--mode warn` never blocks.
 
 `wayslate rules scan-output --staged` (or `--range A..B`, `--message FILE`, `--text FILE`) checks what is about to
-leave for the same terms: the names of the files, the lines a commit adds, and the message. It exits 1 and reports
-the kind, the line and a fingerprint, and never the term (a file name that holds a term is withheld too). Removed
-lines do not count. With `--if-enabled` it does nothing unless `scan_output` is on in your controls, which is how the
+leave: the names of the files, the lines a commit adds, and the message. It looks for the same terms, and for a short
+built-in list that applies even when you have no terms:
+
+- `payment-card`: 13 to 19 digits, together or in groups, from a known card network and with a valid check digit.
+- `masked-card`: a card number with its middle hidden and its last four digits showing.
+- `private-key`: the first line of a private key.
+- `secret-token`: a token whose prefix names its issuer (GitHub, GitLab, AWS, OpenAI, Anthropic, Stripe, Slack, Google,
+  Hugging Face). Ordinary code such as `token = read()` passes. This is not a full secret scanner.
+
+It exits 1 and reports the kind, the line and a fingerprint, and never the term or the value (a file name that holds one
+is withheld too). A card number can be guessed back from a plain hash, so the fingerprints of the built-in list change on
+every run: use them to tell values apart inside one report. Published test card numbers are reported as well, and so can
+be a row of four-digit numbers with single spaces between them. Removed lines do not count. With `--if-enabled` it does nothing unless `scan_output` is on in your controls, which is how the
 `pre-commit` and `commit-msg` hooks in `modules/product-guard/hooks` use it. Those scripts read `WAYSLATE` to run the
 portable archive, for example `WAYSLATE="python3 /path/to/wayslate.pyz"`.
 
@@ -435,6 +446,10 @@ id = "commit-review"
 topics = ["commit", "git commit", "push"]
 text = "Before committing, run the tests and read the diff once."
 ```
+
+[`templates/cards.toml`](../templates/cards.toml) is a starter with four cards for mistakes that small models often
+make: writing card numbers or passwords, inventing a missing number, adding a second copy of a section to `CONTEXT.md`,
+and noting a finished task as `Seen once:`. Copy it to `rules/cards.toml` and change it as you like.
 
 A client that cannot run a hook still gets the same cards. Mark a card `always = true` (it then needs no `topics`) and
 `wayslate sync --rules` copies it into the client's rules file, within 600 bytes, after the core floor; and an MCP
@@ -487,6 +502,8 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
   and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
+  pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
+  an extension that runs the same hooks. It is unverified: written from pi's documentation and not yet run inside pi.
 - `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts: an agent cannot
   write in it, commit, push or open a merge request (`gh pr`, `glab mr`) without one, and history-changing Git is
   refused. `gate approve ... merge-request --command "gh pr create ..."` authorizes one exact forge command. Reads,
