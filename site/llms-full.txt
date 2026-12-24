@@ -210,9 +210,9 @@ For: Anyone who wants the reasons behind the design, or the news of this version
 Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ### Brand and visual identity (`docs/brand.md`)
-The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.
-For: People who write about Wayslate or show its logo. You get: Which mark to use, and where.
-Sections: Name and motto; Two-mark system; Usage
+The name, the motto and the three marks, with a square one ready to download: pure monochrome, with classical serif type and sharp editorial geometry.
+For: People who write about Wayslate or show its logo. You get: Which mark to use and where, and files for a profile picture or an icon.
+Sections: Name and motto; Three marks; Usage; Square mark files
 
 ## Active Skills Summary (36)
 

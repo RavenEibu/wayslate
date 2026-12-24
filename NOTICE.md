@@ -13,7 +13,7 @@ Unless otherwise noted, all original source code, core specifications, schemas, 
 
 In accordance with Section 6 of the Apache License, Version 2.0, the license does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of this notice.
 
-The **Wayslate** name, wordmark, branch/laurel emblem (`docs/brand/`), and motto (*Tua scientia · Tuae leges · Quavis mente*) remain the property of Agustín Arce Martínez.
+The **Wayslate** name, square mark (`site/assets/brand/`), wordmark, branch/laurel emblem (`docs/brand/`), and motto (*Tua scientia · Tuae leges · Quavis mente*) remain the property of Agustín Arce Martínez.
 
 ## Third-Party Software & Adapted Skills
 

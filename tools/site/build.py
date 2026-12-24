@@ -645,6 +645,7 @@ def render_head(title: str, description: str, path: str, prefix: str, markdown: 
   <title>{title_esc}</title>
   <meta name="description" content="{description_esc}">
   <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png">
   <link rel="canonical" href="{SITE_BASE_URL}/{path}">
   <link rel="alternate" type="text/markdown" href="{markdown}">
   <meta property="og:type" content="article">
