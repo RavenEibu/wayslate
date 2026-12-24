@@ -73,7 +73,7 @@ MARKERS = {
                "static_env": ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")},
     "codex": {"env_prefixes": ("CODEX_",), "settings": (".codex",), "static_env": ("CODEX_HOME",)},
     "gemini-cli": {"env": ("GEMINI_CLI",), "settings": (".gemini",)},
-    # Unverified: from pi's documentation. Only this exact name marks a session: people export other PI_ settings.
+    # Seen in commands run by pi 1.7.0 and 1.11.0. Only this exact name marks a session: people export other PI_ settings.
     "pi": {"env": ("PI_CODING_AGENT",), "settings": (".pi",)},
     "t3code": {"env": ("T3CODE_THREAD_ID",), "env_prefixes": ("T3CODE_",)},
     "cursor": {"settings": (".cursor",)},

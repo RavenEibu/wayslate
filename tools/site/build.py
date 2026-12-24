@@ -300,6 +300,7 @@ class FragmentToMarkdown(HTMLParser):
         self.anchors = anchors or {}  # page id -> {data-slug: anchor of that heading in the generated Markdown}
         self.headings: list[tuple[str | None, str]] = []  # (slug, text) of every heading written, in order
         self.heading_slug: str | None = None
+        self.old_anchor: str | None = None  # data-old-anchor: the Markdown anchor a renamed heading had before
         self.out: list[str] = []
         self.in_pre = False
         self.in_code = False
@@ -358,6 +359,7 @@ class FragmentToMarkdown(HTMLParser):
             self.in_heading = int(tag[1])
             self.heading_buf = []
             self.heading_slug = attr_map.get("data-slug")
+            self.old_anchor = attr_map.get("data-old-anchor")
         elif tag == "p":
             if self.in_blockquote:
                 self._emit("\n> ")
@@ -404,7 +406,7 @@ class FragmentToMarkdown(HTMLParser):
         elif tag == "summary":
             self.in_heading = 3
             self.heading_buf = []
-            self.heading_slug = None
+            self.heading_slug = self.old_anchor = None
         elif tag == "div":
             is_title = "callout-title" in cls and self.callout_buf is None
             self.div_stack.append(is_title)
@@ -422,7 +424,8 @@ class FragmentToMarkdown(HTMLParser):
             self.heading_buf = []
             if text:
                 self.headings.append((self.heading_slug or slugify_heading(html_mod.escape(text)), text))
-                self.out.append(f"\n\n{'#' * level} {text}\n")
+                old = f'<a id="{self.old_anchor}"></a>\n\n' if self.old_anchor else ""
+                self.out.append(f"\n\n{old}{'#' * level} {text}\n")
         elif tag == "blockquote":
             self.in_blockquote = False
             self._emit("\n")

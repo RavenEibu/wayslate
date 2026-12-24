@@ -130,7 +130,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Built-in output checks | `rules scan-output` finds payment cards (whole or masked), private keys and well-known tokens with no terms configured, and never shows the value | `tools/wayslate/outputscan.py` | `tests/test_output_scan.py` |
 | Structure of `CONTEXT.md` | `check` and `doctor` warn about a second frontmatter block or a repeated `##` heading | `tools/context_lint.py`, `tools/context_doctor.py` | `tests/test_context_structure.py` |
 | Starter rule cards | Four cards for frequent mistakes of small models | `templates/cards.toml` | `tests/test_starter_cards.py` |
-| pi adapter (unverified) | Extension that runs the guard, the cards and the reload. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
+| pi adapter | Extension that runs the guard, the cards and the reload, checked inside pi 1.7.0 and 1.11.0. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
 
 ## Changed in `0.23.1`
 

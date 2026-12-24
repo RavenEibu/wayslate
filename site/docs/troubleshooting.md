@@ -71,7 +71,7 @@ A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with
 - `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file, and draft review needs `deny_terms`.
 
-The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi-unverified).
+The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi).
 
 ## A skill starts when I do not want it
 

@@ -522,7 +522,7 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
-  an extension that runs the same hooks. It is unverified: written from pi's documentation and not yet run inside pi.
+  an extension that runs the same hooks, except `draft-review`. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
 - `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts: an agent cannot
   write in it, commit, push or open a merge request (`gh pr`, `glab mr`) without one, and history-changing Git is
   refused. `gate approve ... merge-request --command "gh pr create ..."` authorizes one exact forge command. Reads,

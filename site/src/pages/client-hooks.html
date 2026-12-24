@@ -13,13 +13,13 @@
             <tr><td><strong>Claude Code</strong></td><td>Verified</td><td><code>--client claude</code>. Writes <code>~/.claude/settings.json</code>.</td></tr>
             <tr><td><strong>Codex</strong></td><td>Verified. <a href="#client-hooks/codex-approve-the-hooks">Approve them in Codex</a> too</td><td><code>--client codex</code>. Writes <code>hooks.json</code> in <code>$CODEX_HOME</code> or <code>~/.codex</code>.</td></tr>
             <tr><td><strong>Gemini CLI</strong></td><td><strong>Unverified.</strong> Written from its documentation</td><td><code>--client gemini-cli</code>. Writes <code>~/.gemini/settings.json</code>, only with <code>--accept-unverified</code>.</td></tr>
-            <tr><td><strong>pi</strong></td><td><strong>Unverified.</strong> An extension you copy yourself</td><td>No <code>--client pi</code>. See <a href="#client-hooks/pi-unverified">pi</a>.</td></tr>
+            <tr><td><strong>pi</strong></td><td>Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself</td><td>No <code>--client pi</code>. See <a href="#client-hooks/pi-unverified">pi</a>.</td></tr>
             <tr><td>Antigravity, Copilot, OpenCode, Windsurf</td><td>None</td><td><code>wayslate sync --rules</code>, <a href="#mcp-integration">MCP</a> or both.</td></tr>
             <tr><td>Cursor, Zed and other MCP clients</td><td>None</td><td><a href="#mcp-integration">MCP</a>.</td></tr>
           </tbody>
         </table>
       </div>
-      <p><strong>Verified</strong> means that the format was checked against the real client: a real settings file for Claude Code, and Codex's own list of loaded hooks. Use <code>--config FILE</code> if your client keeps its settings somewhere else.</p>
+      <p><strong>Verified</strong> means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run inside pi. Use <code>--config FILE</code> if your client keeps its settings somewhere else.</p>
 
       <h2>The five hooks</h2>
       <div class="doc-table-wrap">
@@ -100,10 +100,10 @@ wayslate hooks remove --client claude</code></pre>
       </div>
       <p>This removes only what Wayslate added.</p>
 
-      <h2 data-slug="pi-unverified">pi (unverified)</h2>
-      <div class="callout callout-warn">
-        <div class="callout-title">Unverified: its tests run outside pi</div>
-        <p>This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore, and do the five checks of its guide before you rely on it. One of them is that the rules come back after you run <code>/compact</code>.</p>
+      <h2 data-slug="pi-unverified" data-old-anchor="pi-unverified">pi</h2>
+      <div class="callout">
+        <div class="callout-title">What we checked, and what we did not</div>
+        <p>We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after <code>/compact</code>, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.</p>
       </div>
       <p>pi loads extensions instead of a settings file with commands, so there is no <code>--client pi</code>. You copy <code>wayslate.js</code> to <code>~/.pi/agent/extensions/</code> yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run <code>draft-review</code>.</p>
       <p><strong><code>wayslate hooks status</code> and <code>wayslate doctor</code> cannot see it</strong>, so neither can tell you whether it works. The <a href="https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md">pi guide</a> has the setup and five checks to do by hand.</p>

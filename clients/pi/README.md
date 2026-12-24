@@ -1,10 +1,12 @@
-# Wayslate for pi (unverified)
+# Wayslate for pi
 
 [pi](https://github.com/earendil-works/pi) is a terminal coding agent that people often run with small local models.
 
-**Status: unverified.** This adapter follows pi's extension documentation (release 1.7.0). Its tests run it with a
-stand-in for pi, not inside pi. Try it on a project you can restore, and check each point under
-[Check it yourself](#check-it-yourself) before you rely on it.
+**Status: checked inside pi 1.7.0 and 1.11.0 on Linux.** The five points under
+[Check it yourself](#check-it-yourself) passed with the `wayslate.js` of this folder, on pi's screen and in its RPC mode.
+A scripted model took the place of a real one, so that the check could read exactly what pi sends. With a real model of
+about 4B on macOS, the copy of 0.23.0 passed points 1, 2, 4 and 5. Point 3 was not tried there, and Windows was not tried
+at all. pi changes often, so repeat the five points after you update it.
 
 ## Why there is no `--client pi`
 
@@ -58,4 +60,12 @@ Without the extension, pi still reads `AGENTS.md` in the working folder. In a Li
    in a notice as well as in the model's answer.
 5. Set `WAYSLATE` to a command that does not exist. The same request should still be refused.
 
-If all five hold, open an issue or a pull request with your pi version so that this page can say so.
+In 4 and 5, look for the file as well. A small model can read the refusal and still say that it created the file.
+
+From a checkout, this runs the five points inside your own pi, with a scripted model, a temporary home and no network:
+
+```sh
+WAYSLATE_LIVE_PI=pi python3 -m unittest tests.test_pi_extension
+```
+
+If one fails, open an issue with your pi version.
