@@ -15,7 +15,7 @@ Every setup uses the same files. You can start with one, add another later and k
 | --- | --- | --- | --- |
 | **One AI in a web chat** | The quickest start, with nothing to install and no special computer. | The setup prompt and a folder. | [Paste one prompt](start-with-ai.md) |
 | **One small local model**<br>About 4B to 9B | Notes, questions about your files and guided tasks, with nothing sent to a cloud. | The Lite size, rule cards, hooks, and checks that run outside the model. | `wayslate start DIR --profile lite` |
-| **One larger local model**<br>About 27B to 35B | Everyday offline work on bigger projects. | The Full size, cited search, hooks and your own controls. | `wayslate start DIR` |
+| **One larger local model**<br>About 26B to 35B | Everyday offline work on bigger projects. | The Full size, cited search, hooks and your own controls. | `wayslate start DIR` |
 | **A local model and a cloud AI** | Private documents: legal, health, HR, finance. | The optional skill `scrub-rehydrate`, the outgoing checks and your own review. | [Read the five phases](private-documents.md) |
 | **Several AI chats at the same time** | Two or more chats, apps or computers on one project. | The optional skill `peer-threads`. | [Name one writer per file](parallel-chats.md) |
 | **Cheap first, stronger when needed** | Saving money, quota, memory or energy. | Core rule 9, and the skills `local-model-run` and `providers`. | [Sort your tasks](choose-your-setup.md#cheap-first-stronger-when-needed) |

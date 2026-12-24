@@ -52,7 +52,7 @@ Sections: What we saw; How much it reads first; Seven ways to help a small model
 ### Connect your AI client (`docs/client-hooks.md`)
 Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
 For: People who use Claude Code, Codex, Gemini CLI or pi. You get: Rules that come back by themselves, and a way to check that they do.
-Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi (unverified); Without hooks
+Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi; Without hooks
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
@@ -210,9 +210,9 @@ For: Anyone who wants the reasons behind the design, or the news of this version
 Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ### Brand and visual identity (`docs/brand.md`)
-The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.
-For: People who write about Wayslate or show its logo. You get: Which mark to use, and where.
-Sections: Name and motto; Two-mark system; Usage
+The name, the motto and the three marks, with a square one ready to download: pure monochrome, with classical serif type and sharp editorial geometry.
+For: People who write about Wayslate or show its logo. You get: Which mark to use and where, and files for a profile picture or an icon.
+Sections: Name and motto; Three marks; Usage; Square mark files
 
 ## Active Skills Summary (36)
 

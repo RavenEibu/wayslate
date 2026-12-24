@@ -1,7 +1,7 @@
 // Wayslate hooks for pi (https://github.com/earendil-works/pi).
 //
-// UNVERIFIED: written from pi's extension documentation (release 1.7.0) and tested with a stand-in for pi, never
-// inside pi itself. Read README.md next to this file, then try it with `pi -e ./wayslate.js` before you rely on it.
+// Checked inside pi 1.7.0 and 1.11.0 on Linux. README.md next to this file says what was tried and what was not.
+// pi changes often, so try it with `pi -e ./wayslate.js` before you rely on it.
 //
 // pi has no hook file for `wayslate hooks install` to edit. It loads extensions, so this one asks the same commands:
 // `wayslate hooks run tool-guard | prompt-cards | reload-start | reload-compact`. All decisions stay in Wayslate.
@@ -51,6 +51,9 @@ export default function (pi) {
     // The model reads the reason and may leave it out of its answer, so the person is told too.
     const refuse = (ctx, reason) => {
       if (ctx.hasUI) ctx.ui.notify(`Wayslate refused a tool call. ${reason.split(/\r?\n/)[0]}`, "warning");
+      // The guard ends its reasons with this line. A refusal without an answer from the guard needs it as well: a small
+      // model once read one and reported the file as created.
+      if (!reason.includes("The call did not run.")) reason += "\nThe call did not run. Say so in your reply.";
       return { block: true, reason };
     };
     pi.on("tool_call", async (event, ctx) => {

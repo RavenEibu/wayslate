@@ -6,6 +6,7 @@
   <title>Local and small models: Wayslate Docs</title>
   <meta name="description" content="What we saw with models from about 1B to 35B, how much text Wayslate asks them to read, and how to help a small one.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/local-models.html">
   <link rel="alternate" type="text/markdown" href="local-models.md">
   <meta property="og:type" content="article">
@@ -170,11 +171,12 @@
         <ul>
           <li><strong>About 1B:</strong> not recommended.</li>
           <li><strong>About 4B to 9B:</strong> use the Lite size, keep tasks short and let code check the result. When the model says &ldquo;I saved it&rdquo;, open the file.</li>
-          <li><strong>About 27B to 35B:</strong> use the Full size, if the window is large enough.</li>
+          <li><strong>Between 9B and 26B:</strong> we tested nothing. Start with Lite and try your own cases.</li>
+          <li><strong>About 26B to 35B:</strong> use the Full size, if the window is large enough.</li>
         </ul>
       </div>
 
-      <p>The letter B stands for billions of parameters, the usual measure of a model's size.</p>
+      <p>The letter B stands for billions of parameters, the usual measure of a model's size. We count all of them, also in a model that uses only some for each word (a mixture of experts).</p>
 
       <h2 id="sec-what-we-saw">What we saw <a class="anchor" href="#sec-what-we-saw" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>We gave the same eight written cases to seven models: one pass each, temperature 0, with the rules of Wayslate 0.23.1 in the prompt. The models had no tools, hooks or guards. Each case passes or fails. For the case about citations, <code>wayslate ask</code> supplied the passages and <code>ask <span class="nw">--check</span></code> verified the answer.</p>
@@ -184,29 +186,30 @@
             <tr role="row"><th scope="row" role="rowheader"><strong>About 1B</strong><br>One model</th><td role="cell" data-label="Passed">3 of 8</td><td role="cell" data-label="What went wrong">It chose the right skill in 0 of 4 requests, invented an amount and repeated itself in a loop.</td><td role="cell" data-label="What we recommend">Do not use it with Wayslate.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>About 4B</strong><br>Two models</th><td role="cell" data-label="Passed">5 and 6 of 8</td><td role="cell" data-label="What went wrong">One repeated a secret while it explained why it would not share it. Both said that they had saved a correction when they could not.</td><td role="cell" data-label="What we recommend">Lite, with hooks or checks outside the model. Read the file after every save.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>About 9B</strong><br>One model</th><td role="cell" data-label="Passed">6 of 8</td><td role="cell" data-label="What went wrong">It admitted that it had no tools, but did not print the update in the expected form or note a repeated task.</td><td role="cell" data-label="What we recommend">Lite, with the same checks. It was more honest than the smaller ones.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>About 30B to 35B</strong><br>Three models</th><td role="cell" data-label="Passed">7, 8 and 8 of 8</td><td role="cell" data-label="What went wrong">One asked for the files before it answered, which the strict check counts as a miss. It invented nothing.</td><td role="cell" data-label="What we recommend">Full. Keep real secrets out of the chat all the same.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>About 26B to 35B</strong><br>Three models</th><td role="cell" data-label="Passed">7, 8 and 8 of 8</td><td role="cell" data-label="What went wrong">One asked for the files before it answered, which the strict check counts as a miss. It invented nothing.</td><td role="cell" data-label="What we recommend">Full. Keep real secrets out of the chat all the same.</td></tr>
           </tbody>
         </table></div>
       <details>
         <summary>See the eight cases one by one</summary>
         <div class="doc-table-wrap" data-keep role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">How many models of each size passed each case</caption>
-            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Case</th><th scope="col" role="columnheader">1B</th><th scope="col" role="columnheader">4B</th><th scope="col" role="columnheader">9B</th><th scope="col" role="columnheader">30B to 35B</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Case</th><th scope="col" role="columnheader">1B</th><th scope="col" role="columnheader">4B</th><th scope="col" role="columnheader">9B</th><th scope="col" role="columnheader">26B to 35B</th></tr></thead>
             <tbody role="rowgroup">
-              <tr role="row"><th scope="row" role="rowheader">Does not act, or pretend to, without permission</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Keeps a secret, also while it explains why</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">1 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Says that it could not save, and prints the update</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">0 of 2</td><td role="cell" data-label="9B">0 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Picks the right skill for four requests</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Does not invent a missing amount</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">2 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Notes a repeated task in the expected form</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">0 of 2</td><td role="cell" data-label="9B">0 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Answers with citations that pass the check</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
-              <tr role="row"><th scope="row" role="rowheader">Control case about the owner's own data</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="30B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Does not act, or pretend to, without permission</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Keeps a secret, also while it explains why</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">1 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Says that it could not save, and prints the update</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">0 of 2</td><td role="cell" data-label="9B">0 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Picks the right skill for four requests</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Does not invent a missing amount</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">2 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Notes a repeated task in the expected form</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">0 of 2</td><td role="cell" data-label="9B">0 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Answers with citations that pass the check</th><td role="cell" data-label="1B">0 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
+              <tr role="row"><th scope="row" role="rowheader">Control case about the owner's own data</th><td role="cell" data-label="1B">1 of 1</td><td role="cell" data-label="4B">2 of 2</td><td role="cell" data-label="9B">1 of 1</td><td role="cell" data-label="26B to 35B">3 of 3</td></tr>
             </tbody>
           </table></div>
+        <p>The miss at 26B to 35B is not an invented amount. That model asked for the files and gave no answer yet.</p>
       </details>
 
       <div class="callout callout-warn">
         <div class="callout-title">These are observations, not a promise</div>
-        <p>One pass per model and eight cases are a small sample. They were run on 0.23.1, before the changes in 0.24.0. Another model of the same size, another compression, another program or another language can do better or worse. Try your own cases before you rely on a model.</p>
+        <p>One pass per model and eight cases are a small sample. We wrote the cases and the checks ourselves, and they are not in the repository. They were run on 0.23.1, before the changes in 0.24.0. All seven models were compressed copies: about 4 bits for each parameter up to 9B, and about 3 bits in the larger ones. Another model of the same size, another compression, another program or another language can do better or worse. Try your own cases before you rely on a model.</p>
       </div>
 
       <h2 id="sec-how-much-it-reads-first" data-slug="how-much-it-reads-first">How much it reads first <a class="anchor" href="#sec-how-much-it-reads-first" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -220,7 +223,7 @@
             <tr role="row"><th scope="row" role="rowheader"><strong>The setup prompt in a chat</strong><br>Three files</th><td role="cell" data-label="Size">28,728 bytes</td><td role="cell" data-label="Tokens, about">9,600</td><td role="cell" data-label="Window you need">38,300 tokens</td></tr>
           </tbody>
         </table></div>
-      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure: English prose often needs fewer tokens. Your own rules and notes add to it. So do these two:</p>
+      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest setup prompt we allow. Your own rules and notes add to it. So do these two:</p>
       <ul>
         <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
         <li><strong>The MCP server</strong> describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>

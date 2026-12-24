@@ -76,7 +76,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 |---|---|---|---|
 | Zero-CLI start & 3-level ladder | Start from any AI chat without terminal or Git; scale to CLI and team gates using the same files | `START_WITH_AI.md`, `README.md`, `examples/personal-gdrive/` | `tests/test_proactive_loop_docs.py`, `wayslate doctor examples/personal-gdrive` |
 | Proactive per-turn loop & auto-skills | Automatic `CONTEXT` updates on material turns, conversational lesson/skill proposals, multi-user team surfaces | `core/PROACTIVE_LOOP.md`, `START_WITH_AI.md`, `tools/route_context.py` | `tests/test_proactive_loop_docs.py`, `tests/framework/test_route_context.py` |
-| Execution topology & privacy presets | `CHAT_ONLY` to `HYBRID` modes, `PRIVACY_FIRST` to `CLOUD_FIRST` presets, 27B local floor, `L0` to `L4` layers | `core/EXECUTION_TOPOLOGY.md`, `site/js/docs-data.js` | `node --check site/js/docs-data.js`, `tools/manifest_check.py` |
+| Execution topology & privacy presets | `CHAT_ONLY` to `HYBRID` modes, `PRIVACY_FIRST` to `CLOUD_FIRST` presets, sizes for local models, `L0` to `L4` layers | `core/EXECUTION_TOPOLOGY.md`, `site/js/docs-data.js` | `node --check site/js/docs-data.js`, `tools/manifest_check.py` |
 | BYO-Storage connectors | Pluggable backend contract (`wayslate-storage-connector/v1`), cross-provider MCP bindings, inline-secret blocking | `contracts/storage-connector.schema.json`, `core/STORAGE_CONNECTORS.md`, `tools/storage_connector.py` | `tests/test_storage_connector_contract.py`, `tests/framework/test_context_doctor.py` |
 | Full-environment `wayslate doctor` | `$WAYSLATE_HOME` health (`--home`), storage connector validation, `.git/wayslate-team.toml` checks, vendored catalog filtering | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/wayslate/doctor.py` | `tests/framework/test_context_doctor.py`, `wayslate doctor .` |
 | Deterministic capsule slicing | Read-only `--outline`, `--section`, `--lines`, `--shallow`, and fail-closed `--max-bytes` literal extraction for 27B/bounded models | `tools/context_slice.py`, `tools/wayslate/slice_cmd.py`, `wayslate slice` | `tests/framework/test_context_slice.py` |
@@ -130,7 +130,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Built-in output checks | `rules scan-output` finds payment cards (whole or masked), private keys and well-known tokens with no terms configured, and never shows the value | `tools/wayslate/outputscan.py` | `tests/test_output_scan.py` |
 | Structure of `CONTEXT.md` | `check` and `doctor` warn about a second frontmatter block or a repeated `##` heading | `tools/context_lint.py`, `tools/context_doctor.py` | `tests/test_context_structure.py` |
 | Starter rule cards | Four cards for frequent mistakes of small models | `templates/cards.toml` | `tests/test_starter_cards.py` |
-| pi adapter (unverified) | Extension that runs the guard, the cards and the reload. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
+| pi adapter | Extension that runs the guard, the cards and the reload, checked inside pi 1.7.0 and 1.11.0. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
 
 ## Changed in `0.23.1`
 

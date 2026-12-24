@@ -14,7 +14,7 @@
     },
     {
       "title": "One larger model on my computer",
-      "text": "About 27B to 35B. A full workspace with offline search and answers you can trace to a line.",
+      "text": "About 26B to 35B. A full workspace with offline search and answers you can trace to a line.",
       "page": "quickstart",
       "parts": "Full, cited search and hooks"
     },
@@ -385,9 +385,9 @@
         {
           "id": "brand",
           "title": "Brand and visual identity",
-          "lead": "The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.",
+          "lead": "The name, the motto and the three marks, with a square one ready to download: pure monochrome, with classical serif type and sharp editorial geometry.",
           "for": "People who write about Wayslate or show its logo.",
-          "get": "Which mark to use, and where."
+          "get": "Which mark to use and where, and files for a profile picture or an icon."
         }
       ]
     }

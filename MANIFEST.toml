@@ -91,7 +91,7 @@ layer = "clients"
 source = "pi extension documentation (built natively for Wayslate)"
 target = "clients/pi/"
 disposition = "adapter"
-note = "Unverified extension that runs `wayslate hooks run`. pi has no JSON hook file, so it has no row in hook_clients.py."
+note = "Extension that runs `wayslate hooks run`, checked inside pi 1.7.0 and 1.11.0. pi has no JSON hook file, so it has no row in hook_clients.py."
 
 [[surface]]
 id = "routing-lint"

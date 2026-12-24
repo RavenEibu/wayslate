@@ -76,13 +76,13 @@ aliases = ["café-menu"]
             (root / "routing.md").touch()
             (root / "route.py").touch()
             (root / "projects" / "ops" / "tasks" / "dns-migration").mkdir(parents=True)
-            (root / "projects" / "ops" / "tasks" / "11208").mkdir(parents=True)
+            (root / "projects" / "ops" / "tasks" / "10042").mkdir(parents=True)
             (root / "projects" / "ops" / "tasks" / "dns-migration" / "current.md").write_text(
                 "---\ntask: dns-migration\ntitle: Migrate internal DNS\nstatus: active\nsnapshot: 2026-12-17\n---\n",
                 encoding="utf-8",
             )
-            (root / "projects" / "ops" / "tasks" / "11208" / "current.md").write_text(
-                "---\ntask: 11208\ntitle: Fix alert rule\nstatus: active\nsnapshot: 2026-12-17\n---\n",
+            (root / "projects" / "ops" / "tasks" / "10042" / "current.md").write_text(
+                "---\ntask: 10042\ntitle: Fix alert rule\nstatus: active\nsnapshot: 2026-12-17\n---\n",
                 encoding="utf-8",
             )
             (root / "CONTEXT.toml").write_text(
@@ -105,11 +105,11 @@ task_glob = "projects/ops/tasks/*/current.md"
                 route_context.task_matches(meta, "continue dns-migration cutover", root=root),
             )
 
-            project_num, meta_num, _ = route_context.resolve_project(reg, "check ticket #11208", root=root)
+            project_num, meta_num, _ = route_context.resolve_project(reg, "check ticket #10042", root=root)
             self.assertEqual("ops", project_num)
             self.assertEqual(
-                ["projects/ops/tasks/11208/current.md"],
-                route_context.task_matches(meta_num, "check ticket #11208", root=root),
+                ["projects/ops/tasks/10042/current.md"],
+                route_context.task_matches(meta_num, "check ticket #10042", root=root),
             )
 
             # Unrelated task query must not match dns-migration

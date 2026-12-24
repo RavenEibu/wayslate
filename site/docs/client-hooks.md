@@ -21,11 +21,11 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
 | **Gemini CLI** | **Unverified.** Written from its documentation | `--client gemini-cli`. Writes `~/.gemini/settings.json`, only with `--accept-unverified`. |
-| **pi** | **Unverified.** An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi-unverified). |
+| **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
 | Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
 
-**Verified** means that the format was checked against the real client: a real settings file for Claude Code, and Codex's own list of loaded hooks. Use `--config FILE` if your client keeps its settings somewhere else.
+**Verified** means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run inside pi. Use `--config FILE` if your client keeps its settings somewhere else.
 
 ## The five hooks
 
@@ -104,11 +104,13 @@ wayslate hooks remove --client claude
 
 This removes only what Wayslate added.
 
-## pi (unverified)
+<a id="pi-unverified"></a>
 
-**Unverified: its tests run outside pi**
+## pi
 
-This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore, and do the five checks of its guide before you rely on it. One of them is that the rules come back after you run `/compact`.
+**What we checked, and what we did not**
+
+We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after `/compact`, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.
 
 pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
 

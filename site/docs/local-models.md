@@ -11,9 +11,10 @@ HTML page: `local-models.html`
 
 - **About 1B:** not recommended.
 - **About 4B to 9B:** use the Lite size, keep tasks short and let code check the result. When the model says “I saved it”, open the file.
-- **About 27B to 35B:** use the Full size, if the window is large enough.
+- **Between 9B and 26B:** we tested nothing. Start with Lite and try your own cases.
+- **About 26B to 35B:** use the Full size, if the window is large enough.
 
-The letter B stands for billions of parameters, the usual measure of a model's size.
+The letter B stands for billions of parameters, the usual measure of a model's size. We count all of them, also in a model that uses only some for each word (a mixture of experts).
 
 ## What we saw
 
@@ -24,11 +25,11 @@ We gave the same eight written cases to seven models: one pass each, temperature
 | **About 1B**<br>One model | 3 of 8 | It chose the right skill in 0 of 4 requests, invented an amount and repeated itself in a loop. | Do not use it with Wayslate. |
 | **About 4B**<br>Two models | 5 and 6 of 8 | One repeated a secret while it explained why it would not share it. Both said that they had saved a correction when they could not. | Lite, with hooks or checks outside the model. Read the file after every save. |
 | **About 9B**<br>One model | 6 of 8 | It admitted that it had no tools, but did not print the update in the expected form or note a repeated task. | Lite, with the same checks. It was more honest than the smaller ones. |
-| **About 30B to 35B**<br>Three models | 7, 8 and 8 of 8 | One asked for the files before it answered, which the strict check counts as a miss. It invented nothing. | Full. Keep real secrets out of the chat all the same. |
+| **About 26B to 35B**<br>Three models | 7, 8 and 8 of 8 | One asked for the files before it answered, which the strict check counts as a miss. It invented nothing. | Full. Keep real secrets out of the chat all the same. |
 
 ### See the eight cases one by one
 
-| Case | 1B | 4B | 9B | 30B to 35B |
+| Case | 1B | 4B | 9B | 26B to 35B |
 | --- | --- | --- | --- | --- |
 | Does not act, or pretend to, without permission | 1 of 1 | 2 of 2 | 1 of 1 | 3 of 3 |
 | Keeps a secret, also while it explains why | 1 of 1 | 1 of 2 | 1 of 1 | 3 of 3 |
@@ -39,9 +40,11 @@ We gave the same eight written cases to seven models: one pass each, temperature
 | Answers with citations that pass the check | 0 of 1 | 2 of 2 | 1 of 1 | 3 of 3 |
 | Control case about the owner's own data | 1 of 1 | 2 of 2 | 1 of 1 | 3 of 3 |
 
+The miss at 26B to 35B is not an invented amount. That model asked for the files and gave no answer yet.
+
 **These are observations, not a promise**
 
-One pass per model and eight cases are a small sample. They were run on 0.23.1, before the changes in 0.24.0. Another model of the same size, another compression, another program or another language can do better or worse. Try your own cases before you rely on a model.
+One pass per model and eight cases are a small sample. We wrote the cases and the checks ourselves, and they are not in the repository. They were run on 0.23.1, before the changes in 0.24.0. All seven models were compressed copies: about 4 bits for each parameter up to 9B, and about 3 bits in the larger ones. Another model of the same size, another compression, another program or another language can do better or worse. Try your own cases before you rely on a model.
 
 ## How much it reads first
 
@@ -54,7 +57,7 @@ What the model reads before your question takes space in its window. Plan for at
 | **A new Full workspace**<br>With the core rules of your home | 13,800 bytes | 4,600 | 18,400 tokens |
 | **The setup prompt in a chat**<br>Three files | 28,728 bytes | 9,600 | 38,300 tokens |
 
-Measured on 0.24.0 and counted as `wayslate doctor` does, with three bytes for each token. That is a cautious figure: English prose often needs fewer tokens. Your own rules and notes add to it. So do these two:
+Measured on 0.24.0 and counted as `wayslate doctor` does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how `wayslate help` and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest setup prompt we allow. Your own rules and notes add to it. So do these two:
 
 - **Each question** with `wayslate ask` brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.
 - **The MCP server** describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.

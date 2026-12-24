@@ -16,7 +16,7 @@ core everyday commands ({len(EVERYDAY_COMMANDS)}):
   {", ".join(EVERYDAY_COMMANDS)}
 
 setup, sync & team:
-  upgrade, rollout, rules, sync, index, init-home, init, lang, review, where, gate, fleet, team-status, route, slice, doctor
+  upgrade, rollout, rules, sync, index, init-home, init, lang, review, where, gate, hooks, fleet, team-status, route, slice, doctor, selfcheck
 
 governance & advanced (also grouped under `wayslate gov <cmd>`):
   gov plan | thread | handoff-check | preflight | onboard | privacy-check | discover | clean | replay | route-log

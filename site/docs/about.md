@@ -41,7 +41,7 @@ AUTOLEARNING != ACCUMULATE_DATA
 
 Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.
 
-What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs `--accept-unverified`. pi has an unverified extension that you copy by hand. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
+What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs `--accept-unverified`. pi has an extension that you copy by hand, checked on Linux. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
 
 ## One framework across every domain
 

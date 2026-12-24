@@ -67,7 +67,7 @@ What a reader finds:
 
 Rules for later changes:
 
-1. A page id, a heading slug, a `data-entry` and a Markdown anchor are public. `tests/fixtures/site_bookmarks.json` lists them. To rename a heading, keep its old slug in `data-slug`. Changing only its case is always safe. New ones need no entry until a release has them.
+1. A page id, a heading slug, a `data-entry` and a Markdown anchor are public. `tests/fixtures/site_bookmarks.json` lists them. To rename a heading, keep its old slug in `data-slug` and its old Markdown anchor in `data-old-anchor`. Changing only its case is always safe. New ones need no entry until a release has them.
 2. Every table has a `<caption>` and no empty header cell. The builder refuses the page otherwise, and adds the header scopes, the roles, the scrolling and the labels for phones.
 3. A page in `nav.json` needs `for` and `get`. `need` is optional.
 4. A color goes in a token of `style.css`, in the light block and in both dark blocks.

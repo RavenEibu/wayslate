@@ -28,7 +28,7 @@ When no project has that name, or several match, `wayslate route` stops with exi
 
 ## Multiple tasks inside one project
 
-A project can say where its task files are with `task_glob`: for example `projects/ops/tasks/*.md`, or one folder per task with `projects/ops/tasks/*/current.md`. Then you can ask for a ticket number (`#11208`) or a short name (`dns-migration`). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.
+A project can say where its task files are with `task_glob`: for example `projects/ops/tasks/*.md`, or one folder per task with `projects/ops/tasks/*/current.md`. Then you can ask for a ticket number (`#10042`) or a short name (`dns-migration`). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.
 
 To run several tasks of one project side by side, use `wayslate thread` (`start`, `pause`, `resume`, `fork`, `join`, `block`, `supersede`, `list`). See [task threads](threads-handoffs.md).
 

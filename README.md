@@ -22,8 +22,39 @@ In technical terms, it is a **local-first, federated context and learning enviro
 A cloud assistant still sees what you share with it. See [what leaves your device](https://raveneibu.github.io/wayslate/#privacy).
 
 <p align="center">
-  <img alt="26-second Wayslate handoff from Claude Code to Codex CLI with zero shared chat history" src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/demo-wayslate-handoff.gif" width="840">
+  <img alt="Terminal demo of a handoff: one assistant saves that a rehearsal is on Friday, a different one finds that line with its source, and the old answer fails the check once the day changes." src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/demo-wayslate-handoff.gif" width="840">
 </p>
+
+<details>
+<summary>The same demo as text (real output, shortened)</summary>
+
+```console
+$ wayslate start ~/rehearsal --profile lite --yes --no-sync
+wrote 4 files (AI_BOOTSTRAP.md, CONTEXT.toml, CONTEXT.md, RULES.md)
+WAYSLATE_CHECK=PASS
+In a new chat, start with: "Read AI_BOOTSTRAP.md and tell me where we left off."
+
+# Monday: your assistant saves where you left off
+$ cd ~/rehearsal
+$ printf '## CURRENT\nThe lanternfish rehearsal is on Friday.\n' > CONTEXT.md
+
+# Tuesday: a different assistant, with no shared chat, finds it
+$ wayslate ask "When is the lanternfish rehearsal?"
+[rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24]
+The lanternfish rehearsal is on Friday.
+
+# An answer that names its source can be checked
+$ echo 'It is on Friday [rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24].' > ~/answer.md
+$ wayslate ask --check ~/answer.md
+"citations_valid": true
+
+# The plan changes, and the old answer stops passing
+$ printf '## CURRENT\nThe lanternfish rehearsal is on Monday.\n' > CONTEXT.md
+$ wayslate ask --check ~/answer.md
+"citations_valid": false
+```
+
+</details>
 
 <p align="center">
   <sub>
@@ -69,7 +100,7 @@ Older pages use three names for points on that table: **Portable** is the chat c
 
 All nine core rules and your approval step are the same in every cell. Not sure? Start in a chat, or with Full in a terminal.
 
-**Small models.** The smallest size we recommend is about 4B, with checks that run outside the model. In one pass of eight written cases on `0.23.1` (temperature 0, no tools), a model of about 1B passed 3, two of about 4B passed 5 and 6, one of about 9B passed 6, and three of about 30B to 35B passed 7, 8 and 8. That is a small sample, not a promise. [What we tested, and how much text each setup reads first](https://raveneibu.github.io/wayslate/docs/local-models.html).
+**Small models.** The smallest size we recommend is about 4B, with checks that run outside the model. In one pass of eight written cases on `0.23.1` (temperature 0, no tools), a model of about 1B passed 3, two of about 4B passed 5 and 6, one of about 9B passed 6, and three of about 26B to 35B passed 7, 8 and 8. That is a small sample, not a promise. [What we tested, and how much text each setup reads first](https://raveneibu.github.io/wayslate/docs/local-models.html).
 
 ## New to AI or Wayslate? What to expect
 
@@ -259,7 +290,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.24.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 37 in total) with two independent choices over one file format (size: Lite or Full; way to run: installed or portable), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, portable client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus an unverified `clients/pi/` extension, prompt rule cards (`rules card`), start/compaction reload (`rules reload`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`) and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.24.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 37 in total) with two independent choices over one file format (size: Lite or Full; way to run: installed or portable), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, portable client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus a `clients/pi/` extension (checked inside pi 1.7.0 and 1.11.0), prompt rule cards (`rules card`), start/compaction reload (`rules reload`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`) and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

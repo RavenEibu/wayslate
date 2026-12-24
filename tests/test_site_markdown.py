@@ -89,6 +89,8 @@ def heading_anchors(text):
             base = "".join(c for c in label if c.isalnum() or c in "_- ").replace(" ", "-")
             repeats = sum(a == base or re.fullmatch(re.escape(base) + r"-\d+", a) is not None for a in anchors)
             anchors.append(f"{base}-{repeats}" if base in anchors else base)
+        elif not fenced and (old := re.fullmatch(r'<a id="([\w-]+)"></a>', line)):  # the old anchor of a renamed heading
+            anchors.append(old[1])
     return set(anchors)
 
 

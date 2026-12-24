@@ -6,6 +6,7 @@
   <title>Project and task routing: Wayslate Docs</title>
   <meta name="description" content="Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/routing.html">
   <link rel="alternate" type="text/markdown" href="routing.md">
   <meta property="og:type" content="article">
@@ -181,7 +182,7 @@ wayslate route <span class="nw">--root</span> examples/team <span class="nw">--q
       </div>
 
       <h2 id="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project <a class="anchor" href="#sec-multiple-tasks-inside-one-project" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>A project can say where its task files are with <code>task_glob</code>: for example <code>projects/ops/tasks/*.md</code>, or one folder per task with <code>projects/ops/tasks/*/current.md</code>. Then you can ask for a ticket number (<code>#11208</code>) or a short name (<code>dns-migration</code>). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.</p>
+      <p>A project can say where its task files are with <code>task_glob</code>: for example <code>projects/ops/tasks/*.md</code>, or one folder per task with <code>projects/ops/tasks/*/current.md</code>. Then you can ask for a ticket number (<code>#10042</code>) or a short name (<code>dns-migration</code>). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.</p>
       <p>To run several tasks of one project side by side, use <code>wayslate thread</code> (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). See <a href="threads-handoffs.html">task threads</a>.</p>
 
       <h2 id="sec-bounded-discovery">Bounded discovery <a class="anchor" href="#sec-bounded-discovery" aria-hidden="true" tabindex="-1">#</a></h2>

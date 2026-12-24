@@ -6,6 +6,7 @@
   <title>Connect your AI client: Wayslate Docs</title>
   <meta name="description" content="Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/client-hooks.html">
   <link rel="alternate" type="text/markdown" href="client-hooks.md">
   <meta property="og:type" content="article">
@@ -71,7 +72,7 @@
           <li><a href="#sec-codex-approve-the-hooks" data-toc="sec-codex-approve-the-hooks">Codex: approve the hooks</a></li>
           <li><a href="#sec-copied-is-not-connected" data-toc="sec-copied-is-not-connected">Copied is not connected</a></li>
           <li><a href="#sec-disconnect" data-toc="sec-disconnect">Disconnect</a></li>
-          <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi (unverified)</a></li>
+          <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi</a></li>
           <li><a href="#sec-without-hooks" data-toc="sec-without-hooks">Without hooks</a></li>
         </ul>
       </nav>
@@ -183,12 +184,12 @@
             <tr role="row"><th scope="row" role="rowheader"><strong>Claude Code</strong></th><td role="cell" data-label="Hooks">Verified</td><td role="cell" data-label="How to connect it"><code><span class="nw">--client</span> claude</code>. Writes <code>~/.claude/settings.json</code>.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>Codex</strong></th><td role="cell" data-label="Hooks">Verified. <a href="client-hooks.html#sec-codex-approve-the-hooks">Approve them in Codex</a> too</td><td role="cell" data-label="How to connect it"><code><span class="nw">--client</span> codex</code>. Writes <code>hooks.json</code> in <code>$CODEX_HOME</code> or <code>~/.codex</code>.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>Gemini CLI</strong></th><td role="cell" data-label="Hooks"><strong>Unverified.</strong> Written from its documentation</td><td role="cell" data-label="How to connect it"><code><span class="nw">--client</span> gemini-cli</code>. Writes <code>~/.gemini/settings.json</code>, only with <code><span class="nw">--accept-unverified</span></code>.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>pi</strong></th><td role="cell" data-label="Hooks"><strong>Unverified.</strong> An extension you copy yourself</td><td role="cell" data-label="How to connect it">No <code><span class="nw">--client</span> pi</code>. See <a href="client-hooks.html#sec-pi-unverified">pi</a>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>pi</strong></th><td role="cell" data-label="Hooks">Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself</td><td role="cell" data-label="How to connect it">No <code><span class="nw">--client</span> pi</code>. See <a href="client-hooks.html#sec-pi-unverified">pi</a>.</td></tr>
             <tr role="row"><th scope="row" role="rowheader">Antigravity, Copilot, OpenCode, Windsurf</th><td role="cell" data-label="Hooks">None</td><td role="cell" data-label="How to connect it"><code>wayslate sync <span class="nw">--rules</span></code>, <a href="mcp-integration.html">MCP</a> or both.</td></tr>
             <tr role="row"><th scope="row" role="rowheader">Cursor, Zed and other MCP clients</th><td role="cell" data-label="Hooks">None</td><td role="cell" data-label="How to connect it"><a href="mcp-integration.html">MCP</a>.</td></tr>
           </tbody>
         </table></div>
-      <p><strong>Verified</strong> means that the format was checked against the real client: a real settings file for Claude Code, and Codex's own list of loaded hooks. Use <code><span class="nw">--config</span> FILE</code> if your client keeps its settings somewhere else.</p>
+      <p><strong>Verified</strong> means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run inside pi. Use <code><span class="nw">--config</span> FILE</code> if your client keeps its settings somewhere else.</p>
 
       <h2 id="sec-the-five-hooks">The five hooks <a class="anchor" href="#sec-the-five-hooks" aria-hidden="true" tabindex="-1">#</a></h2>
       <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">What each hook does and needs</caption>
@@ -255,10 +256,10 @@ wayslate hooks remove <span class="nw">--client</span> claude</code></pre>
       </div>
       <p>This removes only what Wayslate added.</p>
 
-      <h2 id="sec-pi-unverified" data-slug="pi-unverified">pi (unverified) <a class="anchor" href="#sec-pi-unverified" aria-hidden="true" tabindex="-1">#</a></h2>
-      <div class="callout callout-warn">
-        <div class="callout-title">Unverified: its tests run outside pi</div>
-        <p>This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore, and do the five checks of its guide before you rely on it. One of them is that the rules come back after you run <code>/compact</code>.</p>
+      <h2 id="sec-pi-unverified" data-slug="pi-unverified" data-old-anchor="pi-unverified">pi <a class="anchor" href="#sec-pi-unverified" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="callout">
+        <div class="callout-title">What we checked, and what we did not</div>
+        <p>We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after <code>/compact</code>, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.</p>
       </div>
       <p>pi loads extensions instead of a settings file with commands, so there is no <code><span class="nw">--client</span> pi</code>. You copy <code>wayslate.js</code> to <code>~/.pi/agent/extensions/</code> yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run <code>draft-review</code>.</p>
       <p><strong><code>wayslate hooks status</code> and <code>wayslate doctor</code> cannot see it</strong>, so neither can tell you whether it works. The <a href="https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md">pi guide</a> has the setup and five checks to do by hand.</p>
@@ -287,7 +288,7 @@ wayslate hooks remove <span class="nw">--client</span> claude</code></pre>
           <li><a href="#sec-codex-approve-the-hooks" data-toc="sec-codex-approve-the-hooks">Codex: approve the hooks</a></li>
           <li><a href="#sec-copied-is-not-connected" data-toc="sec-copied-is-not-connected">Copied is not connected</a></li>
           <li><a href="#sec-disconnect" data-toc="sec-disconnect">Disconnect</a></li>
-          <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi (unverified)</a></li>
+          <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi</a></li>
           <li><a href="#sec-without-hooks" data-toc="sec-without-hooks">Without hooks</a></li>
         </ul>
       </nav>
