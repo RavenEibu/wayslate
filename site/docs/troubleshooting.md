@@ -2,6 +2,9 @@
 
 > Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
 
+- **For:** Anyone with an error, an empty result or an AI that ignores a rule.
+- **You get:** The likely cause and the next command to run.
+
 HTML page: `troubleshooting.html`
 
 ## Command not found or unrecognized arguments

@@ -2,6 +2,9 @@
 
 > What Wayslate can check, which checks stop a change, and which ones only report when you run them.
 
+- **For:** Anyone who lets an AI edit files, commit or publish.
+- **You get:** What each check stops, what it misses, and how to run it.
+
 HTML page: `gates.html`
 
 ## Principles the checks are built on
@@ -46,10 +49,10 @@ To check the commits and branches an agent creates, add `--policy CONTEXT.toml` 
 ## Before something leaves your computer
 
 - **`wayslate rules review-draft --file draft.md`** looks for the terms you or an `--audience` must not see, and for card numbers and secrets. It gives line numbers and never prints what it found.
-- **`wayslate rules scan-output --staged`** reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys, well-known tokens and literal passwords such as `api_key: ...`, even if you have no terms set. It never shows the value it found. Use `--message FILE` for a commit message or `--range A..B` for several commits.
-- **`wayslate rules scan-output --identifiers --text letter.md`** also reports emails, IP addresses, numeric dates and long numbers. Use it for a text that must not identify anyone. It cannot find a name you did not list.
+- **`wayslate rules scan-output --staged`** reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys, well-known tokens and literal passwords such as `api_key: ...`, even if you have no terms set. It never shows the value it found. Use `--message FILE` for a commit message or `--range A..B` for several commits. With `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format), the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) run it for you, and a commit that adds a literal password stops, even one made up for a test.
+- **`wayslate rules scan-output --identifiers --text letter.md`** also reports emails, IP addresses, numeric dates and long numbers. Use it for a text that must not identify anyone. It cannot find a name you did not list. For a whole document, follow [the five phases](private-documents.md).
 
-Exit code 0 means clean and 1 means something was found. Exit code 2 means it could not check, for example because a file name was wrong, so it is not a clean result.
+Exit code 0 means clean and 1 means something was found. Exit code 2 means it could not check, for example because a file name was wrong, so it is not a clean result. In other words, these checks fail closed: nothing passes because nothing was read.
 
 **`scan-output` is not a full secret scanner.** It knows a short list of token formats and finds a password only right after its name, with letters and digits. A password in the middle of a sentence passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.
 
@@ -59,7 +62,7 @@ Exit code 0 means clean and 1 means something was found. Exit code 2 means it co
 
 Each fact belongs to one of four freshness classes:
 
-| Class | Examples | Verification Rule |
+| Class | Examples | Verification rule |
 | --- | --- | --- |
 | `STABLE` | Standing rules, architecture contracts, JSON schemas | Valid until explicitly superseded. |
 | `REVISION_BOUND` | Code behavior, docs, index chunks | Bound to exact commit SHA or `@worktree-<sha256>`. |

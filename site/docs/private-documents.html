@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private documents and a cloud AI: Wayslate Docs</title>
+  <meta name="description" content="Get a cloud AI&#x27;s help with a private document without giving it the names. Five phases, three checks and a person who says yes.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/private-documents.html">
+  <link rel="alternate" type="text/markdown" href="private-documents.md">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Private documents and a cloud AI: Wayslate Docs">
+  <meta property="og:description" content="Get a cloud AI&#x27;s help with a private document without giving it the names. Five phases, three checks and a person who says yes.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/private-documents.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
+    (() => {
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="private-documents" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-is-it-right-for-this-document" data-toc="sec-is-it-right-for-this-document">Is it right for this document?</a></li>
+          <li><a href="#sec-turn-the-skill-on" data-toc="sec-turn-the-skill-on">Turn the skill on</a></li>
+          <li><a href="#sec-the-five-phases" data-toc="sec-the-five-phases">The five phases</a></li>
+          <li><a href="#sec-the-list-of-names" data-toc="sec-the-list-of-names">The list of names</a></li>
+          <li><a href="#sec-the-three-checks" data-toc="sec-the-three-checks">The three checks</a></li>
+          <li><a href="#sec-what-the-checks-cannot-see" data-toc="sec-what-the-checks-cannot-see">What the checks cannot see</a></li>
+          <li><a href="#sec-who-does-what" data-toc="sec-who-does-what">Who does what</a></li>
+          <li><a href="#sec-before-you-share-or-commit-anything-else" data-toc="sec-before-you-share-or-commit-anything-else">Before you share or commit anything else</a></li>
+        </ul>
+      </nav>
+    </details>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
+        <ul class="side-list">
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
+        <ul class="side-list">
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents" aria-current="page">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
+        <ul class="side-list">
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
+        <ul class="side-list">
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
+        <ul class="side-list">
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
+        <ul class="side-list">
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-ways">Ways to use AI</a></li>
+          <li aria-current="page">Private documents and a cloud AI</li>
+        </ol>
+      </nav>
+      <h1>Private documents and a cloud AI</h1>
+      <p class="doc-lead">Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who work with legal, health, HR or financial documents.</dd></div><div><dt>You get</dt><dd>A cleaned copy that you checked and approved, and an answer with the real names restored on your device.</dd></div><div><dt>You need</dt><dd>Permission to share even a cleaned copy, and a terminal.</dd></div></dl>
+      <p class="page-tools"><a href="private-documents.md">Read as Markdown (.md)</a><button type="button" data-copy-page="private-documents.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<div class="callout callout-warn">
+        <div class="callout-title">What this does, and what it does not do</div>
+        <p>It lowers how much a cloud AI learns about the people in a document. It does not make the text anonymous. It is not legal advice, and it does not certify HIPAA, GDPR, professional secrecy or any other requirement. A clean check is not permission to send.</p>
+      </div>
+
+      <h2 id="sec-is-it-right-for-this-document">Is it right for this document? <a class="anchor" href="#sec-is-it-right-for-this-document" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Answer these first. If an answer is no, or you do not know, stop and keep the whole task on your device.</p>
+      <ul>
+        <li><strong>May even a cleaned copy leave?</strong> Look at the contract, your professional duty and the person's consent.</li>
+        <li><strong>Do you accept how the provider stores and uses what you send?</strong> Check its terms on retention and training.</li>
+        <li><strong>Would someone who knows the case recognize it without the names?</strong> A rare diagnosis, an exact date, a city and an amount can identify a person together.</li>
+      </ul>
+
+      <h2 id="sec-turn-the-skill-on">Turn the skill on <a class="anchor" href="#sec-turn-the-skill-on" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The procedure is an optional skill named <code>scrub-rehydrate</code>. It stays off, and takes no space in any chat, until you activate it.</p>
+      <div class="code-block"><div class="code-head"><span>Propose the activation</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Propose the activation">Copy</button></div><pre tabindex="0" role="group" aria-label="Propose the activation" data-scroller><code>wayslate skills activate wayslate/scrub-rehydrate</code></pre>
+      </div>
+      <p>The command writes a patch for you to read and prints the exact <code>wayslate apply</code> command. Nothing changes before you run that one. You can also follow this page by hand.</p>
+
+      <h2 id="sec-the-five-phases">The five phases <a class="anchor" href="#sec-the-five-phases" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ol>
+        <li><strong>Decide, and make a case folder.</strong> Create it on your device, readable only by you, outside Git, synced folders and any folder that a cloud AI has open. Save the document there as plain text, <code>source.md</code>.</li>
+        <li><strong>Replace the names on your device.</strong> With the network off, a local model can <em>list</em> the exact words that identify a person, a place, an account or a case. You complete the list. Plain find and replace, longest value first, makes <code>scrubbed.md</code>. The model never rewrites the document.</li>
+        <li><strong>Check, read, say yes.</strong> Run the three checks below, read the whole copy and approve that exact file. If you edit it later, repeat this phase.</li>
+        <li><strong>Ask the cloud AI.</strong> Send only <code>scrubbed.md</code>, in a new chat, with the instruction below. New facts and later answers go through phases 2 and 3 first.</li>
+        <li><strong>Put the names back.</strong> Save the answer as <code>reply.md</code>. Stop if a label was reworded or is not in your list. Restore the values with find and replace, compare the claims with the source, and never paste the result back into the cloud. Then delete the list and the drafts, or lock them if you must keep records.</li>
+      </ol>
+      <div class="code-block prompt-block"><div class="code-head"><span>What to tell the cloud AI</span><button type="button" class="copy-mini" data-copy aria-label="Copy: What to tell the cloud AI">Copy</button></div><pre tabindex="0" role="group" aria-label="What to tell the cloud AI" data-scroller><code>Keep every [LABEL_N] exactly as written. Do not guess who or what it is. Ask if a fact is missing.</code></pre>
+      </div>
+
+      <h2 id="sec-the-list-of-names">The list of names <a class="anchor" href="#sec-the-list-of-names" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>One file, <code>case.toml</code>, holds the labels and the words to look for. Give each label one exact value, and list every form: the full name, the surname alone, an initial, a nickname.</p>
+      <div class="code-block"><div class="code-head"><span>TOML: case.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: case.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: case.toml" data-scroller><code>[placeholders]
+"[PARTY_1]" = "Jordan Rivera"
+"[PARTY_1_SHORT]" = "Rivera"
+
+[controls.audience.cloud]
+deny_terms = ["Jordan Rivera", "Rivera"]</code></pre>
+      </div>
+      <p>Keep this file in the case folder. Never put real names in <code>rules/controls.toml</code> or <code>CONTEXT.toml</code>, because those files live in Git. Use new labels for every case, so that nobody can link two of them.</p>
+
+      <h2 id="sec-the-three-checks">The three checks <a class="anchor" href="#sec-the-three-checks" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block"><div class="code-head"><span>Run these in the case folder</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Run these in the case folder">Copy</button></div><pre tabindex="0" role="group" aria-label="Run these in the case folder" data-scroller><code>wayslate rules review-draft <span class="nw">--file</span> source.md <span class="nw">--audience</span> cloud <span class="nw">--project</span> case.toml
+wayslate rules review-draft <span class="nw">--file</span> scrubbed.md <span class="nw">--audience</span> cloud <span class="nw">--project</span> case.toml
+wayslate rules scan-output <span class="nw">--identifiers</span> <span class="nw">--text</span> scrubbed.md <span class="nw">--audience</span> cloud <span class="nw">--project</span> case.toml</code></pre>
+      </div>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The exit code each check must give, and what it proves</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Check</th><th scope="col" role="columnheader">Must end with</th><th scope="col" role="columnheader">What it proves</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>1. The original</strong></th><td role="cell" data-label="Must end with">Exit code 1</td><td role="cell" data-label="What it proves">Your list is loaded, because the check finds the names in the original.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>2. The copy</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">None of the listed names, card numbers or secrets it knows is left.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>3. Other identifiers</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name.</td></tr>
+          </tbody>
+        </table></div>
+      <p><strong>Exit code 2 means that the check could not run,</strong> for example because a file name was wrong or no control defines that audience. It is never a clean result. In most shells, <code>echo $?</code> right after a command shows its exit code.</p>
+
+      <h2 id="sec-what-the-checks-cannot-see">What the checks cannot see <a class="anchor" href="#sec-what-the-checks-cannot-see" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li>A name you did not list, a street address, or a date written in words.</li>
+        <li>A password in the middle of a sentence.</li>
+        <li>A name split across two lines. List each distinctive word alone as well.</li>
+        <li>Comments, tracked changes, metadata and images. Work from plain text.</li>
+      </ul>
+      <p>That is why a person reads the whole copy. A model that says &ldquo;all clear&rdquo; is not evidence: local models miss names, and they can repeat one while they explain what they removed.</p>
+
+      <h2 id="sec-who-does-what">Who does what <a class="anchor" href="#sec-who-does-what" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">The part of each one in the procedure</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Who</th><th scope="col" role="columnheader">Does</th><th scope="col" role="columnheader">Never does</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>You</strong></th><td role="cell" data-label="Does">Decide, complete the list, read the copy and say yes.</td><td role="cell" data-label="Never does">Skip the reading because the checks passed.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>The local model</strong></th><td role="cell" data-label="Does">Suggests words for the list.</td><td role="cell" data-label="Never does">Rewrites the document or decides that it is clean.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Plain code</strong></th><td role="cell" data-label="Does">Replaces, checks and restores.</td><td role="cell" data-label="Never does">Judges whether someone could recognize the case.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>The cloud AI</strong></th><td role="cell" data-label="Does">Works on the cleaned copy.</td><td role="cell" data-label="Never does">Opens the case folder, the list or the original.</td></tr>
+          </tbody>
+        </table></div>
+
+      <h2 id="sec-before-you-share-or-commit-anything-else">Before you share or commit anything else <a class="anchor" href="#sec-before-you-share-or-commit-anything-else" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li><strong>Commits.</strong> With <code>scan_output = true</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> and the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>, a commit stops when it adds one of your terms, a card number, a private key, a well-known token, or a password or key written next to its name.</li>
+        <li><strong>Replies.</strong> The <a href="client-hooks.html#sec-draft-review">draft review hook</a> holds a reply with the same kinds of data, at most once per turn.</li>
+        <li><strong>Reports.</strong> <code>scan-output</code> prints a fingerprint of each listed term, and a name can be guessed from it. Tell a cloud AI only &ldquo;passed&rdquo; or &ldquo;failed&rdquo;.</li>
+        <li><strong>Leftovers.</strong> Snapshots, backups and the logs of your local chat may hold copies of the original.</li>
+      </ul>
+      <p>These checks fail closed: if one cannot read its input, it says so and does not pass. <a href="gates.html#sec-before-something-leaves-your-computer">What each check finds and misses</a>. The complete text of the skill is <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md">in the repository</a>.</p>
+
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/private-documents.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="mcp-integration.html"><span>Previous</span> MCP server and AI clients</a><a class="pager-next" rel="next" href="parallel-chats.html"><span>Next</span> Several AI chats at once</a></nav>
+    </main>
+
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-is-it-right-for-this-document" data-toc="sec-is-it-right-for-this-document">Is it right for this document?</a></li>
+          <li><a href="#sec-turn-the-skill-on" data-toc="sec-turn-the-skill-on">Turn the skill on</a></li>
+          <li><a href="#sec-the-five-phases" data-toc="sec-the-five-phases">The five phases</a></li>
+          <li><a href="#sec-the-list-of-names" data-toc="sec-the-list-of-names">The list of names</a></li>
+          <li><a href="#sec-the-three-checks" data-toc="sec-the-three-checks">The three checks</a></li>
+          <li><a href="#sec-what-the-checks-cannot-see" data-toc="sec-what-the-checks-cannot-see">What the checks cannot see</a></li>
+          <li><a href="#sec-who-does-what" data-toc="sec-who-does-what">Who does what</a></li>
+          <li><a href="#sec-before-you-share-or-commit-anything-else" data-toc="sec-before-you-share-or-commit-anything-else">Before you share or commit anything else</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
+      </a>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
+    </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
+  </dialog>
+
+  <script src="../js/app.js"></script>
+</body>
+</html>

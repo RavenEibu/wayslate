@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/about.html">
   <link rel="alternate" type="text/markdown" href="about.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="About Wayslate: Wayslate Docs">
+  <meta property="og:description" content="What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/about.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,117 +46,145 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-what-local-first-federated-and-learning-mean" data-toc="sec-what-local-first-federated-and-learning-mean">What local-first, federated and learning mean</a></li>
+          <li><a href="#sec-the-original-problem-wayslate-solved" data-toc="sec-the-original-problem-wayslate-solved">The original problem Wayslate solved</a></li>
+          <li><a href="#sec-no-favorite-ai-no-favorite-storage" data-toc="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage</a></li>
+          <li><a href="#sec-one-framework-across-every-domain" data-toc="sec-one-framework-across-every-domain">One framework across every domain</a></li>
+          <li><a href="#sec-team-safeguards-in-0-17-0" data-toc="sec-team-safeguards-in-0-17-0">Team safeguards</a></li>
+          <li><a href="#sec-status-and-licensing" data-toc="sec-status-and-licensing">Status and licensing</a></li>
+          <li><a href="#sec-support-and-enterprise-contact" data-toc="sec-support-and-enterprise-contact">Support and enterprise contact</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about" class="active" aria-current="page">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about" aria-current="page">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">About Wayslate</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-reference">Reference</a></li>
+          <li aria-current="page">About Wayslate</li>
+        </ol>
+      </nav>
+      <h1>About Wayslate</h1>
       <p class="doc-lead">What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="about.md">Read as Markdown (.md)</a></p>
+      <dl class="page-facts"><div><dt>For</dt><dd>Anyone who wants the reasons behind the design, or the news of this version.</dd></div><div><dt>You get</dt><dd>The background, the current status, and who to contact.</dd></div></dl>
+      <p class="page-tools"><a href="about.md">Read as Markdown (.md)</a><button type="button" data-copy-page="about.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
 <div class="callout invariant">
-        <div class="callout-title">MOTTO // TUA SCIENTIA &middot; TUAE LEGES &middot; QUAVIS MENTE</div>
-        <p><strong>Your knowledge &middot; Your laws &middot; With any mind.</strong> The value accumulates in your durable system, never inside a single model session.</p>
+        <div class="callout-title" lang="la">Tua scientia &middot; Tuae leges &middot; Quavis mente</div>
+        <p><strong>Your knowledge &middot; Your laws &middot; With any mind.</strong> That is the motto. What you teach an AI builds up in files you own, never inside a single chat.</p>
       </div>
 
-      <h2 id="sec-what-local-first-federated-and-learning-mean" data-slug="what-local-first-federated-and-learning-mean">What local-first, federated and learning mean</h2>
+      <h2 id="sec-what-local-first-federated-and-learning-mean" data-slug="what-local-first-federated-and-learning-mean">What local-first, federated and learning mean <a class="anchor" href="#sec-what-local-first-federated-and-learning-mean" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Wayslate keeps your notes, rules and skills in files you own, so any AI can pick up where the last one left off. In technical terms, it is a <strong>local-first, federated context and learning environment</strong>:</p>
       <ul>
         <li><strong>Local-first:</strong> Your workspace is plain files in storage you choose. Search, checks and the command line run on your computer.</li>
-        <li><strong>Federated:</strong> Each AI client and each teammate works on their own and reads the same context, approved rules and skills. Private notes stay in your own space, and <code>--shared</code> exports leave them out.</li>
+        <li><strong>Federated:</strong> Each AI client and each teammate works on their own and reads the same context, approved rules and skills. Private notes stay in your own space, and <code><span class="nw">--shared</span></code> exports leave them out.</li>
         <li><strong>Learning:</strong> A correction you approve becomes a rule. A task you repeat becomes a skill. Both are text you can read, edit and delete.</li>
       </ul>
       <p><strong>What it is not:</strong> this is not <em>federated learning</em> in the machine-learning sense. Wayslate trains no model and changes no neural weights, and it does not send your data to its developers. If you use a cloud assistant, that provider still receives what you share in the chat.</p>
 
-      <h2 id="sec-the-original-problem-wayslate-solved">The original problem Wayslate solved</h2>
+      <h2 id="sec-the-original-problem-wayslate-solved">The original problem Wayslate solved <a class="anchor" href="#sec-the-original-problem-wayslate-solved" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Wayslate started from a problem that kept coming back: chat history is a poor project memory. It breaks as soon as you switch chats, models or devices. New chats forgot where things stood, reopened settled decisions, read whole repositories blindly and mixed guesses with facts.</p>
       <p>The first solution was simple context compression: one compact index and a handful of structured files per project with an explicit source priority (<code>LIVE_SOURCE &gt; NOTES &gt; SUMMARY &gt; CHAT_HISTORY</code>). Over real pressure-testing across engineering operations, non-developer analysis, creative projects, personal organization, and local 27B models, those simple files grew into a set of principles. Read <code>!=</code> as &ldquo;is not the same as&rdquo;:</p>
-      <div class="code-block">
-        <div class="code-head"><span>LINEAGE // CORE INVARIANTS</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>MODEL_MEMORY != PROJECT_MEMORY
+      <div class="code-block"><div class="code-head"><span>Core principles</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Core principles">Copy</button></div><pre tabindex="0" role="group" aria-label="Core principles" data-scroller><code>MODEL_MEMORY != PROJECT_MEMORY
 CHAT_HISTORY != CURRENT_WORK_STATE
 EVIDENCE != AUTHORIZATION
 CAPABILITY != AUTHORITY
@@ -157,11 +193,11 @@ SHADOW != HIDDEN
 AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       </div>
 
-      <h2 id="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage</h2>
+      <h2 id="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage <a class="anchor" href="#sec-no-favorite-ai-no-favorite-storage" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.</p>
-      <p>What differs is how much each client can do by itself. <a href="client-hooks.html">Hooks</a> are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs <code>--accept-unverified</code>. pi has an unverified extension that you copy by hand. The others get your rules through <code>wayslate sync --rules</code>, <a href="mcp-integration.html">MCP</a> or both.</p>
+      <p>What differs is how much each client can do by itself. <a href="client-hooks.html">Hooks</a> are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs <code><span class="nw">--accept-unverified</span></code>. pi has an unverified extension that you copy by hand. The others get your rules through <code>wayslate sync <span class="nw">--rules</span></code>, <a href="mcp-integration.html">MCP</a> or both.</p>
 
-      <h2 id="sec-one-framework-across-every-domain">One framework across every domain</h2>
+      <h2 id="sec-one-framework-across-every-domain">One framework across every domain <a class="anchor" href="#sec-one-framework-across-every-domain" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li><strong>Personal &amp; everyday life:</strong> Budgets, study notes, and life projects where owner statements become <code>CURRENT</code> and AI inferences stay <code>CANDIDATE</code> until confirmed in natural conversation.</li>
         <li><strong>Analysis &amp; business work:</strong> Data, reconciliation, and stakeholder requirements where source records outrank chat memory and learning stays transparent (<code>INTERESTING != LEARNING</code>).</li>
@@ -169,102 +205,113 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
         <li><strong>Software, infrastructure &amp; teams:</strong> Deterministic routing, cooperative branches, privacy projection, local executors, and verified readback.</li>
       </ul>
 
-      <h2 id="sec-team-safeguards-in-0-17-0" data-slug="team-safeguards-in-0-17-0">Team safeguards</h2>
+      <h2 id="sec-team-safeguards-in-0-17-0" data-slug="team-safeguards-in-0-17-0">Team safeguards <a class="anchor" href="#sec-team-safeguards-in-0-17-0" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Wayslate is the primary generic framework. Work deployments may import reviewed releases internally. Only a rewritten, domain-free mechanism may be proposed back, by explicit human submission. No work content, data, examples, tasks or lessons return.</p>
       <p>Use <a href="cli-reference.html">wayslate rules explain</a> to check private methods such as report order. The project must permit each choice. The catalog covers report tone, length, detail level, step order, clarifying questions and language, and a project may declare its own closed-list methods. Project rules always win. Keep warnings private and require human review before promoting a method.</p>
       <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <code>wayslate gate guard</code> is an optional pre-tool hook that denies agent edits to approval state, Git hooks and workspace settings, and <code>gate approve</code> refuses to run inside an agent session. Commit footers such as "Generated with" are blocked even after an emoji or link. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
 
-      <h2 id="sec-status-and-licensing">Status and licensing</h2>
+      <h2 id="sec-status-and-licensing">Status and licensing <a class="anchor" href="#sec-status-and-licensing" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>The current version is <strong><code>0.24.0</code></strong>, with 37 CLI commands, 36 active skills and 102 optional ones. What it brings:</p>
       <ul>
+        <li><strong>Private documents and a cloud AI.</strong> The optional skill <a href="private-documents.html"><code>scrub-rehydrate</code></a> replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.</li>
+        <li><strong>Several AI chats at once.</strong> The optional skill <a href="parallel-chats.html"><code>peer-threads</code></a> gives each file one writer and keeps approvals with you.</li>
+        <li><strong>A smaller first read.</strong> The 102 optional skills moved to <a href="skills-catalog.html">their own catalog page</a>, so a web chat starts with 28,728 bytes, 3,089 less than before.</li>
+        <li><strong>Checks that do not pass by accident.</strong> A check that read nothing, or could not find a file, now <a href="gates.html#sec-before-something-leaves-your-computer">ends with an error</a> instead of a clean result.</li>
         <li><strong>Guardrails for small models.</strong> <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite</a> now says what to read first and never to invent a missing value. <code>check</code> warns when a model duplicated part of <code>CONTEXT.md</code>, and a starter file has four <a href="examples.html">rule cards</a> for frequent mistakes.</li>
         <li><strong>Checks before something leaves.</strong> <a href="gates.html"><code>rules scan-output</code></a> finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.</li>
         <li><strong>Two choices, one file format.</strong> <a href="quickstart.html#sec-choose-a-profile">Lite or Full</a> follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.</li>
         <li><strong>Hooks for your AI client.</strong> <a href="client-hooks.html"><code>wayslate hooks install</code></a> connects a tool guard, rule cards, a rules reload and a draft review, from the installed command or from <code>wayslate.pyz</code>.</li>
-        <li><strong>Search that updates itself.</strong> <a href="knowledge.html"><code>ask</code></a> reads your latest edits before it answers. You can turn that off, and <code>--read-only</code> writes nothing.</li>
+        <li><strong>Search that updates itself.</strong> <a href="knowledge.html"><code>ask</code></a> reads your latest edits before it answers. You can turn that off, and <code><span class="nw">--read-only</span></code> writes nothing.</li>
         <li><strong>On by default, with an off switch.</strong> <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Each automatic skill</a> can be turned off. Core rules and your approval cannot.</li>
         <li><strong>Help in plain words.</strong> <code>wayslate help</code> explains common tasks without jargon.</li>
         <li><strong>One workspace for chat and tools.</strong> A folder started in a chat <a href="quickstart.html">moves to the command line</a> without a second state file.</li>
-        <li><strong>From a correction to a live rule.</strong> <a href="learning.html"><code>rules list</code>, <code>rules add</code>, <code>learn -m</code> and <code>apply</code></a>, plus <code>sync --rules</code>, which <code>start</code> offers for installed clients.</li>
+        <li><strong>From a correction to a live rule.</strong> <a href="learning.html"><code>rules list</code>, <code>rules add</code>, <code>learn <span class="nw">-m</span></code> and <code>apply</code></a>, plus <code>sync <span class="nw">--rules</span></code>, which <code>start</code> offers for installed clients.</li>
         <li><strong>Read-only first.</strong> Workspaces start in <code>MODE = READ_ONLY</code>, and the <a href="skills-active.html#sec-audit">audit</a> skill tests promises without changing anything.</li>
         <li><strong>Clean code repositories.</strong> Context lives in a <a href="storage-git.html">companion <code>&lt;project&gt;-context</code> folder</a> that the main checks find on their own.</li>
-        <li><strong>Clients found for you.</strong> Wayslate detects the clients you have and links your skills into them. <a href="mcp-integration.html">The MCP server</a> can run <code>--read-only</code> or <code>--shared-only</code>.</li>
+        <li><strong>Clients found for you.</strong> Wayslate detects the clients you have and links your skills into them. <a href="mcp-integration.html">The MCP server</a> can run <code><span class="nw">--read-only</span></code> or <code><span class="nw">--shared-only</span></code>.</li>
         <li><strong>Names in any script.</strong> <a href="i18n.html"><code>WAYSLATE_HUMAN</code></a> accepts any alphabet.</li>
       </ul>
       <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">changelog</a> has the full list and upgrade notes. Wayslate is published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>
 
-      <h2 id="sec-support-and-enterprise-contact">Support and enterprise contact</h2>
+      <h2 id="sec-support-and-enterprise-contact">Support and enterprise contact <a class="anchor" href="#sec-support-and-enterprise-contact" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><strong>Support development:</strong> <a class="inline-link" href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi (USD / International)</a> and <a class="inline-link" href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito (ARS / Argentina)</a>.</li>
-        <li><strong>Enterprise and team licensing:</strong> For commercial licensing, custom storage connectors, team rollout, or domain skill packs, email <a class="inline-link" href="mailto:arcemartinez.agustin@gmail.com?subject=Wayslate%20Enterprise%20Inquiry">arcemartinez.agustin@gmail.com</a>.</li>
+        <li><strong>Support development:</strong> <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi (USD / International)</a> and <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito (ARS / Argentina)</a>.</li>
+        <li><strong>Enterprise and team licensing:</strong> For commercial licensing, custom storage connectors, team rollout, or domain skill packs, email <a href="mailto:arcemartinez.agustin@gmail.com?subject=Wayslate%20Enterprise%20Inquiry">arcemartinez.agustin@gmail.com</a>.</li>
       </ul>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="troubleshooting.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Troubleshooting</span></a>
-        <a class="pager-card next" href="proactive-loop.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Context updates and auto-skills</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/about.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="schemas.html"><span>Previous</span> JSON schemas and contracts</a><a class="pager-next" rel="next" href="brand.html"><span>Next</span> Brand and visual identity</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-what-local-first-federated-and-learning-mean" class="" data-toc="sec-what-local-first-federated-and-learning-mean">What local-first, federated and learning mean</a></li>
-        <li><a href="#sec-the-original-problem-wayslate-solved" class="" data-toc="sec-the-original-problem-wayslate-solved">The original problem Wayslate solved</a></li>
-        <li><a href="#sec-no-favorite-ai-no-favorite-storage" class="" data-toc="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage</a></li>
-        <li><a href="#sec-one-framework-across-every-domain" class="" data-toc="sec-one-framework-across-every-domain">One framework across every domain</a></li>
-        <li><a href="#sec-team-safeguards-in-0-17-0" class="" data-toc="sec-team-safeguards-in-0-17-0">Team safeguards</a></li>
-        <li><a href="#sec-status-and-licensing" class="" data-toc="sec-status-and-licensing">Status and licensing</a></li>
-        <li><a href="#sec-support-and-enterprise-contact" class="" data-toc="sec-support-and-enterprise-contact">Support and enterprise contact</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-what-local-first-federated-and-learning-mean" data-toc="sec-what-local-first-federated-and-learning-mean">What local-first, federated and learning mean</a></li>
+          <li><a href="#sec-the-original-problem-wayslate-solved" data-toc="sec-the-original-problem-wayslate-solved">The original problem Wayslate solved</a></li>
+          <li><a href="#sec-no-favorite-ai-no-favorite-storage" data-toc="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage</a></li>
+          <li><a href="#sec-one-framework-across-every-domain" data-toc="sec-one-framework-across-every-domain">One framework across every domain</a></li>
+          <li><a href="#sec-team-safeguards-in-0-17-0" data-toc="sec-team-safeguards-in-0-17-0">Team safeguards</a></li>
+          <li><a href="#sec-status-and-licensing" data-toc="sec-status-and-licensing">Status and licensing</a></li>
+          <li><a href="#sec-support-and-enterprise-contact" data-toc="sec-support-and-enterprise-contact">Support and enterprise contact</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

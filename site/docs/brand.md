@@ -1,6 +1,9 @@
 # Brand and visual identity
 
-> Pure monochrome marks pairing classical serif typography with sharp editorial geometry.
+> The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.
+
+- **For:** People who write about Wayslate or show its logo.
+- **You get:** Which mark to use, and where.
 
 HTML page: `brand.html`
 

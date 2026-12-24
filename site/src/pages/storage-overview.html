@@ -1,47 +1,49 @@
 <div class="callout invariant">
-        <div class="callout-title">ARCHITECTURAL PRINCIPLE // BYO-STORAGE</div>
-        <p>Git is Wayslate&rsquo;s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.</p>
+        <div class="callout-title">Bring your own storage</div>
+        <p>Your files can stay where they are. Git is Wayslate&rsquo;s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets work with the same files and rules.</p>
       </div>
 
       <p><strong>Do you need this page?</strong> With <strong>Wayslate Portable</strong>, your chat uses the storage tools it already has. <strong>Wayslate Lite</strong> works in a plain local folder. Connectors and their checks belong to <strong>Wayslate Full</strong>. The files are the same in all three.</p>
 
       <h2>What works with the included drivers?</h2>
       <p>The Python <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
-      <p>A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
+      <p>A connector starts as a manifest, <code>storage-connector.json</code>: a small file that says where the files are, how changes get approved and how to notice that a file changed. A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
       <p>These drivers are hardened Python reference code, not a background sync service. No <code>wayslate</code> command writes through them. <code>commit_approved</code> refuses to write until an operator records a single-use receipt from a terminal:</p>
       <div class="code-block">
-        <div class="code-head"><span>Approve one staged proposal (from a source checkout)</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Approve one staged proposal (from a source checkout)</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></pre>
       </div>
       <p>The receipt covers those exact proposal bytes, that target and its current revision. It expires after five minutes and lives outside the storage folder. An agent running under your own account could still write files there, so deny it access to the approval directory when the approval must hold against the agent itself.</p>
       <h2>Six connector primitives</h2>
-      <p>Every storage backend is declared with <code>contracts/storage-connector.schema.json</code> (<code>wayslate-storage-connector/v1</code>) and maps six deterministic operations:</p>
+      <p>This part is for people who build a connector. Every manifest follows <code>contracts/storage-connector.schema.json</code> (<code>wayslate-storage-connector/v1</code>), and every connector provides the same six operations:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Primitive</th><th>Responsibility</th><th>Guarantee</th></tr></thead>
+          <caption>The six operations every connector provides</caption>
+          <thead><tr><th>Operation</th><th>What it does</th><th>What it guarantees</th></tr></thead>
           <tbody>
-            <tr><td><code>list(root, filter)</code></td><td>Enumerate declared surfaces within explicit bounds.</td><td>No unbounded whole-drive scans.</td></tr>
-            <tr><td><code>read(locator)</code></td><td>Read Markdown or structured exports (CSV/Sheet view) with exact locator.</td><td>Citations include locator and revision token.</td></tr>
-            <tr><td><code>stat_revision(locator)</code></td><td>Return backend revision token (<code>SHA</code>, <code>revisionId</code>, <code>ETag</code>, <code>sha256</code>).</td><td>Freshness gate blocks stale writes.</td></tr>
-            <tr><td><code>stage_proposal(proposal)</code></td><td>Write candidate edits or lessons into a staging surface.</td><td>Live files stay untouched until approved.</td></tr>
-            <tr><td><code>commit_approved(id, rev)</code></td><td>Apply a human-approved change with expected revision check and readback.</td><td><code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>.</td></tr>
-            <tr><td><code>sync_cache(dir)</code></td><td>Mirror read-only exports into <code>.wayslate-state/</code> for local FTS5 search. Needs <code>capabilities.offline_cache: true</code>.</td><td>Removes only unedited copies it made itself.</td></tr>
+            <tr><td><code>list(root, filter)</code></td><td>Lists the places you declared, within limits you set.</td><td>It never scans a whole drive.</td></tr>
+            <tr><td><code>read(locator)</code></td><td>Reads Markdown or an export (CSV or a view of a sheet) at an exact place.</td><td>A citation names the place and the revision.</td></tr>
+            <tr><td><code>stat_revision(locator)</code></td><td>Tells which revision is current (<code>SHA</code>, <code>revisionId</code>, <code>ETag</code>, <code>sha256</code>).</td><td>A write based on an old revision is refused.</td></tr>
+            <tr><td><code>stage_proposal(proposal)</code></td><td>Saves a suggested edit or lesson in a place for drafts.</td><td>Live files stay as they are until you approve.</td></tr>
+            <tr><td><code>commit_approved(id, rev)</code></td><td>Applies a change that a person approved, after checking the revision, and reads it back.</td><td>It reports only what it could verify (<code>CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH</code>).</td></tr>
+            <tr><td><code>sync_cache(dir)</code></td><td>Copies read-only exports into <code>.wayslate-state/</code> for local FTS5 search. Needs <code>capabilities.offline_cache: true</code>.</td><td>It removes only the copies it made itself and nobody edited.</td></tr>
           </tbody>
         </table>
       </div>
 
       <h2>MCP convergence and storage analogues</h2>
-      <p>Many modern AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) support the <strong>Model Context Protocol (MCP)</strong> alongside local filesystem tools (exact transport and authentication depend on the client and connector). Wayslate uses those existing connectors instead of bundling custom cloud SDKs. Any storage works as long as it maps these workspace roles:</p>
+      <p>Many AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) can already reach your storage through the <strong>Model Context Protocol (MCP)</strong> or through local file tools. The details depend on the client and the connector. Wayslate uses those connectors and adds none of its own for each cloud. Any storage works if it can play these five roles:</p>
 
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Wayslate Surface</th><th>Git (Reference)</th><th>Cloud Drives (Drive / Dropbox / SharePoint)</th><th>Wikis (Notion / Confluence)</th><th>Tables (Airtable)</th></tr></thead>
+          <caption>How each kind of storage covers the same roles</caption>
+          <thead><tr><th>Role</th><th>Git (reference)</th><th>Cloud drives (Drive / Dropbox / SharePoint)</th><th>Wikis (Notion / Confluence)</th><th>Tables (Airtable)</th></tr></thead>
           <tbody>
-            <tr><td><strong>Entry</strong></td><td><code>AI_BOOTSTRAP.md</code></td><td><code>AI_BOOTSTRAP.md</code> / pinned Doc</td><td>Pinned root page</td><td><code>meta</code> table</td></tr>
-            <tr><td><strong>Router</strong></td><td><code>CONTEXT.toml</code></td><td>Folder index / <code>CONTEXT.toml</code></td><td>Root database / page tree</td><td>Registry table</td></tr>
-            <tr><td><strong>Freshness</strong></td><td><code>git_commit_sha</code></td><td><code>drive_revision_id</code> / <code>ETag</code></td><td><code>wiki_page_version</code></td><td><code>record_modified_time</code></td></tr>
-            <tr><td><strong>Staging</strong></td><td>Branch + PR / <code>proposals/</code></td><td><code>proposals/</code> folder or draft copy</td><td>Draft page (<code>Candidate</code>)</td><td><code>proposals</code> table</td></tr>
-            <tr><td><strong>Human apply</strong></td><td>Merge PR / <code>wayslate apply</code></td><td>Accept or move into live file</td><td>Flip <code>Candidate &rarr; Canonical</code></td><td>Approve row to live table</td></tr>
+            <tr><td><strong>Entry</strong><br>What an AI reads first</td><td><code>AI_BOOTSTRAP.md</code></td><td><code>AI_BOOTSTRAP.md</code> / pinned Doc</td><td>Pinned root page</td><td><code>meta</code> table</td></tr>
+            <tr><td><strong>Router</strong><br>The map of projects</td><td><code>CONTEXT.toml</code></td><td>Folder index / <code>CONTEXT.toml</code></td><td>Root database / page tree</td><td>Registry table</td></tr>
+            <tr><td><strong>Freshness</strong><br>How to notice a change</td><td><code>git_commit_sha</code></td><td><code>drive_revision_id</code> / <code>ETag</code></td><td><code>wiki_page_version</code></td><td><code>record_modified_time</code></td></tr>
+            <tr><td><strong>Staging</strong><br>Where drafts wait</td><td>Branch + PR / <code>proposals/</code></td><td><code>proposals/</code> folder or draft copy</td><td>Draft page (<code>Candidate</code>)</td><td><code>proposals</code> table</td></tr>
+            <tr><td><strong>Human apply</strong><br>How you accept one</td><td>Merge PR / <code>wayslate apply</code></td><td>Accept or move into live file</td><td>Flip <code>Candidate &rarr; Canonical</code></td><td>Approve row to live table</td></tr>
           </tbody>
         </table>
       </div>

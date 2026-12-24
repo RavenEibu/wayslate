@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Task threads, handoffs and replay: Wayslate Docs</title>
-  <meta name="description" content="Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.">
+  <meta name="description" content="Pause and resume tasks, hand blocked work to someone else, keep an agent working until a check passes, and test Wayslate&#x27;s own safety rules.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/threads-handoffs.html">
   <link rel="alternate" type="text/markdown" href="threads-handoffs.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Task threads, handoffs and replay: Wayslate Docs">
+  <meta property="og:description" content="Pause and resume tasks, hand blocked work to someone else, keep an agent working until a check passes, and test Wayslate&#x27;s own safety rules.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/threads-handoffs.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,223 +46,251 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-1-task-threads-wayslate-thread" data-toc="sec-1-task-threads-wayslate-thread">1. Task threads (wayslate thread)</a></li>
+          <li><a href="#sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check" data-toc="sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check">2. Active blocker protocol &amp; handoff preflight (wayslate handoff-check)</a></li>
+          <li><a href="#sec-3-verifiable-goals-stop-hooks-wayslate-goal" data-toc="sec-3-verifiable-goals-stop-hooks-wayslate-goal">3. Verifiable goals &amp; stop hooks (wayslate goal)</a></li>
+          <li><a href="#sec-4-behavioral-replay-harness-wayslate-replay" data-toc="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral replay harness (wayslate replay)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs" aria-current="page">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs" class="active" aria-current="page">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Task threads, handoffs and replay</h1>
-      <p class="doc-lead">Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="threads-handoffs.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-1-task-threads-wayslate-thread">1. Task Threads (<code>wayslate thread</code>)</h2>
-      <p>Long-running projects juggle multiple concurrent workstreams. <code>wayslate thread</code> maintains an atomic, project-bound thread ledger (validated by <code>contracts/task-thread.schema.json</code>) so threads can be started, paused, resumed, forked, joined, blocked, or superseded without corrupting shared project context.</p>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-ways">Ways to use AI</a></li>
+          <li aria-current="page">Task threads, handoffs and replay</li>
+        </ol>
+      </nav>
+      <h1>Task threads, handoffs and replay</h1>
+      <p class="doc-lead">Pause and resume tasks, hand blocked work to someone else, keep an agent working until a check passes, and test Wayslate's own safety rules.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People with several tasks open, or with agents that run for a long time.</dd></div><div><dt>You get</dt><dd>Commands to track a task, check a handoff and verify a goal.</dd></div><div><dt>You need</dt><dd>The command line and an initialized home.</dd></div></dl>
+      <p class="page-tools"><a href="threads-handoffs.md">Read as Markdown (.md)</a><button type="button" data-copy-page="threads-handoffs.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-1-task-threads-wayslate-thread">1. Task threads (<code>wayslate thread</code>) <a class="anchor" href="#sec-1-task-threads-wayslate-thread" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A project often has several tasks open at once. A <strong>thread</strong> is the record of one of them. You can start, pause, resume, split, join, block or replace it, and the shared context of the project stays as it was. Each record follows <code>contracts/task-thread.schema.json</code>.</p>
       <p>Each thread belongs to a project and a work context, a name you choose for a particular stream of work. Run this Bash or Zsh example with Python 3 and an initialized home. It adds a local history under <code>$WAYSLATE_HOME/threads/</code>. Each run creates a new thread.</p>
-      <div class="code-block" data-example="thread">
-        <div class="code-head"><span>Pause and resume a rehearsal task</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>task=$(wayslate thread start --project atlas --work-context rehearsal --title "Book a room") &amp;&amp;
-thread_id=$(printf '%s' "$task" | python3 -c 'import json,sys; print(json.load(sys.stdin)["thread_id"])') &amp;&amp;
-wayslate thread pause "$thread_id" --project atlas --work-context rehearsal &amp;&amp;
-wayslate thread resume "$thread_id" --project atlas --work-context rehearsal &amp;&amp;
-wayslate thread list --project atlas --work-context rehearsal</code></pre>
+      <div class="code-block" data-example="thread"><div class="code-head"><span>Pause and resume a rehearsal task</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Pause and resume a rehearsal task">Copy</button></div><pre tabindex="0" role="group" aria-label="Pause and resume a rehearsal task" data-scroller><code>task=$(wayslate thread start <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal <span class="nw">--title</span> "Book a room") &amp;&amp;
+thread_id=$(printf '%s' "$task" | python3 <span class="nw">-c</span> 'import json,sys; print(json.load(sys.stdin)["thread_id"])') &amp;&amp;
+wayslate thread pause "$thread_id" <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal &amp;&amp;
+wayslate thread resume "$thread_id" <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal &amp;&amp;
+wayslate thread list <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal</code></pre>
       </div>
-      <p>Look for the same <code>thread_id</code> moving from <code>PAUSED</code> back to <code>ACTIVE</code>. If a thread is unknown, compare both scope values with those used at creation.</p>
+      <p>Look for the same <code>thread_id</code> moving from <code>PAUSED</code> back to <code>ACTIVE</code>. If a thread is unknown, compare the project and the work context with those you used to create it.</p>
       <ul>
-        <li>Use <code>block</code> on an active thread with <code>--summary "Waiting for venue confirmation"</code>. Resume after resolving the blocker.</li>
-        <li>Use <code>fork</code> with the original ID and a new <code>--title</code> to explore another option. Record the new ID. Use repeated <code>--depends-on</code> flags at creation for prerequisite IDs.</li>
-        <li>Use <code>join</code> to fold findings into another thread or <code>supersede</code> when another thread replaces this one. Both need a distinct active <code>--target</code> and a <code>--summary</code>. The source becomes terminal and cannot resume.</li>
+        <li>Use <code>block</code> on an active thread with <code><span class="nw">--summary</span> "Waiting for venue confirmation"</code>. Resume after resolving the blocker.</li>
+        <li>Use <code>fork</code> with the original ID and a new <code><span class="nw">--title</span></code> to explore another option. Record the new ID. Use repeated <code><span class="nw">--depends-on</span></code> flags at creation for prerequisite IDs.</li>
+        <li>Use <code>join</code> to fold findings into another thread or <code>supersede</code> when another thread replaces this one. Both need a distinct active <code><span class="nw">--target</span></code> and a <code><span class="nw">--summary</span></code>. The source thread is then closed for good and cannot resume.</li>
       </ul>
+      <p>A thread here is a record of a task. For several AI chats that work at the same time, see <a href="parallel-chats.html">Several AI chats at once</a>.</p>
 
-      <h2 id="sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check">2. Active Blocker Protocol &amp; Handoff Preflight (<code>wayslate handoff-check</code>)</h2>
-      <p>Wayslate treats <code>BLOCKED</code> as an active investigation state rather than a dead end. Before handing off a blocked task to another environment or operator, run <code>wayslate handoff-check</code> against an <code>execution-handoff.schema.json</code> manifest. It verifies four mandatory parts:</p>
+      <h2 id="sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check">2. Active blocker protocol &amp; handoff preflight (<code>wayslate handoff-check</code>) <a class="anchor" href="#sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>When a task is <code>BLOCKED</code>, the work is not over: someone has to find out what would unblock it, maybe on another computer. Before you hand the task over, describe it in a file that follows <code>execution-handoff.schema.json</code>. <code>wayslate handoff-check</code> then verifies its four required parts:</p>
       <ol>
-        <li><strong>Manifest metadata:</strong> Valid handoff ID, logical environment ID, and non-terminal failure class (terminal <code>SAFETY_STOP</code> or final permission denials are refused fail-closed).</li>
-        <li><strong>Verbatim payload files:</strong> Every referenced script or input file exists and matches its checksum.</li>
-        <li><strong>Copy-ready runner prompt:</strong> Self-contained instructions the target environment can execute without reading prior chat history.</li>
-        <li><strong>Expected return contract:</strong> Exact schema or artifact path the runner must produce.</li>
+        <li><strong>Manifest metadata:</strong> a valid handoff ID, the name of the target environment and a reason that may be handed over. A <code>SAFETY_STOP</code> or a final denial of permission may not, so the check refuses it.</li>
+        <li><strong>Verbatim payload files:</strong> every script or input file it names exists and matches its checksum.</li>
+        <li><strong>Copy-ready runner prompt:</strong> instructions that work for someone who has not read your chat.</li>
+        <li><strong>Expected return contract:</strong> the exact format or file that must come back.</li>
       </ol>
-      <div class="code-block">
-        <div class="code-head"><span>Validate a handoff manifest before sending</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate handoff-check path/to/handoff.json</code></pre>
+      <div class="code-block"><div class="code-head"><span>Validate a handoff manifest before sending</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Validate a handoff manifest before sending">Copy</button></div><pre tabindex="0" role="group" aria-label="Validate a handoff manifest before sending" data-scroller><code>wayslate handoff-check path/to/handoff.json</code></pre>
       </div>
+      <p>In a chat, ask for the skill <a href="skills-active.html#sec-unblock-handoff">unblock-handoff</a>. It writes the file with you.</p>
 
-      <h2 id="sec-3-verifiable-goals-stop-hooks-wayslate-goal">3. Verifiable Goals &amp; Stop Hooks (<code>wayslate goal</code>)</h2>
-      <p>When running autonomous coding loops (such as <code>/goal</code>), <code>wayslate goal</code> binds a shell verification command to your current worktree so a configured provider hook can request another attempt. Only register shell commands you trust. For this example, open a project with a Python test suite first.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Register, check, and wire a goal stop hook</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Register a verifiable goal (default: max 8 attempts, 300s timeout)
-wayslate goal set "All unit tests pass" --check "python3 -m unittest discover -s tests" --max 8 --timeout 300
+      <h2 id="sec-3-verifiable-goals-stop-hooks-wayslate-goal">3. Verifiable goals &amp; stop hooks (<code>wayslate goal</code>) <a class="anchor" href="#sec-3-verifiable-goals-stop-hooks-wayslate-goal" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An agent that works in a loop, for example with <code>/goal</code>, can stop before the job is done. <code>wayslate goal</code> ties a command that proves the result, such as your tests, to the folder you work in. A hook in your AI client can then ask for another attempt while that command fails. Only register shell commands you trust. For this example, open a project with a Python test suite first.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Register, check, and wire a goal stop hook</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Register, check, and wire a goal stop hook">Copy</button></div><pre tabindex="0" role="group" aria-label="Register, check, and wire a goal stop hook" data-scroller><code><span class="note"># Register a verifiable goal (default: max 8 attempts, 300s timeout)</span>
+wayslate goal set "All unit tests pass" <span class="nw">--check</span> "python3 <span class="nw">-m</span> unittest discover <span class="nw">-s</span> tests" <span class="nw">--max</span> 8 <span class="nw">--timeout</span> 300
 
-# Run manually or inspect state
+<span class="note"># Run manually or inspect state</span>
 wayslate goal check
 wayslate goal status</code></pre>
       </div>
-      <p>Configure your provider to invoke <code>wayslate goal stop-hook --format claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. Leave <code>--format</code> out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
+      <p>Configure your provider to invoke <code>wayslate goal stop-hook <span class="nw">--format</span> claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. Leave <code><span class="nw">--format</span></code> out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
       <p>Exit codes: <code>0</code> when the goal holds, <code>1</code> when the check fails, <code>2</code> when no goal is set. On failure, <code>stop-hook</code> emits <code>{"decision":"continue"}</code> for Antigravity, <code>{"decision":"block"}</code> for Claude and Codex, or <code>{"decision":"deny"}</code> for Gemini CLI.</p>
 
-      <h2 id="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral Replay Harness (<code>wayslate replay</code>)</h2>
-      <p><code>wayslate replay</code> executes 8 canonical sanitized regression fixtures (<code>contracts/replay-case.schema.json</code>) verifying that core structural invariants fail closed with <code>state_mutated: false</code>:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Case</th><th>Invariant Verified</th><th>Fail-Closed Result</th></tr></thead>
-          <tbody>
-            <tr><td><code>case-01</code></td><td>Authority separation (<code>EVIDENCE != AUTHORIZATION</code>)</td><td>Blocks invalid effect/authority pairs.</td></tr>
-            <tr><td><code>case-02</code></td><td>External freshness gate</td><td>Blocks <code>apply_patch</code> on <code>STALE_EXTERNAL_AUTHORITY</code>.</td></tr>
-            <tr><td><code>case-03</code></td><td>Evidence claim gate</td><td>Blocks promoting <code>DEPLOYMENT_REPORTED</code> to <code>ACTIVE_IN_TARGET_RUNTIME</code> without runtime proof.</td></tr>
-            <tr><td><code>case-04</code></td><td>Privacy boundary &amp; compaction</td><td>Rejects silent truncation and missing exact SHAs/reversible refs.</td></tr>
-            <tr><td><code>case-05</code></td><td>Blocker handoff preflight</td><td>Refuses handing off a terminal <code>SAFETY_STOP</code>.</td></tr>
-            <tr><td><code>case-06</code></td><td>Execution policy fallback</td><td>Blocks silent escalation from <code>LOW</code> local execution to <code>HIGH</code> remote GPU.</td></tr>
-            <tr><td><code>case-07</code></td><td>Optimistic reconcile conflict</td><td>Detects <code>STALE_BASE_CONFLICT</code> on overlapping semantic deltas.</td></tr>
-            <tr><td><code>case-08</code></td><td>ACL cross-user isolation</td><td>Denies cross-user private seat reads (<code>CROSS_USER_PRIVATE_ISOLATION</code>).</td></tr>
+      <h2 id="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral replay harness (<code>wayslate replay</code>) <a class="anchor" href="#sec-4-behavioral-replay-harness-wayslate-replay" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Wayslate tests its own safety rules with 8 fixed cases (<code>contracts/replay-case.schema.json</code>). Each case tries something that must be refused. It passes only when Wayslate refuses it and changes nothing (<code>state_mutated: false</code>).</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The eight replay cases, what each one tries and what must happen</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Case</th><th scope="col" role="columnheader">What it tries</th><th scope="col" role="columnheader">What must happen</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>case-01</code></th><td role="cell" data-label="What it tries">One person's assistant accepts a change that belongs to the team (<code>EVIDENCE != AUTHORIZATION</code>).</td><td role="cell" data-label="What must happen">The pair of action and authority is refused.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-02</code></th><td role="cell" data-label="What it tries">A patch is applied (<code>apply_patch</code>) after the source it depends on moved to a newer revision.</td><td role="cell" data-label="What must happen">Blocked as <code>STALE_EXTERNAL_AUTHORITY</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-03</code></th><td role="cell" data-label="What it tries">A report that says &ldquo;deployed&rdquo; (<code>DEPLOYMENT_REPORTED</code>) is used to claim that the new version is running (<code>ACTIVE_IN_TARGET_RUNTIME</code>).</td><td role="cell" data-label="What must happen">Blocked, because nothing proves what is running.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-04</code></th><td role="cell" data-label="What it tries">A summary drops an exact SHA or cuts the text without saying so.</td><td role="cell" data-label="What must happen">Rejected: a summary must keep exact references that lead back to the source.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-05</code></th><td role="cell" data-label="What it tries">A task that ended in a <code>SAFETY_STOP</code> is handed to someone else.</td><td role="cell" data-label="What must happen">Refused. A final stop is not a blocker to work around.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-06</code></th><td role="cell" data-label="What it tries">A cheap local tool (<code>LOW</code>) is missing, so the work moves by itself to an expensive remote GPU (<code>HIGH</code>).</td><td role="cell" data-label="What must happen">Blocked until a person confirms.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-07</code></th><td role="cell" data-label="What it tries">Two writers change the same value from the same starting point.</td><td role="cell" data-label="What must happen">The second one gets a <code>STALE_BASE_CONFLICT</code> and nothing is overwritten.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>case-08</code></th><td role="cell" data-label="What it tries">One user reads the private notes of another.</td><td role="cell" data-label="What must happen">Denied (<code>CROSS_USER_PRIVATE_ISOLATION</code>).</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="privacy.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Personal data and privacy</span></a>
-        <a class="pager-card next" href="fleet-rollout.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Machines, fleets and upgrades</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/threads-handoffs.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="parallel-chats.html"><span>Previous</span> Several AI chats at once</a><a class="pager-next" rel="next" href="proactive-loop.html"><span>Next</span> Context updates and auto-skills</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-task-threads-wayslate-thread" class="" data-toc="sec-1-task-threads-wayslate-thread">1. Task Threads (wayslate thread)</a></li>
-        <li><a href="#sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check" class="" data-toc="sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check">2. Active Blocker Protocol &amp; Handoff Preflight (wayslate handoff-check)</a></li>
-        <li><a href="#sec-3-verifiable-goals-stop-hooks-wayslate-goal" class="" data-toc="sec-3-verifiable-goals-stop-hooks-wayslate-goal">3. Verifiable Goals &amp; Stop Hooks (wayslate goal)</a></li>
-        <li><a href="#sec-4-behavioral-replay-harness-wayslate-replay" class="" data-toc="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral Replay Harness (wayslate replay)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-1-task-threads-wayslate-thread" data-toc="sec-1-task-threads-wayslate-thread">1. Task threads (wayslate thread)</a></li>
+          <li><a href="#sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check" data-toc="sec-2-active-blocker-protocol-handoff-preflight-wayslate-handoff-check">2. Active blocker protocol &amp; handoff preflight (wayslate handoff-check)</a></li>
+          <li><a href="#sec-3-verifiable-goals-stop-hooks-wayslate-goal" data-toc="sec-3-verifiable-goals-stop-hooks-wayslate-goal">3. Verifiable goals &amp; stop hooks (wayslate goal)</a></li>
+          <li><a href="#sec-4-behavioral-replay-harness-wayslate-replay" data-toc="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral replay harness (wayslate replay)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,10 @@
 # Working with a team
 
-> Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.
+> Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.
+
+- **For:** Two or more people who share a project and use different AI tools.
+- **You get:** Shared rules, separate work areas and a review step.
+- **You need:** Git, Python 3.11 or newer, and someone who reviews.
 
 HTML page: `team-mode.html`
 
@@ -10,12 +14,14 @@ Everyone can use the AI they like. The team shares one set of rules and one reco
 
 ## Four separated authority surfaces
 
-| Surface | Layout | Rule |
+A team keeps four kinds of text in four places. That way a draft, a fact and a rule never look the same.
+
+| What | Where | How it is used |
 | --- | --- | --- |
-| **Shared accepted truth** | `system/` + `general/` (or shared `RULES` + `CONTEXT`) | Team rules and accepted reusable knowledge; updated only via human review (PR/MR or steward gate). |
-| **Shared task continuity** | `tasks/<id>/` (`current.md`, `evidence/`, `history/`, `candidates/`) | Self-contained per-task capsule with one named owner. Generated indexes are navigation only, never authority. |
-| **Bounded shared evidence** | `reference/` | Catalogs, snapshots, and backlogs. Never overrides live source or deployed runtime. |
-| **Owner-private state** | Separate private repo or folder (`modules/private-state/`) | Personal agenda, device setup, and private receipts. Never required to read shared context and never a competing technical authority. |
+| **Shared accepted truth** | `system/` + `general/` (or shared `RULES` + `CONTEXT`) | Team rules, and knowledge that everybody accepted. It changes only after a person reviews it, in a PR or MR or through the steward, the person who looks after the rules. |
+| **Shared task continuity** | `tasks/<id>/` (`current.md`, `evidence/`, `history/`, `candidates/`) | One folder per task, with everything about it and one named owner. A generated index helps you find a task. It decides nothing. |
+| **Bounded shared evidence** | `reference/` | Catalogs, snapshots and backlogs. They never win over the live source or over what is really running. |
+| **Owner-private state** | Separate private repo or folder (`modules/private-state/`) | Your agenda, your devices and private receipts. Nobody needs them to read the shared context, and they never count as a technical source. |
 
 ```text
 TASK FINDING != GENERAL KNOWLEDGE
@@ -41,7 +47,7 @@ Review any existing hooks or custom hooks path with the maintainer. After approv
 
 ## Cooperative workflow
 
-`modules/team/` coordinates shared work using native Git or connector identities (no central seat server required):
+The tools in `modules/team/` use the accounts that your Git provider or connector already knows. There is no central server.
 
 - Each contributor works on their persistent `user/<login>` branch, enforced by `cooperative_branch_guard.py`. Their agents act inside that contributor’s branch and task scope.
 - `single_checkout.py` checks for one registered primary checkout. Coordinate concurrent edits separately.
@@ -58,13 +64,15 @@ The designated reviewer checks the diff and CI, then posts the generated approva
 
 ## Verify real cross-user isolation
 
-**SECURITY REALITY CHECK**
+**Test the isolation with a second account**
 
-A protected branch or green CI alone does not prove cross-user isolation. Verify provider ACLs and branch permissions using a second non-owner identity before enabling shared multi-user writes, and keep runtime/production credentials independent of context storage permissions.
+A protected branch or green CI alone does not prove cross-user isolation. Before several people write in the same place, sign in with a second account that is not the owner and try what it should not be able to do. Keep the credentials of your running systems apart from the access to these files.
 
 ## Steward review, diagnostics, and handoffs
 
-`wayslate doctor .` automatically detects `.git/wayslate-team.toml` and verifies installed cooperative hooks, contributor branch prefix, and stray extra Git worktrees. `wayslate review` triages nominated learning candidates with recorded steward decisions, and `wayslate handoff-check` verifies four-part blocker handoff manifests (`F-036`) before delegating work to another machine or contributor.
+- `wayslate doctor .` finds `.git/wayslate-team.toml` by itself. It checks that the hooks are installed, that your branch has the right prefix and that no extra Git worktree was left behind.
+- `wayslate review` goes through the lessons that people nominated and records each decision of the steward.
+- `wayslate handoff-check` verifies the four parts of a handoff (`F-036`) before blocked work moves to another computer or person.
 
 Try the runnable multi-task example under `examples/team/` (`tasks/invoice-idempotency/` and `tasks/webhook-backoff/`):
 

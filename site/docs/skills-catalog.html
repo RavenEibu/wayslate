@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/skills-catalog.html">
   <link rel="alternate" type="text/markdown" href="skills-catalog.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Optional skill catalog (102): Wayslate Docs">
+  <meta property="og:description" content="Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/skills-catalog.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,350 +46,389 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-zero-cost-until-activated-design" data-toc="sec-zero-cost-until-activated-design">How the catalog works</a></li>
+          <li><a href="#sec-catalog-sources" data-toc="sec-catalog-sources">Catalog sources</a></li>
+          <li><a href="#sec-how-to-activate-or-retire-a-catalog-skill" data-toc="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill</a></li>
+          <li><a href="#sec-wayslate-first-party-pack" data-toc="sec-wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</a></li>
+          <li><a href="#sec-matt-pocock-pack-mattpocock-39-skills" data-toc="sec-matt-pocock-pack-mattpocock-39-skills">Matt Pocock</a></li>
+          <li class="sub"><a href="#sec-engineering" data-toc="sec-engineering">Engineering</a></li>
+          <li class="sub"><a href="#sec-in-progress" data-toc="sec-in-progress">In progress</a></li>
+          <li class="sub"><a href="#sec-misc" data-toc="sec-misc">Misc</a></li>
+          <li class="sub"><a href="#sec-productivity" data-toc="sec-productivity">Productivity</a></li>
+          <li><a href="#sec-pstack-pack-pstack-60-skills" data-toc="sec-pstack-pack-pstack-60-skills">Pstack</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog" class="active" aria-current="page">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog" aria-current="page">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Skills</div>
-      <h1 tabindex="-1">Optional skill catalog (102)</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-rules">Rules, skills and memory</a></li>
+          <li aria-current="page">Optional skill catalog (102)</li>
+        </ol>
+      </nav>
+      <h1>Optional skill catalog (102)</h1>
       <p class="doc-lead">Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="skills-catalog.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-zero-cost-until-activated-design" data-slug="zero-cost-until-activated-design">How the catalog works</h2>
-      <p><code>wayslate sync</code> publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with <code>wayslate skills list --catalog</code>.</p>
-      <h2 id="sec-catalog-sources">Catalog sources</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Source Pack</th><th>Count</th><th>License</th><th>Focus Areas</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><code>wayslate/</code></td>
-              <td>3 skills</td>
-              <td>Apache-2.0 (Wayslate first-party)</td>
-              <td>Optional procedures maintained directly in Wayslate: Linux and storage safety, several AI chats at the same time, and private documents with a cloud AI.</td>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who need a procedure that the active skills do not cover.</dd></div><div><dt>You get</dt><dd>A list you can search, and the steps to turn a skill on.</dd></div></dl>
+      <p class="page-tools"><a href="skills-catalog.md">Read as Markdown (.md)</a><button type="button" data-copy-page="skills-catalog.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-zero-cost-until-activated-design" data-slug="zero-cost-until-activated-design">How the catalog works <a class="anchor" href="#sec-zero-cost-until-activated-design" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Wayslate has two shelves. The 36 <a href="skills-active.html">active skills</a> are ready in every AI client you sync. The 102 skills on this page wait on the other shelf, and no AI reads them until you turn one on.</p>
+      <p><code>wayslate sync</code> publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with <code>wayslate skills list <span class="nw">--catalog</span></code>.</p>
+      <p>The catalog also has its own file in the repository, <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/skills-learning/catalog"><code>modules/skills-learning/catalog/README.md</code></a>, apart from <code>SKILLS_INDEX.md</code>. A web chat reads <code>SKILLS_INDEX.md</code> in its first turn, so the optional skills cost it nothing. That first read is 28,728 bytes, under a limit of 32,000.</p>
+      <h2 id="sec-catalog-sources">Catalog sources <a class="anchor" href="#sec-catalog-sources" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The three packs of the catalog</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Source pack</th><th scope="col" role="columnheader">Count</th><th scope="col" role="columnheader">License</th><th scope="col" role="columnheader">Focus areas</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>wayslate/</code></th>
+              <td role="cell" data-label="Count">3 skills</td>
+              <td role="cell" data-label="License">Apache-2.0 (Wayslate first-party)</td>
+              <td role="cell" data-label="Focus areas">Optional procedures maintained directly in Wayslate: Linux and storage safety, several AI chats at the same time, and private documents with a cloud AI.</td>
             </tr>
-            <tr>
-              <td><code>mattpocock/</code></td>
-              <td>39 skills</td>
-              <td>MIT (<code>mattpocock/LICENSE</code>)</td>
-              <td>Engineering workflows (20), productivity &amp; interviewing (7), in-progress writing &amp; architecture experiments (9), misc guardrails &amp; scaffolding (3).</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>mattpocock/</code></th>
+              <td role="cell" data-label="Count">39 skills</td>
+              <td role="cell" data-label="License">MIT (<code>mattpocock/LICENSE</code>)</td>
+              <td role="cell" data-label="Focus areas">Engineering workflows (20), productivity &amp; interviewing (7), in-progress writing &amp; architecture experiments (9), misc guardrails &amp; scaffolding (3).</td>
             </tr>
-            <tr>
-              <td><code>pstack/</code></td>
-              <td>60 skills</td>
-              <td>MIT (<code>pstack/LICENSE</code>)</td>
-              <td>24 atomic engineering principles (<code>principle-*</code>), architecture &amp; statecharts, formal &amp; E2E verification, technical writing, TypeScript best practices, and interactive modes.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>pstack/</code></th>
+              <td role="cell" data-label="Count">60 skills</td>
+              <td role="cell" data-label="License">MIT (<code>pstack/LICENSE</code>)</td>
+              <td role="cell" data-label="Focus areas">24 atomic engineering principles (<code>principle-*</code>), architecture &amp; statecharts, formal &amp; E2E verification, technical writing, TypeScript best practices, and interactive modes.</td>
             </tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill</h2>
+      <h2 id="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill <a class="anchor" href="#sec-how-to-activate-or-retire-a-catalog-skill" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><strong>In a web chat,</strong> open the skill below and paste its text. <strong>With the command line,</strong> activate it, so that every client you sync can use it.</p>
       <p>Each name links to the procedure on the main branch. Check your installed copy if you use a different version. Read its prerequisites, scripts and requested permissions before using it. Some assume other skills, specific tools or access to a tracker. Activation only installs the procedure.</p>
       <p>Join the group prefix and the skill name. For example, <code>mattpocock/engineering/tdd</code> and <code>pstack/tdd</code> are separate procedures. Use a new name to keep the built-in <a href="skills-active.html#sec-tdd">tdd</a> intact.</p>
-      <div class="code-block">
-        <div class="code-head"><span>Propose a separate copy</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate skills list --catalog
-wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
+      <div class="code-block"><div class="code-head"><span>Propose a separate copy</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Propose a separate copy">Copy</button></div><pre tabindex="0" role="group" aria-label="Propose a separate copy" data-scroller><code>wayslate skills list <span class="nw">--catalog</span>
+wayslate skills activate pstack/tdd <span class="nw">--name</span> pstack-tdd</code></pre>
       </div>
       <p>Inspect the printed patch, then follow <a href="skills-overview.html">review, apply and retirement</a>. Search for a name or task with Ctrl+K. The prefix tells you which package supplies each result.</p>
-      <h2 id="sec-wayslate-first-party-pack" data-slug="wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</h2>
+      <h2 id="sec-wayslate-first-party-pack" data-slug="wayslate-first-party-pack">Wayslate (first-party Apache-2.0) <a class="anchor" href="#sec-wayslate-first-party-pack" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Catalog path prefix <code>wayslate/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-wayslate-linux-ops-safety" data-entry="wayslate-linux-ops-safety"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md"><code>linux-ops-safety</code></a></td><td>Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys.</td></tr>
-          <tr id="sec-wayslate-peer-threads" data-entry="wayslate-peer-threads"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md"><code>peer-threads</code></a></td><td>Coordinate AI chats that work at the same time: one writer per file, short messages, corrections, and approvals that stay with you.</td></tr>
-          <tr id="sec-wayslate-scrub-rehydrate" data-entry="wayslate-scrub-rehydrate"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md"><code>scrub-rehydrate</code></a></td><td>Ask a cloud AI about a private document: replace the identities on your device, check the copy, send it after your yes, and restore the values locally.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Optional skills from Wayslate</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-wayslate-linux-ops-safety" data-entry="wayslate-linux-ops-safety"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md"><code>linux-ops-safety</code></a></th><td role="cell">Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys.</td></tr>
+          <tr role="row" id="sec-wayslate-peer-threads" data-entry="wayslate-peer-threads"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md"><code>peer-threads</code></a></th><td role="cell">Coordinate AI chats that work at the same time: one writer per file, short messages, corrections, and approvals that stay with you.</td></tr>
+          <tr role="row" id="sec-wayslate-scrub-rehydrate" data-entry="wayslate-scrub-rehydrate"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md"><code>scrub-rehydrate</code></a></th><td role="cell">Ask a cloud AI about a private document: replace the identities on your device, check the copy, send it after your yes, and restore the values locally.</td></tr>
         </tbody>
       </table></div>
-      <h2 id="sec-matt-pocock-pack-mattpocock-39-skills" data-slug="matt-pocock-pack-mattpocock-39-skills">Matt Pocock</h2>
-      <h3 id="sec-engineering">Engineering</h3>
+      <h2 id="sec-matt-pocock-pack-mattpocock-39-skills" data-slug="matt-pocock-pack-mattpocock-39-skills">Matt Pocock <a class="anchor" href="#sec-matt-pocock-pack-mattpocock-39-skills" aria-hidden="true" tabindex="-1">#</a></h2>
+      <h3 id="sec-engineering">Engineering <a class="anchor" href="#sec-engineering" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Catalog path prefix <code>mattpocock/engineering/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-mattpocock-ask-matt" data-entry="mattpocock-ask-matt"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/ask-matt/SKILL.md"><code>ask-matt</code></a></td><td>Choose a starting procedure from this pack for a task you cannot classify.</td></tr>
-          <tr id="sec-mattpocock-code-review" data-entry="mattpocock-code-review"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/code-review/SKILL.md"><code>code-review</code></a></td><td>Review changes since a known commit against the spec and repository conventions.</td></tr>
-          <tr id="sec-mattpocock-codebase-design" data-entry="mattpocock-codebase-design"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/codebase-design/SKILL.md"><code>codebase-design</code></a></td><td>Design a smaller public interface that hides complex implementation details.</td></tr>
-          <tr id="sec-mattpocock-diagnosing-bugs" data-entry="mattpocock-diagnosing-bugs"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/diagnosing-bugs/SKILL.md"><code>diagnosing-bugs</code></a></td><td>Build a repeatable failing case for an intermittent bug or slowdown.</td></tr>
-          <tr id="sec-mattpocock-domain-modeling" data-entry="mattpocock-domain-modeling"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/domain-modeling/SKILL.md"><code>domain-modeling</code></a></td><td>Resolve conflicting business terms and record them in a glossary.</td></tr>
-          <tr id="sec-mattpocock-grill-with-docs" data-entry="mattpocock-grill-with-docs"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/grill-with-docs/SKILL.md"><code>grill-with-docs</code></a></td><td>Interview stakeholders while recording decisions and vocabulary in project docs.</td></tr>
-          <tr id="sec-mattpocock-implement" data-entry="mattpocock-implement"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/implement/SKILL.md"><code>implement</code></a></td><td>Work from an existing spec or ticket set with defined completion criteria.</td></tr>
-          <tr id="sec-mattpocock-implement-spec" data-entry="mattpocock-implement-spec"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/implement-spec/SKILL.md"><code>implement-spec</code></a></td><td>Carry a spec and its derived tickets through implementation.</td></tr>
-          <tr id="sec-mattpocock-improve-codebase-architecture" data-entry="mattpocock-improve-codebase-architecture"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/improve-codebase-architecture/SKILL.md"><code>improve-codebase-architecture</code></a></td><td>Find modules worth simplifying and compare candidates in a visual report.</td></tr>
-          <tr id="sec-mattpocock-pr" data-entry="mattpocock-pr"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/pr/SKILL.md"><code>pr</code></a></td><td>Draft a pull request body from the changes and their motivation.</td></tr>
-          <tr id="sec-mattpocock-prototype" data-entry="mattpocock-prototype"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/prototype/SKILL.md"><code>prototype</code></a></td><td>Build a disposable experiment to settle one design question.</td></tr>
-          <tr id="sec-mattpocock-research" data-entry="mattpocock-research"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/research/SKILL.md"><code>research</code></a></td><td>Investigate a question using primary sources and save a Markdown report.</td></tr>
-          <tr id="sec-mattpocock-retro" data-entry="mattpocock-retro"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/retro/SKILL.md"><code>retro</code></a></td><td>Review a coding session for decisions worth repeating or changing.</td></tr>
-          <tr id="sec-mattpocock-setup-matt-pocock-skills" data-entry="mattpocock-setup-matt-pocock-skills"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/setup-matt-pocock-skills/SKILL.md"><code>setup-matt-pocock-skills</code></a></td><td>Configure the pack’s issue tracker, triage labels and documentation layout.</td></tr>
-          <tr id="sec-mattpocock-tdd" data-entry="mattpocock-tdd"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/tdd/SKILL.md"><code>tdd</code></a></td><td>Implement one observable behavior at a time through failing and passing tests.</td></tr>
-          <tr id="sec-mattpocock-to-spec" data-entry="mattpocock-to-spec"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/to-spec/SKILL.md"><code>to-spec</code></a></td><td>Synthesize an agreed conversation into a spec for the issue tracker.</td></tr>
-          <tr id="sec-mattpocock-to-tickets" data-entry="mattpocock-to-tickets"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/to-tickets/SKILL.md"><code>to-tickets</code></a></td><td>Split a spec into independently testable tickets with explicit dependencies.</td></tr>
-          <tr id="sec-mattpocock-triage" data-entry="mattpocock-triage"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/triage/SKILL.md"><code>triage</code></a></td><td>Classify incoming issues and pull requests and prepare actionable briefs.</td></tr>
-          <tr id="sec-mattpocock-wayfinder" data-entry="mattpocock-wayfinder"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wayfinder/SKILL.md"><code>wayfinder</code></a></td><td>Map a multi-session effort as linked decisions in an issue tracker.</td></tr>
-          <tr id="sec-mattpocock-wizard" data-entry="mattpocock-wizard"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wizard/SKILL.md"><code>wizard</code></a></td><td>Generate a Bash wizard for setup steps that require a human operator.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">Optional engineering skills by Matt Pocock</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-mattpocock-ask-matt" data-entry="mattpocock-ask-matt"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/ask-matt/SKILL.md"><code>ask-matt</code></a></th><td role="cell">Choose a starting procedure from this pack for a task you cannot classify.</td></tr>
+          <tr role="row" id="sec-mattpocock-code-review" data-entry="mattpocock-code-review"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/code-review/SKILL.md"><code>code-review</code></a></th><td role="cell">Review changes since a known commit against the spec and repository conventions.</td></tr>
+          <tr role="row" id="sec-mattpocock-codebase-design" data-entry="mattpocock-codebase-design"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/codebase-design/SKILL.md"><code>codebase-design</code></a></th><td role="cell">Design a smaller public interface that hides complex implementation details.</td></tr>
+          <tr role="row" id="sec-mattpocock-diagnosing-bugs" data-entry="mattpocock-diagnosing-bugs"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/diagnosing-bugs/SKILL.md"><code>diagnosing-bugs</code></a></th><td role="cell">Build a repeatable failing case for an intermittent bug or slowdown.</td></tr>
+          <tr role="row" id="sec-mattpocock-domain-modeling" data-entry="mattpocock-domain-modeling"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/domain-modeling/SKILL.md"><code>domain-modeling</code></a></th><td role="cell">Resolve conflicting business terms and record them in a glossary.</td></tr>
+          <tr role="row" id="sec-mattpocock-grill-with-docs" data-entry="mattpocock-grill-with-docs"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/grill-with-docs/SKILL.md"><code>grill-with-docs</code></a></th><td role="cell">Interview stakeholders while recording decisions and vocabulary in project docs.</td></tr>
+          <tr role="row" id="sec-mattpocock-implement" data-entry="mattpocock-implement"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/implement/SKILL.md"><code>implement</code></a></th><td role="cell">Work from an existing spec or ticket set with defined completion criteria.</td></tr>
+          <tr role="row" id="sec-mattpocock-implement-spec" data-entry="mattpocock-implement-spec"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/implement-spec/SKILL.md"><code>implement-spec</code></a></th><td role="cell">Carry a spec and its derived tickets through implementation.</td></tr>
+          <tr role="row" id="sec-mattpocock-improve-codebase-architecture" data-entry="mattpocock-improve-codebase-architecture"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/improve-codebase-architecture/SKILL.md"><code>improve-codebase-architecture</code></a></th><td role="cell">Find modules worth simplifying and compare candidates in a visual report.</td></tr>
+          <tr role="row" id="sec-mattpocock-pr" data-entry="mattpocock-pr"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/pr/SKILL.md"><code>pr</code></a></th><td role="cell">Draft a pull request body from the changes and their motivation.</td></tr>
+          <tr role="row" id="sec-mattpocock-prototype" data-entry="mattpocock-prototype"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/prototype/SKILL.md"><code>prototype</code></a></th><td role="cell">Build a disposable experiment to settle one design question.</td></tr>
+          <tr role="row" id="sec-mattpocock-research" data-entry="mattpocock-research"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/research/SKILL.md"><code>research</code></a></th><td role="cell">Investigate a question using primary sources and save a Markdown report.</td></tr>
+          <tr role="row" id="sec-mattpocock-retro" data-entry="mattpocock-retro"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/retro/SKILL.md"><code>retro</code></a></th><td role="cell">Review a coding session for decisions worth repeating or changing.</td></tr>
+          <tr role="row" id="sec-mattpocock-setup-matt-pocock-skills" data-entry="mattpocock-setup-matt-pocock-skills"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/setup-matt-pocock-skills/SKILL.md"><code>setup-matt-pocock-skills</code></a></th><td role="cell">Configure the pack’s issue tracker, triage labels and documentation layout.</td></tr>
+          <tr role="row" id="sec-mattpocock-tdd" data-entry="mattpocock-tdd"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/tdd/SKILL.md"><code>tdd</code></a></th><td role="cell">Implement one observable behavior at a time through failing and passing tests.</td></tr>
+          <tr role="row" id="sec-mattpocock-to-spec" data-entry="mattpocock-to-spec"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/to-spec/SKILL.md"><code>to-spec</code></a></th><td role="cell">Synthesize an agreed conversation into a spec for the issue tracker.</td></tr>
+          <tr role="row" id="sec-mattpocock-to-tickets" data-entry="mattpocock-to-tickets"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/to-tickets/SKILL.md"><code>to-tickets</code></a></th><td role="cell">Split a spec into independently testable tickets with explicit dependencies.</td></tr>
+          <tr role="row" id="sec-mattpocock-triage" data-entry="mattpocock-triage"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/triage/SKILL.md"><code>triage</code></a></th><td role="cell">Classify incoming issues and pull requests and prepare actionable briefs.</td></tr>
+          <tr role="row" id="sec-mattpocock-wayfinder" data-entry="mattpocock-wayfinder"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wayfinder/SKILL.md"><code>wayfinder</code></a></th><td role="cell">Map a multi-session effort as linked decisions in an issue tracker.</td></tr>
+          <tr role="row" id="sec-mattpocock-wizard" data-entry="mattpocock-wizard"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wizard/SKILL.md"><code>wizard</code></a></th><td role="cell">Generate a Bash wizard for setup steps that require a human operator.</td></tr>
         </tbody>
       </table></div>
-      <h3 id="sec-in-progress">In Progress</h3>
+      <h3 id="sec-in-progress">In progress <a class="anchor" href="#sec-in-progress" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Catalog path prefix <code>mattpocock/in-progress/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-mattpocock-claude-handoff" data-entry="mattpocock-claude-handoff"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/claude-handoff/SKILL.md"><code>claude-handoff</code></a></td><td>Transfer the current session to a fresh background Claude agent.</td></tr>
-          <tr id="sec-mattpocock-ea" data-entry="mattpocock-ea"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/ea/SKILL.md"><code>ea</code></a></td><td>Organize recurring assistant work using a persistent record of preferences.</td></tr>
-          <tr id="sec-mattpocock-loop-me" data-entry="mattpocock-loop-me"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/loop-me/SKILL.md"><code>loop-me</code></a></td><td>Interview the owner about a workflow before automating it.</td></tr>
-          <tr id="sec-mattpocock-perfect-docs" data-entry="mattpocock-perfect-docs"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/perfect-docs/SKILL.md"><code>perfect-docs</code></a></td><td>Audit a library site for missing tutorials, guides and reference material.</td></tr>
-          <tr id="sec-mattpocock-setup-ts-deep-modules" data-entry="mattpocock-setup-ts-deep-modules"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/setup-ts-deep-modules/SKILL.md"><code>setup-ts-deep-modules</code></a></td><td>Introduce TypeScript package boundaries enforced by dependency-cruiser.</td></tr>
-          <tr id="sec-mattpocock-software-factory" data-entry="mattpocock-software-factory"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/software-factory/SKILL.md"><code>software-factory</code></a></td><td>Define the tasks and service integrations for an automated development workflow.</td></tr>
-          <tr id="sec-mattpocock-writing-beats" data-entry="mattpocock-writing-beats"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-beats/SKILL.md"><code>writing-beats</code></a></td><td>Order ideas so each new term appears before the reader needs it.</td></tr>
-          <tr id="sec-mattpocock-writing-fragments" data-entry="mattpocock-writing-fragments"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-fragments/SKILL.md"><code>writing-fragments</code></a></td><td>Collect observations and quotations before choosing an outline.</td></tr>
-          <tr id="sec-mattpocock-writing-shape" data-entry="mattpocock-writing-shape"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-shape/SKILL.md"><code>writing-shape</code></a></td><td>Turn collected material into a paragraph-by-paragraph article plan.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-4" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-4">Optional in-progress skills by Matt Pocock</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-mattpocock-claude-handoff" data-entry="mattpocock-claude-handoff"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/claude-handoff/SKILL.md"><code>claude-handoff</code></a></th><td role="cell">Transfer the current session to a fresh background Claude agent.</td></tr>
+          <tr role="row" id="sec-mattpocock-ea" data-entry="mattpocock-ea"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/ea/SKILL.md"><code>ea</code></a></th><td role="cell">Organize recurring assistant work using a persistent record of preferences.</td></tr>
+          <tr role="row" id="sec-mattpocock-loop-me" data-entry="mattpocock-loop-me"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/loop-me/SKILL.md"><code>loop-me</code></a></th><td role="cell">Interview the owner about a workflow before automating it.</td></tr>
+          <tr role="row" id="sec-mattpocock-perfect-docs" data-entry="mattpocock-perfect-docs"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/perfect-docs/SKILL.md"><code>perfect-docs</code></a></th><td role="cell">Audit a library site for missing tutorials, guides and reference material.</td></tr>
+          <tr role="row" id="sec-mattpocock-setup-ts-deep-modules" data-entry="mattpocock-setup-ts-deep-modules"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/setup-ts-deep-modules/SKILL.md"><code>setup-ts-deep-modules</code></a></th><td role="cell">Introduce TypeScript package boundaries enforced by dependency-cruiser.</td></tr>
+          <tr role="row" id="sec-mattpocock-software-factory" data-entry="mattpocock-software-factory"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/software-factory/SKILL.md"><code>software-factory</code></a></th><td role="cell">Define the tasks and service integrations for an automated development workflow.</td></tr>
+          <tr role="row" id="sec-mattpocock-writing-beats" data-entry="mattpocock-writing-beats"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-beats/SKILL.md"><code>writing-beats</code></a></th><td role="cell">Order ideas so each new term appears before the reader needs it.</td></tr>
+          <tr role="row" id="sec-mattpocock-writing-fragments" data-entry="mattpocock-writing-fragments"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-fragments/SKILL.md"><code>writing-fragments</code></a></th><td role="cell">Collect observations and quotations before choosing an outline.</td></tr>
+          <tr role="row" id="sec-mattpocock-writing-shape" data-entry="mattpocock-writing-shape"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/writing-shape/SKILL.md"><code>writing-shape</code></a></th><td role="cell">Turn collected material into a paragraph-by-paragraph article plan.</td></tr>
         </tbody>
       </table></div>
-      <h3 id="sec-misc">Misc</h3>
+      <h3 id="sec-misc">Misc <a class="anchor" href="#sec-misc" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Catalog path prefix <code>mattpocock/misc/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-mattpocock-git-guardrails-claude-code" data-entry="mattpocock-git-guardrails-claude-code"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/git-guardrails-claude-code/SKILL.md"><code>git-guardrails-claude-code</code></a></td><td>Configure Claude Code hooks to guard selected Git operations.</td></tr>
-          <tr id="sec-mattpocock-migrate-to-shoehorn" data-entry="mattpocock-migrate-to-shoehorn"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/migrate-to-shoehorn/SKILL.md"><code>migrate-to-shoehorn</code></a></td><td>Replace TypeScript assertions in tests with typed shoehorn fixtures.</td></tr>
-          <tr id="sec-mattpocock-scaffold-exercises" data-entry="mattpocock-scaffold-exercises"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/scaffold-exercises/SKILL.md"><code>scaffold-exercises</code></a></td><td>Generate a course directory with exercises, solutions and explanations.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-5" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-5">Other optional skills by Matt Pocock</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-mattpocock-git-guardrails-claude-code" data-entry="mattpocock-git-guardrails-claude-code"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/git-guardrails-claude-code/SKILL.md"><code>git-guardrails-claude-code</code></a></th><td role="cell">Configure Claude Code hooks to guard selected Git operations.</td></tr>
+          <tr role="row" id="sec-mattpocock-migrate-to-shoehorn" data-entry="mattpocock-migrate-to-shoehorn"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/migrate-to-shoehorn/SKILL.md"><code>migrate-to-shoehorn</code></a></th><td role="cell">Replace TypeScript assertions in tests with typed shoehorn fixtures.</td></tr>
+          <tr role="row" id="sec-mattpocock-scaffold-exercises" data-entry="mattpocock-scaffold-exercises"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/scaffold-exercises/SKILL.md"><code>scaffold-exercises</code></a></th><td role="cell">Generate a course directory with exercises, solutions and explanations.</td></tr>
         </tbody>
       </table></div>
-      <h3 id="sec-productivity">Productivity</h3>
+      <h3 id="sec-productivity">Productivity <a class="anchor" href="#sec-productivity" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Catalog path prefix <code>mattpocock/productivity/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-mattpocock-grill-me" data-entry="mattpocock-grill-me"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/grill-me/SKILL.md"><code>grill-me</code></a></td><td>Pressure-test a proposal through an interview before committing to a design.</td></tr>
-          <tr id="sec-mattpocock-grilling" data-entry="mattpocock-grilling"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/grilling/SKILL.md"><code>grilling</code></a></td><td>Explore a decision tree with follow-up questions about unresolved branches.</td></tr>
-          <tr id="sec-mattpocock-handoff" data-entry="mattpocock-handoff"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/handoff/SKILL.md"><code>handoff</code></a></td><td>Prepare a compact document for the next session or another assistant.</td></tr>
-          <tr id="sec-mattpocock-teach" data-entry="mattpocock-teach"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/teach/SKILL.md"><code>teach</code></a></td><td>Learn a concept through exercises grounded in the current workspace.</td></tr>
-          <tr id="sec-mattpocock-to-questionnaire" data-entry="mattpocock-to-questionnaire"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/to-questionnaire/SKILL.md"><code>to-questionnaire</code></a></td><td>Turn open decisions into a questionnaire for an outside expert.</td></tr>
-          <tr id="sec-mattpocock-wait-what" data-entry="mattpocock-wait-what"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/wait-what/SKILL.md"><code>wait-what</code></a></td><td>Ask for a clearer explanation of the last confusing response.</td></tr>
-          <tr id="sec-mattpocock-writing-for-agents" data-entry="mattpocock-writing-for-agents"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/writing-for-agents/SKILL.md"><code>writing-for-agents</code></a></td><td>Write instructions that another agent can follow in a fresh session.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-6" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-6">Optional productivity skills by Matt Pocock</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-mattpocock-grill-me" data-entry="mattpocock-grill-me"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/grill-me/SKILL.md"><code>grill-me</code></a></th><td role="cell">Pressure-test a proposal through an interview before committing to a design.</td></tr>
+          <tr role="row" id="sec-mattpocock-grilling" data-entry="mattpocock-grilling"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/grilling/SKILL.md"><code>grilling</code></a></th><td role="cell">Explore a decision tree with follow-up questions about unresolved branches.</td></tr>
+          <tr role="row" id="sec-mattpocock-handoff" data-entry="mattpocock-handoff"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/handoff/SKILL.md"><code>handoff</code></a></th><td role="cell">Prepare a compact document for the next session or another assistant.</td></tr>
+          <tr role="row" id="sec-mattpocock-teach" data-entry="mattpocock-teach"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/teach/SKILL.md"><code>teach</code></a></th><td role="cell">Learn a concept through exercises grounded in the current workspace.</td></tr>
+          <tr role="row" id="sec-mattpocock-to-questionnaire" data-entry="mattpocock-to-questionnaire"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/to-questionnaire/SKILL.md"><code>to-questionnaire</code></a></th><td role="cell">Turn open decisions into a questionnaire for an outside expert.</td></tr>
+          <tr role="row" id="sec-mattpocock-wait-what" data-entry="mattpocock-wait-what"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/wait-what/SKILL.md"><code>wait-what</code></a></th><td role="cell">Ask for a clearer explanation of the last confusing response.</td></tr>
+          <tr role="row" id="sec-mattpocock-writing-for-agents" data-entry="mattpocock-writing-for-agents"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/writing-for-agents/SKILL.md"><code>writing-for-agents</code></a></th><td role="cell">Write instructions that another agent can follow in a fresh session.</td></tr>
         </tbody>
       </table></div>
-      <h2 id="sec-pstack-pack-pstack-60-skills" data-slug="pstack-pack-pstack-60-skills">Pstack</h2>
+      <h2 id="sec-pstack-pack-pstack-60-skills" data-slug="pstack-pack-pstack-60-skills">Pstack <a class="anchor" href="#sec-pstack-pack-pstack-60-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Catalog path prefix <code>pstack/</code></p>
-      <div class="doc-table-wrap"><table>
-        <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
-        <tbody>
-          <tr id="sec-pstack-architect" data-entry="pstack-architect"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/architect/SKILL.md"><code>architect</code></a></td><td>Sketch types, interfaces and module ownership before implementation.</td></tr>
-          <tr id="sec-pstack-arena" data-entry="pstack-arena"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/arena/SKILL.md"><code>arena</code></a></td><td>Compare competing implementations and combine their strongest parts.</td></tr>
-          <tr id="sec-pstack-automate-me" data-entry="pstack-automate-me"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/automate-me/SKILL.md"><code>automate-me</code></a></td><td>Capture preferred working habits in a reusable personal mode.</td></tr>
-          <tr id="sec-pstack-benchmark-checklist" data-entry="pstack-benchmark-checklist"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/benchmark-checklist/SKILL.md"><code>benchmark-checklist</code></a></td><td>Check whether a performance comparison measured equivalent work.</td></tr>
-          <tr id="sec-pstack-blast-radius" data-entry="pstack-blast-radius"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/blast-radius/SKILL.md"><code>blast-radius</code></a></td><td>Find indirect consumers of a change and test the assumption protecting them.</td></tr>
-          <tr id="sec-pstack-bro" data-entry="pstack-bro"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/bro/SKILL.md"><code>bro</code></a></td><td>Translate the previous response into everyday language.</td></tr>
-          <tr id="sec-pstack-correct" data-entry="pstack-correct"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/correct/SKILL.md"><code>correct</code></a></td><td>Prevent a repeated agent error with a structural change or automated check.</td></tr>
-          <tr id="sec-pstack-create-formal-verification-skill" data-entry="pstack-create-formal-verification-skill"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/create-formal-verification-skill/SKILL.md"><code>create-formal-verification-skill</code></a></td><td>Design a local proof or model-checking workflow for a critical invariant.</td></tr>
-          <tr id="sec-pstack-create-verification-skill" data-entry="pstack-create-verification-skill"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/create-verification-skill/SKILL.md"><code>create-verification-skill</code></a></td><td>Create a repeatable test that exercises the application like a user.</td></tr>
-          <tr id="sec-pstack-figure-it-out" data-entry="pstack-figure-it-out"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/figure-it-out/SKILL.md"><code>figure-it-out</code></a></td><td>Design a reviewable plan for a complex migration without an existing procedure.</td></tr>
-          <tr id="sec-pstack-how" data-entry="pstack-how"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/how/SKILL.md"><code>how</code></a></td><td>Trace a feature through the code and identify which layer owns it.</td></tr>
-          <tr id="sec-pstack-in-your-own-words" data-entry="pstack-in-your-own-words"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/in-your-own-words/SKILL.md"><code>in-your-own-words</code></a></td><td>Check that the assistant understood the goal before it starts work.</td></tr>
-          <tr id="sec-pstack-interrogate" data-entry="pstack-interrogate"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/interrogate/SKILL.md"><code>interrogate</code></a></td><td>Challenge a proposal with independent reviewers and verify their objections.</td></tr>
-          <tr id="sec-pstack-ketchup" data-entry="pstack-ketchup"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/ketchup/SKILL.md"><code>ketchup</code></a></td><td>Summarize changes since your last message and list decisions awaiting you.</td></tr>
-          <tr id="sec-pstack-ketchup-video" data-entry="pstack-ketchup-video"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/ketchup-video/SKILL.md"><code>ketchup-video</code></a></td><td>Produce a subtitled visual recap with outstanding decisions listed separately.</td></tr>
-          <tr id="sec-pstack-maintain-formal-verification-skill" data-entry="pstack-maintain-formal-verification-skill"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/maintain-formal-verification-skill/SKILL.md"><code>maintain-formal-verification-skill</code></a></td><td>Update proofs or models after changes to the code they cover.</td></tr>
-          <tr id="sec-pstack-maintain-verification-skill" data-entry="pstack-maintain-verification-skill"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/maintain-verification-skill/SKILL.md"><code>maintain-verification-skill</code></a></td><td>Compare a verification procedure with current features and live behavior.</td></tr>
-          <tr id="sec-pstack-make-bot-ui" data-entry="pstack-make-bot-ui"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/make-bot-ui/SKILL.md"><code>make-bot-ui</code></a></td><td>Build a local interface for submitting requests to a webhook-driven bot.</td></tr>
-          <tr id="sec-pstack-no-comments" data-entry="pstack-no-comments"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/no-comments/SKILL.md"><code>no-comments</code></a></td><td>Review code comments for claims that belong in executable checks.</td></tr>
-          <tr id="sec-pstack-no-prose" data-entry="pstack-no-prose"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/no-prose/SKILL.md"><code>no-prose</code></a></td><td>Replace repeated written constraints with types, tests or lint rules.</td></tr>
-          <tr id="sec-pstack-poteto-help" data-entry="pstack-poteto-help"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/poteto-help/SKILL.md"><code>poteto-help</code></a></td><td>Find the right pstack playbook and learn its setup requirements.</td></tr>
-          <tr id="sec-pstack-poteto-mode" data-entry="pstack-poteto-mode"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/poteto-mode/SKILL.md"><code>poteto-mode</code></a></td><td>Adopt the pack’s conventions for communication, verification and delegation.</td></tr>
-          <tr id="sec-pstack-principle-attack-the-premise" data-entry="pstack-principle-attack-the-premise"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-attack-the-premise/SKILL.md"><code>principle-attack-the-premise</code></a></td><td>Test the shared assumption behind several failed fixes.</td></tr>
-          <tr id="sec-pstack-principle-boundary-discipline" data-entry="pstack-principle-boundary-discipline"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-boundary-discipline/SKILL.md"><code>principle-boundary-discipline</code></a></td><td>Place validation where data enters the system and simplify internal handling.</td></tr>
-          <tr id="sec-pstack-principle-build-the-lever" data-entry="pstack-principle-build-the-lever"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-build-the-lever/SKILL.md"><code>principle-build-the-lever</code></a></td><td>Build a reusable tool for performing or verifying repetitive work.</td></tr>
-          <tr id="sec-pstack-principle-encode-lessons-in-structure" data-entry="pstack-principle-encode-lessons-in-structure"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-encode-lessons-in-structure/SKILL.md"><code>principle-encode-lessons-in-structure</code></a></td><td>Turn a recurring correction into a guard that runs automatically.</td></tr>
-          <tr id="sec-pstack-principle-exhaust-the-design-space" data-entry="pstack-principle-exhaust-the-design-space"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-exhaust-the-design-space/SKILL.md"><code>principle-exhaust-the-design-space</code></a></td><td>Compare several prototypes for a new interaction or architecture.</td></tr>
-          <tr id="sec-pstack-principle-experience-first" data-entry="pstack-principle-experience-first"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-experience-first/SKILL.md"><code>principle-experience-first</code></a></td><td>Choose a smaller polished workflow when feature scope competes with usability.</td></tr>
-          <tr id="sec-pstack-principle-explain-the-number" data-entry="pstack-principle-explain-the-number"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-explain-the-number/SKILL.md"><code>principle-explain-the-number</code></a></td><td>Identify the limiting factor behind a measured performance difference.</td></tr>
-          <tr id="sec-pstack-principle-fix-root-causes" data-entry="pstack-principle-fix-root-causes"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-fix-root-causes/SKILL.md"><code>principle-fix-root-causes</code></a></td><td>Trace a visible symptom back to the first incorrect state.</td></tr>
-          <tr id="sec-pstack-principle-foundational-thinking" data-entry="pstack-principle-foundational-thinking"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-foundational-thinking/SKILL.md"><code>principle-foundational-thinking</code></a></td><td>Choose core types and data structures before adding feature logic.</td></tr>
-          <tr id="sec-pstack-principle-guard-the-context-window" data-entry="pstack-principle-guard-the-context-window"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-guard-the-context-window/SKILL.md"><code>principle-guard-the-context-window</code></a></td><td>Keep bulk material out of a limited session and retain useful summaries.</td></tr>
-          <tr id="sec-pstack-principle-laziness-protocol" data-entry="pstack-principle-laziness-protocol"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-laziness-protocol/SKILL.md"><code>principle-laziness-protocol</code></a></td><td>Look for code to remove before introducing another abstraction.</td></tr>
-          <tr id="sec-pstack-principle-make-operations-idempotent" data-entry="pstack-principle-make-operations-idempotent"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-make-operations-idempotent/SKILL.md"><code>principle-make-operations-idempotent</code></a></td><td>Make retries converge on the same state after an interruption.</td></tr>
-          <tr id="sec-pstack-principle-migrate-callers-then-delete-legacy-apis" data-entry="pstack-principle-migrate-callers-then-delete-legacy-apis"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-migrate-callers-then-delete-legacy-apis/SKILL.md"><code>principle-migrate-callers-then-delete-legacy-apis</code></a></td><td>Move remaining callers to a replacement API and remove obsolete paths.</td></tr>
-          <tr id="sec-pstack-principle-minimize-reader-load" data-entry="pstack-principle-minimize-reader-load"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-minimize-reader-load/SKILL.md"><code>principle-minimize-reader-load</code></a></td><td>Reduce indirection and hidden state in hard-to-follow code.</td></tr>
-          <tr id="sec-pstack-principle-model-the-domain" data-entry="pstack-principle-model-the-domain"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-model-the-domain/SKILL.md"><code>principle-model-the-domain</code></a></td><td>Represent the domain explicitly when logic repeatedly checks object shapes.</td></tr>
-          <tr id="sec-pstack-principle-never-block-on-the-human" data-entry="pstack-principle-never-block-on-the-human"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-never-block-on-the-human/SKILL.md"><code>principle-never-block-on-the-human</code></a></td><td>Continue independent reversible work while an open decision awaits input.</td></tr>
-          <tr id="sec-pstack-principle-outcome-oriented-execution" data-entry="pstack-principle-outcome-oriented-execution"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-outcome-oriented-execution/SKILL.md"><code>principle-outcome-oriented-execution</code></a></td><td>Check each migration phase against the intended final architecture.</td></tr>
-          <tr id="sec-pstack-principle-prove-it-works" data-entry="pstack-principle-prove-it-works"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-prove-it-works/SKILL.md"><code>principle-prove-it-works</code></a></td><td>Verify the actual result with a real observation before reporting success.</td></tr>
-          <tr id="sec-pstack-principle-redesign-from-first-principles" data-entry="pstack-principle-redesign-from-first-principles"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-redesign-from-first-principles/SKILL.md"><code>principle-redesign-from-first-principles</code></a></td><td>Rethink the design with a new requirement included from the start.</td></tr>
-          <tr id="sec-pstack-principle-separate-before-serializing-shared-state" data-entry="pstack-principle-separate-before-serializing-shared-state"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-separate-before-serializing-shared-state/SKILL.md"><code>principle-separate-before-serializing-shared-state</code></a></td><td>Isolate concurrent writers and coordinate access only where sharing remains.</td></tr>
-          <tr id="sec-pstack-principle-sequence-verifiable-units" data-entry="pstack-principle-sequence-verifiable-units"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-sequence-verifiable-units/SKILL.md"><code>principle-sequence-verifiable-units</code></a></td><td>Break a migration into small steps with independently checkable outcomes.</td></tr>
-          <tr id="sec-pstack-principle-subtract-before-you-add" data-entry="pstack-principle-subtract-before-you-add"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-subtract-before-you-add/SKILL.md"><code>principle-subtract-before-you-add</code></a></td><td>Remove unused paths before layering new behavior onto old code.</td></tr>
-          <tr id="sec-pstack-principle-test-behavior-not-implementation" data-entry="pstack-principle-test-behavior-not-implementation"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-test-behavior-not-implementation/SKILL.md"><code>principle-test-behavior-not-implementation</code></a></td><td>Test externally visible outcomes so internal refactors can preserve the tests.</td></tr>
-          <tr id="sec-pstack-principle-type-system-discipline" data-entry="pstack-principle-type-system-discipline"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-type-system-discipline/SKILL.md"><code>principle-type-system-discipline</code></a></td><td>Design type signatures that exclude invalid combinations of values.</td></tr>
-          <tr id="sec-pstack-recall" data-entry="pstack-recall"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/recall/SKILL.md"><code>recall</code></a></td><td>Recover recent work from authorized history and the current project state.</td></tr>
-          <tr id="sec-pstack-reflect" data-entry="pstack-reflect"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/reflect/SKILL.md"><code>reflect</code></a></td><td>Turn lessons from this session into specific edits to existing skills.</td></tr>
-          <tr id="sec-pstack-reframe" data-entry="pstack-reframe"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/reframe/SKILL.md"><code>reframe</code></a></td><td>Find specialist terms and comparable solutions from related disciplines.</td></tr>
-          <tr id="sec-pstack-setup-pstack" data-entry="pstack-setup-pstack"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/setup-pstack/SKILL.md"><code>setup-pstack</code></a></td><td>Set model choices and reasoning budgets for pstack roles.</td></tr>
-          <tr id="sec-pstack-sharpen" data-entry="pstack-sharpen"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/sharpen/SKILL.md"><code>sharpen</code></a></td><td>Refine a vague task into a precise prompt at the same scope.</td></tr>
-          <tr id="sec-pstack-show-me-your-work" data-entry="pstack-show-me-your-work"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/show-me-your-work/SKILL.md"><code>show-me-your-work</code></a></td><td>Record important decisions, evidence and rationale during unattended work.</td></tr>
-          <tr id="sec-pstack-statechart" data-entry="pstack-statechart"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/statechart/SKILL.md"><code>statechart</code></a></td><td>Check a TLA+ model or Lean proof and illustrate it with Mermaid.</td></tr>
-          <tr id="sec-pstack-swarm" data-entry="pstack-swarm"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/swarm/SKILL.md"><code>swarm</code></a></td><td>Divide broad coverage across parallel workers and consolidate the results.</td></tr>
-          <tr id="sec-pstack-tdd" data-entry="pstack-tdd"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/tdd/SKILL.md"><code>tdd</code></a></td><td>Start with a failing regression test for a reproducible behavior.</td></tr>
-          <tr id="sec-pstack-teach" data-entry="pstack-teach"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/teach/SKILL.md"><code>teach</code></a></td><td>Explain a change by combining implementation details with historical rationale.</td></tr>
-          <tr id="sec-pstack-technical-writing" data-entry="pstack-technical-writing"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/technical-writing/SKILL.md"><code>technical-writing</code></a></td><td>Structure technical material around reader tasks and consistent terminology.</td></tr>
-          <tr id="sec-pstack-typescript-best-practices" data-entry="pstack-typescript-best-practices"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/typescript-best-practices/SKILL.md"><code>typescript-best-practices</code></a></td><td>Review TypeScript types, signatures and conventions in TS or TSX files.</td></tr>
-          <tr id="sec-pstack-unslop" data-entry="pstack-unslop"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/unslop/SKILL.md"><code>unslop</code></a></td><td>Edit generic prose into specific statements without changing the facts.</td></tr>
-          <tr id="sec-pstack-why" data-entry="pstack-why"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/why/SKILL.md"><code>why</code></a></td><td>Trace a design decision through history and supporting measurements.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-7" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-7">Optional skills from pstack</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Skill and source</th><th scope="col" role="columnheader">When to use it</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row" id="sec-pstack-architect" data-entry="pstack-architect"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/architect/SKILL.md"><code>architect</code></a></th><td role="cell">Sketch types, interfaces and module ownership before implementation.</td></tr>
+          <tr role="row" id="sec-pstack-arena" data-entry="pstack-arena"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/arena/SKILL.md"><code>arena</code></a></th><td role="cell">Compare competing implementations and combine their strongest parts.</td></tr>
+          <tr role="row" id="sec-pstack-automate-me" data-entry="pstack-automate-me"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/automate-me/SKILL.md"><code>automate-me</code></a></th><td role="cell">Capture preferred working habits in a reusable personal mode.</td></tr>
+          <tr role="row" id="sec-pstack-benchmark-checklist" data-entry="pstack-benchmark-checklist"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/benchmark-checklist/SKILL.md"><code>benchmark-checklist</code></a></th><td role="cell">Check whether a performance comparison measured equivalent work.</td></tr>
+          <tr role="row" id="sec-pstack-blast-radius" data-entry="pstack-blast-radius"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/blast-radius/SKILL.md"><code>blast-radius</code></a></th><td role="cell">Find indirect consumers of a change and test the assumption protecting them.</td></tr>
+          <tr role="row" id="sec-pstack-bro" data-entry="pstack-bro"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/bro/SKILL.md"><code>bro</code></a></th><td role="cell">Translate the previous response into everyday language.</td></tr>
+          <tr role="row" id="sec-pstack-correct" data-entry="pstack-correct"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/correct/SKILL.md"><code>correct</code></a></th><td role="cell">Prevent a repeated agent error with a structural change or automated check.</td></tr>
+          <tr role="row" id="sec-pstack-create-formal-verification-skill" data-entry="pstack-create-formal-verification-skill"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/create-formal-verification-skill/SKILL.md"><code>create-formal-verification-skill</code></a></th><td role="cell">Design a local proof or model-checking workflow for a critical invariant.</td></tr>
+          <tr role="row" id="sec-pstack-create-verification-skill" data-entry="pstack-create-verification-skill"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/create-verification-skill/SKILL.md"><code>create-verification-skill</code></a></th><td role="cell">Create a repeatable test that exercises the application like a user.</td></tr>
+          <tr role="row" id="sec-pstack-figure-it-out" data-entry="pstack-figure-it-out"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/figure-it-out/SKILL.md"><code>figure-it-out</code></a></th><td role="cell">Design a reviewable plan for a complex migration without an existing procedure.</td></tr>
+          <tr role="row" id="sec-pstack-how" data-entry="pstack-how"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/how/SKILL.md"><code>how</code></a></th><td role="cell">Trace a feature through the code and identify which layer owns it.</td></tr>
+          <tr role="row" id="sec-pstack-in-your-own-words" data-entry="pstack-in-your-own-words"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/in-your-own-words/SKILL.md"><code>in-your-own-words</code></a></th><td role="cell">Check that the assistant understood the goal before it starts work.</td></tr>
+          <tr role="row" id="sec-pstack-interrogate" data-entry="pstack-interrogate"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/interrogate/SKILL.md"><code>interrogate</code></a></th><td role="cell">Challenge a proposal with independent reviewers and verify their objections.</td></tr>
+          <tr role="row" id="sec-pstack-ketchup" data-entry="pstack-ketchup"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/ketchup/SKILL.md"><code>ketchup</code></a></th><td role="cell">Summarize changes since your last message and list decisions awaiting you.</td></tr>
+          <tr role="row" id="sec-pstack-ketchup-video" data-entry="pstack-ketchup-video"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/ketchup-video/SKILL.md"><code>ketchup-video</code></a></th><td role="cell">Produce a subtitled visual recap with outstanding decisions listed separately.</td></tr>
+          <tr role="row" id="sec-pstack-maintain-formal-verification-skill" data-entry="pstack-maintain-formal-verification-skill"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/maintain-formal-verification-skill/SKILL.md"><code>maintain-formal-verification-skill</code></a></th><td role="cell">Update proofs or models after changes to the code they cover.</td></tr>
+          <tr role="row" id="sec-pstack-maintain-verification-skill" data-entry="pstack-maintain-verification-skill"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/maintain-verification-skill/SKILL.md"><code>maintain-verification-skill</code></a></th><td role="cell">Compare a verification procedure with current features and live behavior.</td></tr>
+          <tr role="row" id="sec-pstack-make-bot-ui" data-entry="pstack-make-bot-ui"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/make-bot-ui/SKILL.md"><code>make-bot-ui</code></a></th><td role="cell">Build a local interface for submitting requests to a webhook-driven bot.</td></tr>
+          <tr role="row" id="sec-pstack-no-comments" data-entry="pstack-no-comments"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/no-comments/SKILL.md"><code>no-comments</code></a></th><td role="cell">Review code comments for claims that belong in executable checks.</td></tr>
+          <tr role="row" id="sec-pstack-no-prose" data-entry="pstack-no-prose"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/no-prose/SKILL.md"><code>no-prose</code></a></th><td role="cell">Replace repeated written constraints with types, tests or lint rules.</td></tr>
+          <tr role="row" id="sec-pstack-poteto-help" data-entry="pstack-poteto-help"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/poteto-help/SKILL.md"><code>poteto-help</code></a></th><td role="cell">Find the right pstack playbook and learn its setup requirements.</td></tr>
+          <tr role="row" id="sec-pstack-poteto-mode" data-entry="pstack-poteto-mode"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/poteto-mode/SKILL.md"><code>poteto-mode</code></a></th><td role="cell">Adopt the pack’s conventions for communication, verification and delegation.</td></tr>
+          <tr role="row" id="sec-pstack-principle-attack-the-premise" data-entry="pstack-principle-attack-the-premise"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-attack-the-premise/SKILL.md"><code>principle-attack-the-premise</code></a></th><td role="cell">Test the shared assumption behind several failed fixes.</td></tr>
+          <tr role="row" id="sec-pstack-principle-boundary-discipline" data-entry="pstack-principle-boundary-discipline"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-boundary-discipline/SKILL.md"><code>principle-boundary-discipline</code></a></th><td role="cell">Place validation where data enters the system and simplify internal handling.</td></tr>
+          <tr role="row" id="sec-pstack-principle-build-the-lever" data-entry="pstack-principle-build-the-lever"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-build-the-lever/SKILL.md"><code>principle-build-the-lever</code></a></th><td role="cell">Build a reusable tool for performing or verifying repetitive work.</td></tr>
+          <tr role="row" id="sec-pstack-principle-encode-lessons-in-structure" data-entry="pstack-principle-encode-lessons-in-structure"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-encode-lessons-in-structure/SKILL.md"><code>principle-encode-lessons-in-structure</code></a></th><td role="cell">Turn a recurring correction into a guard that runs automatically.</td></tr>
+          <tr role="row" id="sec-pstack-principle-exhaust-the-design-space" data-entry="pstack-principle-exhaust-the-design-space"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-exhaust-the-design-space/SKILL.md"><code>principle-exhaust-the-design-space</code></a></th><td role="cell">Compare several prototypes for a new interaction or architecture.</td></tr>
+          <tr role="row" id="sec-pstack-principle-experience-first" data-entry="pstack-principle-experience-first"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-experience-first/SKILL.md"><code>principle-experience-first</code></a></th><td role="cell">Choose a smaller polished workflow when feature scope competes with usability.</td></tr>
+          <tr role="row" id="sec-pstack-principle-explain-the-number" data-entry="pstack-principle-explain-the-number"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-explain-the-number/SKILL.md"><code>principle-explain-the-number</code></a></th><td role="cell">Identify the limiting factor behind a measured performance difference.</td></tr>
+          <tr role="row" id="sec-pstack-principle-fix-root-causes" data-entry="pstack-principle-fix-root-causes"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-fix-root-causes/SKILL.md"><code>principle-fix-root-causes</code></a></th><td role="cell">Trace a visible symptom back to the first incorrect state.</td></tr>
+          <tr role="row" id="sec-pstack-principle-foundational-thinking" data-entry="pstack-principle-foundational-thinking"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-foundational-thinking/SKILL.md"><code>principle-foundational-thinking</code></a></th><td role="cell">Choose core types and data structures before adding feature logic.</td></tr>
+          <tr role="row" id="sec-pstack-principle-guard-the-context-window" data-entry="pstack-principle-guard-the-context-window"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-guard-the-context-window/SKILL.md"><code>principle-guard-the-context-window</code></a></th><td role="cell">Keep bulk material out of a limited session and retain useful summaries.</td></tr>
+          <tr role="row" id="sec-pstack-principle-laziness-protocol" data-entry="pstack-principle-laziness-protocol"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-laziness-protocol/SKILL.md"><code>principle-laziness-protocol</code></a></th><td role="cell">Look for code to remove before introducing another abstraction.</td></tr>
+          <tr role="row" id="sec-pstack-principle-make-operations-idempotent" data-entry="pstack-principle-make-operations-idempotent"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-make-operations-idempotent/SKILL.md"><code>principle-make-operations-idempotent</code></a></th><td role="cell">Make retries converge on the same state after an interruption.</td></tr>
+          <tr role="row" id="sec-pstack-principle-migrate-callers-then-delete-legacy-apis" data-entry="pstack-principle-migrate-callers-then-delete-legacy-apis"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-migrate-callers-then-delete-legacy-apis/SKILL.md"><code>principle-migrate-callers-then-delete-legacy-apis</code></a></th><td role="cell">Move remaining callers to a replacement API and remove obsolete paths.</td></tr>
+          <tr role="row" id="sec-pstack-principle-minimize-reader-load" data-entry="pstack-principle-minimize-reader-load"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-minimize-reader-load/SKILL.md"><code>principle-minimize-reader-load</code></a></th><td role="cell">Reduce indirection and hidden state in hard-to-follow code.</td></tr>
+          <tr role="row" id="sec-pstack-principle-model-the-domain" data-entry="pstack-principle-model-the-domain"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-model-the-domain/SKILL.md"><code>principle-model-the-domain</code></a></th><td role="cell">Represent the domain explicitly when logic repeatedly checks object shapes.</td></tr>
+          <tr role="row" id="sec-pstack-principle-never-block-on-the-human" data-entry="pstack-principle-never-block-on-the-human"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-never-block-on-the-human/SKILL.md"><code>principle-never-block-on-the-human</code></a></th><td role="cell">Continue independent reversible work while an open decision awaits input.</td></tr>
+          <tr role="row" id="sec-pstack-principle-outcome-oriented-execution" data-entry="pstack-principle-outcome-oriented-execution"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-outcome-oriented-execution/SKILL.md"><code>principle-outcome-oriented-execution</code></a></th><td role="cell">Check each migration phase against the intended final architecture.</td></tr>
+          <tr role="row" id="sec-pstack-principle-prove-it-works" data-entry="pstack-principle-prove-it-works"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-prove-it-works/SKILL.md"><code>principle-prove-it-works</code></a></th><td role="cell">Verify the actual result with a real observation before reporting success.</td></tr>
+          <tr role="row" id="sec-pstack-principle-redesign-from-first-principles" data-entry="pstack-principle-redesign-from-first-principles"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-redesign-from-first-principles/SKILL.md"><code>principle-redesign-from-first-principles</code></a></th><td role="cell">Rethink the design with a new requirement included from the start.</td></tr>
+          <tr role="row" id="sec-pstack-principle-separate-before-serializing-shared-state" data-entry="pstack-principle-separate-before-serializing-shared-state"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-separate-before-serializing-shared-state/SKILL.md"><code>principle-separate-before-serializing-shared-state</code></a></th><td role="cell">Isolate concurrent writers and coordinate access only where sharing remains.</td></tr>
+          <tr role="row" id="sec-pstack-principle-sequence-verifiable-units" data-entry="pstack-principle-sequence-verifiable-units"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-sequence-verifiable-units/SKILL.md"><code>principle-sequence-verifiable-units</code></a></th><td role="cell">Break a migration into small steps with independently checkable outcomes.</td></tr>
+          <tr role="row" id="sec-pstack-principle-subtract-before-you-add" data-entry="pstack-principle-subtract-before-you-add"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-subtract-before-you-add/SKILL.md"><code>principle-subtract-before-you-add</code></a></th><td role="cell">Remove unused paths before layering new behavior onto old code.</td></tr>
+          <tr role="row" id="sec-pstack-principle-test-behavior-not-implementation" data-entry="pstack-principle-test-behavior-not-implementation"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-test-behavior-not-implementation/SKILL.md"><code>principle-test-behavior-not-implementation</code></a></th><td role="cell">Test externally visible outcomes so internal refactors can preserve the tests.</td></tr>
+          <tr role="row" id="sec-pstack-principle-type-system-discipline" data-entry="pstack-principle-type-system-discipline"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/principle-type-system-discipline/SKILL.md"><code>principle-type-system-discipline</code></a></th><td role="cell">Design type signatures that exclude invalid combinations of values.</td></tr>
+          <tr role="row" id="sec-pstack-recall" data-entry="pstack-recall"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/recall/SKILL.md"><code>recall</code></a></th><td role="cell">Recover recent work from authorized history and the current project state.</td></tr>
+          <tr role="row" id="sec-pstack-reflect" data-entry="pstack-reflect"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/reflect/SKILL.md"><code>reflect</code></a></th><td role="cell">Turn lessons from this session into specific edits to existing skills.</td></tr>
+          <tr role="row" id="sec-pstack-reframe" data-entry="pstack-reframe"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/reframe/SKILL.md"><code>reframe</code></a></th><td role="cell">Find specialist terms and comparable solutions from related disciplines.</td></tr>
+          <tr role="row" id="sec-pstack-setup-pstack" data-entry="pstack-setup-pstack"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/setup-pstack/SKILL.md"><code>setup-pstack</code></a></th><td role="cell">Set model choices and reasoning budgets for pstack roles.</td></tr>
+          <tr role="row" id="sec-pstack-sharpen" data-entry="pstack-sharpen"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/sharpen/SKILL.md"><code>sharpen</code></a></th><td role="cell">Refine a vague task into a precise prompt at the same scope.</td></tr>
+          <tr role="row" id="sec-pstack-show-me-your-work" data-entry="pstack-show-me-your-work"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/show-me-your-work/SKILL.md"><code>show-me-your-work</code></a></th><td role="cell">Record important decisions, evidence and rationale during unattended work.</td></tr>
+          <tr role="row" id="sec-pstack-statechart" data-entry="pstack-statechart"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/statechart/SKILL.md"><code>statechart</code></a></th><td role="cell">Check a TLA+ model or Lean proof and illustrate it with Mermaid.</td></tr>
+          <tr role="row" id="sec-pstack-swarm" data-entry="pstack-swarm"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/swarm/SKILL.md"><code>swarm</code></a></th><td role="cell">Divide broad coverage across parallel workers and consolidate the results.</td></tr>
+          <tr role="row" id="sec-pstack-tdd" data-entry="pstack-tdd"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/tdd/SKILL.md"><code>tdd</code></a></th><td role="cell">Start with a failing regression test for a reproducible behavior.</td></tr>
+          <tr role="row" id="sec-pstack-teach" data-entry="pstack-teach"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/teach/SKILL.md"><code>teach</code></a></th><td role="cell">Explain a change by combining implementation details with historical rationale.</td></tr>
+          <tr role="row" id="sec-pstack-technical-writing" data-entry="pstack-technical-writing"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/technical-writing/SKILL.md"><code>technical-writing</code></a></th><td role="cell">Structure technical material around reader tasks and consistent terminology.</td></tr>
+          <tr role="row" id="sec-pstack-typescript-best-practices" data-entry="pstack-typescript-best-practices"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/typescript-best-practices/SKILL.md"><code>typescript-best-practices</code></a></th><td role="cell">Review TypeScript types, signatures and conventions in TS or TSX files.</td></tr>
+          <tr role="row" id="sec-pstack-unslop" data-entry="pstack-unslop"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/unslop/SKILL.md"><code>unslop</code></a></th><td role="cell">Edit generic prose into specific statements without changing the facts.</td></tr>
+          <tr role="row" id="sec-pstack-why" data-entry="pstack-why"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/why/SKILL.md"><code>why</code></a></th><td role="cell">Trace a design decision through history and supporting measurements.</td></tr>
         </tbody>
       </table></div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="skills-active.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Active skills (36)</span></a>
-        <a class="pager-card next" href="storage-overview.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Storage overview</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/skills-catalog.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="skills-active.html"><span>Previous</span> Active skills (36)</a><a class="pager-next" rel="next" href="i18n.html"><span>Next</span> Languages</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-zero-cost-until-activated-design" class="" data-toc="sec-zero-cost-until-activated-design">How the catalog works</a></li>
-        <li><a href="#sec-catalog-sources" class="" data-toc="sec-catalog-sources">Catalog sources</a></li>
-        <li><a href="#sec-how-to-activate-or-retire-a-catalog-skill" class="" data-toc="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill</a></li>
-        <li><a href="#sec-wayslate-first-party-pack" class="" data-toc="sec-wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</a></li>
-        <li><a href="#sec-matt-pocock-pack-mattpocock-39-skills" class="" data-toc="sec-matt-pocock-pack-mattpocock-39-skills">Matt Pocock</a></li>
-        <li><a href="#sec-engineering" class="sub" data-toc="sec-engineering">Engineering</a></li>
-        <li><a href="#sec-in-progress" class="sub" data-toc="sec-in-progress">In Progress</a></li>
-        <li><a href="#sec-misc" class="sub" data-toc="sec-misc">Misc</a></li>
-        <li><a href="#sec-productivity" class="sub" data-toc="sec-productivity">Productivity</a></li>
-        <li><a href="#sec-pstack-pack-pstack-60-skills" class="" data-toc="sec-pstack-pack-pstack-60-skills">Pstack</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-zero-cost-until-activated-design" data-toc="sec-zero-cost-until-activated-design">How the catalog works</a></li>
+          <li><a href="#sec-catalog-sources" data-toc="sec-catalog-sources">Catalog sources</a></li>
+          <li><a href="#sec-how-to-activate-or-retire-a-catalog-skill" data-toc="sec-how-to-activate-or-retire-a-catalog-skill">How to activate or retire a catalog skill</a></li>
+          <li><a href="#sec-wayslate-first-party-pack" data-toc="sec-wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</a></li>
+          <li><a href="#sec-matt-pocock-pack-mattpocock-39-skills" data-toc="sec-matt-pocock-pack-mattpocock-39-skills">Matt Pocock</a></li>
+          <li class="sub"><a href="#sec-engineering" data-toc="sec-engineering">Engineering</a></li>
+          <li class="sub"><a href="#sec-in-progress" data-toc="sec-in-progress">In progress</a></li>
+          <li class="sub"><a href="#sec-misc" data-toc="sec-misc">Misc</a></li>
+          <li class="sub"><a href="#sec-productivity" data-toc="sec-productivity">Productivity</a></li>
+          <li><a href="#sec-pstack-pack-pstack-60-skills" data-toc="sec-pstack-pack-pstack-60-skills">Pstack</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

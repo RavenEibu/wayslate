@@ -2,8 +2,8 @@
         <div class="callout-title">Pick your starting point</div>
         <ul>
           <li><strong>Never used AI tools before?</strong> Read this page first. It takes about five minutes and needs no technical knowledge.</li>
-          <li><strong>Ready to try it in a chat, with nothing to install?</strong> Go to <a class="inline-link" href="#start-with-ai">Get started in a chat</a>.</li>
-          <li><strong>Using a terminal, a code editor or a shared team repository?</strong> Go to <a class="inline-link" href="#quickstart">CLI quickstart</a> or <a class="inline-link" href="#team-mode">Working with a team</a>.</li>
+          <li><strong>Ready to try it in a chat, with nothing to install?</strong> Go to <a href="#start-with-ai">Get started in a chat</a>.</li>
+          <li><strong>Using a terminal, a code editor or a shared team repository?</strong> Go to <a href="#quickstart">CLI quickstart</a> or <a href="#team-mode">Working with a team</a>.</li>
         </ul>
       </div>
 
@@ -17,7 +17,8 @@
       <p>The difference is what happens to each correction:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th></th><th>Ordinary chat</th><th>With Wayslate</th></tr></thead>
+          <caption>The same correction in an ordinary chat and with Wayslate</caption>
+          <thead><tr><th>Moment</th><th>Ordinary chat</th><th>With Wayslate</th></tr></thead>
           <tbody>
             <tr><td><strong>You say</strong></td><td>&ldquo;Give me a hint before the answer.&rdquo;</td><td>&ldquo;Give me a hint before the answer.&rdquo;</td></tr>
             <tr><td><strong>Right now</strong></td><td>It gives you a hint.</td><td>It gives you a hint, then asks: &ldquo;Save this as a rule: always give one hint before the full answer? Save, tweak or skip?&rdquo;</td></tr>
@@ -29,6 +30,7 @@
       <p>One saved correction is a small win. The payoff comes from adding them up:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>What to expect on Day 1, Week 1 and Month 1</caption>
           <thead><tr><th>Stage</th><th>What it feels like</th><th>What changed in your folder</th></tr></thead>
           <tbody>
             <tr><td><strong>Day 1</strong></td><td>You explain what you want and correct mistakes, like in any chat.</td><td>Safety rules are in place and today&rsquo;s decisions are in <code>CONTEXT</code>. You can answer three optional questions for a head start.</td></tr>
@@ -42,6 +44,7 @@
       <p>It works the same in Google Drive, Notion, a folder on your computer or a code repository. There are three pieces to remember, plus a place where drafts wait for you:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>The three pieces and the waiting room</caption>
           <thead><tr><th>Piece</th><th>In plain words</th><th>When it changes</th><th>Examples</th></tr></thead>
           <tbody>
             <tr><td><strong>Context</strong> (<code>CONTEXT</code>)</td><td><em>&ldquo;Where we left off&rdquo;</em>: the goal, what was decided, what is open and the next step.</td><td>By itself after real progress. Simple questions leave it alone.</td><td>&ldquo;Hall booked for Friday. Next: choose a caterer.&rdquo;</td></tr>
@@ -56,8 +59,9 @@
 
       <h2>What runs on its own vs. what always waits for you</h2>
       <p>The assistant takes the initiative <strong>during your chats</strong>. Nothing runs in the background after you close them.</p>
-      <div class="doc-table-wrap">
+      <div class="doc-table-wrap" data-plain>
         <table>
+          <caption>What is automatic and what waits for your yes</caption>
           <thead><tr><th>Automatic, during your chat</th><th>Always waits for your &ldquo;yes&rdquo;</th></tr></thead>
           <tbody>
             <tr><td>Reading your rules and context when a chat starts.</td><td>Adding, changing or deleting a rule.</td></tr>
@@ -73,6 +77,7 @@
       <p>There are no commands to memorize. Short phrases in your own words are enough, in any language:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>Everyday phrases and what should happen</caption>
           <thead><tr><th>You say</th><th>What should happen</th></tr></thead>
           <tbody>
             <tr><td>&ldquo;Check where we left off.&rdquo;</td><td>It reads <code>CONTEXT</code> and tells you the last decision and the next step.</td></tr>
@@ -86,47 +91,47 @@
       <p>For a more complete result, copy one of these and change the details:</p>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>1. Save a standing rule</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>1. Save a standing rule</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Save this as a rule in RULES: always give me one short hint before showing the full answer, and show me the exact line you saved.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>2. Turn a repeated routine into a skill</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>2. Turn a repeated routine into a skill</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>We do this monthly check the same way every time. Draft a short reusable skill for SKILLS with the steps and checks, and let me approve it before saving.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>3. Correct a mistake so it sticks</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>3. Correct a mistake so it sticks</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>That is wrong because we only use metric measurements here. Fix this answer and propose one short rule so it does not happen again.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>4. See what the assistant currently remembers</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>4. See what the assistant currently remembers</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Summarize the active rules in RULES, the saved skills in SKILLS, and the current next step in CONTEXT in plain language.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>5. Run a saved skill</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>5. Run a saved skill</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Run our monthly budget check skill on the March statement and list anything that needs my decision one item at a time.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>6. Check something important without changing it</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>6. Check something important without changing it</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Audit this event plan before we send it. Do not change anything. List each promise it makes, whether it holds, and the evidence.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>7. Resume tomorrow in a fresh chat or another AI</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>7. Resume tomorrow in a fresh chat or another AI</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. Tell me where we left off and the next step.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>8. Wrap up a session</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>8. Wrap up a session</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Update CONTEXT with what we decided today. If we hit any preference or repeated routine worth saving, show them in one short list so I can say save, tweak, or skip.</code></pre>
       </div>
 
       <div class="code-block prompt-block">
-        <div class="code-head"><span>9. Ask for simpler words</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
+        <div class="code-head"><span>9. Ask for simpler words</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Explain that in plain everyday words without technical jargon.</code></pre>
       </div>
 
@@ -152,5 +157,5 @@
         <li><strong>Size:</strong> <strong>Lite</strong> is four short files for one person or a small model. <strong>Full</strong> is for several projects and teams.</li>
         <li><strong>How you run it:</strong> in a <strong>chat</strong>, as on this page; <strong>portable</strong>, with the single file <code>wayslate.pyz</code> and nothing to install; or <strong>installed</strong>, as a command in your terminal.</li>
       </ul>
-      <p><a class="inline-link" href="#quickstart/choose-a-profile">Compare the options</a>.</p>
-      <p>Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the <strong>same folder</strong>. Your <code>CONTEXT</code>, rules, skills and proposals stay where they are. See <a class="inline-link" href="#quickstart">CLI quickstart</a>, or <a class="inline-link" href="#learning">how lessons become rules</a> for the full picture.</p>
+      <p><a href="#quickstart/choose-a-profile">Compare the options</a>.</p>
+      <p>Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the <strong>same folder</strong>. Your <code>CONTEXT</code>, rules, skills and proposals stay where they are. See <a href="#quickstart">CLI quickstart</a>, or <a href="#learning">how lessons become rules</a> for the full picture.</p>

@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Git repositories: Wayslate Docs</title>
-  <meta name="description" content="Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.">
+  <meta name="description" content="Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/storage-git.html">
   <link rel="alternate" type="text/markdown" href="storage-git.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Git repositories: Wayslate Docs">
+  <meta property="og:description" content="Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/storage-git.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,121 +46,144 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-when-to-use-git" data-toc="sec-when-to-use-git">When to use Git</a></li>
+          <li><a href="#sec-companion-vs-inline-layout" data-toc="sec-companion-vs-inline-layout">Companion vs. inline layout</a></li>
+          <li><a href="#sec-example-connector-manifest" data-toc="sec-example-connector-manifest">Example connector manifest</a></li>
+          <li><a href="#sec-git-safety-team-workflow" data-toc="sec-git-safety-team-workflow">Git safety &amp; team workflow</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git" class="active" aria-current="page">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git" aria-current="page">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Storage</div>
-      <h1 tabindex="-1">Git repositories</h1>
-      <p class="doc-lead">Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="storage-git.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-when-to-use-git">When to use Git</h2>
-      <p>Use the <code>git</code> backend for software repositories, infrastructure-as-code, technical specs, and multi-user team documentation where line-by-line diffs, branches, hooks, and pull requests fit naturally.</p>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-files">Files and search</a></li>
+          <li aria-current="page">Git repositories</li>
+        </ol>
+      </nav>
+      <h1>Git repositories</h1>
+      <p class="doc-lead">Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People with a code repository, infrastructure files or technical documents.</dd></div><div><dt>You get</dt><dd>AI notes that stay out of your code history, or inside it if you prefer.</dd></div></dl>
+      <p class="page-tools"><a href="storage-git.md">Read as Markdown (.md)</a><button type="button" data-copy-page="storage-git.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-when-to-use-git">When to use Git <a class="anchor" href="#sec-when-to-use-git" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Use Git for software, infrastructure files, technical documents and team documentation: work where you want to see each changed line, use branches and review changes in a pull request. In a connector, this is the <code>git</code> backend.</p>
 
-      <h2 id="sec-companion-vs-inline-layout">Companion vs. Inline layout</h2>
-      <p>When you run <code>wayslate start ~/my-repo</code> on a code repository (detected via <code>src/</code>, <code>package.json</code>, <code>pyproject.toml</code>, <code>Cargo.toml</code>, <code>go.mod</code>, etc.), Wayslate offers two layouts:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Layout</th><th>Structure</th><th>Best for</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Companion (default for code)</strong></td><td>Separate <code>&lt;project&gt;-context</code> repository linked via <code>[[sources]]</code> in <code>CONTEXT.toml</code>.</td><td>Keeping application Git history clean while evolving decisions, tasks, and notes freely.</td></tr>
-            <tr><td><strong>Inline (default for non-code)</strong></td><td><code>AI_BOOTSTRAP.md</code>, thin adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>RULES.md</code>, <code>CONTEXT.toml</code>, and <code>context.md</code> inside the same repo.</td><td>Personal repos, docs-only repos, or teams that want context versioned atomically with code.</td></tr>
+      <h2 id="sec-companion-vs-inline-layout" data-slug="companion-vs-inline-layout">Companion vs. inline layout <a class="anchor" href="#sec-companion-vs-inline-layout" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>When you run <code>wayslate start ~/my-repo</code> on a code repository (detected via <code>src/</code>, <code>package.json</code>, <code>pyproject.toml</code>, <code>Cargo.toml</code>, <code>go.mod</code>, etc.), Wayslate offers two layouts. In short: keep the AI's notes next to your code, or inside the same repository.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Companion and inline layouts compared</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Layout</th><th scope="col" role="columnheader">Structure</th><th scope="col" role="columnheader">Best for</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Companion (default for code)</strong></th><td role="cell" data-label="Structure">Separate <code>&lt;project&gt;-context</code> repository linked via <code>[[sources]]</code> in <code>CONTEXT.toml</code>.</td><td role="cell" data-label="Best for">A clean code history, while decisions, tasks and notes change as often as they need.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Inline (default for non-code)</strong></th><td role="cell" data-label="Structure"><code>AI_BOOTSTRAP.md</code>, thin adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>), <code>RULES.md</code>, <code>CONTEXT.toml</code>, and <code>context.md</code> inside the same repo.</td><td role="cell" data-label="Best for">Personal repositories, repositories with only documents, or teams that want notes and code in the same commit.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
       <p>With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:</p>
       <ul>
-        <li>An AI client that opens only the code folder will not see the companion by itself. Run <code>wayslate start ~/my-repo --link-code-pointer</code> to add a local <code>AGENTS.md</code> that Git ignores.</li>
+        <li>An AI client that opens only the code folder will not see the companion by itself. Run <code>wayslate start ~/my-repo <span class="nw">--link-code-pointer</span></code> to add a local <code>AGENTS.md</code> that Git ignores.</li>
       </ul>
 
-      <h2 id="sec-example-connector-manifest">Example connector manifest</h2>
-      <div class="code-block">
-        <div class="code-head"><span>JSON // storage-connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>{
+      <h2 id="sec-example-connector-manifest">Example connector manifest <a class="anchor" href="#sec-example-connector-manifest" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block"><div class="code-head"><span>JSON: storage-connector.json</span><button type="button" class="copy-mini" data-copy aria-label="Copy: JSON: storage-connector.json">Copy</button></div><pre tabindex="0" role="group" aria-label="JSON: storage-connector.json" data-scroller><code>{
   "schema_version": "wayslate-storage-connector/v1",
   "connector_id": "core-git",
   "backend_type": "git",
@@ -172,76 +203,83 @@
 }</code></pre>
       </div>
 
-      <h2 id="sec-git-safety-team-workflow">Git safety &amp; team workflow</h2>
+      <h2 id="sec-git-safety-team-workflow">Git safety &amp; team workflow <a class="anchor" href="#sec-git-safety-team-workflow" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><strong>Thin provider adapters:</strong> <code>AGENTS.md</code>, <code>CLAUDE.md</code>, and <code>GEMINI.md</code> each contain one line pointing to <code>AI_BOOTSTRAP.md</code> so rules never duplicate or drift across providers.</li>
-        <li><strong>Revision-bound citations:</strong> Committed files cite <code>repo:path:L4-L6@&lt;commit&gt;</code>; dirty or untracked files cite <code>@worktree-&lt;sha256&gt;</code> so stale reads fail closed.</li>
-        <li><strong>Cooperative branches:</strong> In team mode, each contributor works on <code>user/&lt;login&gt;</code> guarded by <code>modules/team/tools/cooperative_branch_guard.py</code> and clone-local hooks. See <a class="inline-link" href="team-mode.html">Team Cooperative Mode</a>.</li>
+        <li><strong>Thin provider adapters:</strong> <code>AGENTS.md</code>, <code>CLAUDE.md</code>, and <code>GEMINI.md</code> each contain one line that points to <code>AI_BOOTSTRAP.md</code>. The rules exist once, so they cannot differ between AI clients.</li>
+        <li><strong>Revision-bound citations:</strong> a committed file is cited as <code>repo:path:L4-L6@&lt;commit&gt;</code>, and one with unsaved changes as <code>@worktree-&lt;sha256&gt;</code>. If the text changes, the old citation stops passing the check.</li>
+        <li><strong>Cooperative branches:</strong> in team mode, each contributor works on <code>user/&lt;login&gt;</code> guarded by <code>modules/team/tools/cooperative_branch_guard.py</code> and clone-local hooks. See <a href="team-mode.html">Team Cooperative Mode</a>.</li>
       </ul>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="storage-overview.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Storage overview</span></a>
-        <a class="pager-card next" href="storage-gdrive.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Google Drive</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/storage-git.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="storage-gdrive.html"><span>Previous</span> Google Drive</a><a class="pager-next" rel="next" href="knowledge.html"><span>Next</span> Local search and citations</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-when-to-use-git" class="" data-toc="sec-when-to-use-git">When to use Git</a></li>
-        <li><a href="#sec-companion-vs-inline-layout" class="" data-toc="sec-companion-vs-inline-layout">Companion vs. Inline layout</a></li>
-        <li><a href="#sec-example-connector-manifest" class="" data-toc="sec-example-connector-manifest">Example connector manifest</a></li>
-        <li><a href="#sec-git-safety-team-workflow" class="" data-toc="sec-git-safety-team-workflow">Git safety &amp; team workflow</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-when-to-use-git" data-toc="sec-when-to-use-git">When to use Git</a></li>
+          <li><a href="#sec-companion-vs-inline-layout" data-toc="sec-companion-vs-inline-layout">Companion vs. inline layout</a></li>
+          <li><a href="#sec-example-connector-manifest" data-toc="sec-example-connector-manifest">Example connector manifest</a></li>
+          <li><a href="#sec-git-safety-team-workflow" data-toc="sec-git-safety-team-workflow">Git safety &amp; team workflow</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

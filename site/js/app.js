@@ -1,83 +1,92 @@
 /* ============================================================================
-   WAYSLATE SITE ENGINE: Theme, Installation, Docs Router,
-   Scroll-Spy TOC, Code Copy, and Ctrl+K Instant Search. Zero dependencies.
+   WAYSLATE SITE. No dependencies.
+   1 Announcements and theme  2 Copying  3 Setup prompt and install command
+   4 Menus  5 Contents list and reading position  6 Old links  7 Search
+
+   Every page can be read without this file. It adds search, menus, themes and copying.
    ============================================================================ */
 (() => {
   const root = document.documentElement;
   const pageType = document.body.dataset.page || "home";
-  const reducedMotion = Boolean(
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-  const scrollBehavior = reducedMotion ? "auto" : "smooth";
+  const siteRoot = document.body.dataset.siteRoot || ".";
+  const byId = id => document.getElementById(id);
+  const all = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
-  /* 1. THEME TOGGLE (auto-detect browser prefers-color-scheme, persist manual override) */
-  const themeBtn = document.getElementById("themeToggle");
-  const lightMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  /* 1. ANNOUNCEMENTS AND THEME ================================================ */
+  const announcer = document.createElement("div");
+  announcer.className = "sr-only";
+  announcer.setAttribute("role", "status");
+  document.body.append(announcer);
+  function announce(text) {
+    announcer.textContent = "";
+    setTimeout(() => { announcer.textContent = text; }, 50);  // the same words twice in a row are read twice
+  }
 
-  function readSavedTheme() {
+  const themeKey = "wayslate_theme";
+  const themeButton = byId("themeToggle");
+  const lightSystem = window.matchMedia("(prefers-color-scheme: light)");
+  const systemTheme = () => (lightSystem.matches ? "light" : "dark");
+
+  function savedTheme() {
     try {
-      const v = localStorage.getItem("wayslate_theme");
-      return v === "light" || v === "dark" ? v : null;
+      const value = localStorage.getItem(themeKey);
+      return value === "light" || value === "dark" ? value : null;
     } catch {
       return null;
     }
   }
 
-  function applyTheme(theme, persist) {
+  function showTheme(theme) {
     root.dataset.theme = theme;
-    if (themeBtn) {
-      const next = theme === "dark" ? "light" : "dark";
-      themeBtn.setAttribute("aria-label", `${theme} theme. Switch to ${next} theme`);
-    }
-    if (persist) {
-      try { localStorage.setItem("wayslate_theme", theme); } catch {}
-    }
+    themeButton.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
   }
 
-  const initialTheme = readSavedTheme() || (lightMedia && lightMedia.matches ? "light" : "dark");
-  applyTheme(initialTheme, false);
+  showTheme(savedTheme() || systemTheme());
+  lightSystem.addEventListener("change", () => {
+    if (!savedTheme()) showTheme(systemTheme());
+  });
+  themeButton.addEventListener("click", () => {
+    const theme = root.dataset.theme === "dark" ? "light" : "dark";
+    showTheme(theme);
+    try {
+      // Choosing the system's own theme again means following the system from then on.
+      if (theme === systemTheme()) localStorage.removeItem(themeKey);
+      else localStorage.setItem(themeKey, theme);
+    } catch {}
+  });
 
-  if (lightMedia && typeof lightMedia.addEventListener === "function") {
-    lightMedia.addEventListener("change", e => {
-      if (!readSavedTheme()) {
-        applyTheme(e.matches ? "light" : "dark", false);
-      }
-    });
+  /* 2. COPYING ================================================================ */
+  function resetCopyLabel(button) {
+    if (!button._copyTimer) return;
+    clearTimeout(button._copyTimer);
+    button._copyTimer = null;
+    button.textContent = button.dataset.label;
   }
 
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => {
-      applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true);
-    });
+  function showCopied(button, copied) {
+    resetCopyLabel(button);
+    button.dataset.label = button.textContent;
+    button.textContent = copied ? "Copied" : "Copy failed";
+    announce(copied ? "Copied" : "Copy failed. Select the text and copy it yourself.");
+    button._copyTimer = setTimeout(() => resetCopyLabel(button), 1600);
   }
 
-  /* 2. CLIPBOARD HELPER (double-click safe + fallback on rejection) */
-  function copyText(text, btn) {
-    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
-    const done = (label = "COPIED") => {
-      if (btn._copyTimer) clearTimeout(btn._copyTimer);
-      btn.textContent = label;
-      btn._copyTimer = setTimeout(() => {
-        btn.textContent = btn.dataset.origLabel;
-        btn._copyTimer = null;
-      }, 1400);
-    };
+  function copyText(text, button) {
     const fallback = () => {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.readOnly = true;
+      area.style.cssText = "position:fixed;opacity:0";
+      document.body.append(area);
+      area.select();
       let copied = false;
       try { copied = document.execCommand("copy"); } catch {}
-      done(copied ? "COPIED" : "COPY FAILED");
-      ta.remove();
-      btn.focus({ preventScroll: true });
+      area.remove();
+      button.focus({ preventScroll: true });
+      showCopied(button, copied);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => showCopied(button, true), fallback);
     } else {
       fallback();
     }
@@ -106,20 +115,31 @@
   }
 
   // Copy source text so visual line wrapping never changes a URL or command.
-  document.addEventListener("click", e => {
-    const btn = e.target.closest("button[data-copy]");
-    const block = btn?.closest(".code-block");
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button[data-copy]");
+    const block = button?.closest(".code-block");
     const code = block?.querySelector("pre");
-    if (code) copyText("shell" in block.dataset ? shellCommands(code.textContent) : code.textContent.trim(), btn);
+    if (code) copyText("shell" in block.dataset ? shellCommands(code.textContent) : code.textContent.trim(), button);
   });
 
-  function resetCopyLabel(button) {
-    if (!button._copyTimer) return;
-    clearTimeout(button._copyTimer);
-    button.textContent = button.dataset.origLabel;
-    button._copyTimer = null;
-  }
+  // The Markdown version of a guide, for pasting into a chat. If it cannot be copied, the button opens it.
+  all("[data-copy-page]").forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const address = button.dataset.copyPage;
+      const text = fetch(address).then(reply => (reply.ok ? reply.text() : Promise.reject(reply.status)));
+      const open = () => { location.href = address; };
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        // Safari accepts a copy that starts in the click and finishes later only in this form.
+        const blob = text.then(value => new Blob([value], { type: "text/plain" }));
+        navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]).then(() => showCopied(button, true), open);
+      } else {
+        text.then(value => copyText(value, button), open);
+      }
+    });
+  });
 
+  /* 3. SETUP PROMPT AND INSTALL COMMAND ======================================= */
   // Only the opening instruction changes. Every language uses the same files.
   const setupLanguages = [
     ["en", "English", "Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):"],
@@ -152,22 +172,14 @@
   function readPromptPreference() {
     try { preferredLanguage = localStorage.getItem(languageKey) || ""; } catch {}
   }
-  readPromptPreference();
-  window.addEventListener("pageshow", event => {
-    // Back/forward navigation can restore the old DOM after a change on another page.
-    if (event.persisted) {
-      readPromptPreference();
-      renderSetupPrompt(document);
-    }
-  });
 
-  function renderSetupPrompt(container) {
-    const panel = container.querySelector(".setup-prompt");
+  function renderSetupPrompt() {
+    const panel = document.querySelector(".setup-prompt");
     if (!panel) return;
     panel.innerHTML = `
       <div class="prompt-controls">
         <label>Prompt language<select translate="no" autocomplete="off"></select></label>
-        <button type="button" class="primary" aria-live="polite">Copy prompt</button>
+        <button type="button" class="primary">Copy prompt</button>
       </div>
       <div class="prompt-preview">
         <span translate="no"></span>
@@ -181,8 +193,7 @@
     const select = panel.querySelector("select");
     const copy = panel.querySelector("button");
     const preview = panel.querySelector(".prompt-preview span");
-    const sources = panel.querySelector("pre");
-    sources.textContent = setupLinks;
+    panel.querySelector("pre").textContent = setupLinks;
     const automatic = browserPromptLanguage();
     select.add(new Option("Auto · " + automatic[1], ""));
     for (const [tag, name] of setupLanguages) {
@@ -212,627 +223,406 @@
     update();
   }
 
-  /* 3. HOME PAGE INSTALLATION */
-  if (pageType === "home") {
-    renderSetupPrompt(document);
-    const installers = document.querySelectorAll("[data-install]");
-    const installCommand = document.getElementById("installCommand");
-    installers.forEach(button => {
-      button.addEventListener("click", () => {
-        installers.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
-        installCommand.textContent = button.dataset.install;
-        const copy = button.closest(".code-block").querySelector("[data-copy]");
-        resetCopyLabel(copy);
-      });
+  readPromptPreference();
+  renderSetupPrompt();
+  window.addEventListener("pageshow", event => {
+    // Back and forward can restore this page after the language changed on another one.
+    if (!event.persisted) return;
+    readPromptPreference();
+    renderSetupPrompt();
+  });
+
+  const installers = all("[data-install]");
+  installers.forEach(button => {
+    button.addEventListener("click", () => {
+      installers.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      byId("installCommand").textContent = button.dataset.install;
+      resetCopyLabel(button.closest(".code-block").querySelector("[data-copy]"));
     });
+  });
+
+  // A box that scrolls must be reachable with the keyboard. One that fits should not cost a Tab press.
+  if (window.ResizeObserver) {
+    const watch = new ResizeObserver(boxes => boxes.forEach(({ target }) => {
+      if (target.scrollWidth > target.clientWidth + 1) target.tabIndex = 0;
+      else target.removeAttribute("tabindex");
+    }));
+    all("[data-scroller]").forEach(box => watch.observe(box));
   }
 
-  /* Shared navigation. Only the manual uses a second, independent index. */
-  const siteMenu = document.getElementById("siteMenu");
-  const siteNav = document.getElementById("siteNav");
-  const compact = window.matchMedia("(max-width: 1100px)");
+  /* 4. MENUS ================================================================== */
 
-  function closeMenu(restoreFocus = false) {
+  // The site menu on narrow screens
+  const siteMenu = byId("siteMenu");
+  const siteNav = byId("siteNav");
+  const compact = window.matchMedia("(max-width: 67.5em)");
+
+  const siteMenuOpen = () => siteMenu.getAttribute("aria-expanded") === "true";
+  function closeSiteMenu(restoreFocus = false) {
     siteMenu.setAttribute("aria-expanded", "false");
     if (restoreFocus) siteMenu.focus();
   }
+  siteMenu.addEventListener("click", () => siteMenu.setAttribute("aria-expanded", String(!siteMenuOpen())));
+  compact.addEventListener("change", () => closeSiteMenu(compact.matches && siteNav.contains(document.activeElement)));
 
-  siteMenu.addEventListener("click", () => {
-    closeSidebar(false);
-    const opening = siteMenu.getAttribute("aria-expanded") !== "true";
-    siteMenu.setAttribute("aria-expanded", String(opening));
+  // The list of guides on narrow screens. While it is closed, the keyboard skips it.
+  const drawer = byId("docsSidebar");
+  const drawerButton = byId("menuToggle");
+  const narrow = window.matchMedia("(max-width: 53.75em)");
+  const backdrop = document.createElement("div");
+  backdrop.className = "sidebar-backdrop";
+  backdrop.hidden = true;
+
+  const drawerOpen = () => Boolean(drawer) && drawer.classList.contains("open");
+  function setDrawer(open, restoreFocus = false) {
+    if (!drawer) return;
+    drawer.classList.toggle("open", open);
+    drawer.inert = narrow.matches && !open;
+    backdrop.hidden = !(narrow.matches && open);
+    drawerButton.setAttribute("aria-expanded", String(open));
+    if (open) (drawer.querySelector("[aria-current]") || drawer.querySelector("a")).focus();
+    else if (restoreFocus) drawerButton.focus();
+  }
+
+  // The contents of this page on narrow screens
+  const contents = byId("tocSmall");
+  function closeContents(restoreFocus = false) {
+    if (!contents?.open) return;
+    contents.open = false;
+    if (restoreFocus) contents.querySelector("summary").focus();
+  }
+
+  if (drawer) {
+    document.body.append(backdrop);
+    setDrawer(false);
+    drawerButton.addEventListener("click", () => setDrawer(!drawerOpen()));
+    narrow.addEventListener("change", () => setDrawer(false, narrow.matches && drawer.contains(document.activeElement)));
+    contents.addEventListener("click", event => {
+      if (event.target.closest("a")) closeContents();
+    });
+
+    // Groups that the reader closed stay closed on the next page, except the one with that page.
+    const groupsKey = "wayslate_closed_groups";
+    const groups = all("details", drawer);
+    const nameOf = group => group.querySelector("summary").textContent;
+    try {
+      const closed = JSON.parse(sessionStorage.getItem(groupsKey) || "[]");
+      groups.forEach(group => {
+        if (closed.includes(nameOf(group)) && !group.querySelector("[aria-current]")) group.open = false;
+        group.addEventListener("toggle", () => {
+          try {
+            sessionStorage.setItem(groupsKey, JSON.stringify(groups.filter(item => !item.open).map(nameOf)));
+          } catch {}
+        });
+      });
+    } catch {}
+  }
+
+  // Leaving an open menu, with the keyboard or the mouse, closes it.
+  function leave(target) {
+    if (siteMenuOpen() && target !== siteMenu && !siteNav.contains(target)) closeSiteMenu();
+    if (drawerOpen() && target !== drawerButton && !drawer.contains(target)) setDrawer(false);
+    if (contents?.open && !contents.contains(target)) closeContents();
+  }
+  document.addEventListener("focusin", event => {
+    if (!searchOpen()) leave(event.target);
   });
-  compact.addEventListener("change", () => {
-    closeMenu(compact.matches && siteNav.contains(document.activeElement));
-  });
-  document.addEventListener("focusin", e => {
-    if (e.target !== siteMenu && !siteNav.contains(e.target)) closeMenu();
-  });
-  document.addEventListener("click", e => {
-    if (e.target !== siteMenu) closeMenu();
-  });
-  document.querySelector(".skip").addEventListener("click", e => {
-    // The documentation router owns the URL fragment.
-    e.preventDefault();
-    const main = document.querySelector("main");
-    main.focus({ preventScroll: true });
-    main.scrollIntoView({ behavior: "instant" });
-  });
+  document.addEventListener("click", event => leave(event.target));
 
   if (pageType === "home") {
-    const sections = [...siteNav.querySelectorAll('a[href^="index.html#"]')];
-    // Keep section jumps on the current document, including the /wayslate/ URL.
+    // On the start page, the header links move inside the page instead of loading it again.
+    const sections = all('a[href^="index.html#"]', siteNav);
     sections.forEach(link => link.setAttribute("href", link.hash));
-    const markSection = () => {
-      sections.forEach(link => {
-        if (link.hash === location.hash) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
-    };
+    const markSection = () => sections.forEach(link => {
+      if (link.hash === location.hash) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
     markSection();
     window.addEventListener("hashchange", markSection);
-  } else {
-    const activeNav = siteNav.querySelector('a[href^="' + pageType + '.html"]') ||
-      ((pageType === "doc-page" || pageType === "docs-index") ? siteNav.querySelector('a[href$="docs.html"]') : null);
-    if (activeNav) activeNav.setAttribute("aria-current", "page");
+    siteNav.addEventListener("click", () => closeSiteMenu());
   }
 
-  /* 4. DOCUMENTATION ENGINE (docs.html) */
-  const flatItems = [];
-  if (window.WAYSLATE_DOCS_NAV) {
-    window.WAYSLATE_DOCS_NAV.forEach(sec => {
-      sec.items.forEach(item => flatItems.push({ ...item, group: sec.group }));
-    });
+  /* 5. CONTENTS LIST AND READING POSITION ===================================== */
+  // Bring a link into view inside its own column, without moving the page.
+  function reveal(link, column) {
+    if (!link || !column) return;
+    const item = link.getBoundingClientRect();
+    const box = column.getBoundingClientRect();
+    if (item.top < box.top + 40 || item.bottom > box.bottom - 40) column.scrollTop += item.top - box.top - box.height / 2;
   }
+  if (drawer) reveal(drawer.querySelector("a[aria-current]"), drawer);
 
-  let revisitSection;
-  let sidebarRef = null;
-  let menuBtnRef = null;
-  let backdropRef = null;
-  const mobileDrawerMedia = window.matchMedia ? window.matchMedia("(max-width: 820px)") : null;
+  const tocLinks = all("[data-toc]");
+  const headings = [...new Set(tocLinks.map(link => link.dataset.toc))].map(byId).filter(Boolean);
+  const progress = byId("scrollProgress");
+  let currentHeading = null;
 
-  function syncSidebarInert() {
-    if (!sidebarRef) return;
-    const isMobile = Boolean(mobileDrawerMedia && mobileDrawerMedia.matches);
-    const isOpen = sidebarRef.classList.contains("open");
-    sidebarRef.inert = isMobile && !isOpen;
-    if (backdropRef) backdropRef.hidden = !(isMobile && isOpen);
-  }
-
-  function closeSidebar(restoreFocus) {
-    if (!sidebarRef) return;
-    const wasOpen = sidebarRef.classList.contains("open");
-    sidebarRef.classList.remove("open");
-    if (menuBtnRef) menuBtnRef.setAttribute("aria-expanded", "false");
-    syncSidebarInert();
-    if (restoreFocus && wasOpen && menuBtnRef) menuBtnRef.focus();
-  }
-
-  function bindDocsDrawer(sidebar, menuBtn) {
-    if (!sidebar) return;
-    sidebarRef = sidebar;
-    menuBtnRef = menuBtn;
-    backdropRef = document.createElement("div");
-    backdropRef.className = "sidebar-backdrop";
-    backdropRef.hidden = true;
-    backdropRef.addEventListener("click", () => closeSidebar(true));
-    document.body.appendChild(backdropRef);
-
-    syncSidebarInert();
-    if (mobileDrawerMedia && typeof mobileDrawerMedia.addEventListener === "function") {
-      mobileDrawerMedia.addEventListener("change", () => {
-        if (mobileDrawerMedia.matches && sidebar.contains(document.activeElement) && menuBtn) {
-          menuBtn.focus();
-        }
-        closeSidebar(false);
-      });
-    }
-    if (menuBtn) {
-      menuBtn.setAttribute("aria-expanded", "false");
-      menuBtn.addEventListener("click", e => {
-        e.stopPropagation();
-        const isOpen = sidebar.classList.toggle("open");
-        menuBtn.setAttribute("aria-expanded", String(isOpen));
-        syncSidebarInert();
-        if (isOpen) {
-          const activeLink = sidebar.querySelector("a.active") || sidebar.querySelector("a[data-doc]");
-          if (activeLink) activeLink.focus();
-        }
-      });
-    }
-    document.addEventListener("focusin", e => {
-      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) &&
-          e.target !== menuBtn && !isModalOpen()) closeSidebar(false);
-    });
-    sidebar.addEventListener("click", e => {
-      if (e.target.closest("a[data-doc]")) closeSidebar(false);
-    });
-    document.addEventListener("click", e => {
-      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && e.target !== menuBtn) {
-        closeSidebar(false);
+  function followReader() {
+    const end = root.scrollHeight - window.innerHeight;
+    if (progress) progress.style.transform = `scaleX(${end > 0 ? Math.min(1, Math.max(0, window.scrollY / end)) : 0})`;
+    if (!headings.length) return;
+    const line = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 16;
+    const heading = end > 0 && window.scrollY >= end - 4
+      ? headings.at(-1)
+      : headings.findLast(item => item.getBoundingClientRect().top <= line) || headings[0];
+    if (heading === currentHeading) return;
+    currentHeading = heading;
+    tocLinks.forEach(link => {
+      if (link.dataset.toc === heading.id) {
+        link.setAttribute("aria-current", "location");
+        reveal(link, link.closest(".toc"));
+      } else {
+        link.removeAttribute("aria-current");
       }
     });
+  }
+
+  if (headings.length || progress) {
+    let waiting = false;
+    const schedule = () => {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(() => { waiting = false; followReader(); });
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    followReader();
+  }
+
+  /* 6. OLD LINKS ============================================================== */
+  // docs-data.js holds the search text and the map of old links. It is large, so a page loads it only to use it.
+  let docsData = null;
+  function loadDocs() {
+    docsData ||= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = siteRoot + "/js/docs-data.js";
+      script.onload = resolve;
+      script.onerror = () => { docsData = null; script.remove(); reject(new Error("docs-data.js did not load")); };
+      document.head.append(script);
+    });
+    return docsData;
   }
 
   if (pageType === "docs-index") {
-    const sidebar = document.getElementById("docsSidebar");
-    const menuBtn = document.getElementById("menuToggle");
-    bindDocsDrawer(sidebar, menuBtn);
-
-    function handleLegacyRedirect() {
-      const raw = (location.hash || "").slice(1);
-      if (!raw) return;
-      const map = window.WAYSLATE_LEGACY_REDIRECTS || {};
-      const exact = map[raw];
-      if (exact) {
-        location.replace("docs/" + exact);
+    // Before every guide had a page, links looked like docs.html#guide/section. They still work.
+    const followOldLink = async () => {
+      let name = location.hash.slice(1);
+      try { name = decodeURIComponent(name); } catch {}
+      if (!name || byId(name)) return;
+      await loadDocs().catch(() => {});
+      const targets = window.WAYSLATE_LEGACY_REDIRECTS || {};
+      if (Object.hasOwn(targets, name)) {
+        location.replace("docs/" + targets[name]);
         return;
       }
-      const notice = document.getElementById("notFoundNotice");
-      const msg = document.getElementById("notFoundMessage");
-      if (notice && msg) {
-        msg.textContent = `Section "${raw}" was not found. Pick a guide below or press Ctrl+K to search.`;
-        notice.hidden = false;
-      }
-    }
-    window.addEventListener("hashchange", handleLegacyRedirect);
-    handleLegacyRedirect();
+      byId("notFoundMessage").textContent = `Section "${name}" was not found. Pick a guide below or press Ctrl+K to search.`;
+      byId("notFoundNotice").hidden = false;
+    };
+    window.addEventListener("hashchange", followOldLink);
+    followOldLink();
   }
 
-  if (pageType === "doc-page") {
-    const sidebar = document.getElementById("docsSidebar");
-    const content = document.getElementById("docContent");
-    const tocList = document.getElementById("docToc");
-    const menuBtn = document.getElementById("menuToggle");
-    bindDocsDrawer(sidebar, menuBtn);
-    if (content) renderSetupPrompt(content);
+  /* 7. SEARCH (Ctrl+K, Cmd+K or /) ============================================ */
+  const modal = byId("searchModal");
+  const openButton = byId("openSearch");
+  const input = byId("searchInput");
+  const results = byId("searchResults");
+  const status = byId("searchStatus");
+  const MAX_RESULTS = 12;
+  let searchIndex = null;
+  let matches = [];
+  let selected = 0;
 
-    const activeSideLink = sidebar?.querySelector('a[aria-current="page"]');
-    if (activeSideLink && typeof activeSideLink.scrollIntoView === "function") {
-      activeSideLink.scrollIntoView({ block: "nearest", behavior: "instant" });
-    }
+  const searchOpen = () => modal.open;
+  const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const squeeze = text => text.replace(/\s+/g, " ").trim();
 
-    const activeHeadings = content ? Array.from(content.querySelectorAll("h2[id], h3[id]")) : [];
-    let currentTocId = null;
-    function setActivePreRenderedToc(hid) {
-      if (!tocList || currentTocId === hid) return;
-      currentTocId = hid;
-      tocList.querySelectorAll("a[data-toc]").forEach(a => {
-        const active = a.dataset.toc === hid;
-        a.classList.toggle("active", active);
-        if (active) a.setAttribute("aria-current", "location");
-        else a.removeAttribute("aria-current");
-      });
-    }
-    if (activeHeadings.length) {
-      setActivePreRenderedToc(activeHeadings[0].id);
-      window.addEventListener("scroll", () => {
-        const atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
-        const heading = atEnd ? activeHeadings.at(-1) :
-          activeHeadings.findLast(h => h.getBoundingClientRect().top <= 100);
-        setActivePreRenderedToc((heading || activeHeadings[0]).id);
-      }, { passive: true });
-    }
-  }
-
-  if (pageType === "docs" && window.WAYSLATE_DOCS_NAV && window.WAYSLATE_DOCS_PAGES) {
-    const sidebar = document.getElementById("docsSidebar");
-    const content = document.getElementById("docContent");
-    const tocList = document.getElementById("docToc");
-    const menuBtn = document.getElementById("menuToggle");
-    let currentPageId = null;
-    sidebarRef = sidebar;
-    menuBtnRef = menuBtn;
-
-    sidebar.innerHTML = window.WAYSLATE_DOCS_NAV.map(sec => `
-      <div class="side-group">
-        <div class="side-group-title">${sec.group}</div>
-        <ul class="side-list">
-          ${sec.items.map(it => `<li class="side-item"><a href="#${it.id}" data-doc="${it.id}">${it.title}</a></li>`).join("")}
-        </ul>
-      </div>
-    `).join("");
-
-    syncSidebarInert();
-    if (mobileDrawerMedia && typeof mobileDrawerMedia.addEventListener === "function") {
-      mobileDrawerMedia.addEventListener("change", () => {
-        if (mobileDrawerMedia.matches && sidebar.contains(document.activeElement)) {
-          menuBtn.focus();
-        }
-        closeSidebar(false);
-      });
-    }
-
-    if (menuBtn) {
-      menuBtn.setAttribute("aria-expanded", "false");
-      menuBtn.addEventListener("click", e => {
-        e.stopPropagation();
-        const isOpen = sidebar.classList.toggle("open");
-        menuBtn.setAttribute("aria-expanded", String(isOpen));
-        syncSidebarInert();
-        if (isOpen) {
-          const activeLink = sidebar.querySelector("a.active") || sidebar.querySelector("a[data-doc]");
-          if (activeLink) activeLink.focus();
-        }
-      });
-    }
-
-    document.addEventListener("focusin", e => {
-      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) &&
-          e.target !== menuBtn && !isModalOpen()) closeSidebar(false);
+  // One entry for each guide, each of its sections and each row or skill with its own bookmark.
+  function buildIndex() {
+    const entries = [];
+    const add = (kind, target, path, title, text, code = "") => entries.push({
+      kind, target, path, title, text,
+      titlePlain: plain(title), textPlain: plain(text), codePlain: plain(code), pathPlain: plain(path)
     });
-    sidebar.addEventListener("click", e => {
-      if (e.target.closest("a[data-doc]")) closeSidebar(false);
-    });
-    document.addEventListener("click", e => {
-      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && e.target !== menuBtn) {
-        closeSidebar(false);
-      }
-    });
-
-    let currentTocId = null;
-    let activeHeadings = [];
-
-    function headingSlug(heading) {
-      // Existing bookmarks survive changes to the visible heading.
-      return heading.dataset.slug || heading.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    }
-
-    function setActiveToc(hid) {
-      if (currentTocId === hid) return;
-      currentTocId = hid;
-      tocList.querySelectorAll("a").forEach(a => {
-        const active = a.dataset.toc === hid;
-        a.classList.toggle("active", active);
-        if (active) a.setAttribute("aria-current", "location");
-        else a.removeAttribute("aria-current");
-      });
-    }
-
-    function showSection(slug, behavior, moveFocus) {
-      const target = document.getElementById(slug.startsWith("sec-") ? slug : "sec-" + slug);
-      if (!target || !content.contains(target)) return false;
-      target.scrollIntoView({ behavior });
-      if (moveFocus) {
-        target.tabIndex = -1;
-        target.focus({ preventScroll: true });
-      }
-      if (activeHeadings.includes(target)) setActiveToc(target.id);
-      return true;
-    }
-
-    function renderDoc(id, sectionSlug, moveFocus) {
-      const pageId = Object.hasOwn(window.WAYSLATE_DOCS_PAGES, id) ? id : "start-with-ai";
-      const page = window.WAYSLATE_DOCS_PAGES[pageId];
-      currentPageId = pageId;
-      document.title = `${page.title}: WAYSLATE Docs`;
-
-      const idx = flatItems.findIndex(x => x.id === pageId);
-      const prev = idx > 0 ? flatItems[idx - 1] : null;
-      const next = idx >= 0 && idx < flatItems.length - 1 ? flatItems[idx + 1] : null;
-
-      content.innerHTML = `
-        <div class="doc-breadcrumb">${page.group} // ${pageId.toUpperCase()}</div>
-        <h1 tabindex="-1">${page.title}</h1>
-        <p class="doc-lead">${page.lead}</p>
-        ${page.html}
-        <nav class="pager" aria-label="Page navigation">
-          ${prev
-            ? `<a class="pager-card prev" href="#${prev.id}"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">${prev.title}</span></a>`
-            : `<div></div>`}
-          ${next
-            ? `<a class="pager-card next" href="#${next.id}"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">${next.title}</span></a>`
-            : `<div></div>`}
-        </nav>
-      `;
-
-      renderSetupPrompt(content);
-      sidebar.querySelectorAll("a[data-doc]").forEach(a => {
-        const isActive = a.dataset.doc === pageId;
-        a.classList.toggle("active", isActive);
-        if (isActive) a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
-      });
-      closeSidebar(false);
-
-      currentTocId = null;
-      const headings = Array.from(content.querySelectorAll("h2, h3"));
-      activeHeadings = headings;
-      const usedIds = new Set();
-      headings.forEach(h => {
-        let hid = headingSlug(h);
-        if (usedIds.has(hid)) hid += "-" + usedIds.size;
-        usedIds.add(hid);
-        h.id = "sec-" + hid;
-      });
-      tocList.innerHTML = headings.map(h => {
-        const slug = h.id.replace(/^sec-/, "");
-        return `<li><a href="#${pageId}/${slug}" class="${h.tagName === "H3" ? "sub" : ""}" data-toc="${h.id}">${h.textContent}</a></li>`;
-      }).join("");
-
-      tocList.querySelectorAll("a[data-toc]").forEach(a => {
-        a.addEventListener("click", e => {
-          e.preventDefault();
-          const el = document.getElementById(a.dataset.toc);
-          if (el) {
-            const targetHash = a.getAttribute("href");
-            if (targetHash && history.replaceState) {
-              history.replaceState(null, "", targetHash);
-            }
-            el.scrollIntoView({ behavior: scrollBehavior });
-            setActiveToc(a.dataset.toc);
+    for (const { group, items } of window.WAYSLATE_DOCS_NAV) {
+      for (const { id, title } of items) {
+        const page = window.WAYSLATE_DOCS_PAGES[id];
+        // This parsed document stays inert, with everything made from it: it loads no image and runs nothing.
+        const inert = new DOMParser().parseFromString(page.html, "text/html");
+        const codeOf = node => all("code", node).map(code => code.textContent).join(" ");
+        const textFrom = first => {
+          const part = inert.createElement("div");
+          for (let next = first; next && !/^H[23]$/.test(next.tagName); next = next.nextElementSibling) {
+            part.append(next.cloneNode(true));
           }
+          all("caption, button, [data-entry]", part).forEach(node => node.remove());
+          all("td, th, li, p, pre, div, summary", part).forEach(node => node.append(" "));  // blocks are separate words
+          return part;
+        };
+        const opening = textFrom(inert.body.firstElementChild);
+        add("guide", `${id}.html`, group, title, squeeze(`${page.lead} ${page.for} ${page.get} ${opening.textContent}`), id + " " + codeOf(opening));
+        all("h2, h3", inert.body).forEach((heading, position) => {
+          if (heading.closest("[data-entry]")) return;
+          const part = textFrom(heading.nextElementSibling);
+          add("section", `${id}.html#${page.sections[position]}`, `${group} / ${title}`, squeeze(heading.textContent), squeeze(part.textContent), codeOf(part));
         });
-      });
-
-      if (headings.length) setActiveToc(headings[0].id);
-
-      content.querySelectorAll("tr[data-entry]").forEach(row => {
-        row.id = "sec-" + row.dataset.entry;
-      });
-      if (sectionSlug && showSection(sectionSlug, "instant", moveFocus)) return;
-
-      window.scrollTo({ top: 0, behavior: "instant" });
-      const pb = document.getElementById("scrollProgress");
-      if (pb) pb.style.width = "0%";
-      if (moveFocus) {
-        const h1 = content.querySelector("h1");
-        if (h1) h1.focus({ preventScroll: true });
+        all("[data-entry]", inert.body).forEach(entry => {
+          const key = entry.dataset.entry;
+          const name = squeeze(entry.querySelector("h3, td code").textContent);
+          const pack = id === "skills-catalog" ? key.split("-")[0] + "/" : "";
+          const label = id === "cli-reference" ? "wayslate " + key : pack + name;
+          const text = squeeze(entry.querySelector("p, td:nth-child(2)").textContent);
+          add("entry", `${id}.html#sec-${key}`, `${group} / ${title}`, label, text, codeOf(entry));
+        });
       }
     }
+    return entries;
+  }
 
-    window.addEventListener("scroll", () => {
-      if (!activeHeadings.length) return;
-      const atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
-      const heading = atEnd ? activeHeadings.at(-1) :
-        activeHeadings.findLast(h => h.getBoundingClientRect().top <= 100);
-      setActiveToc((heading || activeHeadings[0]).id);
-    }, { passive: true });
-
-    function handleHash(isUserNav) {
-      const raw = (location.hash || "#start-with-ai").slice(1);
-      if (raw.includes("/")) {
-        const [pagePart, secPart] = raw.split("/", 2);
-        if (currentPageId === pagePart && secPart && showSection(secPart, scrollBehavior, true)) return;
-        renderDoc(pagePart, secPart, isUserNav);
-        return;
-      }
-      if (raw.startsWith("sec-")) {
-        const el = document.getElementById(raw);
-        if (el) {
-          el.scrollIntoView({ behavior: scrollBehavior });
-          setActiveToc(raw);
-          return;
-        }
-        // A bare #sec-* bookmark has no page id on a fresh load.
-        const owner = flatItems.find(item => {
-          const template = document.createElement("template");
-          template.innerHTML = window.WAYSLATE_DOCS_PAGES[item.id].html;
-          return Array.from(template.content.querySelectorAll("h2, h3"))
-            .some(h => "sec-" + headingSlug(h) === raw);
-        });
-        renderDoc(owner?.id || "start-with-ai", raw, isUserNav);
-        return;
-      }
-      renderDoc(raw, null, isUserNav);
+  // Every word must appear somewhere. Titles count most, then code and paths, then the text.
+  function score(entry, query, words) {
+    let points = { guide: 6, entry: 5, section: 3 }[entry.kind];
+    for (const word of words) {
+      const inTitle = entry.titlePlain.indexOf(word);
+      if (inTitle >= 0) points += inTitle === 0 || /[^a-z0-9]/.test(entry.titlePlain[inTitle - 1]) ? 30 : 18;
+      else if (entry.codePlain.includes(word)) points += 10;
+      else if (entry.pathPlain.includes(word)) points += 6;
+      else if (entry.textPlain.includes(word)) points += 4;
+      else return 0;
+      points += Math.min(5, entry.textPlain.split(word).length - 1);  // a text that keeps naming it is about it
     }
-
-    revisitSection = () => handleHash(true);
-    window.addEventListener("hashchange", revisitSection);
-    handleHash(false);
+    if (entry.titlePlain === query || entry.titlePlain.split(/[ /]/).at(-1) === query) points += 60;
+    else if (entry.titlePlain.startsWith(query)) points += 30;
+    if (words.length > 1 && entry.textPlain.includes(query)) points += 8;
+    return points;
   }
 
-  /* 5. GLOBAL SEARCH DIALOG (Ctrl+K / /) */
-  const modal = document.getElementById("searchModal");
-  const openSearchBtn = document.getElementById("openSearch");
-  const closeSearchBtn = document.getElementById("closeSearch");
-  const searchInput = document.getElementById("searchInput");
-  const searchResults = document.getElementById("searchResults");
-  const searchStatus = document.getElementById("searchStatus");
-
-  // Index individual procedures and reference rows without adding hundreds of sidebar links.
-  const searchIndex = [];
-  function indexEntry(id, group, title, lead, node) {
-    const codeTokens = Array.from(node.querySelectorAll("code"), el => el.textContent).join(" ");
-    searchIndex.push({
-      id, group, title, lead,
-      titleLower: title.toLowerCase(),
-      idLower: id.split("/").at(-1).toLowerCase(),
-      leadLower: lead.toLowerCase(),
-      codeTokens: codeTokens.toLowerCase(),
-      haystack: [id, group, title, lead, node.textContent].join(" ").replace(/\s+/g, " ").toLowerCase()
-    });
+  function find(text) {
+    const query = squeeze(plain(text));
+    if (!query) return searchIndex.filter(entry => entry.kind === "guide").slice(0, 7);
+    const words = query.split(" ");
+    return searchIndex
+      .map((entry, order) => ({ entry, order, points: score(entry, query, words) }))
+      .filter(match => match.points > 0)
+      .sort((a, b) => b.points - a.points || a.order - b.order)
+      .slice(0, MAX_RESULTS)
+      .map(match => match.entry);
   }
 
-  flatItems.forEach(item => {
-    const page = window.WAYSLATE_DOCS_PAGES[item.id];
-    const tmp = document.createElement("div");
-    tmp.innerHTML = page.html;
-    indexEntry(item.id, item.group, item.title, page.lead, tmp);
-    tmp.querySelectorAll("[data-entry]").forEach(entry => {
-      const key = entry.dataset.entry;
-      const name = entry.querySelector("h3, td code").textContent;
-      const prefix = item.id === "skills-catalog" ? key.split("-")[0] + "/" : "";
-      const title = item.id === "cli-reference" ? "wayslate " + key : prefix + name;
-      const description = entry.querySelector("p, td:nth-child(2)").textContent.trim();
-      indexEntry(item.id + "/" + key, item.title, title, description, entry);
+  // Show `text` with the searched words marked, starting near the first one when it is long.
+  function marked(tag, text, words, long = false) {
+    const node = document.createElement(tag);
+    if (long && text.length > 150) {
+      const first = Math.min(...words.map(word => plain(text).indexOf(word)).filter(place => place >= 0), text.length);
+      const start = first < text.length && first > 90 ? text.lastIndexOf(" ", first - 40) + 1 : 0;
+      text = (start ? "… " : "") + text.slice(start, start + 180);
+    }
+    const pattern = words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    if (!pattern) {
+      node.textContent = text;
+      return node;
+    }
+    text.split(new RegExp(`(${pattern})`, "gi")).forEach((piece, position) => {
+      if (position % 2) {
+        const mark = document.createElement("mark");
+        mark.textContent = piece;
+        node.append(mark);
+      } else {
+        node.append(piece);
+      }
     });
+    return node;
+  }
+
+  function select(position) {
+    selected = position;
+    all("a", results).forEach((link, index) => {
+      link.setAttribute("aria-selected", String(index === selected));
+      if (index === selected) link.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+    if (matches.length) input.setAttribute("aria-activedescendant", `result-${selected}`);
+    else input.removeAttribute("aria-activedescendant");
+  }
+
+  function showResults() {
+    const words = squeeze(plain(input.value)).split(" ").filter(Boolean);
+    matches = find(input.value);
+    results.replaceChildren(...matches.map((entry, position) => {
+      const item = document.createElement("li");
+      item.role = "presentation";
+      const link = document.createElement("a");
+      link.id = `result-${position}`;
+      link.role = "option";
+      link.tabIndex = -1;
+      link.href = (pageType === "doc-page" ? "" : "docs/") + entry.target;
+      link.append(marked("small", entry.path, []), marked("b", entry.title, words), marked("span", entry.text, words, true));
+      item.append(link);
+      return item;
+    }));
+    input.setAttribute("aria-expanded", String(matches.length > 0));
+    results.scrollTop = 0;
+    select(0);
+    if (!words.length) status.textContent = "Good places to start";
+    else if (!matches.length) status.textContent = `No results for "${input.value.trim()}". Try a shorter word.`;
+    else status.textContent = matches.length === MAX_RESULTS ? `The best ${MAX_RESULTS} results` : `${matches.length} result${matches.length === 1 ? "" : "s"}`;
+  }
+
+  async function openSearch() {
+    if (searchOpen()) return;
+    closeSiteMenu(siteNav.contains(document.activeElement) && compact.matches);
+    input.value = "";
+    modal.showModal();
+    input.focus();
+    if (!searchIndex) {
+      status.textContent = "Loading the search...";
+      try {
+        await loadDocs();
+        searchIndex = buildIndex();
+      } catch {
+        status.textContent = "The search could not load. Check your connection and try again.";
+        return;
+      }
+    }
+    showResults();
+  }
+
+  if (/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "")) {
+    openButton.querySelector("kbd").textContent = "⌘K";
+  }
+  openButton.addEventListener("click", openSearch);
+  ["pointerenter", "focus"].forEach(type => openButton.addEventListener(type, () => loadDocs().catch(() => {}), { once: true }));
+  byId("closeSearch").addEventListener("click", () => modal.close());
+  modal.addEventListener("click", event => {
+    // The dark area around the box belongs to the dialog too. A result closes it, also on the page that is open.
+    if (event.target === modal || event.target.closest("a")) modal.close();
+  });
+  input.addEventListener("input", () => {
+    if (searchIndex) showResults();
+  });
+  input.addEventListener("keydown", event => {
+    if (!matches.length || event.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      select((selected + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      byId(`result-${selected}`).click();
+    }
   });
 
-  let selectedIdx = 0;
-  let currentMatches = [];
-  let lastTriggerEl = null;
-
-  function scoreMatch(entry, q) {
-    if (!entry.haystack.includes(q)) return 0;
-    let score = 1;
-    if (entry.idLower === q || entry.titleLower === q) score += 100;
-    if (entry.titleLower.includes(q)) score += 40;
-    if (entry.titleLower === q) score += 60;
-    if (entry.id.includes("/")) score += 5;
-    if (entry.codeTokens.includes(`wayslate ${q}`) || entry.codeTokens.includes(q)) score += 35;
-    if (entry.leadLower.includes(q)) score += 15;
-    return score;
-  }
-
-  function renderSearch(query) {
-    const q = query.trim().toLowerCase();
-    currentMatches = q
-      ? searchIndex
-          .map(entry => ({ entry, score: scoreMatch(entry, q) }))
-          .filter(x => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 10)
-          .map(x => x.entry)
-      : searchIndex.slice(0, 8);
-    selectedIdx = 0;
-
-    searchResults.textContent = "";
-    searchResults.scrollTop = 0;
-    if (currentMatches.length === 0) {
-      const li = document.createElement("li");
-      li.style.cssText = "padding:16px;font-family:var(--font-mono);font-size:0.8rem;color:var(--ink-dim)";
-      li.textContent = `NO MATCHES FOR "${query}"`;
-      searchResults.appendChild(li);
-      if (searchInput) searchInput.removeAttribute("aria-activedescendant");
-      if (searchStatus) searchStatus.textContent = `0 results for ${query}`;
-      return;
-    }
-
-    const docPrefix = pageType === "doc-page" ? "" : "docs/";
-    currentMatches.forEach((match, i) => {
-      const li = document.createElement("li");
-      li.role = "presentation";
-      const link = document.createElement("a");
-      if (match.id.includes("/")) {
-        const [pagePart, entryPart] = match.id.split("/", 2);
-        link.href = docPrefix + pagePart + ".html#sec-" + entryPart;
-      } else {
-        link.href = docPrefix + match.id + ".html";
-      }
-      link.id = "sr-opt-" + i;
-      link.role = "option";
-      link.setAttribute("aria-selected", String(i === 0));
-      link.classList.toggle("selected", i === 0);
-      link.dataset.idx = i;
-      for (const [kind, value] of [["group", match.group], ["title", match.title], ["snippet", match.lead]]) {
-        const line = document.createElement("div");
-        line.className = "sr-" + kind;
-        line.textContent = value;
-        link.appendChild(line);
-      }
-      li.appendChild(link);
-      searchResults.appendChild(li);
-    });
-
-    if (searchInput) searchInput.setAttribute("aria-activedescendant", "sr-opt-0");
-    if (searchStatus) {
-      searchStatus.textContent = `${currentMatches.length} result${currentMatches.length === 1 ? "" : "s"}`;
-    }
-
-    searchResults.querySelectorAll("a").forEach(a => {
-      a.addEventListener("click", e => {
-        closeSearch(false);
-        if (revisitSection && a.hash === location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-          e.preventDefault();
-          revisitSection();
-        }
-      });
-    });
-  }
-
-  function isModalOpen() {
-    if (!modal) return false;
-    return typeof modal.open === "boolean" ? modal.open : modal.classList.contains("open");
-  }
-
-  function openSearch() {
-    if (!modal || isModalOpen()) return;
-    if (siteNav.contains(document.activeElement) && compact.matches) closeMenu(true);
-    lastTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : openSearchBtn;
-    if (typeof modal.showModal === "function") modal.showModal();
-    else modal.classList.add("open");
-    searchInput.value = "";
-    renderSearch("");
-    searchInput.focus();
-  }
-
-  function closeSearch(restoreFocus = true) {
-    if (!modal || !isModalOpen()) return;
-    if (typeof modal.close === "function") modal.close();
-    else modal.classList.remove("open");
-    if (restoreFocus && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
-      lastTriggerEl.focus();
-    }
-  }
-
-  if (openSearchBtn) openSearchBtn.addEventListener("click", openSearch);
-  if (closeSearchBtn) closeSearchBtn.addEventListener("click", () => closeSearch(true));
-  if (modal) {
-    modal.addEventListener("click", e => {
-      if (e.target === modal) closeSearch(true);
-    });
-    modal.addEventListener("cancel", e => {
-      e.preventDefault();
-      closeSearch(true);
-    });
-  }
-  if (searchInput) {
-    searchInput.addEventListener("input", () => renderSearch(searchInput.value));
-    searchInput.addEventListener("keydown", e => {
-      if (e.key === "ArrowDown" && currentMatches.length) {
-        e.preventDefault();
-        selectedIdx = (selectedIdx + 1) % currentMatches.length;
-        updateSelected();
-      } else if (e.key === "ArrowUp" && currentMatches.length) {
-        e.preventDefault();
-        selectedIdx = (selectedIdx - 1 + currentMatches.length) % currentMatches.length;
-        updateSelected();
-      } else if (e.key === "Enter" && currentMatches[selectedIdx]) {
-        e.preventDefault();
-        document.getElementById("sr-opt-" + selectedIdx).click();
-      }
-    });
-  }
-
-  function updateSelected() {
-    searchResults.querySelectorAll("a").forEach((a, i) => {
-      const sel = i === selectedIdx;
-      a.classList.toggle("selected", sel);
-      a.setAttribute("aria-selected", String(sel));
-      if (sel) {
-        a.scrollIntoView({ block: "nearest", behavior: "instant" });
-        if (searchInput) searchInput.setAttribute("aria-activedescendant", a.id);
-      }
-    });
-  }
-
-  window.addEventListener("keydown", e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (isModalOpen()) closeSearch(true);
+  window.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (searchOpen()) modal.close();
       else openSearch();
-    } else if (e.key === "Escape") {
-      if (isModalOpen()) closeSearch(true);
-      else if (siteMenu.getAttribute("aria-expanded") === "true") closeMenu(true);
-      else closeSidebar(true);
-    } else if (e.key === "/" && !isModalOpen() &&
-               !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
-      e.preventDefault();
+    } else if (event.key === "Escape" && !searchOpen()) {
+      if (siteMenuOpen()) closeSiteMenu(true);
+      else if (contents?.open) closeContents(true);
+      else if (drawerOpen()) setDrawer(false, true);
+    } else if (event.key === "/" && !searchOpen() && !event.ctrlKey && !event.metaKey && !event.altKey &&
+               !event.target.closest?.("input, textarea, select, [contenteditable]")) {
+      event.preventDefault();
       openSearch();
     }
   });
-
-  /* 6. DOCUMENTATION READING PROGRESS */
-  const progressBar = document.getElementById("scrollProgress");
-  if (progressBar) {
-    const updateProgress = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-      progressBar.style.width = pct.toFixed(1) + "%";
-    };
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress, { passive: true });
-    updateProgress();
-  }
 })();

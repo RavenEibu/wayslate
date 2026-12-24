@@ -1,14 +1,17 @@
-<h2>Validating contracts locally</h2>
+<p>A contract is a file that says what another file must look like: which fields it has and which values they accept. You need these only to write or check Wayslate files with your own tools. They live in the <a href="https://github.com/RavenEibu/wayslate/tree/main/contracts"><code>contracts/</code> folder</a>.</p>
+
+      <h2>Validating contracts locally</h2>
       <p>The first command checks JSON syntax only. The second runs bundled regression cases. To validate your own connector against Wayslate’s rules, run <code>wayslate doctor examples/personal-gdrive</code> from the checkout, then substitute the folder containing your storage-connector.json.</p>
       <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Check the JSON syntax, then run the replay cases</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>python3 -m json.tool contracts/storage-connector.schema.json &gt; /dev/null
 wayslate replay --json</code></pre>
       </div>
 
-      <h2>1. Core Workspace, Storage &amp; Deployment (8 schemas)</h2>
+      <h2>1. Core workspace, storage &amp; deployment (8 schemas)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Schemas for the workspace, storage and deployment</caption>
           <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
           <tbody>
             <tr><td><code>work-context.schema.json</code></td><td>Canonical project/task <code>WorkContext</code> state, semantic epoch, freshness policy, capabilities, and active handoffs.</td></tr>
@@ -23,9 +26,10 @@ wayslate replay --json</code></pre>
         </table>
       </div>
 
-      <h2>2. Execution, Handoffs, Evaluation &amp; Replay (6 schemas)</h2>
+      <h2>2. Execution, handoffs, evaluation &amp; replay (6 schemas)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Schemas for execution, handoffs, evaluation and replay</caption>
           <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
           <tbody>
             <tr><td><code>execution-policy.schema.json</code></td><td>User-scoped execution policy: preferred backends, cost/scarcity classes, explicit fallback rules, and fan-out bounds.</td></tr>
@@ -38,9 +42,10 @@ wayslate replay --json</code></pre>
         </table>
       </div>
 
-      <h2>3. Governance, Learning, Evolution &amp; Profiles (9 + 1 optional)</h2>
+      <h2>3. Governance, learning, evolution &amp; profiles (9 + 1 optional)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Schemas for governance, learning, evolution and profiles</caption>
           <thead><tr><th>Schema</th><th>Validates</th></tr></thead>
           <tbody>
             <tr><td><code>learning-candidate.schema.json</code></td><td>Governed learning proposals staged in <code>learning/inbox/</code> or <code>candidates/</code> before review.</td></tr>

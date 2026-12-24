@@ -1,12 +1,13 @@
 <div class="callout">
         <div class="callout-title">In plain words: what is a rule vs. a skill?</div>
-        <p>A <strong>rule</strong> is an &ldquo;always or never&rdquo; boundary checked in every conversation (for example, &ldquo;explain simply&rdquo; or &ldquo;never edit my original sheet without asking&rdquo;). A <strong>skill</strong> is a step-by-step recipe loaded only when a specific recurring task comes up. Long chats can lose track of rules read at the start, so each workspace has a short card the assistant checks again right before it writes or shares something. New to Wayslate? See <a class="inline-link" href="#new-to-wayslate">New to AI? Start here</a>.</p>
+        <p>A <strong>rule</strong> is an &ldquo;always or never&rdquo; boundary checked in every conversation (for example, &ldquo;explain simply&rdquo; or &ldquo;never edit my original sheet without asking&rdquo;). A <strong>skill</strong> is a step-by-step recipe loaded only when a specific recurring task comes up. Long chats can lose track of rules read at the start, so each workspace has a short card the assistant checks again right before it writes or shares something. New to Wayslate? See <a href="#new-to-wayslate">New to AI? Start here</a>.</p>
       </div>
 
       <h2>Three-tier rule precedence</h2>
       <p>Rules live in three places. The core rules come with Wayslate, and the other two belong to you:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>The three layers of rules, from core to project</caption>
           <thead><tr><th>Layer</th><th>File</th><th>Owner</th><th>Scope</th></tr></thead>
           <tbody>
             <tr><td><strong>1. Core Rules</strong></td><td><code>$WAYSLATE_HOME/rules/core.md</code></td><td>Wayslate baseline</td><td>Universal invariants for any person, domain, and model.</td></tr>
@@ -16,9 +17,9 @@
         </table>
       </div>
 
-      <p>An upgrade refreshes the core rules and never touches yours. To see all three at once, run <code>wayslate rules list</code> (it also shows which skills start on their own), or ask your assistant, &ldquo;Which rules are active?&rdquo; To add one, see <a class="inline-link" href="#learning">Self-learning and review</a>.</p>
+      <p>An upgrade refreshes the core rules and never touches yours. To see all three at once, run <code>wayslate rules list</code> (it also shows which skills start on their own), or ask your assistant, &ldquo;Which rules are active?&rdquo; To add one, see <a href="#learning">Self-learning and review</a>.</p>
 
-      <p>You can <a class="inline-link" href="#proactive-loop/choose-what-runs-on-its-own">turn automatic skills off</a> one by one. The core rules, your own rules and your approval have no off switch, in every <a class="inline-link" href="#quickstart/choose-a-profile">profile</a>.</p>
+      <p>You can <a href="#proactive-loop/choose-what-runs-on-its-own">turn automatic skills off</a> one by one. The core rules, your own rules and your approval have no off switch, in every <a href="#quickstart/choose-a-profile">profile</a>.</p>
 
       <h2>The 9 universal core rules</h2>
       <ol>
@@ -37,5 +38,5 @@
       <p>Two names that are easy to mix up:</p>
       <ul>
         <li><strong><code>MODE = READ_ONLY</code></strong> is how every workspace starts. Before <code>0.20.0</code> it was written <code>MODE = AUDIT</code>. Older files still work.</li>
-        <li><strong><a class="inline-link" href="#skills-active/audit">audit</a></strong> is a skill you ask for. It tests whether software, a document, a budget or a set of agent instructions keeps its promises. It stays read-only and shows evidence for each verdict.</li>
+        <li><strong><a href="#skills-active/audit">audit</a></strong> is a skill you ask for. It tests whether software, a document, a budget or a set of agent instructions keeps its promises. It stays read-only and shows evidence for each verdict.</li>
       </ul>

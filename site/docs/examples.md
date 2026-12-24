@@ -2,6 +2,9 @@
 
 > Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.
 
+- **For:** People who learn faster from a finished example.
+- **You get:** Workspaces to read, question or run, and templates to copy.
+
 HTML page: `examples.html`
 
 ## Why start from an example
@@ -12,14 +15,14 @@ Reading a finished workspace is the quickest way to see what `CONTEXT`, `RULES` 
 
 ## The 6 reference workspaces
 
-| Workspace | Storage | Target User | Key Highlights |
+| Workspace | Storage | For | What to look at |
 | --- | --- | --- | --- |
-| `examples/personal-gdrive/` | Google Drive (non-Git) | Non-technical & finance/personal users | Zero-CLI 5-item workspace (`AI_BOOTSTRAP.md`, `RULES.md`, `CONTEXT.md`, `SKILLS.md`, `PROPOSALS.md`), a `Tasks/2026-q4-tax-prep/` folder, and a validated `storage-connector.json`. |
+| `examples/personal-gdrive/` | Google Drive (non-Git) | Personal and household finance, with no terminal | The five items a chat creates (`AI_BOOTSTRAP.md`, `RULES.md`, `CONTEXT.md`, `SKILLS.md`, `PROPOSALS.md`), a `Tasks/2026-q4-tax-prep/` folder, and a validated `storage-connector.json`. |
 | `examples/personal-lite/` | Local folder | One person, small or local models | The Lite size: an `AI_BOOTSTRAP.md` under 1,000 bytes, `RULES.md`, `CONTEXT.md` and `CONTEXT.toml` for a personal agenda and weekly tasks. |
-| `examples/individual/` | Git | Solo developer or maker | Clean `CONTEXT.toml` routing, `context.md` startup capsule, and numbered `decisions/001-drip-schedule.md` records. |
-| `examples/team/` | Git (multi-user) | Engineering & ops teams | Per-user branches (`user/<login>`), parallel task folders (`tasks/invoice-idempotency/`, `tasks/webhook-backoff/`), candidate proposals, and human merge gates. |
-| `examples/creative/` | Git | Writers, musicians, worldbuilders | Dedicated `canon/sonic-palette.md` source of truth separated from active working context so creative canon never drifts across AI sessions. |
-| `examples/architecture/` | Git | Architects & CAD engineers | Domain-specific project skill (`skills/cad-layer-audit/`) demonstrating how non-software domains encode repeatable checklists. |
+| `examples/individual/` | Git | Solo developer or maker | A short project map in `CONTEXT.toml`, the current state in `context.md`, and numbered decisions such as `decisions/001-drip-schedule.md`. |
+| `examples/team/` | Git (multi-user) | Teams in software and operations | One branch per person (`user/<login>`), one folder per task (`tasks/invoice-idempotency/`, `tasks/webhook-backoff/`), proposals that wait for review, and merges that a person approves. |
+| `examples/creative/` | Git | Writers, musicians and people who build fictional worlds | One file, `canon/sonic-palette.md`, holds what is decided. Working notes stay apart, so an AI does not take a draft for a decision. |
+| `examples/architecture/` | Git | Architects and CAD engineers | A skill for one trade (`skills/cad-layer-audit/`): a checklist that has nothing to do with software. |
 
 ## Try a question in each workspace
 
@@ -64,12 +67,12 @@ Look for `WAYSLATE_CHECK=PASS`. The folder still has one `CONTEXT.md` and no `co
 
 ## Starter templates (`templates/`)
 
-When you run `wayslate init --full` or `wayslate init --mode team` (without `--minimal`), Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:
+When you run `wayslate init --full` or `wayslate init --mode team` (without `--minimal`), Wayslate copies these templates into your project, so every new project or task starts with the same short structure:
 
-- `templates/project-readme.md`: Project front door listing role, priorities, evidence discipline, and safety boundaries.
-- `templates/project-context.md`: L1 startup capsule aligned with `wayslate init` and `examples/*` (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`, plus optional `ACTIVE TASKS`, `DECISIONS`, and environment notes).
-- `templates/task-context.md`: L2 bounded task capsule (`tasks/<id>/current.md` or `projects/<project>/tasks/<id>.md`) covering `GOAL`, `CURRENT`, `NEXT`, `CONSTRAINTS`, provenance, and blockers.
-- `templates/task-artifacts.md`: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.
+- `templates/project-readme.md`: the first page of a project, with its purpose, priorities, how to cite sources and what not to touch.
+- `templates/project-context.md`: the state of a project, as `wayslate init` and `examples/*` use it (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`, plus optional `ACTIVE TASKS`, `DECISIONS`, and environment notes).
+- `templates/task-context.md`: the state of one task (`tasks/<id>/current.md` or `projects/<project>/tasks/<id>.md`) with `GOAL`, `CURRENT`, `NEXT`, `CONSTRAINTS`, its sources and what blocks it.
+- `templates/task-artifacts.md`: a list of the files a task produced or used, with their SHA-256 fingerprint and origin.
 
 One more template is not copied for you, because `init` copies only the Markdown files:
 

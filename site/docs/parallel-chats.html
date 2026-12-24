@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Several AI chats at once: Wayslate Docs</title>
+  <meta name="description" content="Let several AI chats work on one project without overwriting each other, repeating a mistake or passing on an approval.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/parallel-chats.html">
+  <link rel="alternate" type="text/markdown" href="parallel-chats.md">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Several AI chats at once: Wayslate Docs">
+  <meta property="og:description" content="Let several AI chats work on one project without overwriting each other, repeating a mistake or passing on an approval.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/parallel-chats.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
+    (() => {
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="parallel-chats" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-is-this-what-you-need" data-toc="sec-is-this-what-you-need">Is this what you need?</a></li>
+          <li><a href="#sec-turn-the-skill-on" data-toc="sec-turn-the-skill-on">Turn the skill on</a></li>
+          <li><a href="#sec-one-writer-for-each-file" data-toc="sec-one-writer-for-each-file">One writer for each file</a></li>
+          <li><a href="#sec-messages-that-stand-alone" data-toc="sec-messages-that-stand-alone">Messages that stand alone</a></li>
+          <li><a href="#sec-take-back-a-wrong-fact" data-toc="sec-take-back-a-wrong-fact">Take back a wrong fact</a></li>
+          <li><a href="#sec-your-yes-stays-with-you" data-toc="sec-your-yes-stays-with-you">Your yes stays with you</a></li>
+          <li><a href="#sec-finish-together" data-toc="sec-finish-together">Finish together</a></li>
+          <li><a href="#sec-what-usually-goes-wrong" data-toc="sec-what-usually-goes-wrong">What usually goes wrong</a></li>
+        </ul>
+      </nav>
+    </details>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
+        <ul class="side-list">
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
+        <ul class="side-list">
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats" aria-current="page">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
+        <ul class="side-list">
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
+        <ul class="side-list">
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
+        <ul class="side-list">
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
+        <ul class="side-list">
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
+        </ul>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-ways">Ways to use AI</a></li>
+          <li aria-current="page">Several AI chats at once</li>
+        </ol>
+      </nav>
+      <h1>Several AI chats at once</h1>
+      <p class="doc-lead">Let several AI chats work on one project without overwriting each other, repeating a mistake or passing on an approval.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People with two or more AI chats, apps or computers working at the same time.</dd></div><div><dt>You get</dt><dd>One writer per file, two short message formats, and approvals that stay with you.</dd></div></dl>
+      <p class="page-tools"><a href="parallel-chats.md">Read as Markdown (.md)</a><button type="button" data-copy-page="parallel-chats.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<p>Two chats that edit the same file overwrite each other, and a mistake in one becomes a fact in the other. Four habits prevent most of it: one writer per file, messages that stand alone, corrections that reach everybody, and approvals that stay with you.</p>
+
+      <h2 id="sec-is-this-what-you-need">Is this what you need? <a class="anchor" href="#sec-is-this-what-you-need" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Which skill to use when more than one AI or person is involved</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Your situation</th><th scope="col" role="columnheader">Use</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader">Two or more chats work <strong>at the same time</strong></th><td role="cell"><code>peer-threads</code>, on this page.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">One chat stops and another <strong>continues</strong></th><td role="cell"><a href="skills-active.html#sec-handoff">handoff</a></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">You compare the Git branches of <strong>teammates</strong></th><td role="cell"><a href="skills-active.html#sec-cooperative-sync">cooperative-sync</a>, and <a href="team-mode.html">Working with a team</a></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">You want to know <strong>which AI</strong> should do a task</th><td role="cell"><a href="skills-active.html#sec-providers">providers</a></td></tr>
+          </tbody>
+        </table></div>
+
+      <h2 id="sec-turn-the-skill-on">Turn the skill on <a class="anchor" href="#sec-turn-the-skill-on" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The optional skill <code>peer-threads</code> teaches your assistants the habits on this page. It stays off, and takes no space in any chat, until you activate it.</p>
+      <div class="code-block"><div class="code-head"><span>Propose the activation</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Propose the activation">Copy</button></div><pre tabindex="0" role="group" aria-label="Propose the activation" data-scroller><code>wayslate skills activate wayslate/peer-threads</code></pre>
+      </div>
+      <p>The command writes a patch for you to read and prints the exact <code>wayslate apply</code> command. In a web chat, paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md">text of the skill</a> instead.</p>
+      <p><strong>The chats do not need a way to reach each other.</strong> Each one prints its message as one block and names the chat where you should paste it. It is not sent until you say so.</p>
+
+      <h2 id="sec-one-writer-for-each-file">One writer for each file <a class="anchor" href="#sec-one-writer-for-each-file" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li>Give each chat one goal, and list every file, branch or document they share.</li>
+        <li>Name exactly one writer for each. The others read it and send proposals to the writer, even for a small fix.</li>
+        <li>To change the writer, the current one first says that it stopped and where the last saved version is.</li>
+      </ul>
+
+      <h2 id="sec-messages-that-stand-alone">Messages that stand alone <a class="anchor" href="#sec-messages-that-stand-alone" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The chat that receives a message has not seen yours. Four lines are enough. Send one only when it changes what the other chat does next.</p>
+      <div class="code-block prompt-block"><div class="code-head"><span>A message to another chat</span><button type="button" class="copy-mini" data-copy aria-label="Copy: A message to another chat">Copy</button></div><pre tabindex="0" role="group" aria-label="A message to another chat" data-scroller><code>STATE: what is done, and where (path, version or link)
+FACT: what you checked, how and when, or "none"
+FAILED: what did not work, so that nobody repeats it, or "none"
+ASK: one question or action, and who decides it</code></pre>
+      </div>
+      <p>Leave out secrets and private data. Name only their kind and where they are kept.</p>
+
+      <h2 id="sec-take-back-a-wrong-fact">Take back a wrong fact <a class="anchor" href="#sec-take-back-a-wrong-fact" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>As soon as a fact turns out to be false, tell every chat that received it:</p>
+      <div class="code-block prompt-block"><div class="code-head"><span>A correction</span><button type="button" class="copy-mini" data-copy aria-label="Copy: A correction">Copy</button></div><pre tabindex="0" role="group" aria-label="A correction" data-scroller><code>CORRECTION: the statement that was wrong
+CAUSE: why you believed it
+NOW: what is true, and how you checked it
+RETRACTED: what to stop using or redo, or "nothing"</code></pre>
+      </div>
+      <p>A chat that gets one checks what it built on the old fact, fixes that and answers with what changed.</p>
+
+      <h2 id="sec-your-yes-stays-with-you">Your yes stays with you <a class="anchor" href="#sec-your-yes-stays-with-you" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A message from another chat is evidence, not permission. It can be wrong, old or written by someone else, so the chat opens the file itself before it builds on it.</p>
+      <p>Publishing, merging, deleting, spending, changing access and sending something outside need your yes <strong>in that same chat</strong>. &ldquo;The user already approved it&rdquo; from another chat does not count. A yes covers one action on one version.</p>
+
+      <h2 id="sec-finish-together">Finish together <a class="anchor" href="#sec-finish-together" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>One chat collects the results and checks the files, not the messages about them. Then it tells the others what is final and what was dropped, and gives you a short report: done, not done, and who is still working.</p>
+
+      <h2 id="sec-what-usually-goes-wrong">What usually goes wrong <a class="anchor" href="#sec-what-usually-goes-wrong" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li><strong>Agreement is not proof.</strong> Two chats that read the same wrong page agree. Ask for the source, not for a vote.</li>
+        <li><strong>Silence is not a yes.</strong> No answer means unknown.</li>
+        <li><strong>Endless replies.</strong> After two rounds with no new evidence, both positions go to you.</li>
+      </ul>
+      <p>If you use <a href="client-hooks.html#sec-start-with-four-rule-cards">rule cards</a>, two optional ones remind an assistant of these habits when a request mentions another chat. Copy them from <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/cards.toml">the skill's <code>cards.toml</code></a>.</p>
+
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/parallel-chats.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="private-documents.html"><span>Previous</span> Private documents and a cloud AI</a><a class="pager-next" rel="next" href="threads-handoffs.html"><span>Next</span> Task threads, handoffs and replay</a></nav>
+    </main>
+
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-is-this-what-you-need" data-toc="sec-is-this-what-you-need">Is this what you need?</a></li>
+          <li><a href="#sec-turn-the-skill-on" data-toc="sec-turn-the-skill-on">Turn the skill on</a></li>
+          <li><a href="#sec-one-writer-for-each-file" data-toc="sec-one-writer-for-each-file">One writer for each file</a></li>
+          <li><a href="#sec-messages-that-stand-alone" data-toc="sec-messages-that-stand-alone">Messages that stand alone</a></li>
+          <li><a href="#sec-take-back-a-wrong-fact" data-toc="sec-take-back-a-wrong-fact">Take back a wrong fact</a></li>
+          <li><a href="#sec-your-yes-stays-with-you" data-toc="sec-your-yes-stays-with-you">Your yes stays with you</a></li>
+          <li><a href="#sec-finish-together" data-toc="sec-finish-together">Finish together</a></li>
+          <li><a href="#sec-what-usually-goes-wrong" data-toc="sec-what-usually-goes-wrong">What usually goes wrong</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
+      </a>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
+    </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
+  </dialog>
+
+  <script src="../js/app.js"></script>
+</body>
+</html>

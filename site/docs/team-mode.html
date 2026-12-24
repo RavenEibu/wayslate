@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Working with a team: Wayslate Docs</title>
-  <meta name="description" content="Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.">
+  <meta name="description" content="Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/team-mode.html">
   <link rel="alternate" type="text/markdown" href="team-mode.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Working with a team: Wayslate Docs">
+  <meta property="og:description" content="Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/team-mode.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,230 +46,263 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-four-separated-authority-surfaces" data-toc="sec-four-separated-authority-surfaces">Four separated authority surfaces</a></li>
+          <li><a href="#sec-prepare-a-team-checkout" data-toc="sec-prepare-a-team-checkout">Prepare a team checkout</a></li>
+          <li><a href="#sec-cooperative-workflow" data-toc="sec-cooperative-workflow">Cooperative workflow</a></li>
+          <li><a href="#sec-hand-off-a-draft-for-review" data-toc="sec-hand-off-a-draft-for-review">Hand off a draft for review</a></li>
+          <li><a href="#sec-verify-real-cross-user-isolation" data-toc="sec-verify-real-cross-user-isolation">Verify real cross-user isolation</a></li>
+          <li><a href="#sec-steward-review-diagnostics-and-handoffs" data-toc="sec-steward-review-diagnostics-and-handoffs">Steward review, diagnostics, and handoffs</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode" class="active" aria-current="page">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode" aria-current="page">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Working with a team</h1>
-      <p class="doc-lead">Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="team-mode.md">Read as Markdown (.md)</a></p>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-teams">Teams and operations</a></li>
+          <li aria-current="page">Working with a team</li>
+        </ol>
+      </nav>
+      <h1>Working with a team</h1>
+      <p class="doc-lead">Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>Two or more people who share a project and use different AI tools.</dd></div><div><dt>You get</dt><dd>Shared rules, separate work areas and a review step.</dd></div><div><dt>You need</dt><dd>Git, Python 3.11 or newer, and someone who reviews.</dd></div></dl>
+      <p class="page-tools"><a href="team-mode.md">Read as Markdown (.md)</a><button type="button" data-copy-page="team-mode.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
 <div class="callout">
         <div class="callout-title">In plain words</div>
         <p>Everyone can use the AI they like. The team shares one set of rules and one record per task. Each person works in their own space, and a person approves anything that changes for everybody. Your own style and notes stay private.</p>
       </div>
 
-      <h2 id="sec-four-separated-authority-surfaces">Four separated authority surfaces</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Surface</th><th>Layout</th><th>Rule</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Shared accepted truth</strong></td><td><code>system/</code> + <code>general/</code> (or shared <code>RULES</code> + <code>CONTEXT</code>)</td><td>Team rules and accepted reusable knowledge; updated only via human review (PR/MR or steward gate).</td></tr>
-            <tr><td><strong>Shared task continuity</strong></td><td><code>tasks/&lt;id&gt;/</code> (<code>current.md</code>, <code>evidence/</code>, <code>history/</code>, <code>candidates/</code>)</td><td>Self-contained per-task capsule with one named owner. Generated indexes are navigation only, never authority.</td></tr>
-            <tr><td><strong>Bounded shared evidence</strong></td><td><code>reference/</code></td><td>Catalogs, snapshots, and backlogs. Never overrides live source or deployed runtime.</td></tr>
-            <tr><td><strong>Owner-private state</strong></td><td>Separate private repo or folder (<code>modules/private-state/</code>)</td><td>Personal agenda, device setup, and private receipts. Never required to read shared context and never a competing technical authority.</td></tr>
+      <h2 id="sec-four-separated-authority-surfaces">Four separated authority surfaces <a class="anchor" href="#sec-four-separated-authority-surfaces" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A team keeps four kinds of text in four places. That way a draft, a fact and a rule never look the same.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The four places where a team keeps things</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">What</th><th scope="col" role="columnheader">Where</th><th scope="col" role="columnheader">How it is used</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Shared accepted truth</strong></th><td role="cell" data-label="Where"><code>system/</code> + <code>general/</code> (or shared <code>RULES</code> + <code>CONTEXT</code>)</td><td role="cell" data-label="How it is used">Team rules, and knowledge that everybody accepted. It changes only after a person reviews it, in a PR or MR or through the steward, the person who looks after the rules.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Shared task continuity</strong></th><td role="cell" data-label="Where"><code>tasks/&lt;id&gt;/</code> (<code>current.md</code>, <code>evidence/</code>, <code>history/</code>, <code>candidates/</code>)</td><td role="cell" data-label="How it is used">One folder per task, with everything about it and one named owner. A generated index helps you find a task. It decides nothing.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Bounded shared evidence</strong></th><td role="cell" data-label="Where"><code>reference/</code></td><td role="cell" data-label="How it is used">Catalogs, snapshots and backlogs. They never win over the live source or over what is really running.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Owner-private state</strong></th><td role="cell" data-label="Where">Separate private repo or folder (<code>modules/private-state/</code>)</td><td role="cell" data-label="How it is used">Your agenda, your devices and private receipts. Nobody needs them to read the shared context, and they never count as a technical source.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <div class="code-block">
-        <div class="code-head"><span>MULTI-USER INVARIANTS</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>TASK FINDING != GENERAL KNOWLEDGE
+      <div class="code-block"><div class="code-head"><span>Rules of a shared workspace</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Rules of a shared workspace">Copy</button></div><pre tabindex="0" role="group" aria-label="Rules of a shared workspace" data-scroller><code>TASK FINDING != GENERAL KNOWLEDGE
 PRIVATE NOTE != SHARED TECHNICAL AUTHORITY
 REFERENCE != CANONICAL TRUTH
 GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION</code></pre>
       </div>
 
-      <h2 id="sec-prepare-a-team-checkout">Prepare a team checkout</h2>
-      <p><code>wayslate start --mode team</code> records the intended workflow in the standard deployment file. Hook installation and remote branch protections are separate steps. Use a primary Git checkout with the team module committed, Python 3.11+, POSIX shell hooks and a filesystem that supports hard links.</p>
+      <h2 id="sec-prepare-a-team-checkout">Prepare a team checkout <a class="anchor" href="#sec-prepare-a-team-checkout" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>wayslate start <span class="nw">--mode</span> team</code> records the intended workflow in the standard deployment file. Hook installation and remote branch protections are separate steps. Use a primary Git checkout with the team module committed, Python 3.11+, POSIX shell hooks and a filesystem that supports hard links.</p>
       <ol>
         <li>Copy <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/config.example.toml">the configuration example</a> into <code>.git/wayslate-team.toml</code>. Set the repository, exact fetch and push URLs, integration branch, reviewers and policy paths. Keep the credential in the configured environment variable.</li>
         <li>Check whether your contributor branch already exists on the remote. Use the branch matching your authenticated login. For a new contributor, start from the current integration tip.</li>
         <li>From the root, check identity and preview the hooks. The guard contacts the provider. If it reports another account or an unexpected remote, resolve that mismatch first.</li>
       </ol>
-      <div class="code-block">
-        <div class="code-head"><span>Check identity and preview hooks</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>python3 modules/team/tools/cooperative_branch_guard.py --action startup
-python3 modules/team/tools/install_cooperative_hooks.py --dry-run</code></pre>
+      <div class="code-block"><div class="code-head"><span>Check identity and preview hooks</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Check identity and preview hooks">Copy</button></div><pre tabindex="0" role="group" aria-label="Check identity and preview hooks" data-scroller><code>python3 modules/team/tools/cooperative_branch_guard.py <span class="nw">--action</span> startup
+python3 modules/team/tools/install_cooperative_hooks.py <span class="nw">--dry-run</span></code></pre>
       </div>
-      <p>Review any existing hooks or custom hooks path with the maintainer. After approval, run <code>python3 modules/team/tools/install_cooperative_hooks.py --install</code>. The hooks use a snapshot of committed tools. Run <code>wayslate doctor .</code> and check the provider rules separately.</p>
-      <h2 id="sec-cooperative-workflow">Cooperative workflow</h2>
-      <p><code>modules/team/</code> coordinates shared work using native Git or connector identities (no central seat server required):</p>
+      <p>Review any existing hooks or custom hooks path with the maintainer. After approval, run <code>python3 modules/team/tools/install_cooperative_hooks.py <span class="nw">--install</span></code>. The hooks use a snapshot of committed tools. Run <code>wayslate doctor .</code> and check the provider rules separately.</p>
+      <h2 id="sec-cooperative-workflow">Cooperative workflow <a class="anchor" href="#sec-cooperative-workflow" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The tools in <code>modules/team/</code> use the accounts that your Git provider or connector already knows. There is no central server.</p>
       <ul>
         <li>Each contributor works on their persistent <code>user/&lt;login&gt;</code> branch, enforced by <code>cooperative_branch_guard.py</code>. Their agents act inside that contributor&rsquo;s branch and task scope.</li>
         <li><code>single_checkout.py</code> checks for one registered primary checkout. Coordinate concurrent edits separately.</li>
         <li><code>modules/team/tools/pre_push_check.py</code> verifies the proposed push and reports task and receipt advisories. Use <code>team_receipt.py</code> separately for optional activity records.</li>
-        <li>In a team workspace, <code>wayslate rules add "RULE" --workspace DIR</code> writes a proposal under <code>learning/proposals/</code>. The shared <code>RULES.md</code> changes only after review.</li>
+        <li>In a team workspace, <code>wayslate rules add "RULE" <span class="nw">--workspace</span> DIR</code> writes a proposal under <code>learning/proposals/</code>. The shared <code>RULES.md</code> changes only after review.</li>
         <li>Reusable task findings land in <code>tasks/&lt;id&gt;/candidates/</code> (or <code>learning/inbox/</code>) and promote to shared guidance only after human review.</li>
         <li>Designated maintainers integrate changes through draft PRs or MRs after verifying exact head and base SHAs. Agents never merge protected branches.</li>
       </ul>
 
-      <h2 id="sec-hand-off-a-draft-for-review">Hand off a draft for review</h2>
-      <p>After publishing your contributor branch, run <code>python3 modules/team/tools/cooperative_mr.py preview --title "Handle duplicate invoices" --description "Replay matching requests."</code> Inspect the source and target revisions. Submit with the same title and description using <code>submit --head HEAD_SHA --base BASE_SHA</code> and the actual preview values. If either branch moved, preview again. If submission times out, look for an existing draft before retrying.</p>
-      <p>The designated reviewer checks the diff and CI, then posts the generated approval text as a top-level comment. For request 42 and comment 81, run <code>python3 modules/team/tools/cooperative_mr.py review 42 --comment 81</code>. Verify the current head and base immediately before human integration. See the <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/README.md">team setup and review procedure</a>.</p>
-      <h2 id="sec-verify-real-cross-user-isolation">Verify real cross-user isolation</h2>
+      <h2 id="sec-hand-off-a-draft-for-review">Hand off a draft for review <a class="anchor" href="#sec-hand-off-a-draft-for-review" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>After publishing your contributor branch, run <code>python3 modules/team/tools/cooperative_mr.py preview <span class="nw">--title</span> "Handle duplicate invoices" <span class="nw">--description</span> "Replay matching requests."</code> Inspect the source and target revisions. Submit with the same title and description using <code>submit <span class="nw">--head</span> HEAD_SHA <span class="nw">--base</span> BASE_SHA</code> and the actual preview values. If either branch moved, preview again. If submission times out, look for an existing draft before retrying.</p>
+      <p>The designated reviewer checks the diff and CI, then posts the generated approval text as a top-level comment. For request 42 and comment 81, run <code>python3 modules/team/tools/cooperative_mr.py review 42 <span class="nw">--comment</span> 81</code>. Verify the current head and base immediately before human integration. See the <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/README.md">team setup and review procedure</a>.</p>
+      <h2 id="sec-verify-real-cross-user-isolation">Verify real cross-user isolation <a class="anchor" href="#sec-verify-real-cross-user-isolation" aria-hidden="true" tabindex="-1">#</a></h2>
       <div class="callout invariant">
-        <div class="callout-title">SECURITY REALITY CHECK</div>
-        <p>A protected branch or green CI alone does not prove cross-user isolation. Verify provider ACLs and branch permissions using a second non-owner identity before enabling shared multi-user writes, and keep runtime/production credentials independent of context storage permissions.</p>
+        <div class="callout-title">Test the isolation with a second account</div>
+        <p>A protected branch or green CI alone does not prove cross-user isolation. Before several people write in the same place, sign in with a second account that is not the owner and try what it should not be able to do. Keep the credentials of your running systems apart from the access to these files.</p>
       </div>
 
-      <h2 id="sec-steward-review-diagnostics-and-handoffs">Steward review, diagnostics, and handoffs</h2>
-      <p><code>wayslate doctor .</code> automatically detects <code>.git/wayslate-team.toml</code> and verifies installed cooperative hooks, contributor branch prefix, and stray extra Git worktrees. <code>wayslate review</code> triages nominated learning candidates with recorded steward decisions, and <code>wayslate handoff-check</code> verifies four-part blocker handoff manifests (<code>F-036</code>) before delegating work to another machine or contributor.</p>
+      <h2 id="sec-steward-review-diagnostics-and-handoffs">Steward review, diagnostics, and handoffs <a class="anchor" href="#sec-steward-review-diagnostics-and-handoffs" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li><code>wayslate doctor .</code> finds <code>.git/wayslate-team.toml</code> by itself. It checks that the hooks are installed, that your branch has the right prefix and that no extra Git worktree was left behind.</li>
+        <li><code>wayslate review</code> goes through the lessons that people nominated and records each decision of the steward.</li>
+        <li><code>wayslate handoff-check</code> verifies the four parts of a handoff (<code>F-036</code>) before blocked work moves to another computer or person.</li>
+      </ul>
       <p>Try the runnable multi-task example under <code>examples/team/</code> (<code>tasks/invoice-idempotency/</code> and <code>tasks/webhook-backoff/</code>):</p>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate route --root examples/team --query "invoice-idempotency"
+      <div class="code-block"><div class="code-head"><span>Try the team example</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Try the team example">Copy</button></div><pre tabindex="0" role="group" aria-label="Try the team example" data-scroller><code>wayslate route <span class="nw">--root</span> examples/team <span class="nw">--query</span> "invoice-idempotency"
 wayslate doctor examples/team</code></pre>
       </div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="gen11-compiler.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Context slicing for long files</span></a>
-        <a class="pager-card next" href="privacy.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Personal data and privacy</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/team-mode.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="execution-modes.html"><span>Previous</span> Execution modes and privacy</a><a class="pager-next" rel="next" href="routing.html"><span>Next</span> Project and task routing</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-four-separated-authority-surfaces" class="" data-toc="sec-four-separated-authority-surfaces">Four separated authority surfaces</a></li>
-        <li><a href="#sec-prepare-a-team-checkout" class="" data-toc="sec-prepare-a-team-checkout">Prepare a team checkout</a></li>
-        <li><a href="#sec-cooperative-workflow" class="" data-toc="sec-cooperative-workflow">Cooperative workflow</a></li>
-        <li><a href="#sec-hand-off-a-draft-for-review" class="" data-toc="sec-hand-off-a-draft-for-review">Hand off a draft for review</a></li>
-        <li><a href="#sec-verify-real-cross-user-isolation" class="" data-toc="sec-verify-real-cross-user-isolation">Verify real cross-user isolation</a></li>
-        <li><a href="#sec-steward-review-diagnostics-and-handoffs" class="" data-toc="sec-steward-review-diagnostics-and-handoffs">Steward review, diagnostics, and handoffs</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-four-separated-authority-surfaces" data-toc="sec-four-separated-authority-surfaces">Four separated authority surfaces</a></li>
+          <li><a href="#sec-prepare-a-team-checkout" data-toc="sec-prepare-a-team-checkout">Prepare a team checkout</a></li>
+          <li><a href="#sec-cooperative-workflow" data-toc="sec-cooperative-workflow">Cooperative workflow</a></li>
+          <li><a href="#sec-hand-off-a-draft-for-review" data-toc="sec-hand-off-a-draft-for-review">Hand off a draft for review</a></li>
+          <li><a href="#sec-verify-real-cross-user-isolation" data-toc="sec-verify-real-cross-user-isolation">Verify real cross-user isolation</a></li>
+          <li><a href="#sec-steward-review-diagnostics-and-handoffs" data-toc="sec-steward-review-diagnostics-and-handoffs">Steward review, diagnostics, and handoffs</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

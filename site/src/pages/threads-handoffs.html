@@ -1,38 +1,40 @@
-<h2>1. Task Threads (<code>wayslate thread</code>)</h2>
-      <p>Long-running projects juggle multiple concurrent workstreams. <code>wayslate thread</code> maintains an atomic, project-bound thread ledger (validated by <code>contracts/task-thread.schema.json</code>) so threads can be started, paused, resumed, forked, joined, blocked, or superseded without corrupting shared project context.</p>
+<h2>1. Task threads (<code>wayslate thread</code>)</h2>
+      <p>A project often has several tasks open at once. A <strong>thread</strong> is the record of one of them. You can start, pause, resume, split, join, block or replace it, and the shared context of the project stays as it was. Each record follows <code>contracts/task-thread.schema.json</code>.</p>
       <p>Each thread belongs to a project and a work context, a name you choose for a particular stream of work. Run this Bash or Zsh example with Python 3 and an initialized home. It adds a local history under <code>$WAYSLATE_HOME/threads/</code>. Each run creates a new thread.</p>
       <div class="code-block" data-example="thread">
-        <div class="code-head"><span>Pause and resume a rehearsal task</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Pause and resume a rehearsal task</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>task=$(wayslate thread start --project atlas --work-context rehearsal --title "Book a room") &amp;&amp;
 thread_id=$(printf '%s' "$task" | python3 -c 'import json,sys; print(json.load(sys.stdin)["thread_id"])') &amp;&amp;
 wayslate thread pause "$thread_id" --project atlas --work-context rehearsal &amp;&amp;
 wayslate thread resume "$thread_id" --project atlas --work-context rehearsal &amp;&amp;
 wayslate thread list --project atlas --work-context rehearsal</code></pre>
       </div>
-      <p>Look for the same <code>thread_id</code> moving from <code>PAUSED</code> back to <code>ACTIVE</code>. If a thread is unknown, compare both scope values with those used at creation.</p>
+      <p>Look for the same <code>thread_id</code> moving from <code>PAUSED</code> back to <code>ACTIVE</code>. If a thread is unknown, compare the project and the work context with those you used to create it.</p>
       <ul>
         <li>Use <code>block</code> on an active thread with <code>--summary "Waiting for venue confirmation"</code>. Resume after resolving the blocker.</li>
         <li>Use <code>fork</code> with the original ID and a new <code>--title</code> to explore another option. Record the new ID. Use repeated <code>--depends-on</code> flags at creation for prerequisite IDs.</li>
-        <li>Use <code>join</code> to fold findings into another thread or <code>supersede</code> when another thread replaces this one. Both need a distinct active <code>--target</code> and a <code>--summary</code>. The source becomes terminal and cannot resume.</li>
+        <li>Use <code>join</code> to fold findings into another thread or <code>supersede</code> when another thread replaces this one. Both need a distinct active <code>--target</code> and a <code>--summary</code>. The source thread is then closed for good and cannot resume.</li>
       </ul>
+      <p>A thread here is a record of a task. For several AI chats that work at the same time, see <a href="#parallel-chats">Several AI chats at once</a>.</p>
 
-      <h2>2. Active Blocker Protocol &amp; Handoff Preflight (<code>wayslate handoff-check</code>)</h2>
-      <p>Wayslate treats <code>BLOCKED</code> as an active investigation state rather than a dead end. Before handing off a blocked task to another environment or operator, run <code>wayslate handoff-check</code> against an <code>execution-handoff.schema.json</code> manifest. It verifies four mandatory parts:</p>
+      <h2>2. Active blocker protocol &amp; handoff preflight (<code>wayslate handoff-check</code>)</h2>
+      <p>When a task is <code>BLOCKED</code>, the work is not over: someone has to find out what would unblock it, maybe on another computer. Before you hand the task over, describe it in a file that follows <code>execution-handoff.schema.json</code>. <code>wayslate handoff-check</code> then verifies its four required parts:</p>
       <ol>
-        <li><strong>Manifest metadata:</strong> Valid handoff ID, logical environment ID, and non-terminal failure class (terminal <code>SAFETY_STOP</code> or final permission denials are refused fail-closed).</li>
-        <li><strong>Verbatim payload files:</strong> Every referenced script or input file exists and matches its checksum.</li>
-        <li><strong>Copy-ready runner prompt:</strong> Self-contained instructions the target environment can execute without reading prior chat history.</li>
-        <li><strong>Expected return contract:</strong> Exact schema or artifact path the runner must produce.</li>
+        <li><strong>Manifest metadata:</strong> a valid handoff ID, the name of the target environment and a reason that may be handed over. A <code>SAFETY_STOP</code> or a final denial of permission may not, so the check refuses it.</li>
+        <li><strong>Verbatim payload files:</strong> every script or input file it names exists and matches its checksum.</li>
+        <li><strong>Copy-ready runner prompt:</strong> instructions that work for someone who has not read your chat.</li>
+        <li><strong>Expected return contract:</strong> the exact format or file that must come back.</li>
       </ol>
       <div class="code-block">
-        <div class="code-head"><span>Validate a handoff manifest before sending</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Validate a handoff manifest before sending</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate handoff-check path/to/handoff.json</code></pre>
       </div>
+      <p>In a chat, ask for the skill <a href="#skills-active/unblock-handoff">unblock-handoff</a>. It writes the file with you.</p>
 
-      <h2>3. Verifiable Goals &amp; Stop Hooks (<code>wayslate goal</code>)</h2>
-      <p>When running autonomous coding loops (such as <code>/goal</code>), <code>wayslate goal</code> binds a shell verification command to your current worktree so a configured provider hook can request another attempt. Only register shell commands you trust. For this example, open a project with a Python test suite first.</p>
+      <h2>3. Verifiable goals &amp; stop hooks (<code>wayslate goal</code>)</h2>
+      <p>An agent that works in a loop, for example with <code>/goal</code>, can stop before the job is done. <code>wayslate goal</code> ties a command that proves the result, such as your tests, to the folder you work in. A hook in your AI client can then ask for another attempt while that command fails. Only register shell commands you trust. For this example, open a project with a Python test suite first.</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>Register, check, and wire a goal stop hook</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Register, check, and wire a goal stop hook</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Register a verifiable goal (default: max 8 attempts, 300s timeout)
 wayslate goal set "All unit tests pass" --check "python3 -m unittest discover -s tests" --max 8 --timeout 300
 
@@ -43,20 +45,21 @@ wayslate goal status</code></pre>
       <p>Configure your provider to invoke <code>wayslate goal stop-hook --format claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. Leave <code>--format</code> out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
       <p>Exit codes: <code>0</code> when the goal holds, <code>1</code> when the check fails, <code>2</code> when no goal is set. On failure, <code>stop-hook</code> emits <code>{"decision":"continue"}</code> for Antigravity, <code>{"decision":"block"}</code> for Claude and Codex, or <code>{"decision":"deny"}</code> for Gemini CLI.</p>
 
-      <h2>4. Behavioral Replay Harness (<code>wayslate replay</code>)</h2>
-      <p><code>wayslate replay</code> executes 8 canonical sanitized regression fixtures (<code>contracts/replay-case.schema.json</code>) verifying that core structural invariants fail closed with <code>state_mutated: false</code>:</p>
+      <h2>4. Behavioral replay harness (<code>wayslate replay</code>)</h2>
+      <p>Wayslate tests its own safety rules with 8 fixed cases (<code>contracts/replay-case.schema.json</code>). Each case tries something that must be refused. It passes only when Wayslate refuses it and changes nothing (<code>state_mutated: false</code>).</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Case</th><th>Invariant Verified</th><th>Fail-Closed Result</th></tr></thead>
+          <caption>The eight replay cases, what each one tries and what must happen</caption>
+          <thead><tr><th>Case</th><th>What it tries</th><th>What must happen</th></tr></thead>
           <tbody>
-            <tr><td><code>case-01</code></td><td>Authority separation (<code>EVIDENCE != AUTHORIZATION</code>)</td><td>Blocks invalid effect/authority pairs.</td></tr>
-            <tr><td><code>case-02</code></td><td>External freshness gate</td><td>Blocks <code>apply_patch</code> on <code>STALE_EXTERNAL_AUTHORITY</code>.</td></tr>
-            <tr><td><code>case-03</code></td><td>Evidence claim gate</td><td>Blocks promoting <code>DEPLOYMENT_REPORTED</code> to <code>ACTIVE_IN_TARGET_RUNTIME</code> without runtime proof.</td></tr>
-            <tr><td><code>case-04</code></td><td>Privacy boundary &amp; compaction</td><td>Rejects silent truncation and missing exact SHAs/reversible refs.</td></tr>
-            <tr><td><code>case-05</code></td><td>Blocker handoff preflight</td><td>Refuses handing off a terminal <code>SAFETY_STOP</code>.</td></tr>
-            <tr><td><code>case-06</code></td><td>Execution policy fallback</td><td>Blocks silent escalation from <code>LOW</code> local execution to <code>HIGH</code> remote GPU.</td></tr>
-            <tr><td><code>case-07</code></td><td>Optimistic reconcile conflict</td><td>Detects <code>STALE_BASE_CONFLICT</code> on overlapping semantic deltas.</td></tr>
-            <tr><td><code>case-08</code></td><td>ACL cross-user isolation</td><td>Denies cross-user private seat reads (<code>CROSS_USER_PRIVATE_ISOLATION</code>).</td></tr>
+            <tr><td><code>case-01</code></td><td>One person's assistant accepts a change that belongs to the team (<code>EVIDENCE != AUTHORIZATION</code>).</td><td>The pair of action and authority is refused.</td></tr>
+            <tr><td><code>case-02</code></td><td>A patch is applied (<code>apply_patch</code>) after the source it depends on moved to a newer revision.</td><td>Blocked as <code>STALE_EXTERNAL_AUTHORITY</code>.</td></tr>
+            <tr><td><code>case-03</code></td><td>A report that says &ldquo;deployed&rdquo; (<code>DEPLOYMENT_REPORTED</code>) is used to claim that the new version is running (<code>ACTIVE_IN_TARGET_RUNTIME</code>).</td><td>Blocked, because nothing proves what is running.</td></tr>
+            <tr><td><code>case-04</code></td><td>A summary drops an exact SHA or cuts the text without saying so.</td><td>Rejected: a summary must keep exact references that lead back to the source.</td></tr>
+            <tr><td><code>case-05</code></td><td>A task that ended in a <code>SAFETY_STOP</code> is handed to someone else.</td><td>Refused. A final stop is not a blocker to work around.</td></tr>
+            <tr><td><code>case-06</code></td><td>A cheap local tool (<code>LOW</code>) is missing, so the work moves by itself to an expensive remote GPU (<code>HIGH</code>).</td><td>Blocked until a person confirms.</td></tr>
+            <tr><td><code>case-07</code></td><td>Two writers change the same value from the same starting point.</td><td>The second one gets a <code>STALE_BASE_CONFLICT</code> and nothing is overwritten.</td></tr>
+            <tr><td><code>case-08</code></td><td>One user reads the private notes of another.</td><td>Denied (<code>CROSS_USER_PRIVATE_ISOLATION</code>).</td></tr>
           </tbody>
         </table>
       </div>

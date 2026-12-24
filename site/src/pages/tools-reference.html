@@ -1,18 +1,20 @@
 <h2>Why deterministic tools instead of prompts?</h2>
+      <p>A prompt asks a model to remember a rule. A tool applies it the same way every time, and you can test its answer. That is why finding the right file, checking a citation and stopping a risky action are code.</p>
       <p>Use <a href="#cli-reference">the CLI</a> for everyday tasks. The tables link each implementation to its source and show a command or Python interface. Run relative script paths from a Wayslate checkout. Library modules have no standalone command. Running a module as a script can exit silently without checking anything.</p>
       <h2>Trace a decision from request to evidence</h2>
       <p>Imagine a teammate asks whether retries can create duplicate invoices. From a checkout, locate the task first and inspect its structure before reading more.</p>
       <div class="code-block" data-example="billing">
-        <div class="code-head"><span>Follow the billing example</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Follow the billing example</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate route --root examples/team --query invoice-idempotency
 wayslate slice examples/team/tasks/invoice-idempotency/current.md --outline
 wayslate doctor examples/team</code></pre>
       </div>
       <p>Expect project <code>billing-api</code> and task <code>tasks/invoice-idempotency/current.md</code>. Resolve that path inside the example folder. Use a heading from the outline with <code>--section</code> to inspect the exact text. The doctor checks the workspace. To establish whether the service actually rejects duplicates, you still need runtime evidence.</p>
 
-      <h2>1. Routing, Discovery &amp; Context Compilation (<code>tools/</code>)</h2>
+      <h2>1. Routing, discovery &amp; context compilation (<code>tools/</code>)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Tools for routing, discovery and context</caption>
           <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
           <tbody>
             <tr data-entry="route_context"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/route_context.py"><code>route_context.py</code></a></td><td>Deterministic project and task routing against <code>CONTEXT.toml</code>.<br><code>wayslate route --root . --check</code></td></tr>
@@ -26,9 +28,10 @@ wayslate doctor examples/team</code></pre>
         </table>
       </div>
 
-      <h2>2. Authority, Evidence, Freshness &amp; Privacy Gates (<code>tools/</code>)</h2>
+      <h2>2. Authority, evidence, freshness &amp; privacy gates (<code>tools/</code>)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Tools for authority, evidence, freshness and privacy</caption>
           <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
           <tbody>
             <tr data-entry="authority_workspace"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/authority_workspace.py"><code>authority_workspace.py</code></a></td><td>Authority-first routing and operator-selected executors.<br>Use plan and select_executor to distinguish the source of truth from the machine doing the work.</td></tr>
@@ -46,9 +49,10 @@ wayslate doctor examples/team</code></pre>
         </table>
       </div>
 
-      <h2>3. Diagnostics, Hygiene, Packaging &amp; Lifecycle (<code>tools/</code>)</h2>
+      <h2>3. Diagnostics, hygiene, packaging &amp; lifecycle (<code>tools/</code>)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Tools for diagnostics, hygiene, packaging and lifecycle</caption>
           <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
           <tbody>
             <tr data-entry="manifest_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/manifest_check.py"><code>manifest_check.py</code></a></td><td>Validates <code>MANIFEST.toml</code> and scans the tree for secrets or private markers. Run before every commit.<br><code>python3 tools/manifest_check.py</code></td></tr>
@@ -75,9 +79,10 @@ wayslate doctor examples/team</code></pre>
         </table>
       </div>
 
-      <h2>4. Cooperative Team Guards (<code>modules/team/tools/</code>)</h2>
+      <h2>4. Cooperative team guards (<code>modules/team/tools/</code>)</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Git guards for teams</caption>
           <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
           <tbody>
             <tr data-entry="cooperative_branch_guard"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/cooperative_branch_guard.py"><code>cooperative_branch_guard.py</code></a></td><td>Checks single-checkout, provider identity, and contributor <code>user/&lt;login&gt;</code> branch ownership.<br><code>python3 modules/team/tools/cooperative_branch_guard.py --help</code></td></tr>

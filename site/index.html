@@ -15,18 +15,18 @@
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="An ink drawing of a mountain valley with an orange trail that leads to an orange sun.">
   <meta name="twitter:card" content="summary_large_image">
-  <script>
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="css/style.css">
@@ -36,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="index.html">
-        <img class="logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -46,25 +46,24 @@
         <a href="index.html#demos">Examples</a>
         <a href="index.html#quickstart">Get started</a>
         <a href="docs.html">Docs</a>
-        <a href="index.html#privacy">Site privacy</a>
         <a href="enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="intro wrap">
+    <section class="intro wrap" aria-labelledby="introTitle">
       <div>
-        <h1>Borrow every mind.<br>Belong to none.</h1>
+        <h1 id="introTitle">Borrow every mind.<br>Belong to none.</h1>
         <p>Wayslate is an open-source way to take your work from one AI to another. Your notes, decisions and rules stay in files you control.</p>
-        <p>In technical terms: a local-first, federated context and learning environment. <a class="inline-link" href="docs/about.html#sec-what-local-first-federated-and-learning-mean">What that means</a></p>
+        <p>In technical terms: a local-first, federated context and learning environment. <a href="docs/about.html#sec-what-local-first-federated-and-learning-mean">What that means</a></p>
         <div class="actions">
           <a class="primary" href="#quickstart">Get started <span aria-hidden="true">→</span></a>
-          <a href="#demos">See examples ↓</a>
+          <a href="#demos">See examples <span aria-hidden="true">↓</span></a>
         </div>
         <p class="byline"><a href="docs/cli-reference.html">0.24.0 · Apache 2.0 open source</a><br>No account. No usage reports. <a href="#privacy">Site privacy</a></p>
       </div>
@@ -80,7 +79,7 @@
           <p><strong>You stay in charge.</strong> During your chats, the assistant keeps Context up to date and drafts proposals. Rules, skills and your real files change only when you say yes. Nothing runs in the background.</p>
           <p><strong>It learns in plain text.</strong> What it learns is a line you can read, edit or delete. No AI model is trained.</p>
           <p><strong>Just talk to it:</strong> “Check where we left off.” “Save this as a rule.” “Turn this into a skill.” “Audit this before we ship.”</p>
-          <p><a class="inline-link" href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide →</a></p>
+          <p><a class="more" href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide</a></p>
         </div>
         <div id="demos">
           <h2>What carries over?</h2>
@@ -113,15 +112,33 @@
       </div>
     </section>
 
+    <section class="wrap chapter" id="setups">
+      <h2>How do you use AI?</h2>
+      <p>Pick the line that sounds like you. If two fit, use both: every setup shares the same files.</p>
+<!-- build:setups -->
+      <ul class="setups">
+        <li><a href="docs/start-with-ai.html">One AI in a web chat</a> <span>Nothing to install. Paste one prompt, choose a folder, and any other chat can continue from there.</span> <small>The setup prompt and a folder</small></li>
+        <li><a href="docs/local-models.html">One small model on my computer</a> <span>About 4B to 9B. Short files, short rules, and checks that do not depend on the model.</span> <small>Lite, rule cards and hooks</small></li>
+        <li><a href="docs/quickstart.html">One larger model on my computer</a> <span>About 27B to 35B. A full workspace with offline search and answers you can trace to a line.</span> <small>Full, cited search and hooks</small></li>
+        <li><a href="docs/private-documents.html">A cloud AI for a private document</a> <span>Replace the names on your device, check the copy, send it after your yes, and put the names back yourself.</span> <small>scrub-rehydrate, optional</small></li>
+        <li><a href="docs/parallel-chats.html">Several AI chats at the same time</a> <span>One writer per file, short messages that stand alone, and approvals that stay with you.</span> <small>peer-threads, optional</small></li>
+        <li><a href="docs/choose-your-setup.html#sec-cheap-first-stronger-when-needed">The cheapest model that does the job</a> <span>Start with scripts and small models. Move up only when a check fails, and only after your yes.</span> <small>Core rule 9 and local-model-run</small></li>
+        <li><a href="docs/team-mode.html">A team or a company</a> <span>Shared rules, one branch per person, and a person who approves every change that affects everybody.</span> <small>Team workspace and review</small></li>
+      </ul>
+<!-- /build:setups -->
+      <a class="more" href="docs/choose-your-setup.html">Compare the setups side by side</a>
+    </section>
+
     <section class="wrap chapter" id="quickstart">
       <h2>Get started</h2>
       <p>Make two choices: the size, and how you run it. Every combination uses the same files, so you can start small and grow in the same folder.</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Size</th><th>In a chat (no terminal)</th><th>Portable (<code>wayslate.pyz</code>)</th><th>Installed (<code>wayslate</code>)</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Lite</strong><br>Small personal projects and small local models</td><td>Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">one-text Lite Web prompt</a> into any chat</td><td><code>python3 wayslate.pyz start ~/my-notes --profile lite</code></td><td><code>wayslate start ~/my-notes --profile lite</code></td></tr>
-            <tr><td><strong>Full</strong><br>Several projects, teams and connected AI apps</td><td>Paste the prompt below into a chat that can open links</td><td><code>python3 wayslate.pyz start ~/my-project</code></td><td><code>wayslate start ~/my-project</code></td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="sizesCaption" tabindex="0" data-scroller>
+        <table role="table">
+          <caption class="sr-only" id="sizesCaption">How to start each size, by way to run it</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">In a chat (no terminal)</th><th scope="col" role="columnheader">Portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">Installed (<code>wayslate</code>)</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="In a chat (no terminal)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">one-text Lite Web prompt</a> into any chat</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-notes <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams and connected AI apps</th><td role="cell" data-label="In a chat (no terminal)">Paste the prompt below into a chat that can open links</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-project</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start ~/my-project</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -130,26 +147,34 @@
           <h3>In a chat (nothing to install)</h3>
           <p>The easiest way to begin. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
           <div class="setup-prompt">
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub ↗</a>
+<!-- build:setup-prompt -->
+            <div class="code-block prompt-block"><div class="code-head"><span>Setup prompt</span></div><pre tabindex="0" role="group" aria-label="Setup prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md</code></pre>
+        </div>
+<!-- /build:setup-prompt -->
           </div>
-          <a href="docs/start-with-ai.html">Get started in a chat →</a>
+          <a class="more" href="docs/start-with-ai.html">Get started in a chat</a>
+          <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub</a>
         </article>
         <article id="local-setup">
           <h3>In a terminal</h3>
-          <p>Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a class="inline-link" href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
-          <div class="code-block local-code">
+          <p>Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release</a>.</p>
+          <div class="code-block">
             <div class="code-head">
-              <div class="installers" role="group" aria-label="Wayslate runtime mode">
+              <div class="installers" role="group" aria-label="How to install Wayslate">
                 <button type="button" aria-pressed="true" data-install="pipx install wayslate&#10;wayslate start ~/my-project">pipx</button>
                 <button type="button" aria-pressed="false" data-install="uv tool install wayslate&#10;wayslate start ~/my-project">uv</button>
                 <button type="button" aria-pressed="false" data-install="python3 wayslate.pyz start ~/my-project">pyz</button>
               </div>
-              <button type="button" class="copy-mini" aria-live="polite" data-copy>Copy</button>
+              <button type="button" class="copy-mini" data-copy aria-label="Copy: install and start Wayslate">Copy</button>
             </div>
-            <pre><code id="installCommand">pipx install wayslate
+            <pre tabindex="0" role="group" aria-label="Install and start Wayslate" data-scroller><code id="installCommand">pipx install wayslate
 wayslate start ~/my-project</code></pre>
           </div>
-          <a href="docs/quickstart.html">CLI quickstart →</a>
+          <noscript><p>With uv, the first line is <code>uv tool install wayslate</code>. With the single file, one line is enough: <code>python3 wayslate.pyz start ~/my-project</code>.</p></noscript>
+          <a class="more" href="docs/quickstart.html">CLI quickstart</a>
         </article>
       </div>
     </section>
@@ -158,7 +183,9 @@ wayslate start ~/my-project</code></pre>
       <div>
         <h2>Help for small models</h2>
         <p>Small models skip instructions and fill gaps with guesses. Long chats lose your rules. The Lite size starts with one file of at most 1,000 bytes that says what to read first and never to invent a missing value.</p>
-        <a href="docs/client-hooks.html">Connect your AI client →</a>
+        <p>The smallest size we recommend is about 4B, with checks that run outside the model. We do not recommend 1B.</p>
+        <a class="more" href="docs/local-models.html">See what we tested</a>
+        <a class="more" href="docs/client-hooks.html">Connect your AI client</a>
       </div>
       <div>
         <p><strong>Optional reminders.</strong> Your AI client can bring your rules back when a chat starts and after it is compacted, and show a short rule when a request needs it.</p>
@@ -171,7 +198,7 @@ wayslate start ~/my-project</code></pre>
       <div>
         <h2>Privacy and open source</h2>
         <p>Wayslate doesn’t send usage reports to its developers. You can inspect the code and run it on your own machine, with a local model and local files.</p>
-        <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache License 2.0 ↗</a>
+        <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache License 2.0</a>
       </div>
       <div class="privacy-notes">
         <details>
@@ -180,7 +207,7 @@ wayslate start ~/my-project</code></pre>
         </details>
         <details>
           <summary>What leaves my device?</summary>
-          <p>The setup prompt asks your assistant to read public files from GitHub. An online update check contacts GitHub too. Cloud assistants, remote search models and storage services receive the data you use with them. Their own privacy policies apply.</p>
+          <p>The setup prompt asks your assistant to read public files from GitHub. An online update check contacts GitHub too. Cloud assistants, remote search models and storage services receive the data you use with them. Their own privacy policies apply. For a private document, <a href="docs/private-documents.html">remove the names on your device first</a>.</p>
         </details>
         <details>
           <summary>Does this website track me?</summary>
@@ -193,10 +220,11 @@ wayslate start ~/my-project</code></pre>
       <div>
         <h2>Documentation</h2>
         <p>Start with the plain-language beginner guide, or jump straight to what you need.</p>
-        <a href="docs.html">Open the manual →</a>
+        <a class="more" href="docs.html">Open the manual</a>
       </div>
       <nav aria-label="Guides">
         <a href="docs/new-to-wayslate.html">New to AI? Start here</a>
+        <a href="docs/choose-your-setup.html">Choose your setup</a>
         <a href="docs/learning.html">How a correction becomes a rule</a>
         <a href="docs/skills-overview.html">How skills work</a>
         <a href="docs/storage-overview.html">Storage overview</a>
@@ -205,6 +233,7 @@ wayslate start ~/my-project</code></pre>
         <a href="docs/mcp-integration.html">MCP server and AI clients</a>
         <a href="enterprise.html">For companies and organizations</a>
         <a href="docs/cli-reference.html">CLI command reference</a>
+        <a href="docs/troubleshooting.html">Troubleshooting</a>
       </nav>
     </section>
 
@@ -240,51 +269,56 @@ wayslate start ~/my-project</code></pre>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="docs.html">Docs</a>
-            <a href="index.html#privacy">Site privacy</a>
-            <a href="enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="enterprise.html">For companies</a></li>
+          <li><a href="index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
-  <!-- GLOBAL SEARCH DIALOG (Ctrl+K) -->
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="js/docs-data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

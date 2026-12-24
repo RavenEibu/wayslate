@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/i18n.html">
   <link rel="alternate" type="text/markdown" href="i18n.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Languages: Wayslate Docs">
+  <meta property="og:description" content="Write in any language and get answers in it. Names work in any script, and your project files keep their own language.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/i18n.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,114 +46,137 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-1-three-layer-language-separation" data-toc="sec-1-three-layer-language-separation">1. Three-layer language separation</a></li>
+          <li><a href="#sec-2-configuring-per-user-preferences-humans-toml" data-toc="sec-2-configuring-per-user-preferences-humans-toml">2. Configuring per-user preferences (humans.toml)</a></li>
+          <li><a href="#sec-names-in-any-script-wayslate-human" data-toc="sec-names-in-any-script-wayslate-human">Names in any script (WAYSLATE_HUMAN)</a></li>
+          <li><a href="#sec-3-cli-resolution-precedence-wayslate-lang" data-toc="sec-3-cli-resolution-precedence-wayslate-lang">3. CLI resolution precedence (wayslate lang)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n" aria-current="page">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n" class="active" aria-current="page">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Languages</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-rules">Rules, skills and memory</a></li>
+          <li aria-current="page">Languages</li>
+        </ol>
+      </nav>
+      <h1>Languages</h1>
       <p class="doc-lead">Write in any language and get answers in it. Names work in any script, and your project files keep their own language.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="i18n.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-1-three-layer-language-separation">1. Three-layer language separation</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Layer</th><th>Language Rule</th><th>Why</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Framework Core</strong></td><td>Always English (<code>core/</code>, <code>contracts/</code>, <code>skills/</code>, CLI messages)</td><td>Updates, skills, and schemas remain 100% portable across people, teams, and AI models.</td></tr>
-            <tr><td><strong>Human Conversation</strong></td><td>Defaults to <code>auto</code> (reply in whatever language the human writes)</td><td>Zero configuration required; works in Spanish, English, Chinese, Japanese, French, Portuguese, German, etc.</td></tr>
-            <tr><td><strong>Project Files</strong></td><td>Project's own language (declared in <code>CONTEXT.toml</code> / <code>deployment.json</code>)</td><td>Wayslate never forces a repository to translate its documentation or notes.</td></tr>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who work in more than one language, or whose name has accents or another script.</dd></div><div><dt>You get</dt><dd>Replies in your language, and your name saved the way you write it.</dd></div></dl>
+      <p class="page-tools"><a href="i18n.md">Read as Markdown (.md)</a><button type="button" data-copy-page="i18n.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-1-three-layer-language-separation">1. Three-layer language separation <a class="anchor" href="#sec-1-three-layer-language-separation" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Which language each layer uses, and why</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Layer</th><th scope="col" role="columnheader">Language rule</th><th scope="col" role="columnheader">Why</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Framework Core</strong></th><td role="cell" data-label="Language rule">Always English (<code>core/</code>, <code>contracts/</code>, <code>skills/</code>, CLI messages)</td><td role="cell" data-label="Why">Updates, skills, and schemas remain 100% portable across people, teams, and AI models.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Human Conversation</strong></th><td role="cell" data-label="Language rule">Defaults to <code>auto</code> (reply in whatever language the human writes)</td><td role="cell" data-label="Why">Zero configuration required; works in Spanish, English, Chinese, Japanese, French, Portuguese, German, etc.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Project Files</strong></th><td role="cell" data-label="Language rule">Project's own language (declared in <code>CONTEXT.toml</code> / <code>deployment.json</code>)</td><td role="cell" data-label="Why">Wayslate never forces a repository to translate its documentation or notes.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-2-configuring-per-user-preferences-humans-toml">2. Configuring per-user preferences (<code>humans.toml</code>)</h2>
+      <h2 id="sec-2-configuring-per-user-preferences-humans-toml">2. Configuring per-user preferences (<code>humans.toml</code>) <a class="anchor" href="#sec-2-configuring-per-user-preferences-humans-toml" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Set any BCP 47 tag (such as <code>en-US</code>, <code>es-AR</code>, <code>zh-CN</code>, <code>ja</code>) or keep <code>auto</code> in <code>$WAYSLATE_HOME/config/humans.toml</code>:</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/config/humans.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>[default]
+      <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/humans.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/humans.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/humans.toml" data-scroller><code>[default]
 language = "auto"
 
 [humans.sam]
@@ -153,93 +184,96 @@ name = "Sam"
 language = "es-AR"</code></pre>
       </div>
 
-      <h2 id="sec-names-in-any-script-wayslate-human">Names in any script (<code>WAYSLATE_HUMAN</code>)</h2>
+      <h2 id="sec-names-in-any-script-wayslate-human">Names in any script (<code>WAYSLATE_HUMAN</code>) <a class="anchor" href="#sec-names-in-any-script-wayslate-human" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>When several people share a machine, or your computer login is not your name, set <code>WAYSLATE_HUMAN</code>. It accepts any alphabet:</p>
-      <div class="code-block">
-        <div class="code-head"><span>Choose who is working</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>export WAYSLATE_HUMAN="Zoë"
-wayslate lang --json</code></pre>
+      <div class="code-block"><div class="code-head"><span>Choose who is working</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Choose who is working">Copy</button></div><pre tabindex="0" role="group" aria-label="Choose who is working" data-scroller><code>export WAYSLATE_HUMAN="Zoë"
+wayslate lang <span class="nw">--json</span></code></pre>
       </div>
-      <p><code>wayslate start --owner "Zoë"</code> saves that name for your current login. Matching ignores capital letters and repeated spaces. Accents count: add <code>"zoe"</code> to <code>aliases</code> in <code>humans.toml</code> if you type it both ways. Two people cannot share an alias. This setting chooses preferences only. Access to private search folders always follows the computer login.</p>
+      <p><code>wayslate start <span class="nw">--owner</span> "Zoë"</code> saves that name for your current login. Matching ignores capital letters and repeated spaces. Accents count: add <code>"zoe"</code> to <code>aliases</code> in <code>humans.toml</code> if you type it both ways. Two people cannot share an alias. This setting chooses preferences only. Access to private search folders always follows the computer login.</p>
 
-      <h2 id="sec-3-cli-resolution-precedence-wayslate-lang">3. CLI resolution precedence (<code>wayslate lang</code>)</h2>
-      <p><code>wayslate lang [--human LOGIN] [--json]</code> resolves the active human in strict order:</p>
+      <h2 id="sec-3-cli-resolution-precedence-wayslate-lang">3. CLI resolution precedence (<code>wayslate lang</code>) <a class="anchor" href="#sec-3-cli-resolution-precedence-wayslate-lang" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>wayslate lang [<span class="nw">--human</span> LOGIN] [<span class="nw">--json</span>]</code> resolves the active human in strict order:</p>
       <ol>
-        <li>Explicit <code>--human LOGIN</code> flag</li>
+        <li>Explicit <code><span class="nw">--human</span> LOGIN</code> flag</li>
         <li><code>WAYSLATE_HUMAN</code> environment variable</li>
         <li><code>AGENT_HUMAN</code> environment variable (legacy fallback)</li>
         <li>Current OS login</li>
         <li>Fallback to <code>[default].language</code> in <code>humans.toml</code>, and finally <code>auto</code></li>
       </ol>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate lang
-wayslate lang --human sam --json</code></pre>
+      <div class="code-block"><div class="code-head"><span>Show who is working and their language</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Show who is working and their language">Copy</button></div><pre tabindex="0" role="group" aria-label="Show who is working and their language" data-scroller><code>wayslate lang
+wayslate lang <span class="nw">--human</span> sam <span class="nw">--json</span></code></pre>
       </div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="fleet-rollout.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Machines, fleets and upgrades</span></a>
-        <a class="pager-card next" href="cli-reference.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">CLI command reference (37)</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/i18n.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="skills-catalog.html"><span>Previous</span> Optional skill catalog (102)</a><a class="pager-next" rel="next" href="storage-overview.html"><span>Next</span> Storage overview</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-three-layer-language-separation" class="" data-toc="sec-1-three-layer-language-separation">1. Three-layer language separation</a></li>
-        <li><a href="#sec-2-configuring-per-user-preferences-humans-toml" class="" data-toc="sec-2-configuring-per-user-preferences-humans-toml">2. Configuring per-user preferences (humans.toml)</a></li>
-        <li><a href="#sec-names-in-any-script-wayslate-human" class="" data-toc="sec-names-in-any-script-wayslate-human">Names in any script (WAYSLATE_HUMAN)</a></li>
-        <li><a href="#sec-3-cli-resolution-precedence-wayslate-lang" class="" data-toc="sec-3-cli-resolution-precedence-wayslate-lang">3. CLI resolution precedence (wayslate lang)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-1-three-layer-language-separation" data-toc="sec-1-three-layer-language-separation">1. Three-layer language separation</a></li>
+          <li><a href="#sec-2-configuring-per-user-preferences-humans-toml" data-toc="sec-2-configuring-per-user-preferences-humans-toml">2. Configuring per-user preferences (humans.toml)</a></li>
+          <li><a href="#sec-names-in-any-script-wayslate-human" data-toc="sec-names-in-any-script-wayslate-human">Names in any script (WAYSLATE_HUMAN)</a></li>
+          <li><a href="#sec-3-cli-resolution-precedence-wayslate-lang" data-toc="sec-3-cli-resolution-precedence-wayslate-lang">3. CLI resolution precedence (wayslate lang)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

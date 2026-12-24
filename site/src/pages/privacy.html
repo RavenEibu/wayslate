@@ -1,30 +1,41 @@
-<h2>1. Optional private-state adapter (<code>modules/private-state/</code>)</h2>
-      <p>Default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes do not require a private-state server. When you want isolated per-user working state (personal agenda pointers, local host references, private promotion candidates), <code>modules/private-state/</code> provides three optional building blocks:</p>
+<div class="callout">
+        <div class="callout-title">Which part do you need?</div>
+        <ul>
+          <li><strong>Sharing or committing something?</strong> Go to <a href="#privacy/3-shared-retrieval-commit-time-secret-scanning">shared retrieval and secret scanning</a>.</li>
+          <li><strong>Sending a private document to a cloud AI?</strong> Read <a href="#private-documents">Private documents and a cloud AI</a>.</li>
+          <li><strong>Wondering what Wayslate writes on your computer?</strong> See <a href="#privacy/4-files-outside-your-workspace">files outside your workspace</a>.</li>
+        </ul>
+      </div>
+
+      <h2>1. Optional private-state adapter (<code>modules/private-state/</code>)</h2>
+      <p>Most people can skip this section. The default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), <code>modules/private-state/</code> has three optional parts:</p>
       <ul>
-        <li><code>seat-context.schema.json</code>: JSON Schema (Draft 2020-12) for a user's private <code>SeatContext</code> snapshot.</li>
-        <li><code>reconcile.py</code> (<code>F-021</code>): Optimistic multi-writer reconciliation (<code>STALE_BASE</code> -&gt; disjoint auto-reconcile or explicit <code>STALE_BASE_CONFLICT</code>).</li>
-        <li><code>acl_gateway.py</code> (<code>F-022</code>): Provider-neutral Identity/ACL/Gateway interface enforcing <code>CROSS_USER_PRIVATE_ISOLATION</code>.</li>
+        <li><code>seat-context.schema.json</code>: the format of one person's private state, a <code>SeatContext</code> (JSON Schema, Draft 2020-12).</li>
+        <li><code>reconcile.py</code> (<code>F-021</code>): merges changes from several writers. If one started from old data (<code>STALE_BASE</code>), changes to different fields merge by themselves, and changes to the same field stop with an explicit <code>STALE_BASE_CONFLICT</code>.</li>
+        <li><code>acl_gateway.py</code> (<code>F-022</code>): decides who may read what, for any provider, and enforces <code>CROSS_USER_PRIVATE_ISOLATION</code>: nobody reads another person's private state.</li>
       </ul>
-      <p>Every material transition in private seat state follows a strict write-ahead log (WAL) order under <code>seat/wal/</code>: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. Unavailability of private state never blocks reading shared project context.</p>
+      <p>Each change is written to a log under <code>seat/wal/</code> before the state itself, in this order: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.</p>
 
       <h2>2. Provenance-preserving privacy projection (<code>wayslate privacy-check</code>)</h2>
-      <p>When exporting evidence from private environments to shared or public repositories, blind redaction destroys auditability. <code>wayslate privacy-check</code> (powered by <code>tools/privacy_project.py</code>) keeps immutable commit SHAs and content digests intact while aliasing private hostnames, local paths, and credentials:</p>
+      <p>Sometimes you must show that something happened without showing where. Blacking out a record by hand also destroys the proof. <code>wayslate privacy-check</code> (<code>tools/privacy_project.py</code>) keeps the parts that prove the source, such as commit SHAs and content digests, and replaces private computer names, local paths and credentials.</p>
       <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Hide private details in an evidence file</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas</code></pre>
       </div>
 
       <p>Prepare <code>evidence.json</code> with a record such as <code>{"evidence_id":"demo-1","path":"notes.md","text":"draft"}</code>. Use a JSON array of protected strings such as <code>["internal-only"]</code> for the registry. Keep the private, nonempty salt file outside shared storage. You can repeat <code>--registry</code> to combine lists.</p>
       <p>Inspect the output before sharing. Expect the original ID, a path starting with <code>loc-</code>, and <code>[REDACTED]</code> for the text. Unknown fields cause rejection. A summary still needs human review.</p>
+      <p>This works on structured records. For the text of a document, use <a href="#private-documents">the five phases for private documents</a>.</p>
+
       <h2 data-slug="3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</h2>
       <ul>
-        <li><strong><code>wayslate ask --shared</code>:</strong> Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.</li>
-        <li><strong><code>wayslate learn</code>:</strong> Scans stdin for API keys, tokens, and private markers; fails closed with exit code <code>3</code> and line numbers.</li>
+        <li><strong><code>wayslate ask --shared</code>:</strong> answers from shared folders only. It leaves out private roots and any passage that mentions a folder the others cannot open. Private words do not even influence the order of the results.</li>
+        <li><strong><code>wayslate learn</code>:</strong> looks for API keys, tokens and private markers before it saves a lesson. If it finds one, it stops with exit code <code>3</code> and gives the line numbers.</li>
         <li><strong><code>wayslate rules scan-output --staged</code>:</strong> Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a> and set <code>scan_output = true</code> in your <a href="#configuration/model-controls-and-commit-format">controls</a>. It is <a href="#gates">not a full secret scanner</a>.</li>
         <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. <code>wayslate check</code> also runs it in a repository that has a <code>MANIFEST.toml</code>. No commit starts it for you.</li>
       </ul>
 
-      <h2>4. Files outside your workspace</h2>
+      <h2 data-slug="4-files-outside-your-workspace">4. Files outside your workspace</h2>
       <p>These commands use other folders. None of them writes to your workspace.</p>
       <ul>
         <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>

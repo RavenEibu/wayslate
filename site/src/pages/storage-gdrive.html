@@ -3,7 +3,7 @@
 
       <h2>Example finance connector manifest</h2>
       <div class="code-block">
-        <div class="code-head"><span>JSON // finance-gdrive.connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>JSON: finance-gdrive.connector.json</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>{
   "schema_version": "wayslate-storage-connector/v1",
   "connector_id": "finance-gdrive",
@@ -43,16 +43,16 @@
 
       <h2>Safety without Git branches</h2>
       <ul>
-        <li>OAuth tokens stay inside the external Drive MCP runtime or OS keyring (<code>oauth_external_connector</code>). Inline tokens fail schema validation and <code>wayslate doctor</code>.</li>
+        <li>Your Google sign-in stays in the Drive connector or in your computer's keyring (<code>oauth_external_connector</code>). A token written in the file fails the check of <code>wayslate doctor</code>.</li>
         <li>Before citing or staging an update, ask the connector for the current revision. Treat an unavailable revision as unverified.</li>
-        <li>Agents write suggested budget changes, category rules, or lessons into <code>proposals/</code> (or <code>PROPOSALS.md</code>) instead of mutating live spreadsheets directly.</li>
+        <li>The assistant writes suggested budget changes, category rules and lessons in <code>proposals/</code> (or <code>PROPOSALS.md</code>). It does not edit your live spreadsheets.</li>
         <li>For local search, keep reviewed exports in a separate folder and <a href="#knowledge">register it as a root</a>. Include <code>*.csv</code> explicitly for plain text CSV files. Local citations identify the exported bytes. Check the live revision in Drive before acting.</li>
       </ul>
 
       <h2>Runnable synthetic example</h2>
       <p>Inspect <code>examples/personal-gdrive/</code> for a complete non-Git workspace with the 5 starter files, a self-contained <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>:</p>
       <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Check the example workspace</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate doctor examples/personal-gdrive
 wayslate slice examples/personal-gdrive/CONTEXT.md --outline</code></pre>
       </div>

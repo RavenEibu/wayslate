@@ -15,18 +15,18 @@
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="An ink drawing of a mountain valley with an orange trail that leads to an orange sun.">
   <meta name="twitter:card" content="summary_large_image">
-  <script>
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="css/style.css">
@@ -36,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="index.html">
-        <img class="logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -46,13 +46,12 @@
         <a href="index.html#demos">Examples</a>
         <a href="index.html#quickstart">Get started</a>
         <a href="docs.html">Docs</a>
-        <a href="index.html#privacy">Site privacy</a>
-        <a href="enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="enterprise.html" aria-current="page">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
@@ -63,14 +62,46 @@
       <h2>Shared work</h2>
       <div>
         <p>Keep each task’s drafts separate. Review a proposed change against the exact revision before adopting it as a team rule. Keep personal preferences outside the shared workspace.</p>
-        <a href="docs/team-mode.html">Working with a team →</a>
+        <p>Each person works on their own branch with the AI they prefer. An agent proposes, and a person merges.</p>
+        <a class="more" href="docs/team-mode.html">Working with a team</a>
       </div>
     </section>
     <section>
       <h2>Data and deployment</h2>
       <div>
         <p>Choose where files live and which models may process them. Use local tools for offline search and checks, or connect services approved by your organization. Review their access and retention settings before sharing data.</p>
-        <a href="docs/execution-modes.html">Execution modes and privacy →</a>
+        <p>Wayslate is not a hosted service, and it sends no usage reports. Files stay in the storage you choose: Git, a shared drive, or a computer with no network.</p>
+        <a class="more" href="docs/execution-modes.html">Execution modes and privacy</a>
+        <a class="more" href="docs/storage-overview.html">Storage overview</a>
+      </div>
+    </section>
+    <section>
+      <h2>Checks before something leaves</h2>
+      <div>
+        <p>Your team can check commits, drafts and replies for card numbers, private keys, well-known tokens, passwords written next to their name, and the words you list. A check that could not read its input reports an error, not a clean result.</p>
+        <p>For a private document, an optional procedure replaces the names on the device before a cloud AI sees the text, and puts them back afterward.</p>
+        <p><strong>What these checks are not:</strong> they are not a full secret scanner or a boundary against a determined program, and Wayslate does not certify HIPAA, GDPR or any other compliance. Keep the permissions of your systems as the real control.</p>
+        <a class="more" href="docs/gates.html">Evidence and safety checks</a>
+        <a class="more" href="docs/private-documents.html">Private documents and a cloud AI</a>
+      </div>
+    </section>
+    <section>
+      <h2>Upgrades you control</h2>
+      <div>
+        <p>Preview an upgrade for one computer or for many repositories. A rollout opens pull requests, keeps the files your teams own and reports a conflict instead of forcing the change. Only a published release reaches your repositories.</p>
+        <a class="more" href="docs/fleet-rollout.html">Machines, fleets and upgrades</a>
+      </div>
+    </section>
+    <section>
+      <h2>Before a pilot</h2>
+      <div>
+        <ol>
+          <li>Choose one project, one owner and one person who reviews changes.</li>
+          <li>Decide which models may read which files, and write it down as a project rule.</li>
+          <li>Test access with a second account. A protected branch alone does not prove that people are isolated from each other.</li>
+          <li>Try the <a href="docs/first-answer.html">five-minute citation exercise</a>, so everyone has seen an outdated answer fail.</li>
+          <li>List the words that must never leave, and run the checks on a real draft.</li>
+        </ol>
       </div>
     </section>
     <section>
@@ -79,9 +110,9 @@
         <p>The Apache License 2.0 allows commercial use of Wayslate under its terms. You can use it in your organization without buying a separate license. If you redistribute it, follow the license and notice requirements.</p>
         <p>The license reserves trademark rights, with limited exceptions for attribution. Check the project notice before using the Wayslate name or artwork.</p>
         <nav aria-label="License documents">
-          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">License ↗</a>
-          <a href="https://github.com/RavenEibu/wayslate/blob/main/NOTICE.md">Brand notice ↗</a>
-          <a href="https://github.com/RavenEibu/wayslate/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices ↗</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">License</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/NOTICE.md">Brand notice</a>
+          <a href="https://github.com/RavenEibu/wayslate/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
         </nav>
       </div>
     </section>
@@ -89,59 +120,64 @@
       <h2>Talk to the maintainer</h2>
       <div>
         <p>For help planning a rollout, building a custom connector or discussing separate commercial terms, email the maintainer directly.</p>
-        <a href="mailto:arcemartinez.agustin@gmail.com?subject=Wayslate%20Enterprise%20Inquiry">Email the maintainer (opens your mail app) →</a>
+        <a class="more" href="mailto:arcemartinez.agustin@gmail.com?subject=Wayslate%20Enterprise%20Inquiry">Email the maintainer (opens your mail app)</a>
       </div>
     </section>
-    <a href="index.html">← Back to Wayslate</a>
+    <a class="back" href="index.html">Back to Wayslate</a>
   </main>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="docs.html">Docs</a>
-            <a href="index.html#privacy">Site privacy</a>
-            <a href="enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="enterprise.html">For companies</a></li>
+          <li><a href="index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
-  <!-- GLOBAL SEARCH DIALOG (Ctrl+K) -->
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="js/docs-data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

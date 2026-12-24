@@ -2,6 +2,10 @@
 
 > Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
 
+- **For:** People who use AI in a chat and do not want a terminal.
+- **You get:** A folder with five items that any AI can continue from.
+- **You need:** A chat that can open links, and a place to save files.
+
 HTML page: `start-with-ai.html`
 
 New to AI tools? Read [New to AI? Start here](new-to-wayslate.md) first. It explains what to expect and how rules and skills work. Already have a workspace? [Verify an answer](first-answer.md), [find a skill](skills-active.md), [connect an editor](mcp-integration.md) or [troubleshoot a problem](troubleshooting.md).

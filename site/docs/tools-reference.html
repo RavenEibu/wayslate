@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tools and safety guards: Wayslate Docs</title>
-  <meta name="description" content="Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.">
+  <meta name="description" content="Every Python tool behind Wayslate (tools/) and the Git guards for teams (modules/team/tools/), with its source and how to run it.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/tools-reference.html">
   <link rel="alternate" type="text/markdown" href="tools-reference.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Tools and safety guards: Wayslate Docs">
+  <meta property="og:description" content="Every Python tool behind Wayslate (tools/) and the Git guards for teams (modules/team/tools/), with its source and how to run it.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/tools-reference.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,259 +46,286 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-why-deterministic-tools-instead-of-prompts" data-toc="sec-why-deterministic-tools-instead-of-prompts">Why deterministic tools instead of prompts?</a></li>
+          <li><a href="#sec-trace-a-decision-from-request-to-evidence" data-toc="sec-trace-a-decision-from-request-to-evidence">Trace a decision from request to evidence</a></li>
+          <li><a href="#sec-1-routing-discovery-context-compilation-tools" data-toc="sec-1-routing-discovery-context-compilation-tools">1. Routing, discovery &amp; context compilation (tools/)</a></li>
+          <li><a href="#sec-2-authority-evidence-freshness-privacy-gates-tools" data-toc="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, evidence, freshness &amp; privacy gates (tools/)</a></li>
+          <li><a href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" data-toc="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, hygiene, packaging &amp; lifecycle (tools/)</a></li>
+          <li><a href="#sec-4-cooperative-team-guards-modules-team-tools" data-toc="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative team guards (modules/team/tools/)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference" class="active" aria-current="page">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference" aria-current="page">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Reference</div>
-      <h1 tabindex="-1">Tools and safety guards</h1>
-      <p class="doc-lead">Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="tools-reference.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-why-deterministic-tools-instead-of-prompts">Why deterministic tools instead of prompts?</h2>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-reference">Reference</a></li>
+          <li aria-current="page">Tools and safety guards</li>
+        </ol>
+      </nav>
+      <h1>Tools and safety guards</h1>
+      <p class="doc-lead">Every Python tool behind Wayslate (<code>tools/</code>) and the Git guards for teams (<code>modules/team/tools/</code>), with its source and how to run it.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>Developers who want to read, run or reuse the code behind a command.</dd></div><div><dt>You get</dt><dd>A link to each source file and its entry point.</dd></div></dl>
+      <p class="page-tools"><a href="tools-reference.md">Read as Markdown (.md)</a><button type="button" data-copy-page="tools-reference.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-why-deterministic-tools-instead-of-prompts">Why deterministic tools instead of prompts? <a class="anchor" href="#sec-why-deterministic-tools-instead-of-prompts" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A prompt asks a model to remember a rule. A tool applies it the same way every time, and you can test its answer. That is why finding the right file, checking a citation and stopping a risky action are code.</p>
       <p>Use <a href="cli-reference.html">the CLI</a> for everyday tasks. The tables link each implementation to its source and show a command or Python interface. Run relative script paths from a Wayslate checkout. Library modules have no standalone command. Running a module as a script can exit silently without checking anything.</p>
-      <h2 id="sec-trace-a-decision-from-request-to-evidence">Trace a decision from request to evidence</h2>
+      <h2 id="sec-trace-a-decision-from-request-to-evidence">Trace a decision from request to evidence <a class="anchor" href="#sec-trace-a-decision-from-request-to-evidence" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Imagine a teammate asks whether retries can create duplicate invoices. From a checkout, locate the task first and inspect its structure before reading more.</p>
-      <div class="code-block" data-example="billing">
-        <div class="code-head"><span>Follow the billing example</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate route --root examples/team --query invoice-idempotency
-wayslate slice examples/team/tasks/invoice-idempotency/current.md --outline
+      <div class="code-block" data-example="billing"><div class="code-head"><span>Follow the billing example</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Follow the billing example">Copy</button></div><pre tabindex="0" role="group" aria-label="Follow the billing example" data-scroller><code>wayslate route <span class="nw">--root</span> examples/team <span class="nw">--query</span> invoice-idempotency
+wayslate slice examples/team/tasks/invoice-idempotency/current.md <span class="nw">--outline</span>
 wayslate doctor examples/team</code></pre>
       </div>
-      <p>Expect project <code>billing-api</code> and task <code>tasks/invoice-idempotency/current.md</code>. Resolve that path inside the example folder. Use a heading from the outline with <code>--section</code> to inspect the exact text. The doctor checks the workspace. To establish whether the service actually rejects duplicates, you still need runtime evidence.</p>
+      <p>Expect project <code>billing-api</code> and task <code>tasks/invoice-idempotency/current.md</code>. Resolve that path inside the example folder. Use a heading from the outline with <code><span class="nw">--section</span></code> to inspect the exact text. The doctor checks the workspace. To establish whether the service actually rejects duplicates, you still need runtime evidence.</p>
 
-      <h2 id="sec-1-routing-discovery-context-compilation-tools">1. Routing, Discovery &amp; Context Compilation (<code>tools/</code>)</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
-          <tbody>
-            <tr id="sec-route_context" data-entry="route_context"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/route_context.py"><code>route_context.py</code></a></td><td>Deterministic project and task routing against <code>CONTEXT.toml</code>.<br><code>wayslate route --root . --check</code></td></tr>
-            <tr id="sec-bounded_discovery" data-entry="bounded_discovery"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/bounded_discovery.py"><code>bounded_discovery.py</code></a></td><td>Read-only enrollment hints from one explicitly approved directory.<br><code>wayslate discover --root . --max-depth 2 --max-files 100</code></td></tr>
-            <tr id="sec-context_compiler" data-entry="context_compiler"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_compiler.py"><code>context_compiler.py</code></a></td><td>Python library for client builders, not a <code>wayslate</code> command. Deterministic context compiler: pure, non-authorizing planning over host-bound snapshots.<br>Use ContextPlan to inspect the selected inputs and why an optional module was deferred.</td></tr>
-            <tr id="sec-context_slice" data-entry="context_slice"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_slice.py"><code>context_slice.py</code></a></td><td>Deterministic, literal Markdown capsule slicer with verified line bounds and SHA-256 digests.<br><code>wayslate slice context.md --outline</code></td></tr>
-            <tr id="sec-phase_context_plan" data-entry="phase_context_plan"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/phase_context_plan.py"><code>phase_context_plan.py</code></a></td><td>Phase-scoped section pointer planner for bounded-context runs.<br>Use select_phase to request just the section pointers for the current stage.</td></tr>
-            <tr id="sec-output_profile" data-entry="output_profile"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/output_profile.py"><code>output_profile.py</code></a></td><td>Output token profiles and delta-first compaction verifier (forbids silent truncation).<br><code>python3 tools/output_profile.py --help</code></td></tr>
-            <tr id="sec-partition_evidence" data-entry="partition_evidence"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/partition_evidence.py"><code>partition_evidence.py</code></a></td><td>Partitions JSON arrays or JSONL streams into byte-bounded chunks.<br><code>python3 tools/partition_evidence.py --help</code></td></tr>
+      <h2 id="sec-1-routing-discovery-context-compilation-tools">1. Routing, discovery &amp; context compilation (<code>tools/</code>) <a class="anchor" href="#sec-1-routing-discovery-context-compilation-tools" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Tools for routing, discovery and context</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Tool and source</th><th scope="col" role="columnheader">Purpose and entry point</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-route_context" data-entry="route_context"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/route_context.py"><code>route_context.py</code></a></th><td role="cell">Deterministic project and task routing against <code>CONTEXT.toml</code>.<br><code>wayslate route <span class="nw">--root</span> . <span class="nw">--check</span></code></td></tr>
+            <tr role="row" id="sec-bounded_discovery" data-entry="bounded_discovery"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/bounded_discovery.py"><code>bounded_discovery.py</code></a></th><td role="cell">Read-only enrollment hints from one explicitly approved directory.<br><code>wayslate discover <span class="nw">--root</span> . <span class="nw">--max-depth</span> 2 <span class="nw">--max-files</span> 100</code></td></tr>
+            <tr role="row" id="sec-context_compiler" data-entry="context_compiler"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_compiler.py"><code>context_compiler.py</code></a></th><td role="cell">Python library for client builders, not a <code>wayslate</code> command. Deterministic context compiler: pure, non-authorizing planning over host-bound snapshots.<br>Use ContextPlan to inspect the selected inputs and why an optional module was deferred.</td></tr>
+            <tr role="row" id="sec-context_slice" data-entry="context_slice"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_slice.py"><code>context_slice.py</code></a></th><td role="cell">Deterministic, literal Markdown capsule slicer with verified line bounds and SHA-256 digests.<br><code>wayslate slice context.md <span class="nw">--outline</span></code></td></tr>
+            <tr role="row" id="sec-phase_context_plan" data-entry="phase_context_plan"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/phase_context_plan.py"><code>phase_context_plan.py</code></a></th><td role="cell">Phase-scoped section pointer planner for bounded-context runs.<br>Use select_phase to request just the section pointers for the current stage.</td></tr>
+            <tr role="row" id="sec-output_profile" data-entry="output_profile"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/output_profile.py"><code>output_profile.py</code></a></th><td role="cell">Output token profiles and delta-first compaction verifier (forbids silent truncation).<br><code>python3 tools/output_profile.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-partition_evidence" data-entry="partition_evidence"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/partition_evidence.py"><code>partition_evidence.py</code></a></th><td role="cell">Partitions JSON arrays or JSONL streams into byte-bounded chunks.<br><code>python3 tools/partition_evidence.py <span class="nw">--help</span></code></td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, Evidence, Freshness &amp; Privacy Gates (<code>tools/</code>)</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
-          <tbody>
-            <tr id="sec-authority_workspace" data-entry="authority_workspace"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/authority_workspace.py"><code>authority_workspace.py</code></a></td><td>Authority-first routing and operator-selected executors.<br>Use plan and select_executor to distinguish the source of truth from the machine doing the work.</td></tr>
-            <tr id="sec-evidence_claim_gate" data-entry="evidence_claim_gate"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_claim_gate.py"><code>evidence_claim_gate.py</code></a></td><td>Fail-closed gate preventing promotion of administrative reports into runtime claims.<br><code>python3 tools/evidence_claim_gate.py --help</code></td></tr>
-            <tr id="sec-evidence_contracts" data-entry="evidence_contracts"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_contracts.py"><code>evidence_contracts.py</code></a></td><td>Validates bounded evidence contracts using built-in read-only local probes.<br><code>python3 tools/evidence_contracts.py --help</code></td></tr>
-            <tr id="sec-work_context_freshness" data-entry="work_context_freshness"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a></td><td>Provider-neutral <code>WorkContext</code> freshness gate (<code>STABLE</code>, <code>REVISION_BOUND</code>, <code>RUNTIME_SNAPSHOT</code>, <code>VOLATILE</code>).<br><code>python3 tools/work_context_freshness.py --help</code></td></tr>
-            <tr id="sec-source_coherence" data-entry="source_coherence"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/source_coherence.py"><code>source_coherence.py</code></a></td><td>Inspects Git source/remote topology and gates material source actions.<br><code>python3 tools/source_coherence.py --help</code></td></tr>
-            <tr id="sec-response_checkpoint" data-entry="response_checkpoint"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/response_checkpoint.py"><code>response_checkpoint.py</code></a></td><td>Deterministic response checkpoint independent of provider or topology.<br>Use ResponseFinalizer to check required writes before publishing a response.</td></tr>
-            <tr id="sec-context_epoch" data-entry="context_epoch"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_epoch.py"><code>context_epoch.py</code></a></td><td>Pure <code>uint64</code> context epoch codec and monotonic transition verifier.<br><code>python3 tools/context_epoch.py --help</code></td></tr>
-            <tr id="sec-profile_fit" data-entry="profile_fit"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/profile_fit.py"><code>profile_fit.py</code></a></td><td>Says whether a workspace's first read fits the model window you declared in <code>[model] context_tokens</code>; advice only, never inferred.<br><code>wayslate doctor .</code></td></tr>
-            <tr id="sec-privacy_project" data-entry="privacy_project"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/privacy_project.py"><code>privacy_project.py</code></a></td><td>Projects structured JSON without rewriting immutable commit/hash provenance.<br><code>wayslate privacy-check --help</code></td></tr>
-            <tr id="sec-synthetic_answer_citation_gate" data-entry="synthetic_answer_citation_gate"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/synthetic_answer_citation_gate.py"><code>synthetic_answer_citation_gate.py</code></a></td><td>Literal citation coverage and staleness checker for retrieved answers.<br>Use check_packet on synthetic fixtures. For live drafts use wayslate ask --check.</td></tr>
-            <tr id="sec-eval_integrity" data-entry="eval_integrity"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/eval_integrity.py"><code>eval_integrity.py</code></a></td><td>Checks evaluation bundles against independent holdout pins.<br><code>python3 tools/eval_integrity.py --help</code></td></tr>
+      <h2 id="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, evidence, freshness &amp; privacy gates (<code>tools/</code>) <a class="anchor" href="#sec-2-authority-evidence-freshness-privacy-gates-tools" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Tools for authority, evidence, freshness and privacy</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Tool and source</th><th scope="col" role="columnheader">Purpose and entry point</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-authority_workspace" data-entry="authority_workspace"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/authority_workspace.py"><code>authority_workspace.py</code></a></th><td role="cell">Authority-first routing and operator-selected executors.<br>Use plan and select_executor to distinguish the source of truth from the machine doing the work.</td></tr>
+            <tr role="row" id="sec-evidence_claim_gate" data-entry="evidence_claim_gate"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_claim_gate.py"><code>evidence_claim_gate.py</code></a></th><td role="cell">Fail-closed gate preventing promotion of administrative reports into runtime claims.<br><code>python3 tools/evidence_claim_gate.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-evidence_contracts" data-entry="evidence_contracts"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_contracts.py"><code>evidence_contracts.py</code></a></th><td role="cell">Validates bounded evidence contracts using built-in read-only local probes.<br><code>python3 tools/evidence_contracts.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-work_context_freshness" data-entry="work_context_freshness"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a></th><td role="cell">Provider-neutral <code>WorkContext</code> freshness gate (<code>STABLE</code>, <code>REVISION_BOUND</code>, <code>RUNTIME_SNAPSHOT</code>, <code>VOLATILE</code>).<br><code>python3 tools/work_context_freshness.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-source_coherence" data-entry="source_coherence"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/source_coherence.py"><code>source_coherence.py</code></a></th><td role="cell">Inspects Git source/remote topology and gates material source actions.<br><code>python3 tools/source_coherence.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-response_checkpoint" data-entry="response_checkpoint"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/response_checkpoint.py"><code>response_checkpoint.py</code></a></th><td role="cell">Deterministic response checkpoint independent of provider or topology.<br>Use ResponseFinalizer to check required writes before publishing a response.</td></tr>
+            <tr role="row" id="sec-context_epoch" data-entry="context_epoch"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_epoch.py"><code>context_epoch.py</code></a></th><td role="cell">Pure <code>uint64</code> context epoch codec and monotonic transition verifier.<br><code>python3 tools/context_epoch.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-profile_fit" data-entry="profile_fit"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/profile_fit.py"><code>profile_fit.py</code></a></th><td role="cell">Says whether a workspace's first read fits the model window you declared in <code>[model] context_tokens</code>; advice only, never inferred.<br><code>wayslate doctor .</code></td></tr>
+            <tr role="row" id="sec-privacy_project" data-entry="privacy_project"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/privacy_project.py"><code>privacy_project.py</code></a></th><td role="cell">Projects structured JSON without rewriting immutable commit/hash provenance.<br><code>wayslate privacy-check <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-synthetic_answer_citation_gate" data-entry="synthetic_answer_citation_gate"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/synthetic_answer_citation_gate.py"><code>synthetic_answer_citation_gate.py</code></a></th><td role="cell">Literal citation coverage and staleness checker for retrieved answers.<br>Use check_packet on synthetic fixtures. For live drafts use wayslate ask --check.</td></tr>
+            <tr role="row" id="sec-eval_integrity" data-entry="eval_integrity"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/eval_integrity.py"><code>eval_integrity.py</code></a></th><td role="cell">Checks evaluation bundles against independent holdout pins.<br><code>python3 tools/eval_integrity.py <span class="nw">--help</span></code></td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, Hygiene, Packaging &amp; Lifecycle (<code>tools/</code>)</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
-          <tbody>
-            <tr id="sec-manifest_check" data-entry="manifest_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/manifest_check.py"><code>manifest_check.py</code></a></td><td>Validates <code>MANIFEST.toml</code> and scans the tree for secrets or private markers. Run before every commit.<br><code>python3 tools/manifest_check.py</code></td></tr>
-            <tr id="sec-context_doctor" data-entry="context_doctor"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_doctor.py"><code>context_doctor.py</code></a></td><td>Read-only semantic diagnostics for projects, storage connectors, team state, and <code>$WAYSLATE_HOME</code>.<br><code>wayslate doctor .</code></td></tr>
-            <tr id="sec-context_lint" data-entry="context_lint"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_lint.py"><code>context_lint.py</code></a></td><td>Read-only mechanical checks for context repositories.<br><code>wayslate check .</code></td></tr>
-            <tr id="sec-structured_index_check" data-entry="structured_index_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/structured_index_check.py"><code>structured_index_check.py</code></a></td><td>Verifies declared structured-index row counts in <code>CONTEXT.toml</code>.<br><code>python3 tools/structured_index_check.py --help</code></td></tr>
-            <tr id="sec-storage_connector" data-entry="storage_connector"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py"><code>storage_connector.py</code></a></td><td>Manifest validator plus Python reference drivers for local folders and WebDAV. An operator approves each write from a terminal outside any agent session.<br><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></td></tr>
-            <tr id="sec-replay_harness" data-entry="replay_harness"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/replay_harness.py"><code>replay_harness.py</code></a></td><td>Runs the 8 canonical behavioral regression invariants.<br><code>wayslate replay --json</code></td></tr>
-            <tr id="sec-task_threads" data-entry="task_threads"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/task_threads.py"><code>task_threads.py</code></a></td><td>Atomic project/<code>WorkContext</code> task thread ledger.<br><code>wayslate thread list --project atlas --work-context rehearsal</code></td></tr>
-            <tr id="sec-handoff_preflight" data-entry="handoff_preflight"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/handoff_preflight.py"><code>handoff_preflight.py</code></a></td><td>Four-part Active Blocker Protocol and handoff manifest verifier.<br><code>wayslate handoff-check handoff.json</code></td></tr>
-            <tr id="sec-execution_plan" data-entry="execution_plan"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/execution_plan.py"><code>execution_plan.py</code></a></td><td>Lowest-sufficient execution plan and policy composer without mandatory <code>SeatContext</code>.<br><code>wayslate plan --policy policy.json --env env.json --task task.json</code></td></tr>
-            <tr id="sec-onboarding" data-entry="onboarding"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/onboarding.py"><code>onboarding.py</code></a></td><td>Resumable first-run onboarding and deterministic <code>L0-L4</code> blueprint generator.<br><code>wayslate onboard --help</code></td></tr>
-            <tr id="sec-ephemeral_workspace" data-entry="ephemeral_workspace"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/ephemeral_workspace.py"><code>ephemeral_workspace.py</code></a></td><td>Explicit cleanup of individually owned scratch files (never blind directory trees).<br><code>wayslate clean --plan</code></td></tr>
-            <tr id="sec-host_awareness" data-entry="host_awareness"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/host_awareness.py"><code>host_awareness.py</code></a></td><td>Reports configured local host observations and peer reachability.<br><code>wayslate where --json</code></td></tr>
-            <tr id="sec-fleet_dashboard" data-entry="fleet_dashboard"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/fleet_dashboard.py"><code>fleet_dashboard.py</code></a></td><td>Read-only local Git inventory from a <code>projects.toml</code> registry.<br><code>wayslate fleet --check</code></td></tr>
-            <tr id="sec-peer_drift" data-entry="peer_drift"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/peer_drift.py"><code>peer_drift.py</code></a></td><td>Pure, read-only classification of peer Git drift evidence.<br><code>python3 tools/peer_drift.py --help</code></td></tr>
-            <tr id="sec-framework_evolution" data-entry="framework_evolution"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/framework_evolution.py"><code>framework_evolution.py</code></a></td><td>Observes and classifies semantic framework evolution channels.<br><code>python3 tools/framework_evolution.py --help</code></td></tr>
-            <tr id="sec-rollout_upgrade" data-entry="rollout_upgrade"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/rollout_upgrade.py"><code>rollout_upgrade.py</code></a></td><td>Release rollout engine for registered consumer repositories.<br><code>wayslate rollout --check-update .</code></td></tr>
-            <tr id="sec-upstream_lock" data-entry="upstream_lock"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/upstream_lock.py"><code>upstream_lock.py</code></a></td><td>Versioned, backward-compatible consumer upstream lockfile reader and writer.<br>Use load_lock and write_lock to read canonical or legacy lockfiles and detect duplicates.</td></tr>
-            <tr id="sec-build_skills_index" data-entry="build_skills_index"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/build_skills_index.py"><code>build_skills_index.py</code></a></td><td>Generates <code>SKILLS_INDEX.md</code> with direct raw GitHub URLs.<br>Maintainers run python3 tools/build_skills_index.py to rewrite SKILLS_INDEX.md. Inspect the diff before committing.</td></tr>
-            <tr id="sec-build_zipapp" data-entry="build_zipapp"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/build_zipapp.py"><code>build_zipapp.py</code></a></td><td>Builds the self-contained single-file <code>wayslate.pyz</code> zipapp.<br><code>python3 tools/build_zipapp.py --output dist/wayslate.pyz</code></td></tr>
-            <tr id="sec-wayslate_http" data-entry="wayslate_http"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/wayslate_http.py"><code>wayslate_http.py</code></a></td><td>Sends private request bodies and credentials strictly to the configured endpoint.<br>Use open_direct for endpoint requests where redirects must be refused.</td></tr>
+      <h2 id="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, hygiene, packaging &amp; lifecycle (<code>tools/</code>) <a class="anchor" href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">Tools for diagnostics, hygiene, packaging and lifecycle</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Tool and source</th><th scope="col" role="columnheader">Purpose and entry point</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-manifest_check" data-entry="manifest_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/manifest_check.py"><code>manifest_check.py</code></a></th><td role="cell">Validates <code>MANIFEST.toml</code> and scans the tree for secrets or private markers. Run before every commit.<br><code>python3 tools/manifest_check.py</code></td></tr>
+            <tr role="row" id="sec-context_doctor" data-entry="context_doctor"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_doctor.py"><code>context_doctor.py</code></a></th><td role="cell">Read-only semantic diagnostics for projects, storage connectors, team state, and <code>$WAYSLATE_HOME</code>.<br><code>wayslate doctor .</code></td></tr>
+            <tr role="row" id="sec-context_lint" data-entry="context_lint"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_lint.py"><code>context_lint.py</code></a></th><td role="cell">Read-only mechanical checks for context repositories.<br><code>wayslate check .</code></td></tr>
+            <tr role="row" id="sec-structured_index_check" data-entry="structured_index_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/structured_index_check.py"><code>structured_index_check.py</code></a></th><td role="cell">Verifies declared structured-index row counts in <code>CONTEXT.toml</code>.<br><code>python3 tools/structured_index_check.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-storage_connector" data-entry="storage_connector"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py"><code>storage_connector.py</code></a></th><td role="cell">Manifest validator plus Python reference drivers for local folders and WebDAV. An operator approves each write from a terminal outside any agent session.<br><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></td></tr>
+            <tr role="row" id="sec-replay_harness" data-entry="replay_harness"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/replay_harness.py"><code>replay_harness.py</code></a></th><td role="cell">Runs the 8 canonical behavioral regression invariants.<br><code>wayslate replay <span class="nw">--json</span></code></td></tr>
+            <tr role="row" id="sec-task_threads" data-entry="task_threads"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/task_threads.py"><code>task_threads.py</code></a></th><td role="cell">Atomic project/<code>WorkContext</code> task thread ledger.<br><code>wayslate thread list <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal</code></td></tr>
+            <tr role="row" id="sec-handoff_preflight" data-entry="handoff_preflight"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/handoff_preflight.py"><code>handoff_preflight.py</code></a></th><td role="cell">Four-part Active Blocker Protocol and handoff manifest verifier.<br><code>wayslate handoff-check handoff.json</code></td></tr>
+            <tr role="row" id="sec-execution_plan" data-entry="execution_plan"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/execution_plan.py"><code>execution_plan.py</code></a></th><td role="cell">Lowest-sufficient execution plan and policy composer without mandatory <code>SeatContext</code>.<br><code>wayslate plan <span class="nw">--policy</span> policy.json <span class="nw">--env</span> env.json <span class="nw">--task</span> task.json</code></td></tr>
+            <tr role="row" id="sec-onboarding" data-entry="onboarding"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/onboarding.py"><code>onboarding.py</code></a></th><td role="cell">Resumable first-run onboarding and deterministic <code>L0-L4</code> blueprint generator.<br><code>wayslate onboard <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-ephemeral_workspace" data-entry="ephemeral_workspace"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/ephemeral_workspace.py"><code>ephemeral_workspace.py</code></a></th><td role="cell">Explicit cleanup of individually owned scratch files (never blind directory trees).<br><code>wayslate clean <span class="nw">--plan</span></code></td></tr>
+            <tr role="row" id="sec-host_awareness" data-entry="host_awareness"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/host_awareness.py"><code>host_awareness.py</code></a></th><td role="cell">Reports configured local host observations and peer reachability.<br><code>wayslate where <span class="nw">--json</span></code></td></tr>
+            <tr role="row" id="sec-fleet_dashboard" data-entry="fleet_dashboard"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/fleet_dashboard.py"><code>fleet_dashboard.py</code></a></th><td role="cell">Read-only local Git inventory from a <code>projects.toml</code> registry.<br><code>wayslate fleet <span class="nw">--check</span></code></td></tr>
+            <tr role="row" id="sec-peer_drift" data-entry="peer_drift"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/peer_drift.py"><code>peer_drift.py</code></a></th><td role="cell">Pure, read-only classification of peer Git drift evidence.<br><code>python3 tools/peer_drift.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-framework_evolution" data-entry="framework_evolution"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/framework_evolution.py"><code>framework_evolution.py</code></a></th><td role="cell">Observes and classifies semantic framework evolution channels.<br><code>python3 tools/framework_evolution.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-rollout_upgrade" data-entry="rollout_upgrade"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/rollout_upgrade.py"><code>rollout_upgrade.py</code></a></th><td role="cell">Release rollout engine for registered consumer repositories.<br><code>wayslate rollout <span class="nw">--check-update</span> .</code></td></tr>
+            <tr role="row" id="sec-upstream_lock" data-entry="upstream_lock"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/upstream_lock.py"><code>upstream_lock.py</code></a></th><td role="cell">Versioned, backward-compatible consumer upstream lockfile reader and writer.<br>Use load_lock and write_lock to read canonical or legacy lockfiles and detect duplicates.</td></tr>
+            <tr role="row" id="sec-build_skills_index" data-entry="build_skills_index"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/build_skills_index.py"><code>build_skills_index.py</code></a></th><td role="cell">Generates <code>SKILLS_INDEX.md</code> with direct raw GitHub URLs.<br>Maintainers run python3 tools/build_skills_index.py to rewrite SKILLS_INDEX.md. Inspect the diff before committing.</td></tr>
+            <tr role="row" id="sec-build_zipapp" data-entry="build_zipapp"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/build_zipapp.py"><code>build_zipapp.py</code></a></th><td role="cell">Builds the self-contained single-file <code>wayslate.pyz</code> zipapp.<br><code>python3 tools/build_zipapp.py <span class="nw">--output</span> dist/wayslate.pyz</code></td></tr>
+            <tr role="row" id="sec-wayslate_http" data-entry="wayslate_http"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/wayslate_http.py"><code>wayslate_http.py</code></a></th><td role="cell">Sends private request bodies and credentials strictly to the configured endpoint.<br>Use open_direct for endpoint requests where redirects must be refused.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative Team Guards (<code>modules/team/tools/</code>)</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Tool and source</th><th>Purpose and entry point</th></tr></thead>
-          <tbody>
-            <tr id="sec-cooperative_branch_guard" data-entry="cooperative_branch_guard"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/cooperative_branch_guard.py"><code>cooperative_branch_guard.py</code></a></td><td>Checks single-checkout, provider identity, and contributor <code>user/&lt;login&gt;</code> branch ownership.<br><code>python3 modules/team/tools/cooperative_branch_guard.py --help</code></td></tr>
-            <tr id="sec-cooperative_mr" data-entry="cooperative_mr"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/cooperative_mr.py"><code>cooperative_mr.py</code></a></td><td>Previews and creates draft PRs/MRs and verifies exact-commit human review evidence.<br><code>python3 modules/team/tools/cooperative_mr.py --help</code></td></tr>
-            <tr id="sec-forge" data-entry="forge"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/forge.py"><code>forge.py</code></a></td><td>Authenticated GitHub and GitLab REST operations for team workflows.<br>Use Forge through the cooperative review tools for authenticated remote operations.</td></tr>
-            <tr id="sec-goal_check" data-entry="goal_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/goal_check.py"><code>goal_check.py</code></a></td><td>Tracks bounded goals through declarative local file checks.<br><code>python3 modules/team/tools/goal_check.py --help</code></td></tr>
-            <tr id="sec-install_cooperative_hooks" data-entry="install_cooperative_hooks"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/install_cooperative_hooks.py"><code>install_cooperative_hooks.py</code></a></td><td>Installs clone-local Git hooks backed by a committed tool snapshot.<br><code>python3 modules/team/tools/install_cooperative_hooks.py --help</code></td></tr>
-            <tr id="sec-pre_push_check" data-entry="pre_push_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/pre_push_check.py"><code>pre_push_check.py</code></a></td><td>Guards Git pushes and reports task and receipt advisories for the pushed commit.<br><code>python3 modules/team/tools/pre_push_check.py --help</code></td></tr>
-            <tr id="sec-receipt_schema" data-entry="receipt_schema"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/receipt_schema.py"><code>receipt_schema.py</code></a></td><td>Unified <code>wayslate-user-receipt/v1</code> codec, validator, and legacy activity reader bundled into hook snapshots.<br>Use parse_receipt_record and make_unified_receipt from cooperative hook scripts.</td></tr>
-            <tr id="sec-single_checkout" data-entry="single_checkout"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/single_checkout.py"><code>single_checkout.py</code></a></td><td>Verifies the repository has exactly one registered primary checkout.<br><code>python3 modules/team/tools/single_checkout.py --help</code></td></tr>
-            <tr id="sec-team_common" data-entry="team_common"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_common.py"><code>team_common.py</code></a></td><td>Shared configuration, Git inspection, and local state helpers.<br>Use load_config to read the clone’s team settings before evaluating a guard.</td></tr>
-            <tr id="sec-team_receipt" data-entry="team_receipt"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_receipt.py"><code>team_receipt.py</code></a></td><td>Publishes optional, self-reported continuity receipts for the authenticated contributor.<br><code>python3 modules/team/tools/team_receipt.py --help</code></td></tr>
-            <tr id="sec-write_authorization_check" data-entry="write_authorization_check"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/write_authorization_check.py"><code>write_authorization_check.py</code></a></td><td>Evaluates a bounded repository write intent against a human approval record.<br><code>python3 modules/team/tools/write_authorization_check.py --help</code></td></tr>
+      <h2 id="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative team guards (<code>modules/team/tools/</code>) <a class="anchor" href="#sec-4-cooperative-team-guards-modules-team-tools" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-4" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-4">Git guards for teams</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Tool and source</th><th scope="col" role="columnheader">Purpose and entry point</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-cooperative_branch_guard" data-entry="cooperative_branch_guard"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/cooperative_branch_guard.py"><code>cooperative_branch_guard.py</code></a></th><td role="cell">Checks single-checkout, provider identity, and contributor <code>user/&lt;login&gt;</code> branch ownership.<br><code>python3 modules/team/tools/cooperative_branch_guard.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-cooperative_mr" data-entry="cooperative_mr"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/cooperative_mr.py"><code>cooperative_mr.py</code></a></th><td role="cell">Previews and creates draft PRs/MRs and verifies exact-commit human review evidence.<br><code>python3 modules/team/tools/cooperative_mr.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-forge" data-entry="forge"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/forge.py"><code>forge.py</code></a></th><td role="cell">Authenticated GitHub and GitLab REST operations for team workflows.<br>Use Forge through the cooperative review tools for authenticated remote operations.</td></tr>
+            <tr role="row" id="sec-goal_check" data-entry="goal_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/goal_check.py"><code>goal_check.py</code></a></th><td role="cell">Tracks bounded goals through declarative local file checks.<br><code>python3 modules/team/tools/goal_check.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-install_cooperative_hooks" data-entry="install_cooperative_hooks"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/install_cooperative_hooks.py"><code>install_cooperative_hooks.py</code></a></th><td role="cell">Installs clone-local Git hooks backed by a committed tool snapshot.<br><code>python3 modules/team/tools/install_cooperative_hooks.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-pre_push_check" data-entry="pre_push_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/pre_push_check.py"><code>pre_push_check.py</code></a></th><td role="cell">Guards Git pushes and reports task and receipt advisories for the pushed commit.<br><code>python3 modules/team/tools/pre_push_check.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-receipt_schema" data-entry="receipt_schema"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/receipt_schema.py"><code>receipt_schema.py</code></a></th><td role="cell">Unified <code>wayslate-user-receipt/v1</code> codec, validator, and legacy activity reader bundled into hook snapshots.<br>Use parse_receipt_record and make_unified_receipt from cooperative hook scripts.</td></tr>
+            <tr role="row" id="sec-single_checkout" data-entry="single_checkout"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/single_checkout.py"><code>single_checkout.py</code></a></th><td role="cell">Verifies the repository has exactly one registered primary checkout.<br><code>python3 modules/team/tools/single_checkout.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-team_common" data-entry="team_common"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_common.py"><code>team_common.py</code></a></th><td role="cell">Shared configuration, Git inspection, and local state helpers.<br>Use load_config to read the clone’s team settings before evaluating a guard.</td></tr>
+            <tr role="row" id="sec-team_receipt" data-entry="team_receipt"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_receipt.py"><code>team_receipt.py</code></a></th><td role="cell">Publishes optional, self-reported continuity receipts for the authenticated contributor.<br><code>python3 modules/team/tools/team_receipt.py <span class="nw">--help</span></code></td></tr>
+            <tr role="row" id="sec-write_authorization_check" data-entry="write_authorization_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/write_authorization_check.py"><code>write_authorization_check.py</code></a></th><td role="cell">Evaluates a bounded repository write intent against a human approval record.<br><code>python3 modules/team/tools/write_authorization_check.py <span class="nw">--help</span></code></td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="mcp-integration.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">MCP server and AI clients</span></a>
-        <a class="pager-card next" href="configuration.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Configuration files</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/tools-reference.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="installation.html"><span>Previous</span> Installation and home layout</a><a class="pager-next" rel="next" href="schemas.html"><span>Next</span> JSON schemas and contracts</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-why-deterministic-tools-instead-of-prompts" class="" data-toc="sec-why-deterministic-tools-instead-of-prompts">Why deterministic tools instead of prompts?</a></li>
-        <li><a href="#sec-trace-a-decision-from-request-to-evidence" class="" data-toc="sec-trace-a-decision-from-request-to-evidence">Trace a decision from request to evidence</a></li>
-        <li><a href="#sec-1-routing-discovery-context-compilation-tools" class="" data-toc="sec-1-routing-discovery-context-compilation-tools">1. Routing, Discovery &amp; Context Compilation (tools/)</a></li>
-        <li><a href="#sec-2-authority-evidence-freshness-privacy-gates-tools" class="" data-toc="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, Evidence, Freshness &amp; Privacy Gates (tools/)</a></li>
-        <li><a href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" class="" data-toc="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, Hygiene, Packaging &amp; Lifecycle (tools/)</a></li>
-        <li><a href="#sec-4-cooperative-team-guards-modules-team-tools" class="" data-toc="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative Team Guards (modules/team/tools/)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-why-deterministic-tools-instead-of-prompts" data-toc="sec-why-deterministic-tools-instead-of-prompts">Why deterministic tools instead of prompts?</a></li>
+          <li><a href="#sec-trace-a-decision-from-request-to-evidence" data-toc="sec-trace-a-decision-from-request-to-evidence">Trace a decision from request to evidence</a></li>
+          <li><a href="#sec-1-routing-discovery-context-compilation-tools" data-toc="sec-1-routing-discovery-context-compilation-tools">1. Routing, discovery &amp; context compilation (tools/)</a></li>
+          <li><a href="#sec-2-authority-evidence-freshness-privacy-gates-tools" data-toc="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, evidence, freshness &amp; privacy gates (tools/)</a></li>
+          <li><a href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" data-toc="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, hygiene, packaging &amp; lifecycle (tools/)</a></li>
+          <li><a href="#sec-4-cooperative-team-guards-modules-team-tools" data-toc="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative team guards (modules/team/tools/)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

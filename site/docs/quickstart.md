@@ -2,11 +2,15 @@
 
 > Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
 
+- **For:** People comfortable with a terminal, and anyone adding tools to a chat folder.
+- **You get:** A checked workspace that your AI client can open.
+- **You need:** Python 3.11 or newer. Git is optional.
+
 HTML page: `quickstart.html`
 
 **Is this page for you?**
 
-This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later.
+This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later. Not sure what fits you? [Choose your setup](choose-your-setup.md).
 
 ## Choose a size and a way to run it
 
@@ -17,8 +21,8 @@ Two choices that do not depend on each other, on one file format. Starting small
 
 | Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
 | --- | --- | --- | --- |
-| **Lite** Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
-| **Full** Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
+| **Lite**<br>Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
 
 What you get with each one:
 

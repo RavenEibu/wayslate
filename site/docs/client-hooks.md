@@ -2,6 +2,10 @@
 
 > Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
 
+- **For:** People who use Claude Code, Codex, Gemini CLI or pi.
+- **You get:** Rules that come back by themselves, and a way to check that they do.
+- **You need:** A terminal, and `wayslate` or `wayslate.pyz`.
+
 HTML page: `client-hooks.html`
 
 **In plain words: what is a hook?**
@@ -102,9 +106,9 @@ This removes only what Wayslate added.
 
 ## pi (unverified)
 
-**Unverified: never run inside pi**
+**Unverified: its tests run outside pi**
 
-This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore.
+This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore, and do the five checks of its guide before you rely on it. One of them is that the rules come back after you run `/compact`.
 
 pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
 

@@ -1,7 +1,8 @@
 <h2>Setting WAYSLATE_HOME</h2>
-      <p>Install the stdlib-only package directly from PyPI with <code>pipx install wayslate</code> or <code>uv tool install wayslate</code> (bundles core rules, contracts, templates, skills, and replay fixtures), or run <code>pip install -e .</code> inside a local clone for development. Your personal hub defaults to <code>~/.wayslate</code>; point <code>WAYSLATE_HOME</code> to any directory (Git repo, NAS mount, or cloud-synced folder).</p>
+      <p>Install the package from PyPI with <code>pipx install wayslate</code> or <code>uv tool install wayslate</code>. It needs nothing besides Python, and it brings the core rules, contracts, templates, skills and replay cases. To work on Wayslate itself, run <code>pip install -e .</code> in a local clone.</p>
+      <p>Your own rules, skills and lessons live in your <strong>Wayslate home</strong>, the folder <code>~/.wayslate</code>. To keep them somewhere else, set <code>WAYSLATE_HOME</code> to another folder: a Git repository, a NAS or a folder that syncs to the cloud.</p>
       <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Create a home and check it</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>export WAYSLATE_HOME="$HOME/.wayslate"
 wayslate init-home
 wayslate sync --dry-run
@@ -10,8 +11,8 @@ wayslate doctor . --home</code></pre>
 
       <p>When Git is available, initialization attempts to commit newly created home files. If you see a warning, inspect the home with <code>git status</code> before using <code>apply</code>. Use a dedicated private directory. A synced folder can expose indexed text and receipts even when Git ignores them.</p>
       <h2>Home directory structure</h2>
-      <div class="code-block">
-        <div class="code-head"><span>LAYOUT</span><button class="copy-mini" data-copy>COPY</button></div>
+      <div class="code-block tree">
+        <div class="code-head"><span>Layout of ~/.wayslate</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>~/.wayslate/
 ├── config/
 │   ├── autonomy.toml        # Skills that should not start on their own
@@ -40,14 +41,14 @@ wayslate doctor . --home</code></pre>
 
       <p>You create the files marked optional. <a href="#configuration/model-controls-and-commit-format">Configuration files</a> shows what goes in <code>model.toml</code> and <code>controls.toml</code>, and <a href="#examples">the starter templates</a> include a <code>cards.toml</code> to copy.</p>
 
-      <div class="callout tip">
-        <div class="callout-title">IDEMPOTENT RE-RUNS</div>
+      <div class="callout">
+        <div class="callout-title">Safe to run again</div>
         <p>Re-running <code>wayslate init-home</code> preserves your customized <code>rules/user.md</code> and custom skills. It creates only missing files.</p>
       </div>
 
       <h2>Upgrade to a newer version</h2>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Preview, then upgrade</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>pipx upgrade wayslate          # or: uv tool upgrade wayslate
 wayslate upgrade --dry-run
 wayslate upgrade</code></pre>

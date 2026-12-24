@@ -2,6 +2,9 @@
 
 > Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
 
+- **For:** Anyone who wants to know which rule wins and what has no off switch.
+- **You get:** The nine rules in full, and where yours live.
+
 HTML page: `core-rules.html`
 
 **In plain words: what is a rule vs. a skill?**

@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Personal data and privacy: Wayslate Docs</title>
-  <meta name="description" content="Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.">
+  <meta name="description" content="Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/privacy.html">
   <link rel="alternate" type="text/markdown" href="privacy.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Personal data and privacy: Wayslate Docs">
+  <meta property="og:description" content="Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/privacy.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,196 +46,239 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.24.0</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-1-optional-private-state-adapter-modules-private-state" data-toc="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (modules/private-state/)</a></li>
+          <li><a href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" data-toc="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (wayslate privacy-check)</a></li>
+          <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</a></li>
+          <li><a href="#sec-4-files-outside-your-workspace" data-toc="sec-4-files-outside-your-workspace">4. Files outside your workspace</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.24.0</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy" class="active" aria-current="page">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy" aria-current="page">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Personal data and privacy</h1>
-      <p class="doc-lead">Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="privacy.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (<code>modules/private-state/</code>)</h2>
-      <p>Default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes do not require a private-state server. When you want isolated per-user working state (personal agenda pointers, local host references, private promotion candidates), <code>modules/private-state/</code> provides three optional building blocks:</p>
-      <ul>
-        <li><code>seat-context.schema.json</code>: JSON Schema (Draft 2020-12) for a user's private <code>SeatContext</code> snapshot.</li>
-        <li><code>reconcile.py</code> (<code>F-021</code>): Optimistic multi-writer reconciliation (<code>STALE_BASE</code> -&gt; disjoint auto-reconcile or explicit <code>STALE_BASE_CONFLICT</code>).</li>
-        <li><code>acl_gateway.py</code> (<code>F-022</code>): Provider-neutral Identity/ACL/Gateway interface enforcing <code>CROSS_USER_PRIVATE_ISOLATION</code>.</li>
-      </ul>
-      <p>Every material transition in private seat state follows a strict write-ahead log (WAL) order under <code>seat/wal/</code>: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. Unavailability of private state never blocks reading shared project context.</p>
-
-      <h2 id="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (<code>wayslate privacy-check</code>)</h2>
-      <p>When exporting evidence from private environments to shared or public repositories, blind redaction destroys auditability. <code>wayslate privacy-check</code> (powered by <code>tools/privacy_project.py</code>) keeps immutable commit SHAs and content digests intact while aliasing private hostnames, local paths, and credentials:</p>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas</code></pre>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-safety">Safety and privacy</a></li>
+          <li aria-current="page">Personal data and privacy</li>
+        </ol>
+      </nav>
+      <h1>Personal data and privacy</h1>
+      <p class="doc-lead">Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who share a workspace, export evidence or want to know where data goes.</dd></div><div><dt>You get</dt><dd>Commands that hide private details and keep proof of the source.</dd></div></dl>
+      <p class="page-tools"><a href="privacy.md">Read as Markdown (.md)</a><button type="button" data-copy-page="privacy.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<div class="callout">
+        <div class="callout-title">Which part do you need?</div>
+        <ul>
+          <li><strong>Sharing or committing something?</strong> Go to <a href="privacy.html#sec-3-shared-retrieval-commit-time-secret-scanning">shared retrieval and secret scanning</a>.</li>
+          <li><strong>Sending a private document to a cloud AI?</strong> Read <a href="private-documents.html">Private documents and a cloud AI</a>.</li>
+          <li><strong>Wondering what Wayslate writes on your computer?</strong> See <a href="privacy.html#sec-4-files-outside-your-workspace">files outside your workspace</a>.</li>
+        </ul>
       </div>
 
-      <p>Prepare <code>evidence.json</code> with a record such as <code>{"evidence_id":"demo-1","path":"notes.md","text":"draft"}</code>. Use a JSON array of protected strings such as <code>["internal-only"]</code> for the registry. Keep the private, nonempty salt file outside shared storage. You can repeat <code>--registry</code> to combine lists.</p>
-      <p>Inspect the output before sharing. Expect the original ID, a path starting with <code>loc-</code>, and <code>[REDACTED]</code> for the text. Unknown fields cause rejection. A summary still needs human review.</p>
-      <h2 id="sec-3-shared-retrieval-commit-time-secret-scanning" data-slug="3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</h2>
+      <h2 id="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (<code>modules/private-state/</code>) <a class="anchor" href="#sec-1-optional-private-state-adapter-modules-private-state" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Most people can skip this section. The default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), <code>modules/private-state/</code> has three optional parts:</p>
       <ul>
-        <li><strong><code>wayslate ask --shared</code>:</strong> Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.</li>
-        <li><strong><code>wayslate learn</code>:</strong> Scans stdin for API keys, tokens, and private markers; fails closed with exit code <code>3</code> and line numbers.</li>
-        <li><strong><code>wayslate rules scan-output --staged</code>:</strong> Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a> and set <code>scan_output = true</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>. It is <a href="gates.html">not a full secret scanner</a>.</li>
+        <li><code>seat-context.schema.json</code>: the format of one person's private state, a <code>SeatContext</code> (JSON Schema, Draft 2020-12).</li>
+        <li><code>reconcile.py</code> (<code>F-021</code>): merges changes from several writers. If one started from old data (<code>STALE_BASE</code>), changes to different fields merge by themselves, and changes to the same field stop with an explicit <code>STALE_BASE_CONFLICT</code>.</li>
+        <li><code>acl_gateway.py</code> (<code>F-022</code>): decides who may read what, for any provider, and enforces <code>CROSS_USER_PRIVATE_ISOLATION</code>: nobody reads another person's private state.</li>
+      </ul>
+      <p>Each change is written to a log under <code>seat/wal/</code> before the state itself, in this order: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.</p>
+
+      <h2 id="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (<code>wayslate privacy-check</code>) <a class="anchor" href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Sometimes you must show that something happened without showing where. Blacking out a record by hand also destroys the proof. <code>wayslate privacy-check</code> (<code>tools/privacy_project.py</code>) keeps the parts that prove the source, such as commit SHAs and content digests, and replaces private computer names, local paths and credentials.</p>
+      <div class="code-block"><div class="code-head"><span>Hide private details in an evidence file</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Hide private details in an evidence file">Copy</button></div><pre tabindex="0" role="group" aria-label="Hide private details in an evidence file" data-scroller><code>wayslate privacy-check evidence.json <span class="nw">--registry</span> protected.json <span class="nw">--salt-file</span> private-salt.txt <span class="nw">--scope</span> atlas</code></pre>
+      </div>
+
+      <p>Prepare <code>evidence.json</code> with a record such as <code>{"evidence_id":"demo-1","path":"notes.md","text":"draft"}</code>. Use a JSON array of protected strings such as <code>["internal-only"]</code> for the registry. Keep the private, nonempty salt file outside shared storage. You can repeat <code><span class="nw">--registry</span></code> to combine lists.</p>
+      <p>Inspect the output before sharing. Expect the original ID, a path starting with <code>loc-</code>, and <code>[REDACTED]</code> for the text. Unknown fields cause rejection. A summary still needs human review.</p>
+      <p>This works on structured records. For the text of a document, use <a href="private-documents.html">the five phases for private documents</a>.</p>
+
+      <h2 id="sec-3-shared-retrieval-commit-time-secret-scanning" data-slug="3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning <a class="anchor" href="#sec-3-shared-retrieval-commit-time-secret-scanning" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li><strong><code>wayslate ask <span class="nw">--shared</span></code>:</strong> answers from shared folders only. It leaves out private roots and any passage that mentions a folder the others cannot open. Private words do not even influence the order of the results.</li>
+        <li><strong><code>wayslate learn</code>:</strong> looks for API keys, tokens and private markers before it saves a lesson. If it finds one, it stops with exit code <code>3</code> and gives the line numbers.</li>
+        <li><strong><code>wayslate rules scan-output <span class="nw">--staged</span></code>:</strong> Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a> and set <code>scan_output = true</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>. It is <a href="gates.html">not a full secret scanner</a>.</li>
         <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. <code>wayslate check</code> also runs it in a repository that has a <code>MANIFEST.toml</code>. No commit starts it for you.</li>
       </ul>
 
-      <h2 id="sec-4-files-outside-your-workspace">4. Files outside your workspace</h2>
+      <h2 id="sec-4-files-outside-your-workspace" data-slug="4-files-outside-your-workspace">4. Files outside your workspace <a class="anchor" href="#sec-4-files-outside-your-workspace" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>These commands use other folders. None of them writes to your workspace.</p>
       <ul>
-        <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>
+        <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code><span class="nw">--read-only</span></code>. You can delete the folder at any time.</li>
         <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
         <li><strong><code>wayslate selfcheck</code>:</strong> Creates a home and two sample workspaces in a temporary folder and deletes them at the end.</li>
         <li><strong><code>wayslate hooks install</code> and <code>remove</code>:</strong> Edit the settings file of the AI client you name, such as <code>~/.claude/settings.json</code>, and keep a list of those files in <code>config/hooks-installed.json</code> in your Wayslate home. Both show the change and ask first. See <a href="client-hooks.html">Connect your AI client</a>.</li>
       </ul>
-      <p><code>wayslate start</code> and <code>wayslate sync</code> also link skills into the folders of your installed clients, and <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">copy your rules</a> there if you accept. <code>--no-sync</code> turns both off in <code>start</code>.</p>
+      <p><code>wayslate start</code> and <code>wayslate sync</code> also link skills into the folders of your installed clients, and <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">copy your rules</a> there if you accept. <code><span class="nw">--no-sync</span></code> turns both off in <code>start</code>.</p>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="team-mode.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Working with a team</span></a>
-        <a class="pager-card next" href="threads-handoffs.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Task threads, handoffs and replay</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/privacy.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="gates.html"><span>Previous</span> Evidence and safety checks</a><a class="pager-next" rel="next" href="execution-modes.html"><span>Next</span> Execution modes and privacy</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-optional-private-state-adapter-modules-private-state" class="" data-toc="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (modules/private-state/)</a></li>
-        <li><a href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" class="" data-toc="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (wayslate privacy-check)</a></li>
-        <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" class="" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</a></li>
-        <li><a href="#sec-4-files-outside-your-workspace" class="" data-toc="sec-4-files-outside-your-workspace">4. Files outside your workspace</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-1-optional-private-state-adapter-modules-private-state" data-toc="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (modules/private-state/)</a></li>
+          <li><a href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" data-toc="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (wayslate privacy-check)</a></li>
+          <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</a></li>
+          <li><a href="#sec-4-files-outside-your-workspace" data-toc="sec-4-files-outside-your-workspace">4. Files outside your workspace</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

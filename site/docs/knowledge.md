@@ -2,6 +2,10 @@
 
 > Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.
 
+- **For:** Anyone who wants answers that point to a line in their own files.
+- **You get:** Search over the folders you choose, with private ones kept out of shared results.
+- **You need:** The command line. No model and no network.
+
 HTML page: `knowledge.html`
 
 Ask a question about your own files and get the exact passages back, each with a citation you can check. Everything runs on your computer unless you configure an outside model. Edit a file and ask right away: Wayslate reads your latest changes first.
@@ -80,10 +84,10 @@ Passages that look like a password, token or key never enter the index, includin
 
 ## 3. How chunking, ranking, and 1-hop expansion work
 
-- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and stops if the index is missing or needs a rebuild.
-- **Chunking rules:** Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.
-- **Ranker & 1-hop graph expansion:** Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (`relation: EXPLICIT`).
-- **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. The default is 4,096, or 2,048 in a [Lite workspace](quickstart.md#lite-the-smallest-workspace). `--tokens N` overrides `--budget` with an estimate of four bytes per token.
+- **An index you can throw away:** it is one file, `.wayslate-state/index.sqlite`, and Git ignores it. Delete it anytime and run `wayslate index build` to make it again in one step. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and stops if the index is missing or needs a rebuild.
+- **Passages (chunks):** a file is cut at headings and blank lines. Each passage keeps its line numbers, counted from 1, the time of the last change, its Git commit, who may see it and what kind of evidence it is. Hidden paths, symbolic links, binary files and files over 2,000,000 bytes are skipped.
+- **The order, and one step further:** results are ranked by their words with SQLite FTS5 BM25, or with the same method in plain Python where FTS5 is missing. A shared search builds a temporary index with only what may be seen, so private words never influence the order. From up to 20 results, Wayslate also follows links one step: Markdown links, file paths and line citations (`relation: EXPLICIT`).
+- **The budget:** it counts every UTF-8 byte of a passage with its citation and source data, 1 unit each, so it works the same with any model. The default is 4,096, or 2,048 in a [Lite workspace](quickstart.md#lite-the-smallest-workspace). `--tokens N` overrides `--budget` with an estimate of four bytes per token.
 
 ## 4. Citations, staleness, and answer checking
 

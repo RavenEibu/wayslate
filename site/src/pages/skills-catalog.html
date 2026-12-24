@@ -1,9 +1,12 @@
 <h2 data-slug="zero-cost-until-activated-design">How the catalog works</h2>
+      <p>Wayslate has two shelves. The {{ACTIVE_SKILLS_COUNT}} <a href="#skills-active">active skills</a> are ready in every AI client you sync. The {{CATALOG_SKILLS_COUNT}} skills on this page wait on the other shelf, and no AI reads them until you turn one on.</p>
       <p><code>wayslate sync</code> publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with <code>wayslate skills list --catalog</code>.</p>
+      <p>The catalog also has its own file in the repository, <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/skills-learning/catalog"><code>modules/skills-learning/catalog/README.md</code></a>, apart from <code>SKILLS_INDEX.md</code>. A web chat reads <code>SKILLS_INDEX.md</code> in its first turn, so the optional skills cost it nothing. That first read is 28,728 bytes, under a limit of 32,000.</p>
       <h2>Catalog sources</h2>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Source Pack</th><th>Count</th><th>License</th><th>Focus Areas</th></tr></thead>
+          <caption>The three packs of the catalog</caption>
+          <thead><tr><th>Source pack</th><th>Count</th><th>License</th><th>Focus areas</th></tr></thead>
           <tbody>
             <tr>
               <td><code>wayslate/</code></td>
@@ -28,10 +31,11 @@
       </div>
 
       <h2>How to activate or retire a catalog skill</h2>
+      <p><strong>In a web chat,</strong> open the skill below and paste its text. <strong>With the command line,</strong> activate it, so that every client you sync can use it.</p>
       <p>Each name links to the procedure on the main branch. Check your installed copy if you use a different version. Read its prerequisites, scripts and requested permissions before using it. Some assume other skills, specific tools or access to a tracker. Activation only installs the procedure.</p>
       <p>Join the group prefix and the skill name. For example, <code>mattpocock/engineering/tdd</code> and <code>pstack/tdd</code> are separate procedures. Use a new name to keep the built-in <a href="#skills-active/tdd">tdd</a> intact.</p>
       <div class="code-block">
-        <div class="code-head"><span>Propose a separate copy</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Propose a separate copy</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate skills list --catalog
 wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       </div>
@@ -39,6 +43,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       <h2 data-slug="wayslate-first-party-pack">Wayslate (first-party Apache-2.0)</h2>
       <p>Catalog path prefix <code>wayslate/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Optional skills from Wayslate</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="wayslate-linux-ops-safety"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md"><code>linux-ops-safety</code></a></td><td>Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys.</td></tr>
@@ -50,6 +55,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       <h3>Engineering</h3>
       <p>Catalog path prefix <code>mattpocock/engineering/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Optional engineering skills by Matt Pocock</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="mattpocock-ask-matt"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/ask-matt/SKILL.md"><code>ask-matt</code></a></td><td>Choose a starting procedure from this pack for a task you cannot classify.</td></tr>
@@ -74,9 +80,10 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
           <tr data-entry="mattpocock-wizard"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wizard/SKILL.md"><code>wizard</code></a></td><td>Generate a Bash wizard for setup steps that require a human operator.</td></tr>
         </tbody>
       </table></div>
-      <h3>In Progress</h3>
+      <h3>In progress</h3>
       <p>Catalog path prefix <code>mattpocock/in-progress/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Optional in-progress skills by Matt Pocock</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="mattpocock-claude-handoff"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/in-progress/claude-handoff/SKILL.md"><code>claude-handoff</code></a></td><td>Transfer the current session to a fresh background Claude agent.</td></tr>
@@ -93,6 +100,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       <h3>Misc</h3>
       <p>Catalog path prefix <code>mattpocock/misc/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Other optional skills by Matt Pocock</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="mattpocock-git-guardrails-claude-code"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/misc/git-guardrails-claude-code/SKILL.md"><code>git-guardrails-claude-code</code></a></td><td>Configure Claude Code hooks to guard selected Git operations.</td></tr>
@@ -103,6 +111,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       <h3>Productivity</h3>
       <p>Catalog path prefix <code>mattpocock/productivity/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Optional productivity skills by Matt Pocock</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="mattpocock-grill-me"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/productivity/grill-me/SKILL.md"><code>grill-me</code></a></td><td>Pressure-test a proposal through an interview before committing to a design.</td></tr>
@@ -117,6 +126,7 @@ wayslate skills activate pstack/tdd --name pstack-tdd</code></pre>
       <h2 data-slug="pstack-pack-pstack-60-skills">Pstack</h2>
       <p>Catalog path prefix <code>pstack/</code></p>
       <div class="doc-table-wrap"><table>
+        <caption>Optional skills from pstack</caption>
         <thead><tr><th>Skill and source</th><th>When to use it</th></tr></thead>
         <tbody>
           <tr data-entry="pstack-architect"><td><a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/pstack/architect/SKILL.md"><code>architect</code></a></td><td>Sketch types, interfaces and module ownership before implementation.</td></tr>

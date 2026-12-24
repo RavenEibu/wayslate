@@ -2,11 +2,16 @@
 
 > Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 
+- **For:** People who installed the command line and want to know what it created.
+- **You get:** The layout of `~/.wayslate`, and how to move or upgrade it.
+
 HTML page: `installation.html`
 
 ## Setting WAYSLATE_HOME
 
-Install the stdlib-only package directly from PyPI with `pipx install wayslate` or `uv tool install wayslate` (bundles core rules, contracts, templates, skills, and replay fixtures), or run `pip install -e .` inside a local clone for development. Your personal hub defaults to `~/.wayslate`; point `WAYSLATE_HOME` to any directory (Git repo, NAS mount, or cloud-synced folder).
+Install the package from PyPI with `pipx install wayslate` or `uv tool install wayslate`. It needs nothing besides Python, and it brings the core rules, contracts, templates, skills and replay cases. To work on Wayslate itself, run `pip install -e .` in a local clone.
+
+Your own rules, skills and lessons live in your **Wayslate home**, the folder `~/.wayslate`. To keep them somewhere else, set `WAYSLATE_HOME` to another folder: a Git repository, a NAS or a folder that syncs to the cloud.
 
 ```text
 export WAYSLATE_HOME="$HOME/.wayslate"
@@ -48,7 +53,7 @@ When Git is available, initialization attempts to commit newly created home file
 
 You create the files marked optional. [Configuration files](configuration.md#4-model-controls-and-commit_format) shows what goes in `model.toml` and `controls.toml`, and [the starter templates](examples.md) include a `cards.toml` to copy.
 
-**IDEMPOTENT RE-RUNS**
+**Safe to run again**
 
 Re-running `wayslate init-home` preserves your customized `rules/user.md` and custom skills. It creates only missing files.
 

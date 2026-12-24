@@ -1,12 +1,16 @@
 # Machines, fleets and upgrades
 
-> Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.
+> See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.
+
+- **For:** People who look after several computers or repositories.
+- **You get:** Reports that change nothing, and a preview before every upgrade.
+- **You need:** The command line. Git for more than one repository.
 
 HTML page: `fleet-rollout.html`
 
-## 1. Host & Environment Awareness (`wayslate where`)
+## 1. Host & environment awareness (`wayslate where`)
 
-When working across laptops, dev servers, GPU boxes, or remote containers, never assume which machine an agent is running on. Configure `$WAYSLATE_HOME/config/hosts.toml` (validated by `contracts/hosts.schema.json`) and run `wayslate where` to inspect local probes, OS identity, capabilities, and peer reachability:
+An agent can run on your laptop, on a server or in a remote container, and it may not know which. Describe your computers in `$WAYSLATE_HOME/config/hosts.toml` (the format is in `contracts/hosts.schema.json`). `wayslate where` then tells which one this is, what it can do and which of the others answer:
 
 ```text
 wayslate where --no-network
@@ -14,9 +18,17 @@ wayslate where --no-network
 wayslate where --json
 ```
 
-## 2. Full-Environment Diagnostics (`wayslate doctor` & `check`)
+## 2. Full-environment diagnostics (`wayslate doctor` & `check`)
 
-`wayslate doctor` is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, whether the first read fits the [window you declared](configuration.md#4-model-controls-and-commit_format) (`PROFILE_FIT`), whether [client hooks](client-hooks.md) are connected (with `--home`), BYO-Storage connector manifests (and inline secrets), multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, and UTF-8/LF hygiene.
+`wayslate doctor` looks for problems before they break a session. It only reads. It checks:
+
+- links that lead nowhere (except inside third-party catalogs), repeated IDs and outdated indexes;
+- the size of your context files, and whether the first read fits the [window you declared](configuration.md#4-model-controls-and-commit_format) (`PROFILE_FIT`);
+- the Wayslate version that a repository is locked to;
+- storage connectors, and secrets written inside them;
+- team hooks, branches and worktrees, when there is a `.git/wayslate-team.toml`;
+- text encoding and line endings (UTF-8 and LF);
+- with `--home`, whether [client hooks](client-hooks.md) are connected.
 
 ```text
 # Diagnose the current repository
@@ -29,14 +41,14 @@ wayslate doctor . --home
 wayslate check . --json
 ```
 
-## 3. Multi-Repo Fleet & Team Status (`wayslate fleet`, `team-status`)
+## 3. Multi-repo fleet & team status (`wayslate fleet`, `team-status`)
 
-- `wayslate fleet`: Generates a read-only local Git inventory across every repository registered in `projects.toml` (branch, dirty state, ahead/behind counts).
-- `wayslate team-status --include-remote --remote origin`: Compares local and remote-tracking user branches, flags divergent namesakes, and verifies per-user continuity receipts.
+- `wayslate fleet`: lists every repository in `projects.toml` with its branch, its uncommitted changes and how far it is ahead or behind. It changes nothing.
+- `wayslate team-status --include-remote --remote origin`: compares the branches of each person with the last known remote ones, reports two branches with the same name and different content, and checks each person's activity receipt.
 
-## 4. Release Rollouts & Upgrades (`wayslate rollout`, `upgrade`)
+## 4. Release rollouts & upgrades (`wayslate rollout`, `upgrade`)
 
-When maintaining multiple consumer repositories on Wayslate, use an `adoption-registry.schema.json` allowlist to propagate new Wayslate releases safely without overwriting consumer-owned files:
+If several repositories use Wayslate, list them in a registry (`adoption-registry.schema.json`). A rollout then brings a new release to each one and leaves the files that belong to that repository alone:
 
 ```text
 # Inspect a workspace and preview a home upgrade
@@ -83,8 +95,8 @@ The [release policy (in Spanish)](https://github.com/RavenEibu/wayslate/blob/mai
 
 Any `PENDING_*` status makes the command exit 1, and the other repositories continue. The [rollout guide](https://github.com/RavenEibu/wayslate/blob/main/docs/rollout.md#what-each-status-means) lists every status.
 
-## 5. Onboarding & Ephemeral Cleanup (`onboard`, `preflight`, `clean`)
+## 5. Onboarding & ephemeral cleanup (`onboard`, `preflight`, `clean`)
 
-- `wayslate onboard`: Resumable multi-stage project onboarding emitting `deployment-v2` and deterministic `L0-L4` blueprints.
-- `wayslate preflight`: Topology-aware readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM`.
-- `wayslate clean --plan` / `--apply`: Explicit exact-file cleanup of ephemeral workspaces with promote-readback verification (never runs blind `rm -rf` on directory trees).
+- `wayslate onboard`: sets up a project in stages that you can stop and resume. It writes a `deployment-v2` file and a plan for the layers `L0-L4`.
+- `wayslate preflight`: checks that a setup is ready, for one person (`INDIVIDUAL_WORK`) or for a team (`GIT_REVIEWED_TEAM`).
+- `wayslate clean --plan` / `--apply`: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind `rm -rf` on a folder.

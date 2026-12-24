@@ -1,6 +1,7 @@
 <h2>Where configuration lives</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Configuration files, where they live and what they are for</caption>
           <thead><tr><th>File</th><th>Location</th><th>Purpose</th></tr></thead>
           <tbody>
             <tr><td><code>CONTEXT.toml</code></td><td>Project root</td><td>Machine-readable project identity, aliases, entry files, registered routes, and linked <code>[[sources]]</code>.</td></tr>
@@ -23,9 +24,9 @@
         </table>
       </div>
 
-      <h2>1. <code>CONTEXT.toml</code> (project routing)</h2>
+      <h2 data-slug="1-context-toml-project-routing">1. <code>CONTEXT.toml</code> (project routing)</h2>
       <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>version = 1
 project = "Atlas"
 owner = "Sam"
@@ -43,7 +44,7 @@ context = "context.md"</code></pre>
       <h3>Code repository and its companion folder</h3>
       <p>For a code project, <code>wayslate start</code> creates a sibling <code>atlas-context</code> folder and adds this link to its <code>CONTEXT.toml</code>:</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // atlas-context/CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: atlas-context/CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[[sources]]
 id = "atlas-code"
 project = "atlas"
@@ -57,6 +58,7 @@ role = "code_repository"</code></pre>
       <p>Most people never edit this file. Wayslate finds installed clients and links your skills into each of them. These are the built-in locations, in alphabetical order:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>Skills folder and rules file of each AI client</caption>
           <thead><tr><th>Client</th><th>Skills folder</th><th>Global rules file (<code>sync --rules</code>)</th></tr></thead>
           <tbody>
             <tr><td><code>antigravity</code></td><td><code>~/.gemini/config/skills</code></td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>gemini-cli</code>)</td></tr>
@@ -72,7 +74,7 @@ role = "code_repository"</code></pre>
       </div>
       <p>Zed and other MCP clients connect through <a href="#mcp-integration">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Move one client's skills folder
 [providers.codex]
 skills_dir = "~/agents/codex/skills"
@@ -87,24 +89,24 @@ skills_dir = "~/.my-client/skills"
 rules_file = "~/.my-client/RULES.md"</code></pre>
       </div>
       <p>An existing <code>[providers.gemini]</code> table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.</p>
-      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add <code>--follow-links</code> or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="#learning">Self-learning and review</a>.</p>
+      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add <code>--follow-links</code> or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a href="#learning">Self-learning and review</a>.</p>
 
       <h2 data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code></h2>
-      <p>See <a class="inline-link" href="#knowledge">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="#i18n">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a class="inline-link" href="#proactive-loop/choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+      <p>See <a href="#knowledge">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a href="#i18n">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a href="#proactive-loop/choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
 
       <h2 data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
       <h3>Your model's window</h3>
       <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[model]
 context_tokens = 8192</code></pre>
       </div>
       <h3>Controls that only add</h3>
       <p>Put your own controls in <code>rules/controls.toml</code> in your Wayslate home, and shared ones in the project's <code>CONTEXT.toml</code>. The two lists add up. No key loosens anything, so a project cannot remove what you added.</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/rules/controls.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: ~/.wayslate/rules/controls.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[controls]
 deny_terms = ["project-lanternfish"]
 protect_repos = ["/srv/atlas"]
@@ -118,13 +120,13 @@ deny_terms = ["internal-budget"]</code></pre>
         <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
         <li><code>protect_repos</code>: absolute paths of <a href="#gates/protected-repositories">repositories that need your approval</a>.</li>
         <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do.</li>
-        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>.</li>
+        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="#gates">What it finds and misses</a>.</li>
       </ul>
       <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="#client-hooks">connect the hooks</a>.</p>
       <h3>Commit and branch format</h3>
       <p>Each field has a fixed kind (<code>one_of</code>, <code>word</code>, <code>ticket</code> or <code>text</code>), and square brackets mark an optional part. Check it with <a href="#gates/commit-and-branch-formats"><code>wayslate gate message</code> and <code>gate branch</code></a>.</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[commit_format]
 commit = "{type}[({scope})]: {summary}"
 branch = "{type}/{summary}"

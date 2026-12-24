@@ -2,6 +2,9 @@
 
 > How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
 
+- **For:** Everyone. The first part is for chats, the rest for the command line and teams.
+- **You get:** A rule you save once and every connected client follows.
+
 HTML page: `learning.html`
 
 **In plain words: how Wayslate learns without feeling tedious**
@@ -68,7 +71,7 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run
 - `gemini-cli` and `antigravity` read the same `GEMINI.md`. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client’s links to your skills.
 - Later global rules refresh the copies you already have. See [which file each client uses](configuration.md).
 
-## The CLI promotion lifecycle (Advanced)
+## The CLI promotion lifecycle (advanced)
 
 Use this path for lessons that need thought, changes with several lines, or new skills. Nothing becomes a rule until a person approves it.
 
@@ -81,7 +84,7 @@ Work → wayslate learn → learning/inbox/
      → wayslate skills usage → retire unused skills to catalog/retired/
 ```
 
-## Capture and review a lesson (CLI / Team mode)
+## Capture and review a lesson (CLI / team mode)
 
 A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit. For a short non-sensitive one-liner you can also pass `wayslate learn schedule-check -m "Refresh the index and verify citations after schedule edits."` (use stdin or a heredoc for multi-line or sensitive prose so it stays out of shell history), and run `wayslate review list --inbox` to see both nominated candidates and pending inbox lessons.
 

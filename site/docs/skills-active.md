@@ -2,9 +2,12 @@
 
 > Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 
+- **For:** People who want a ready procedure, from planning a change to checking a release.
+- **You get:** For each skill, a prompt to copy and a result to check.
+
 HTML page: `skills-active.html`
 
-**HOW TO INVOKE ANY SKILL**
+**How to start any skill**
 
 In any synced AI client after `wayslate sync`, invoke a skill by name or ask your assistant to follow it (for example: "use `plan-change` before editing"). In MCP clients, call `wayslate_skill_read`. In web chats, paste its raw URL from `SKILLS_INDEX.md`.
 
@@ -16,7 +19,7 @@ In any synced AI client after `wayslate sync`, invoke a skill by name or ask you
 - When work pauses, [prepare a handoff](skills-active.md#handoff). When a missing capability prevents progress, use [unblock-handoff](skills-active.md#unblock-handoff).
 - For repeated work, [capture a lesson](skills-active.md#learn). [Improve an existing procedure](skills-active.md#improve) or [draft a new one](skills-active.md#skill-forge).
 
-## 1. Planning, Design & Requirements (6 skills)
+## 1. Planning, design & requirements (6 skills)
 
 ### plan-change
 
@@ -78,7 +81,7 @@ Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, t
 
 **Check the result.** The first question names the reports and the consequence of combining them. [Read the one-by-one-triage procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md).
 
-## 2. Engineering, Debugging & Verification (9 skills)
+## 2. Engineering, debugging & verification (9 skills)
 
 ### audit
 
@@ -170,7 +173,7 @@ Use principles. Review the two proposed booking abstractions. Which one could we
 
 **Check the result.** A named principle explains the tradeoff and the behavior that must survive. [Read the principles procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/principles/SKILL.md).
 
-## 3. Research, Explanation & Prose Quality (6 skills)
+## 3. Research, explanation & prose quality (6 skills)
 
 ### deep-research
 
@@ -232,7 +235,7 @@ Use claim-calibrate. Check our release notes against the attached build log and 
 
 **Check the result.** The rewrite distinguishes a passing build from evidence of a running service. [Read the claim-calibrate procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/claim-calibrate/SKILL.md).
 
-## 4. Continuity, Handoffs, Privacy & Teams (8 skills)
+## 4. Continuity, handoffs, privacy & teams (8 skills)
 
 ### handoff
 
@@ -314,7 +317,7 @@ Use rollout-upgrade. Preview this release against our registry. Flag repositorie
 
 **Check the result.** The report separates exclusions, conflicts and eligible updates without pushing branches. [Read the rollout-upgrade procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/rollout-upgrade/SKILL.md).
 
-## 5. Self-Learning, Governance & Orchestration (7 skills)
+## 5. Self-learning, governance & orchestration (7 skills)
 
 ### learn
 

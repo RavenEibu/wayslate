@@ -1,22 +1,31 @@
 # Personal data and privacy
 
-> Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
+> Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.
+
+- **For:** People who share a workspace, export evidence or want to know where data goes.
+- **You get:** Commands that hide private details and keep proof of the source.
 
 HTML page: `privacy.html`
 
+**Which part do you need?**
+
+- **Sharing or committing something?** Go to [shared retrieval and secret scanning](privacy.md#3-shared-retrieval-and-secret-scanning).
+- **Sending a private document to a cloud AI?** Read [Private documents and a cloud AI](private-documents.md).
+- **Wondering what Wayslate writes on your computer?** See [files outside your workspace](privacy.md#4-files-outside-your-workspace).
+
 ## 1. Optional private-state adapter (`modules/private-state/`)
 
-Default `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` modes do not require a private-state server. When you want isolated per-user working state (personal agenda pointers, local host references, private promotion candidates), `modules/private-state/` provides three optional building blocks:
+Most people can skip this section. The default `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), `modules/private-state/` has three optional parts:
 
-- `seat-context.schema.json`: JSON Schema (Draft 2020-12) for a user's private `SeatContext` snapshot.
-- `reconcile.py` (`F-021`): Optimistic multi-writer reconciliation (`STALE_BASE` -> disjoint auto-reconcile or explicit `STALE_BASE_CONFLICT`).
-- `acl_gateway.py` (`F-022`): Provider-neutral Identity/ACL/Gateway interface enforcing `CROSS_USER_PRIVATE_ISOLATION`.
+- `seat-context.schema.json`: the format of one person's private state, a `SeatContext` (JSON Schema, Draft 2020-12).
+- `reconcile.py` (`F-021`): merges changes from several writers. If one started from old data (`STALE_BASE`), changes to different fields merge by themselves, and changes to the same field stop with an explicit `STALE_BASE_CONFLICT`.
+- `acl_gateway.py` (`F-022`): decides who may read what, for any provider, and enforces `CROSS_USER_PRIVATE_ISOLATION`: nobody reads another person's private state.
 
-Every material transition in private seat state follows a strict write-ahead log (WAL) order under `seat/wal/`: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. Unavailability of private state never blocks reading shared project context.
+Each change is written to a log under `seat/wal/` before the state itself, in this order: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.
 
 ## 2. Provenance-preserving privacy projection (`wayslate privacy-check`)
 
-When exporting evidence from private environments to shared or public repositories, blind redaction destroys auditability. `wayslate privacy-check` (powered by `tools/privacy_project.py`) keeps immutable commit SHAs and content digests intact while aliasing private hostnames, local paths, and credentials:
+Sometimes you must show that something happened without showing where. Blacking out a record by hand also destroys the proof. `wayslate privacy-check` (`tools/privacy_project.py`) keeps the parts that prove the source, such as commit SHAs and content digests, and replaces private computer names, local paths and credentials.
 
 ```text
 wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas
@@ -26,10 +35,12 @@ Prepare `evidence.json` with a record such as `{"evidence_id":"demo-1","path":"n
 
 Inspect the output before sharing. Expect the original ID, a path starting with `loc-`, and `[REDACTED]` for the text. Unknown fields cause rejection. A summary still needs human review.
 
+This works on structured records. For the text of a document, use [the five phases for private documents](private-documents.md).
+
 ## 3. Shared retrieval and secret scanning
 
-- **`wayslate ask --shared`:** Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.
-- **`wayslate learn`:** Scans stdin for API keys, tokens, and private markers; fails closed with exit code `3` and line numbers.
+- **`wayslate ask --shared`:** answers from shared folders only. It leaves out private roots and any passage that mentions a folder the others cannot open. Private words do not even influence the order of the results.
+- **`wayslate learn`:** looks for API keys, tokens and private markers before it saves a lesson. If it finds one, it stops with exit code `3` and gives the line numbers.
 - **`wayslate rules scan-output --staged`:** Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) and set `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format). It is [not a full secret scanner](gates.md).
 - **`python3 tools/manifest_check.py`:** Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. `wayslate check` also runs it in a repository that has a `MANIFEST.toml`. No commit starts it for you.
 

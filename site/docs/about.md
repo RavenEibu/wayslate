@@ -2,11 +2,14 @@
 
 > What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
 
+- **For:** Anyone who wants the reasons behind the design, or the news of this version.
+- **You get:** The background, the current status, and who to contact.
+
 HTML page: `about.html`
 
-**MOTTO // TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE**
+**Tua scientia · Tuae leges · Quavis mente**
 
-**Your knowledge · Your laws · With any mind.** The value accumulates in your durable system, never inside a single model session.
+**Your knowledge · Your laws · With any mind.** That is the motto. What you teach an AI builds up in files you own, never inside a single chat.
 
 ## What local-first, federated and learning mean
 
@@ -59,6 +62,10 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 The current version is **`0.24.0`**, with 37 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
+- **Private documents and a cloud AI.** The optional skill [`scrub-rehydrate`](private-documents.md) replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.
+- **Several AI chats at once.** The optional skill [`peer-threads`](parallel-chats.md) gives each file one writer and keeps approvals with you.
+- **A smaller first read.** The 102 optional skills moved to [their own catalog page](skills-catalog.md), so a web chat starts with 28,728 bytes, 3,089 less than before.
+- **Checks that do not pass by accident.** A check that read nothing, or could not find a file, now [ends with an error](gates.md#before-something-leaves-your-computer) instead of a clean result.
 - **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
 - **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.
 - **Two choices, one file format.** [Lite or Full](quickstart.md#choose-a-size-and-a-way-to-run-it) follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.

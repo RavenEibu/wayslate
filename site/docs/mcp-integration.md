@@ -2,6 +2,10 @@
 
 > Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
 
+- **For:** People whose AI app supports MCP, such as an editor or a desktop assistant.
+- **You get:** Your app connected to Wayslate, with the limits you choose.
+- **You need:** An MCP client, and `wayslate` or `wayslate.pyz`.
+
 HTML page: `mcp-integration.html`
 
 **In plain words: what is MCP?**
@@ -9,6 +13,8 @@ HTML page: `mcp-integration.html`
 MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.
 
 With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
+
+**Small window?** The descriptions of the 16 tools take about 8,400 bytes, and most apps send them with every request. With a small local model, the command line or hooks leave more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
 
 ## Connect a desktop client
 
@@ -60,22 +66,22 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
-| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
-| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why. `{"draft_path": "answer.md", "shared": true}` |
-| `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5. `{"path": "context.md", "outline": true}` |
-| `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files. `{"root": ".", "check": true}` |
-| `wayslate_check` | Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything. `{"repo": "."}` |
-| `wayslate_doctor` | Run semantic diagnostics across a repository and optionally `$WAYSLATE_HOME`. Review project findings alongside provider links and home settings. `{"repo": ".", "home": true}` |
-| `wayslate_skills_list` | List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths. `{"include_catalog": true}` |
-| `wayslate_skill_read` | Read the full `SKILL.md` body of a specific skill on demand. Use an active name. Catalog entries need activation first. `{"name": "diagnose"}` |
-| `wayslate_learn` | Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op. `{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}` |
-| `wayslate_rules_list` | Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use `core` or `user` to read one file. `{"scope": "user"}` |
-| `wayslate_rule_cards` | Return the short rule cards that apply to a request, from `rules/cards.toml` in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed. `{"query": "ready to commit"}` |
-| `wayslate_review_list` | List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal. `{"inbox": true}` |
-| `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails. `{}` |
-| `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output. `{}` |
-| `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry. `{}` |
-| `wayslate_team_status` | Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch. `{"repo": ".", "include_remote": true}` |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt.<br>`{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why.<br>`{"draft_path": "answer.md", "shared": true}` |
+| `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br>`{"path": "context.md", "outline": true}` |
+| `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files.<br>`{"root": ".", "check": true}` |
+| `wayslate_check` | Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything.<br>`{"repo": "."}` |
+| `wayslate_doctor` | Run semantic diagnostics across a repository and optionally `$WAYSLATE_HOME`. Review project findings alongside provider links and home settings.<br>`{"repo": ".", "home": true}` |
+| `wayslate_skills_list` | List available active skills (and optionally inactive catalog skills). Compare active names with optional catalog paths.<br>`{"include_catalog": true}` |
+| `wayslate_skill_read` | Read the full `SKILL.md` body of a specific skill on demand. Use an active name. Catalog entries need activation first.<br>`{"name": "diagnose"}` |
+| `wayslate_learn` | Capture a secret-scanned lesson candidate into the learning inbox. Writes to the inbox and attempts a local commit. An identical note is a no-op.<br>`{"slug": "schedule-check", "note": "Refresh the index after schedule edits."}` |
+| `wayslate_rules_list` | Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use `core` or `user` to read one file.<br>`{"scope": "user"}` |
+| `wayslate_rule_cards` | Return the short rule cards that apply to a request, from `rules/cards.toml` in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed.<br>`{"query": "ready to commit"}` |
+| `wayslate_review_list` | List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal.<br>`{"inbox": true}` |
+| `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br>`{}` |
+| `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br>`{}` |
+| `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br>`{}` |
+| `wayslate_team_status` | Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch.<br>`{"repo": ".", "include_remote": true}` |
 
 Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE_RULES.md` and `wayslate://skills/diagnose`. Your personal rules are at `wayslate://home/rules/user.md` unless the server runs with `--shared-only`. Use the client’s resource list to see the available names.
 
@@ -92,7 +98,7 @@ Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE
 }
 ```
 
-## Optional Terminal Client: GenX (`clients/genx/`)
+## Optional terminal client: GenX (`clients/genx/`)
 
 `clients/genx` is an optional terminal client implementing the Generation 10 `PreDisplayController`. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.
 
