@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Website and documentation only. The commands and the version stay at `0.23.0`.
+
+- **Website:**
+  - Added the page "Connect your AI client": the five hooks, what is verified with each client, Codex approval, the limits of the tool guard, and the unverified pi extension.
+  - The start page and the guides describe two choices, size (Lite or Full) and way to run (installed or portable), instead of three profiles. The start page also explains the help for small models.
+  - Documented `[model]`, `[controls]`, `[commit_format]`, `rules/cards.toml`, `rules/controls.toml`, `PROFILE_TOO_LARGE`, the two `CONTEXT_*_DUPLICATE` warnings, `rollout --audit-release` and the published-release requirement.
+  - Corrected what the evidence page says is enforced: the freshness and evidence checkers are separate tools that `wayslate replay` tests, and they do not block writes by themselves.
+  - "Get started in a chat" shows the setup prompt without JavaScript and in its Markdown version. Links between Markdown pages reach the right heading.
+  - Copying a shell example leaves out its comments, which some shells reject.
+- **Documentation fixes:** the count of 37 commands, the names `rules review-draft` and `rules scan-output`, the options that `hooks install` needs, when `sync --rules` follows a symbolic link, and that the installed tool guard does not check the commit format.
+- **Site builder:** `tools/site/build.py` writes the version on the start page and in `app.js`, and `--check` also compares the header, footer and search box of the hand-written pages. The release audit reads the version from the generated `site/docs/about.html`.
+
 ## 0.23.0
 
 Tipo: MENOR
@@ -31,9 +45,9 @@ Tipo: MENOR
 - **Prompt cards, compaction reload, personal controls, and outgoing guards:**
   - Added `wayslate rules card` for topic-matched rule cards without false-positive substring matches, `wayslate rules reload` for session start and post-compaction injection within per-client caps, and MCP rule-card lookup for clients without hooks.
   - Added hardening-only user-level controls (`controls.toml`) that neither projects nor the Lite profile can relax, plus `sync --rules` support for writing through symbolic links with explicit confirmation.
-  - Added `wayslate rules check-draft` (per-audience draft review that reports positions/hashes without printing restricted terms, blocking once per turn) and `wayslate rules scan` (outgoing diff, file name, and commit-message scanning against private term lists, wired into `modules/product-guard` hooks).
+  - Added `wayslate rules review-draft` (per-audience draft review that reports positions/hashes without printing restricted terms, blocking once per turn) and `wayslate rules scan-output` (outgoing diff, file name, and commit-message scanning against private term lists, wired into `modules/product-guard` hooks).
 - **Protected checkouts, commit format, write classes, verified slices, and routing:**
-  - Added `--protect-repo` (identity by resolved path and remote verification), non-consuming `gate check` for tool hooks paired with Git hooks, typed commit and branch format policies (`gate message`), write-class reporting (`own-task` vs governance), verified `slice --repo` / `--commit` source checks, and a need-to-command index wired into `route`.
+  - Added `--protect-repo` (identity by resolved path and remote verification), a `gate guard` that checks commit and push receipts without spending them, paired with Git hooks that do, typed commit and branch format policies (`gate message`), write-class reporting (`own-task` vs governance), verified `slice --repo` / `--commit` source checks, and a need-to-command index wired into `route`.
 - **Two-axis profile matrix, diagnostics, and local self-check:**
   - Separated profile size (`Lite` vs `Full`) from distribution (`installed` vs `portable` `.pyz` or chat starter) across `README.md`, docs, site, and a parameterized acceptance matrix (`tests/_matrix.py`, `tests/test_profile_matrix.py`).
   - Added `PROFILE_FIT` recommendations in `doctor` using `[model] context_tokens`, separated copied kits from actual connected client hooks in `doctor`, and added `wayslate selfcheck [--suite]` to run CI gates locally from a checkout or `.pyz`.
