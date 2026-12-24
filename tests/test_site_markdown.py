@@ -157,5 +157,42 @@ class TestSingleSource(unittest.TestCase):
         self.assertIn(json.dumps(prompt.splitlines()[0]), (ROOT / "site/js/app.js").read_text(encoding="utf-8"))
 
 
+@unittest.skipUnless(shutil.which("node"), "Node required to run the copy button's code")
+class TestCopiedCommands(unittest.TestCase):
+    def copied(self, *sources):
+        function = re.search(r"^  function shellCommands\(source\) \{.*?^  \}", (ROOT / "site/js/app.js").read_text(encoding="utf-8"),
+                             re.S | re.M)[0]
+        script = f"{function}\nconsole.log(JSON.stringify({json.dumps(sources)}.map(shellCommands)));"
+        return json.loads(subprocess.check_output(["node", "-e", script], text=True, encoding="utf-8"))
+
+    def test_comments_are_left_out_and_arguments_are_kept(self):
+        self.assertEqual(self.copied(
+            "# One\nwayslate check .\n\n# Two\nwayslate doctor .",
+            "pipx upgrade wayslate   # or: uv\nwayslate upgrade",
+            "wayslate slice A.md --section \"#3\" # last",
+            "wayslate learn x -m 'issue # 4'",
+            "echo a#b $# \\# \"it's # here\"",
+            "wayslate check .  # end\n# only a note",
+        ), [
+            "wayslate check .\n\nwayslate doctor .",
+            "pipx upgrade wayslate\nwayslate upgrade",
+            "wayslate slice A.md --section \"#3\"",
+            "wayslate learn x -m 'issue # 4'",
+            "echo a#b $# \\# \"it's # here\"",
+            "wayslate check .",
+        ])
+
+    def test_every_shell_example_with_a_comment_is_marked(self):
+        block = re.compile(r'<div class="code-block[^"]*"([^>]*)>\s*<div class="code-head">.*?<pre[^>]*><code>(.*?)</code>', re.S)
+        for page in sorted((ROOT / "site/src/pages").glob("*.html")):
+            for attributes, code in block.findall(page.read_text(encoding="utf-8")):
+                shell = re.search(r"^(?:wayslate|pipx|uv|pip|python3|clients/genx/genx) ", code, re.M)
+                with self.subTest(page=page.stem, code=code[:60]):
+                    if shell and re.search(r"(?:^|\s)# ", code):
+                        self.assertIn("data-shell", attributes)
+                    if "data-shell" in attributes:
+                        self.assertNotIn("&lt;&lt;", code)  # a "#" line of a here-document is text, not a comment
+
+
 if __name__ == "__main__":
     unittest.main()

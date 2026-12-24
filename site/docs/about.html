@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -157,7 +158,8 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       </div>
 
       <h2 id="sec-no-favorite-ai-no-favorite-storage">No favorite AI, no favorite storage</h2>
-      <p>Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. No client gets special treatment. If you leave one, your rules, context and skills come with you.</p>
+      <p>Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.</p>
+      <p>What differs is how much each client can do by itself. <a href="client-hooks.html">Hooks</a> are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs <code>--accept-unverified</code>. pi has an unverified extension that you copy by hand. The others get your rules through <code>wayslate sync --rules</code>, <a href="mcp-integration.html">MCP</a> or both.</p>
 
       <h2 id="sec-one-framework-across-every-domain">One framework across every domain</h2>
       <ul>
@@ -175,16 +177,18 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       <h2 id="sec-status-and-licensing">Status and licensing</h2>
       <p>The current version is <strong><code>0.23.0</code></strong>, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:</p>
       <ul>
+        <li><strong>Guardrails for small models.</strong> <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite</a> now says what to read first and never to invent a missing value. <code>check</code> warns when a model duplicated part of <code>CONTEXT.md</code>, and a starter file has four <a href="examples.html">rule cards</a> for frequent mistakes.</li>
+        <li><strong>Checks before something leaves.</strong> <a href="gates.html"><code>rules scan-output</code></a> finds payment card numbers, private keys and well-known tokens in a commit without any setup, and never shows the value. It is not a full secret scanner.</li>
         <li><strong>Two choices, one file format.</strong> <a href="quickstart.html#sec-choose-a-profile">Lite or Full</a> follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.</li>
-        <li><strong>Portable client hooks and guards.</strong> <code>wayslate hooks install</code> wires tool guards, prompt rule cards, start/compaction reload, and draft review into client files using either the installed CLI or <code>wayslate.pyz</code>, while <code>doctor</code> reports copied kits and connected hooks separately.</li>
+        <li><strong>Hooks for your AI client.</strong> <a href="client-hooks.html"><code>wayslate hooks install</code></a> connects a tool guard, rule cards, a rules reload and a draft review, from the installed command or from <code>wayslate.pyz</code>.</li>
         <li><strong>Search that updates itself.</strong> <a href="knowledge.html"><code>ask</code></a> reads your latest edits before it answers. You can turn that off, and <code>--read-only</code> writes nothing.</li>
         <li><strong>On by default, with an off switch.</strong> <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Each automatic skill</a> can be turned off. Core rules and your approval cannot.</li>
         <li><strong>Help in plain words.</strong> <code>wayslate help</code> explains common tasks without jargon.</li>
         <li><strong>One workspace for chat and tools.</strong> A folder started in a chat <a href="quickstart.html">moves to the command line</a> without a second state file.</li>
         <li><strong>From a correction to a live rule.</strong> <a href="learning.html"><code>rules list</code>, <code>rules add</code>, <code>learn -m</code> and <code>apply</code></a>, plus <code>sync --rules</code>, which <code>start</code> offers for installed clients.</li>
-        <li><strong>Read-only first.</strong> Workspaces start in <code>MODE = READ_ONLY</code>, and the new <a href="skills-active.html#sec-audit">audit</a> skill tests promises without changing anything.</li>
+        <li><strong>Read-only first.</strong> Workspaces start in <code>MODE = READ_ONLY</code>, and the <a href="skills-active.html#sec-audit">audit</a> skill tests promises without changing anything.</li>
         <li><strong>Clean code repositories.</strong> Context lives in a <a href="storage-git.html">companion <code>&lt;project&gt;-context</code> folder</a> that the main checks find on their own.</li>
-        <li><strong>Every client treated the same.</strong> Installed clients are detected, and <a href="mcp-integration.html">the MCP server</a> can run <code>--read-only</code> or <code>--shared-only</code>.</li>
+        <li><strong>Clients found for you.</strong> Wayslate detects the clients you have and links your skills into them. <a href="mcp-integration.html">The MCP server</a> can run <code>--read-only</code> or <code>--shared-only</code>.</li>
         <li><strong>Names in any script.</strong> <a href="i18n.html"><code>WAYSLATE_HUMAN</code></a> accepts any alphabet.</li>
       </ul>
       <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">changelog</a> has the full list and upgrade notes. Wayslate is published under the <strong>Apache License 2.0</strong> (<code>LICENSE</code> / <code>NOTICE.md</code>). Commercial team/enterprise support and curated domain skill packs are offered separately.</p>

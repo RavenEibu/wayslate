@@ -4,7 +4,7 @@
         <p>Setup gives you structure and safety rules. The assistant does not know your habits yet, so correct it as you would in any chat. Each correction you approve is saved as a rule, and the next chat starts with it.</p>
       </div>
       <h2 data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
-      <p>This is <strong>Wayslate Portable</strong>, the profile with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
+      <p>This is the portable way to use Wayslate, with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
       <div class="setup-prompt">
         {{SETUP_PROMPT}}
       </div>
@@ -58,6 +58,6 @@
       <h2 data-slug="when-you-want-more-optional">Optional tools</h2>
       <p>You can stay in chat mode forever. If you want offline search and automatic checks, add the <a href="#quickstart">command-line tools</a>, the portable <code>wayslate.pyz</code> file or an <a href="#mcp-integration">MCP client</a> to the <strong>same folder</strong>. <code>wayslate start</code> keeps your <code>CONTEXT.md</code> as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.</p>
       <ul>
-        <li><strong>Level 2 (Wayslate Lite or Full):</strong> Add offline search with citations that keeps itself up to date (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and {{ACTIVE_SKILLS_COUNT}} active skills + {{CATALOG_SKILLS_COUNT}} catalog skills.</li>
+        <li><strong>Level 2 (the command line, in Lite or Full size):</strong> Add offline search with citations that keeps itself up to date (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and {{ACTIVE_SKILLS_COUNT}} active skills + {{CATALOG_SKILLS_COUNT}} catalog skills.</li>
         <li><strong>Level 3 (Teams and operators):</strong> Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.</li>
       </ul>

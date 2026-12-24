@@ -29,7 +29,7 @@
           "title": "CLI quickstart",
           "pageTitle": "CLI quickstart",
           "group": "Getting started",
-          "lead": "Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat."
+          "lead": "Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder."
         },
         {
           "id": "installation",
@@ -97,7 +97,7 @@
           "title": "Evidence and safety checks",
           "pageTitle": "Evidence and safety checks",
           "group": "Core concepts",
-          "lead": "Checks that block stale writes, ungrounded claims, and silent cost escalation."
+          "lead": "What Wayslate can check, which checks stop a change, and which ones only report when you run them."
         },
         {
           "id": "learning",
@@ -230,6 +230,13 @@
           "pageTitle": "CLI command reference ({{CLI_COUNT}})",
           "group": "Reference",
           "lead": "All {{CLI_COUNT}} top-level CLI commands and the built-in MCP server."
+        },
+        {
+          "id": "client-hooks",
+          "title": "Connect your AI client",
+          "pageTitle": "Connect your AI client",
+          "group": "Reference",
+          "lead": "Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it."
         },
         {
           "id": "mcp-integration",

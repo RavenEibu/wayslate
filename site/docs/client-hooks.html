@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect your AI client: Wayslate Docs</title>
+  <meta name="description" content="Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/client-hooks.html">
+  <link rel="alternate" type="text/markdown" href="client-hooks.md">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("wayslate_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch {}
+      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="doc-page" data-doc-id="client-hooks" data-site-root="..">
+  <a class="skip" href="#docContent">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <span>WAYSLATE</span>
+      </a>
+      <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav id="siteNav" aria-label="Primary">
+        <a href="../index.html#how">How it works</a>
+        <a href="../index.html#demos">Examples</a>
+        <a href="../index.html#quickstart">Get started</a>
+        <a href="../docs.html" aria-current="page">Docs</a>
+        <a href="../index.html#privacy">Site privacy</a>
+        <a href="../enterprise.html">For companies</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="guide-bar">
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
+    <span>Wayslate 0.23.0</span>
+  </div>
+  <div class="docs-shell">
+    <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+      <div class="side-version">Wayslate 0.23.0</div>
+      <div class="side-group">
+        <div class="side-group-title">Getting started</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
+          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">Core concepts</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
+          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">Skills</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">Storage</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">Team and advanced features</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
+          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
+          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
+          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+        </ul>
+      </div>
+      <div class="side-group">
+        <div class="side-group-title">Reference</div>
+        <ul class="side-list">
+          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks" class="active" aria-current="page">Connect your AI client</a></li>
+          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="doc-main" id="docContent" tabindex="-1">
+      <div class="doc-breadcrumb">Reference</div>
+      <h1 tabindex="-1">Connect your AI client</h1>
+      <p class="doc-lead">Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.</p>
+      <p class="doc-alt-link"><a class="inline-link" href="client-hooks.md">Read as Markdown (.md)</a></p>
+<div class="callout">
+        <div class="callout-title">In plain words: what is a hook?</div>
+        <p>A hook is a command that your AI client runs by itself at a fixed moment, such as before it uses a tool. Wayslate has five. They remind the model of your rules and stop some mistakes, which helps most with small models and long chats.</p>
+        <p>Hooks are optional. Without them, your files, <a href="learning.html">copied rules</a> and <a href="mcp-integration.html">MCP</a> keep working.</p>
+      </div>
+
+      <h2 id="sec-what-works-with-your-client">What works with your client</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Client</th><th>Hooks</th><th>How to connect it</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Claude Code</strong></td><td>Verified</td><td><code>--client claude</code>. Writes <code>~/.claude/settings.json</code>.</td></tr>
+            <tr><td><strong>Codex</strong></td><td>Verified. <a href="client-hooks.html#sec-codex-approve-the-hooks">Approve them in Codex</a> too</td><td><code>--client codex</code>. Writes <code>hooks.json</code> in <code>$CODEX_HOME</code> or <code>~/.codex</code>.</td></tr>
+            <tr><td><strong>Gemini CLI</strong></td><td><strong>Unverified.</strong> Written from its documentation</td><td><code>--client gemini-cli</code>. Writes <code>~/.gemini/settings.json</code>, only with <code>--accept-unverified</code>.</td></tr>
+            <tr><td><strong>pi</strong></td><td><strong>Unverified.</strong> An extension you copy yourself</td><td>No <code>--client pi</code>. See <a href="client-hooks.html#sec-pi-unverified">pi</a>.</td></tr>
+            <tr><td>Antigravity, Copilot, OpenCode, Windsurf</td><td>None</td><td><code>wayslate sync --rules</code>, <a href="mcp-integration.html">MCP</a> or both.</td></tr>
+            <tr><td>Cursor, Zed and other MCP clients</td><td>None</td><td><a href="mcp-integration.html">MCP</a>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Verified</strong> means that the format was checked against the real client: a real settings file for Claude Code, and Codex's own list of loaded hooks. Use <code>--config FILE</code> if your client keeps its settings somewhere else.</p>
+
+      <h2 id="sec-the-five-hooks">The five hooks</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Hook</th><th>What it does</th><th>What it needs</th></tr></thead>
+          <tbody>
+            <tr id="sec-tool-guard" data-entry="tool-guard"><td><code>tool-guard</code></td><td>Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your <a href="gates.html#sec-protected-repositories">protected repositories</a>.</td><td><code>--root</code> and <code>--state</code></td></tr>
+            <tr id="sec-prompt-cards" data-entry="prompt-cards"><td><code>prompt-cards</code></td><td>When you send a request, shows the short rules whose topics appear in it.</td><td>A <code>rules/cards.toml</code> file</td></tr>
+            <tr id="sec-reload-start" data-entry="reload-start"><td><code>reload-start</code></td><td>When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model.</td><td>Nothing else</td></tr>
+            <tr id="sec-reload-compact" data-entry="reload-compact"><td><code>reload-compact</code></td><td>Does the same after a long chat is compacted, which is when rules tend to get lost.</td><td>Nothing else</td></tr>
+            <tr id="sec-draft-review" data-entry="draft-review"><td><code>draft-review</code></td><td>Holds a reply that contains one of your forbidden terms, at most once per turn, and never prints the term.</td><td><code>deny_terms</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.</p>
+
+      <h2 id="sec-install">Install</h2>
+      <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code>--dry-run</code> works, so that an agent does not connect or disconnect its own hooks.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Preview, install, check</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code># Shows the exact change and writes nothing
+wayslate hooks install --client claude --dry-run
+
+# Asks before it writes
+wayslate hooks install --client claude
+
+wayslate hooks status --client claude</code></pre>
+      </div>
+      <ul>
+        <li><strong>Nothing installed?</strong> Use the single file: <code>python3 wayslate.pyz hooks install --client claude --dry-run</code>. The hooks then start that same file. <code>--portable /path/to/wayslate.pyz</code> names another copy. Use an absolute path, because these settings apply to all your projects.</li>
+        <li><strong>Only some hooks?</strong> Repeat <code>--only</code>, for example <code>--only prompt-cards --only reload-compact</code>. Each install replaces the Wayslate hooks already in the file, so name every one you want.</li>
+        <li><strong>Your other hooks stay.</strong> A settings file with an unusual layout is left alone unless you add <code>--reformat</code>.</li>
+      </ul>
+
+      <h3 id="sec-add-the-tool-guard">Add the tool guard</h3>
+      <p>The guard needs the project to protect and a folder for your approvals. Keep that folder outside the project. Without both options, the other four hooks are installed.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Preview all five</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate hooks install --client claude --root ~/my-project --state ~/gate-state --dry-run</code></pre>
+      </div>
+      <div class="callout callout-warn">
+        <div class="callout-title">The guard is a convenience layer, not a boundary</div>
+        <p>It reads each tool call as text. An agent can write a command in a way that it misses, and it cannot see inside a program that the command runs. Keep the operating system's permissions as the real control.</p>
+      </div>
+      <p>The installed guard does not check commit messages. To check their format, see <a href="gates.html#sec-commit-and-branch-formats">commit and branch formats</a>.</p>
+
+      <h3 id="sec-start-with-four-rule-cards">Start with four rule cards</h3>
+      <p>The starter <a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a> covers four frequent mistakes of small models: writing card numbers or secrets, inventing values, duplicating sections in <code>CONTEXT.md</code>, and recording one-off tasks as procedures. Save it as <code>rules/cards.toml</code> in a workspace, or in your Wayslate home for every project. Then try it:</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>See which cards apply</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate rules card --query "update the budget"</code></pre>
+      </div>
+
+      <h2 id="sec-codex-approve-the-hooks" data-slug="codex-approve-the-hooks">Codex: approve the hooks</h2>
+      <p>Codex runs a new hook only after you approve it in Codex itself. Start Codex after the install and review what it shows you. Until then the hooks do not run, even if <code>hooks status</code> says <code>connected</code>: Wayslate checks the file and the command, and cannot see that decision.</p>
+
+      <h2 id="sec-copied-is-not-connected">Copied is not connected</h2>
+      <p>Having <code>wayslate.pyz</code> or the Wayslate files in a folder does not connect a client. <code>wayslate hooks status</code> tells the difference:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>State</th><th>Meaning</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td><code>not-installed</code></td><td>The client's settings have no Wayslate hooks.</td><td>Run the install.</td></tr>
+            <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there.</td><td>Restore it, or install again with the right path.</td></tr>
+            <tr><td><code>connected</code></td><td>The settings and the command are in place.</td><td>In Codex, approve the hooks.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>wayslate doctor . --home</code> reports the same for every client you connected with <code>hooks install</code>. Without <code>--home</code> it does not open your personal client files.</p>
+
+      <h2 id="sec-disconnect">Disconnect</h2>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Preview, then remove</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate hooks remove --client claude --dry-run
+wayslate hooks remove --client claude</code></pre>
+      </div>
+      <p>This removes only what Wayslate added.</p>
+
+      <h2 id="sec-pi-unverified" data-slug="pi-unverified">pi (unverified)</h2>
+      <div class="callout callout-warn">
+        <div class="callout-title">Unverified: never run inside pi</div>
+        <p>This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore.</p>
+      </div>
+      <p>pi loads extensions instead of a settings file with commands, so there is no <code>--client pi</code>. You copy <code>wayslate.js</code> to <code>~/.pi/agent/extensions/</code> yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run <code>draft-review</code>.</p>
+      <p><strong><code>wayslate hooks status</code> and <code>wayslate doctor</code> cannot see it</strong>, so neither can tell you whether it works. The <a href="https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md">pi guide</a> has the setup and five checks to do by hand.</p>
+
+      <h2 id="sec-without-hooks">Without hooks</h2>
+      <ul>
+        <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync --rules --dry-run</code>, then run it without <code>--dry-run</code>. It copies the core rules, your rules and the cards marked <code>always = true</code>. See <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
+        <li><strong>Any MCP client:</strong> the <code>wayslate_rule_cards</code> tool returns the cards for a request. The model has to call it.</li>
+        <li><strong>By hand:</strong> <code>wayslate rules reload --event compact --limit 4000</code> prints the rules to paste after a compaction, and <code>wayslate rules review-draft --file draft.md</code> checks a text for your forbidden terms.</li>
+      </ul>
+
+      <nav class="pager" aria-label="Page navigation">
+        <a class="pager-card prev" href="cli-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">CLI command reference (37)</span></a>
+        <a class="pager-card next" href="mcp-integration.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">MCP server and AI clients</span></a>
+      </nav>
+    </main>
+
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">ON THIS PAGE</div>
+      <ul class="toc-list" id="docToc">
+        <li><a href="#sec-what-works-with-your-client" class="" data-toc="sec-what-works-with-your-client">What works with your client</a></li>
+        <li><a href="#sec-the-five-hooks" class="" data-toc="sec-the-five-hooks">The five hooks</a></li>
+        <li><a href="#sec-install" class="" data-toc="sec-install">Install</a></li>
+        <li><a href="#sec-add-the-tool-guard" class="sub" data-toc="sec-add-the-tool-guard">Add the tool guard</a></li>
+        <li><a href="#sec-start-with-four-rule-cards" class="sub" data-toc="sec-start-with-four-rule-cards">Start with four rule cards</a></li>
+        <li><a href="#sec-codex-approve-the-hooks" class="" data-toc="sec-codex-approve-the-hooks">Codex: approve the hooks</a></li>
+        <li><a href="#sec-copied-is-not-connected" class="" data-toc="sec-copied-is-not-connected">Copied is not connected</a></li>
+        <li><a href="#sec-disconnect" class="" data-toc="sec-disconnect">Disconnect</a></li>
+        <li><a href="#sec-pi-unverified" class="" data-toc="sec-pi-unverified">pi (unverified)</a></li>
+        <li><a href="#sec-without-hooks" class="" data-toc="sec-without-hooks">Without hooks</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <footer id="support-enterprise">
+    <div class="wrap">
+      <a href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      </a>
+      <div class="footer-groups">
+        <div>
+          <p>Site</p>
+          <nav aria-label="Site">
+            <a href="../docs.html">Docs</a>
+            <a href="../index.html#privacy">Site privacy</a>
+            <a href="../enterprise.html">For companies</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
+            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
+          </nav>
+        </div>
+        <div>
+          <p>Support development</p>
+          <nav aria-label="Support">
+            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
+            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
+    <div class="search-modal">
+      <div class="search-input-row">
+        <span aria-hidden="true">&gt;_</span>
+        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
+        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
+      </div>
+      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+      <div class="search-foot">
+        <span>Up/Down navigate &middot; Enter open</span>
+        <span>Wayslate docs index</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/docs-data.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

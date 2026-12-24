@@ -8,6 +8,8 @@ HTML page: `mcp-integration.html`
 
 MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.
 
+With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
+
 ## Connect a desktop client
 
 Start with local stdio. The client launches the process and sends requests on standard input. Running `wayslate mcp` by itself can look idle because it is waiting for those requests.

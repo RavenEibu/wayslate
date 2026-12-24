@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration" class="active" aria-current="page">Configuration files</a></li>
@@ -141,7 +142,10 @@
             <tr><td><code>config/autonomy.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Skills that should <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
             <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
             <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
+            <tr><td><code>config/model.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your model's window, for every workspace that does not declare its own. See <a href="configuration.html#sec-model-controls-and-commit-format">below</a>.</td></tr>
             <tr><td><code>rules/user.md</code></td><td><code>$WAYSLATE_HOME</code></td><td>Your personal rules for every project. Upgrades never change it.</td></tr>
+            <tr><td><code>rules/controls.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your personal <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>: terms to refuse and repositories to protect. No project can loosen them.</td></tr>
+            <tr><td><code>rules/cards.toml</code></td><td>Project root or <code>$WAYSLATE_HOME</code></td><td>Optional. Short rules shown when a request names their topic. Start from <a href="examples.html">the template</a>.</td></tr>
             <tr><td><code>.wayslate-state/companions.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Private map from each code repository to its <code>&lt;project&gt;-context</code> folder. <code>wayslate start</code> writes it.</td></tr>
             <tr><td><code>projects.toml</code></td><td>Current directory or <code>$WAYSLATE_HOME/config/</code></td><td>Git repositories for <code>wayslate fleet</code>. An explicit <code>--registry</code> takes precedence.</td></tr>
             <tr><td><code>config/hosts.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional user-defined local host probes and peer definitions for <code>wayslate where</code>.</td></tr>
@@ -181,7 +185,7 @@ role = "code_repository"</code></pre>
       <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
 
       <h2 id="sec-2-providers-toml-ai-client-skill-mounts">2. <code>providers.toml</code> (AI client skill mounts)</h2>
-      <p>Most people never edit this file. Wayslate finds installed clients and treats them all the same. These are the built-in locations, in alphabetical order:</p>
+      <p>Most people never edit this file. Wayslate finds installed clients and links your skills into each of them. These are the built-in locations, in alphabetical order:</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Client</th><th>Skills folder</th><th>Global rules file (<code>sync --rules</code>)</th></tr></thead>
@@ -214,10 +218,54 @@ skills_dir = "~/.my-client/skills"
 rules_file = "~/.my-client/RULES.md"</code></pre>
       </div>
       <p>An existing <code>[providers.gemini]</code> table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.</p>
-      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block, keeps the rest of the file and skips symbolic links. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="learning.html">Self-learning and review</a>.</p>
+      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add <code>--follow-links</code> or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="learning.html">Self-learning and review</a>.</p>
 
       <h2 id="sec-3-knowledge-toml-humans-toml" data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code></h2>
       <p>See <a class="inline-link" href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a class="inline-link" href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+
+      <h2 id="sec-model-controls-and-commit-format" data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
+      <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
+      <h3 id="sec-your-model-s-window">Your model's window</h3>
+      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[model]
+context_tokens = 8192</code></pre>
+      </div>
+      <h3 id="sec-controls-that-only-add">Controls that only add</h3>
+      <p>Put your own controls in <code>rules/controls.toml</code> in your Wayslate home, and shared ones in the project's <code>CONTEXT.toml</code>. The two lists add up. No key loosens anything, so a project cannot remove what you added.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // ~/.wayslate/rules/controls.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[controls]
+deny_terms = ["project-lanternfish"]
+protect_repos = ["/srv/atlas"]
+require_receipt = ["commit", "push"]
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-budget"]</code></pre>
+      </div>
+      <ul>
+        <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
+        <li><code>protect_repos</code>: absolute paths of <a href="gates.html#sec-protected-repositories">repositories that need your approval</a>.</li>
+        <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do.</li>
+        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>.</li>
+      </ul>
+      <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="client-hooks.html">connect the hooks</a>.</p>
+      <h3 id="sec-commit-and-branch-format">Commit and branch format</h3>
+      <p>Each field has a fixed kind (<code>one_of</code>, <code>word</code>, <code>ticket</code> or <code>text</code>), and square brackets mark an optional part. Check it with <a href="gates.html#sec-commit-and-branch-formats"><code>wayslate gate message</code> and <code>gate branch</code></a>.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <pre><code>[commit_format]
+commit = "{type}[({scope})]: {summary}"
+branch = "{type}/{summary}"
+max_subject = 72
+
+[commit_format.fields]
+type = { one_of = ["feat", "fix", "docs"] }
+scope = { kind = "word" }
+summary = { kind = "text" }</code></pre>
+      </div>
 
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="tools-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Tools and safety guards</span></a>
@@ -233,6 +281,10 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
         <li><a href="#sec-code-repository-and-its-companion-folder" class="sub" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
         <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" class="" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
         <li><a href="#sec-3-knowledge-toml-humans-toml" class="" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
+        <li><a href="#sec-model-controls-and-commit-format" class="" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
+        <li><a href="#sec-your-model-s-window" class="sub" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
+        <li><a href="#sec-controls-that-only-add" class="sub" data-toc="sec-controls-that-only-add">Controls that only add</a></li>
+        <li><a href="#sec-commit-and-branch-format" class="sub" data-toc="sec-commit-and-branch-format">Commit and branch format</a></li>
       </ul>
     </nav>
   </div>

@@ -38,6 +38,30 @@ Confirm the original login, home and audience. Each new question replaces the la
 1. Confirm that the rule was saved: ask for the exact line, or run `wayslate rules list` (from either the workspace or its linked code repository).
 1. If the client cannot read outside the open project, preview `wayslate sync --rules --dry-run`. See [copying rules into each client](learning.md).
 
+## PROFILE_TOO_LARGE
+
+You declared your model's window in [`[model] context_tokens`](configuration.md#4-model-controls-and-commit_format), and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.
+
+1. Shorten `RULES.md` and `CONTEXT.md`. Move finished work out of `CONTEXT.md`.
+1. If you use Full with a small model, start a Lite workspace in a **new folder** with `wayslate start DIR --profile lite` and copy over what you need. A Full folder cannot become Lite.
+1. Or use a model with a larger window and update the number.
+
+## CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE
+
+`CONTEXT.md` has two blocks between `---` lines, or the same `##` heading twice. This happens when a model adds a new copy instead of updating the old one, and the next assistant cannot tell which one is current. The warning gives both line numbers. Merge the two parts, keep the current values and run `wayslate check` again. These are warnings, so `check` can still pass.
+
+If it keeps happening, the [starter rule cards](client-hooks.md) include one that tells the model to edit `CONTEXT.md` in place.
+
+## I copied Wayslate, but the hooks do nothing
+
+A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with `wayslate hooks status`:
+
+- `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
+- `installed-but-launcher-missing`: the client's settings name a file or command that moved. Install again with the right path.
+- `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file, and draft review needs `deny_terms`.
+
+The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi-unverified).
+
 ## A skill starts when I do not want it
 
 Run `wayslate rules list`. Its last section shows which skills start on their own. Add the name to `disabled_triggers` in `config/autonomy.toml`, then refresh the copies your clients hold with `wayslate sync --rules`. See [Choose what runs on its own](proactive-loop.md#choose-what-runs-on-its-own).

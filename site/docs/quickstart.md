@@ -1,6 +1,6 @@
 # CLI quickstart
 
-> Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
+> Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.
 
 HTML page: `quickstart.html`
 
@@ -20,7 +20,7 @@ Two choices that do not depend on each other, on one file format. Starting small
 | **Lite** | `wayslate start DIR --profile lite` | `python3 wayslate.pyz start DIR --profile lite`, or the Lite Web prompt in a chat |
 | **Full** | `wayslate start DIR` | `python3 wayslate.pyz start DIR`, or the three-file prompt in a chat |
 
-Hooks can point at `wayslate.pyz` too (`wayslate hooks install --portable PATH`), and `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.
+[Hooks for your AI client](client-hooks.md) can point at `wayslate.pyz` too. Preview them with `wayslate hooks install --client claude --portable PATH --dry-run`. `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.
 
 |  | Wayslate Portable | Wayslate Lite | Wayslate Full |
 | --- | --- | --- | --- |
@@ -89,6 +89,14 @@ To see it on sample data, [adopt a copy of the example budget](examples.md).
 ## Lite: the smallest workspace
 
 For personal notes, small or local models and short tasks, `wayslate start ~/my-notes --profile lite` creates four files: `AI_BOOTSTRAP.md` (under 1,000 bytes), `RULES.md`, `CONTEXT.md` and `CONTEXT.toml`. All nine core rules stay. Six skills start on their own instead of twelve, and `wayslate ask` returns 2048 bytes of evidence unless you pass `--budget`.
+
+The start file is written for models that skip instructions or fill gaps:
+
+- **The reading order comes first:** `FIRST read RULES.md, then CONTEXT.md.` Small models often stop at the first file they open.
+- **No guesses:** `Never invent missing values.`
+- **Repeated work gets noted:** the assistant writes `Seen once:` only for procedures with several steps that will come back, not for a finished one-off task.
+
+For more help, copy the starter [`templates/cards.toml`](https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml) to `rules/cards.toml` in the workspace. Its four short rules cover secrets, invented values, `CONTEXT.md` edits and `Seen once:`. They appear when a request names their topic, if you [connect your AI client](client-hooks.md). To know whether the workspace fits your model, [declare its window](configuration.md#4-model-controls-and-commit_format) and run `wayslate doctor`.
 
 Run `wayslate start ~/my-notes --profile full` on the same folder when you need more. It keeps your rules and notes. See the [Lite example](examples.md).
 

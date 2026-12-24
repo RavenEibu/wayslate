@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -130,7 +131,7 @@
       <p class="doc-alt-link"><a class="inline-link" href="routing.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router</h2>
       <p>Wayslate uses a declarative <code>CONTEXT.toml</code> registry validated by <code>tools/route_context.py</code> so agents load exact entry files instead of scanning entire trees.</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code># From the root of the Wayslate checkout
 wayslate route --root examples/team --check

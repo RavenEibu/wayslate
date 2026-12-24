@@ -6,6 +6,16 @@
   <title>Wayslate | Your knowledge, with any AI</title>
   <meta name="description" content="Wayslate keeps your notes, rules and skills in files you control, so any AI can pick up where the last one left off. An open-source, local-first, federated context and learning environment.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Wayslate: your knowledge, with any AI">
+  <meta property="og:description" content="Your notes, rules and skills stay in files you control, so any AI can pick up where the last one left off.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     (() => {
       try {
@@ -105,36 +115,34 @@
 
     <section class="wrap chapter" id="quickstart">
       <h2>Get started</h2>
-      <p>There are three profiles and one file format, so you can start small and grow in the same folder.</p>
+      <p>Make two choices: the size, and how you run it. Every combination uses the same files, so you can start small and grow in the same folder.</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Profile</th><th>Best for</th><th>How to start</th></tr></thead>
+          <thead><tr><th>Size</th><th>Installed</th><th>Portable (nothing to install)</th></tr></thead>
           <tbody>
-            <tr><td><strong>Wayslate Portable</strong></td><td>Web chats, with nothing to install</td><td>Paste the prompt below. If your chat cannot open links, use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">one-text Lite Web prompt</a>.</td></tr>
-            <tr><td><strong>Wayslate Lite</strong></td><td>Small personal projects and small local models</td><td><code>wayslate start ~/my-notes --profile lite</code></td></tr>
-            <tr><td><strong>Wayslate Full</strong></td><td>Several projects, teams and connected AI apps</td><td><code>wayslate start ~/my-project</code></td></tr>
+            <tr><td><strong>Lite</strong><br>Small personal projects and small local models</td><td><code>wayslate start ~/my-notes --profile lite</code></td><td>Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">one-text Lite Web prompt</a> into any chat, or run <code>wayslate.pyz</code></td></tr>
+            <tr><td><strong>Full</strong><br>Several projects, teams and connected AI apps</td><td><code>wayslate start ~/my-project</code></td><td>Paste the prompt below into a chat that can open links, or run <code>wayslate.pyz</code></td></tr>
           </tbody>
         </table>
       </div>
       <div class="setup">
         <article>
-          <h3>In a chat (Portable)</h3>
-          <p>The easiest way to begin. There is nothing to install. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
+          <h3>In a chat (nothing to install)</h3>
+          <p>The easiest way to begin. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
           <div class="setup-prompt">
             <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub ↗</a>
           </div>
           <a href="docs/start-with-ai.html">Get started in a chat →</a>
         </article>
         <article id="local-setup">
-          <h3>In a terminal (Lite or Full)</h3>
-          <p>Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also connect an assistant through MCP, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
+          <h3>In a terminal</h3>
+          <p>Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a class="inline-link" href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a class="inline-link" href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release ↗</a>.</p>
           <div class="code-block local-code">
             <div class="code-head">
               <div class="installers" role="group" aria-label="Wayslate runtime mode">
                 <button type="button" aria-pressed="true" data-install="pipx install wayslate&#10;wayslate start ~/my-project">pipx</button>
                 <button type="button" aria-pressed="false" data-install="uv tool install wayslate&#10;wayslate start ~/my-project">uv</button>
-                <button type="button" aria-pressed="false" data-install="wayslate mcp&#10;# or HTTP: wayslate mcp --http 127.0.0.1:8765">mcp</button>
-                <button type="button" aria-pressed="false" data-install="python3 wayslate.pyz start ~/my-project&#10;python3 wayslate.pyz mcp">pyz</button>
+                <button type="button" aria-pressed="false" data-install="python3 wayslate.pyz start ~/my-project">pyz</button>
               </div>
               <button type="button" class="copy-mini" aria-live="polite" data-copy>Copy</button>
             </div>
@@ -143,6 +151,19 @@ wayslate start ~/my-project</code></pre>
           </div>
           <a href="docs/quickstart.html">CLI quickstart →</a>
         </article>
+      </div>
+    </section>
+
+    <section class="wrap chapter reference" id="small-models">
+      <div>
+        <h2>Help for small models</h2>
+        <p>Small models skip instructions and fill gaps with guesses. Long chats lose your rules. The Lite size starts with one file of at most 1,000 bytes that says what to read first and never to invent a missing value.</p>
+        <a href="docs/client-hooks.html">Connect your AI client →</a>
+      </div>
+      <div>
+        <p><strong>Optional reminders.</strong> Your AI client can bring your rules back when a chat starts and after it is compacted, and show a short rule when a request needs it.</p>
+        <p><strong>Optional guards.</strong> They can refuse an edit to a protected folder, or hold a reply with a word you never want to share. They catch common mistakes and do not replace your system’s permissions.</p>
+        <p>Verified with Claude Code and Codex. Other clients can use the same rules through a rules file or MCP.</p>
       </div>
     </section>
 
@@ -180,6 +201,7 @@ wayslate start ~/my-project</code></pre>
         <a href="docs/skills-overview.html">How skills work</a>
         <a href="docs/storage-overview.html">Storage overview</a>
         <a href="docs/execution-modes.html">Execution modes and privacy</a>
+        <a href="docs/client-hooks.html">Connect your AI client</a>
         <a href="docs/mcp-integration.html">MCP server and AI clients</a>
         <a href="enterprise.html">For companies and organizations</a>
         <a href="docs/cli-reference.html">CLI command reference</a>

@@ -63,7 +63,7 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run
 ```
 
 - The copy sits between two markers. Everything else in that file stays as it was. If you edited the block by hand, Wayslate leaves it alone and says so.
-- Symbolic links are skipped with a warning, so a shared or linked file is never overwritten.
+- If a client’s rules file is a symbolic link, Wayslate names the real file and skips it. To write into that file, answer `yes` in the terminal or add `--follow-links`. The link stays in place.
 - The rules are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows.
 - `gemini-cli` and `antigravity` read the same `GEMINI.md`. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client’s links to your skills.
 - Later global rules refresh the copies you already have. See [which file each client uses](configuration.md).

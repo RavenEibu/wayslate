@@ -16,7 +16,10 @@ HTML page: `configuration.html`
 | `config/autonomy.toml` | `$WAYSLATE_HOME` | Skills that should [not start on their own](proactive-loop.md#choose-what-runs-on-its-own). Everything is on by default. |
 | `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
 | `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
+| `config/model.toml` | `$WAYSLATE_HOME` | Optional. Your model's window, for every workspace that does not declare its own. See [below](configuration.md#4-model-controls-and-commit_format). |
 | `rules/user.md` | `$WAYSLATE_HOME` | Your personal rules for every project. Upgrades never change it. |
+| `rules/controls.toml` | `$WAYSLATE_HOME` | Optional. Your personal [controls](configuration.md#4-model-controls-and-commit_format): terms to refuse and repositories to protect. No project can loosen them. |
+| `rules/cards.toml` | Project root or `$WAYSLATE_HOME` | Optional. Short rules shown when a request names their topic. Start from [the template](examples.md). |
 | `.wayslate-state/companions.toml` | `$WAYSLATE_HOME` | Private map from each code repository to its `<project>-context` folder. `wayslate start` writes it. |
 | `projects.toml` | Current directory or `$WAYSLATE_HOME/config/` | Git repositories for `wayslate fleet`. An explicit `--registry` takes precedence. |
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |
@@ -57,7 +60,7 @@ The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`,
 
 ## 2. `providers.toml` (AI client skill mounts)
 
-Most people never edit this file. Wayslate finds installed clients and treats them all the same. These are the built-in locations, in alphabetical order:
+Most people never edit this file. Wayslate finds installed clients and links your skills into each of them. These are the built-in locations, in alphabetical order:
 
 | Client | Skills folder | Global rules file (`sync --rules`) |
 | --- | --- | --- |
@@ -89,8 +92,59 @@ rules_file = "~/.my-client/RULES.md"
 
 An existing `[providers.gemini]` table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.
 
-`wayslate sync` links skills only. To also copy the core rules, the automatic triggers and your approved `rules/user.md` into each client’s global rules file, accept the offer at the end of `wayslate start`, or preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block, keeps the rest of the file and skips symbolic links. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. `wayslate sync --rules --unsync` disconnects the clients and removes the block. See [Self-learning and review](learning.md).
+`wayslate sync` links skills only. To also copy the core rules, the automatic triggers and your approved `rules/user.md` into each client’s global rules file, accept the offer at the end of `wayslate start`, or preview `wayslate sync --rules --dry-run` and run it without `--dry-run`. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add `--follow-links` or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. `wayslate sync --rules --unsync` disconnects the clients and removes the block. See [Self-learning and review](learning.md).
 
 ## 3. `knowledge.toml`, `humans.toml` and `autonomy.toml`
 
 See [Cited Retrieval](knowledge.md) for full `knowledge.toml` root configuration and [Multi-Language (i18n)](i18n.md) for `humans.toml` precedence rules. `autonomy.toml` is explained under [Choose what runs on its own](proactive-loop.md#choose-what-runs-on-its-own).
+
+## 4. `[model]`, `[controls]` and `[commit_format]`
+
+Three optional tables for `CONTEXT.toml`. Without them, nothing changes.
+
+### Your model's window
+
+Write the window in tokens. `wayslate doctor` then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in `config/model.toml` in your Wayslate home.
+
+```text
+[model]
+context_tokens = 8192
+```
+
+### Controls that only add
+
+Put your own controls in `rules/controls.toml` in your Wayslate home, and shared ones in the project's `CONTEXT.toml`. The two lists add up. No key loosens anything, so a project cannot remove what you added.
+
+```text
+[controls]
+deny_terms = ["project-lanternfish"]
+protect_repos = ["/srv/atlas"]
+require_receipt = ["commit", "push"]
+scan_output = true
+
+[controls.audience.partner]
+deny_terms = ["internal-budget"]
+```
+
+- `deny_terms`: words to refuse in drafts and commits, from 3 to 64 characters each.
+- `protect_repos`: absolute paths of [repositories that need your approval](gates.md#protected-repositories).
+- `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do.
+- `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard).
+
+`wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md).
+
+### Commit and branch format
+
+Each field has a fixed kind (`one_of`, `word`, `ticket` or `text`), and square brackets mark an optional part. Check it with [`wayslate gate message` and `gate branch`](gates.md#commit-and-branch-formats).
+
+```text
+[commit_format]
+commit = "{type}[({scope})]: {summary}"
+branch = "{type}/{summary}"
+max_subject = 72
+
+[commit_format.fields]
+type = { one_of = ["feat", "fix", "docs"] }
+scope = { kind = "word" }
+summary = { kind = "text" }
+```

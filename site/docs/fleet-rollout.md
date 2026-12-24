@@ -16,7 +16,7 @@ wayslate where --json
 
 ## 2. Full-Environment Diagnostics (`wayslate doctor` & `check`)
 
-`wayslate doctor` is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, BYO-Storage connector manifests (and inline secrets), multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, and UTF-8/LF hygiene.
+`wayslate doctor` is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, whether the first read fits the [window you declared](configuration.md#4-model-controls-and-commit_format) (`PROFILE_FIT`), whether [client hooks](client-hooks.md) are connected (with `--home`), BYO-Storage connector manifests (and inline secrets), multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, and UTF-8/LF hygiene.
 
 ```text
 # Diagnose the current repository
@@ -50,6 +50,18 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone
 `wayslate upgrade` refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use `--no-sync` to defer provider changes. Avoid `--force` if you need to keep local changes to managed skills.
 
 For a fleet, review each planned branch and merge policy. The preview reads a disposable copy of the default branch and never touches your checkout. A real run switches branches there, and stops instead of replacing a local file that Git ignores. Removing `--dry-run` can commit, push and open pull requests. Use `--no-push` for local commits only, and `--update-registry` only when you intend to write the registry.
+
+### Only published releases reach your repositories
+
+The preview works with any registry. A real run, even with `--no-push`, stops unless the registry records a published release that matches the Wayslate you are running: `published_tag`, `published_at`, `latest_version` and the full `latest_commit`. Fill them in after you verify the GitHub Release. A branch, a draft or a prerelease is not enough.
+
+If you maintain Wayslate itself, check that a checkout declares the same version everywhere, and that its changelog matches the version step. It works offline:
+
+```text
+wayslate rollout --audit-release .
+```
+
+The [release policy (in Spanish)](https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md) explains how each version number is chosen and who approves a release.
 
 `wayslate rollout` collects intermediate `CHANGELOG.md` upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo `merge_policy`, and falls back to temporary clones when a local checkout is missing.
 

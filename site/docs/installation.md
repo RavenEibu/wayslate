@@ -24,11 +24,14 @@ When Git is available, initialization attempts to commit newly created home file
 ├── config/
 │   ├── autonomy.toml        # Skills that should not start on their own
 │   ├── humans.toml          # Optional language override (default: auto)
+│   ├── model.toml           # Optional: your model's window in tokens
 │   ├── providers.toml       # Skill directories and session log paths
 │   └── knowledge.toml       # Registered source roots / storage caches
 ├── rules/
 │   ├── core.md              # Universal baseline (portable across updates)
 │   ├── user.md              # Your rules (wayslate rules add ... --global)
+│   ├── cards.toml           # Optional: short rules shown by topic
+│   ├── controls.toml        # Optional: terms to refuse, repositories to protect
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
 ├── skills/                  # 36 active skills linked into AI providers
 ├── catalog/                 # 100 inactive catalog skills (activate on demand)
@@ -42,6 +45,8 @@ When Git is available, initialization attempts to commit newly created home file
 └── .wayslate-state/         # Index, receipts, locks, goals and companions.toml
                              # (which code repo uses which -context folder)
 ```
+
+You create the files marked optional. [Configuration files](configuration.md#4-model-controls-and-commit_format) shows what goes in `model.toml` and `controls.toml`, and [the starter templates](examples.md) include a `cards.toml` to copy.
 
 **IDEMPOTENT RE-RUNS**
 

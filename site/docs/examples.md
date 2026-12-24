@@ -15,7 +15,7 @@ Reading a finished workspace is the quickest way to see what `CONTEXT`, `RULES` 
 | Workspace | Storage | Target User | Key Highlights |
 | --- | --- | --- | --- |
 | `examples/personal-gdrive/` | Google Drive (non-Git) | Non-technical & finance/personal users | Zero-CLI 5-item workspace (`AI_BOOTSTRAP.md`, `RULES.md`, `CONTEXT.md`, `SKILLS.md`, `PROPOSALS.md`), a `Tasks/2026-q4-tax-prep/` folder, and a validated `storage-connector.json`. |
-| `examples/personal-lite/` | Local folder | One person, small or local models | The Lite profile: an `AI_BOOTSTRAP.md` under 1,000 bytes, `RULES.md`, `CONTEXT.md` and `CONTEXT.toml` for a personal agenda and weekly tasks. |
+| `examples/personal-lite/` | Local folder | One person, small or local models | The Lite size: an `AI_BOOTSTRAP.md` under 1,000 bytes, `RULES.md`, `CONTEXT.md` and `CONTEXT.toml` for a personal agenda and weekly tasks. |
 | `examples/individual/` | Git | Solo developer or maker | Clean `CONTEXT.toml` routing, `context.md` startup capsule, and numbered `decisions/001-drip-schedule.md` records. |
 | `examples/team/` | Git (multi-user) | Engineering & ops teams | Per-user branches (`user/<login>`), parallel task folders (`tasks/invoice-idempotency/`, `tasks/webhook-backoff/`), candidate proposals, and human merge gates. |
 | `examples/creative/` | Git | Writers, musicians, worldbuilders | Dedicated `canon/sonic-palette.md` source of truth separated from active working context so creative canon never drifts across AI sessions. |
@@ -70,3 +70,7 @@ When you run `wayslate init --full` or `wayslate init --mode team` (without `--m
 - `templates/project-context.md`: L1 startup capsule aligned with `wayslate init` and `examples/*` (`GOAL`, `CURRENT`, `CONSTRAINTS`, `NEXT`, plus optional `ACTIVE TASKS`, `DECISIONS`, and environment notes).
 - `templates/task-context.md`: L2 bounded task capsule (`tasks/<id>/current.md` or `projects/<project>/tasks/<id>.md`) covering `GOAL`, `CURRENT`, `NEXT`, `CONSTRAINTS`, provenance, and blockers.
 - `templates/task-artifacts.md`: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.
+
+One more template is not copied for you, because `init` copies only the Markdown files:
+
+- [`templates/cards.toml`](https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml): Four short rules for frequent mistakes of small models. Save it as `rules/cards.toml` in a workspace or in your Wayslate home, then [connect your AI client](client-hooks.md) so that they appear when they apply.

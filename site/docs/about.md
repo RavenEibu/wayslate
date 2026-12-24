@@ -36,7 +36,9 @@ AUTOLEARNING != ACCUMULATE_DATA
 
 ## No favorite AI, no favorite storage
 
-Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. No client gets special treatment. If you leave one, your rules, context and skills come with you.
+Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.
+
+What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs `--accept-unverified`. pi has an unverified extension that you copy by hand. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
 
 ## One framework across every domain
 
@@ -57,16 +59,18 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 The current version is **`0.23.0`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
+- **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
+- **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys and well-known tokens in a commit without any setup, and never shows the value. It is not a full secret scanner.
 - **Two choices, one file format.** [Lite or Full](quickstart.md#choose-a-size-and-a-way-to-run-it) follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.
-- **Portable client hooks and guards.** `wayslate hooks install` wires tool guards, prompt rule cards, start/compaction reload, and draft review into client files using either the installed CLI or `wayslate.pyz`, while `doctor` reports copied kits and connected hooks separately.
+- **Hooks for your AI client.** [`wayslate hooks install`](client-hooks.md) connects a tool guard, rule cards, a rules reload and a draft review, from the installed command or from `wayslate.pyz`.
 - **Search that updates itself.** [`ask`](knowledge.md) reads your latest edits before it answers. You can turn that off, and `--read-only` writes nothing.
 - **On by default, with an off switch.** [Each automatic skill](proactive-loop.md#choose-what-runs-on-its-own) can be turned off. Core rules and your approval cannot.
 - **Help in plain words.** `wayslate help` explains common tasks without jargon.
 - **One workspace for chat and tools.** A folder started in a chat [moves to the command line](quickstart.md) without a second state file.
 - **From a correction to a live rule.** [`rules list`, `rules add`, `learn -m` and `apply`](learning.md), plus `sync --rules`, which `start` offers for installed clients.
-- **Read-only first.** Workspaces start in `MODE = READ_ONLY`, and the new [audit](skills-active.md#audit) skill tests promises without changing anything.
+- **Read-only first.** Workspaces start in `MODE = READ_ONLY`, and the [audit](skills-active.md#audit) skill tests promises without changing anything.
 - **Clean code repositories.** Context lives in a [companion `<project>-context` folder](storage-git.md) that the main checks find on their own.
-- **Every client treated the same.** Installed clients are detected, and [the MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
+- **Clients found for you.** Wayslate detects the clients you have and links your skills into them. [The MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
 - **Names in any script.** [`WAYSLATE_HUMAN`](i18n.md) accepts any alphabet.
 
 The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.

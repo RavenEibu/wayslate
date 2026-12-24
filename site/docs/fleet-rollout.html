@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -130,7 +131,7 @@
       <p class="doc-alt-link"><a class="inline-link" href="fleet-rollout.md">Read as Markdown (.md)</a></p>
 <h2 id="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; Environment Awareness (<code>wayslate where</code>)</h2>
       <p>When working across laptops, dev servers, GPU boxes, or remote containers, never assume which machine an agent is running on. Configure <code>$WAYSLATE_HOME/config/hosts.toml</code> (validated by <code>contracts/hosts.schema.json</code>) and run <code>wayslate where</code> to inspect local probes, OS identity, capabilities, and peer reachability:</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>Check current host and peer capabilities</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code>wayslate where --no-network
 # Include configured peer probes only when appropriate
@@ -138,8 +139,8 @@ wayslate where --json</code></pre>
       </div>
 
       <h2 id="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-Environment Diagnostics (<code>wayslate doctor</code> &amp; <code>check</code>)</h2>
-      <p><code>wayslate doctor</code> is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, BYO-Storage connector manifests (and inline secrets), multi-user <code>.git/wayslate-team.toml</code> hooks/branches/worktrees, and UTF-8/LF hygiene.</p>
-      <div class="code-block">
+      <p><code>wayslate doctor</code> is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code>), whether <a href="client-hooks.html">client hooks</a> are connected (with <code>--home</code>), BYO-Storage connector manifests (and inline secrets), multi-user <code>.git/wayslate-team.toml</code> hooks/branches/worktrees, and UTF-8/LF hygiene.</p>
+      <div class="code-block" data-shell>
         <div class="code-head"><span>Run project and home diagnostics</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Diagnose the current repository
 wayslate doctor .
@@ -159,7 +160,7 @@ wayslate check . --json</code></pre>
 
       <h2 id="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release Rollouts &amp; Upgrades (<code>wayslate rollout</code>, <code>upgrade</code>)</h2>
       <p>When maintaining multiple consumer repositories on Wayslate, use an <code>adoption-registry.schema.json</code> allowlist to propagate new Wayslate releases safely without overwriting consumer-owned files:</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>Preview changes before choosing what to update</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Inspect a workspace and preview a home upgrade
 wayslate rollout --check-update .
@@ -170,6 +171,14 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></
       </div>
       <p><code>wayslate upgrade</code> refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use <code>--no-sync</code> to defer provider changes. Avoid <code>--force</code> if you need to keep local changes to managed skills.</p>
       <p>For a fleet, review each planned branch and merge policy. The preview reads a disposable copy of the default branch and never touches your checkout. A real run switches branches there, and stops instead of replacing a local file that Git ignores. Removing <code>--dry-run</code> can commit, push and open pull requests. Use <code>--no-push</code> for local commits only, and <code>--update-registry</code> only when you intend to write the registry.</p>
+      <h3 id="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</h3>
+      <p>The preview works with any registry. A real run, even with <code>--no-push</code>, stops unless the registry records a published release that matches the Wayslate you are running: <code>published_tag</code>, <code>published_at</code>, <code>latest_version</code> and the full <code>latest_commit</code>. Fill them in after you verify the GitHub Release. A branch, a draft or a prerelease is not enough.</p>
+      <p>If you maintain Wayslate itself, check that a checkout declares the same version everywhere, and that its changelog matches the version step. It works offline:</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>From a Wayslate checkout</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate rollout --audit-release .</code></pre>
+      </div>
+      <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">release policy (in Spanish)</a> explains how each version number is chosen and who approves a release.</p>
       <p><code>wayslate rollout</code> collects intermediate <code>CHANGELOG.md</code> upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo <code>merge_policy</code>, and falls back to temporary clones when a local checkout is missing.</p>
       <h3 id="sec-what-each-status-means" data-slug="what-each-status-means">What each status means</h3>
       <div class="doc-table-wrap">
@@ -212,6 +221,7 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></
         <li><a href="#sec-2-full-environment-diagnostics-wayslate-doctor-check" class="" data-toc="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-Environment Diagnostics (wayslate doctor &amp; check)</a></li>
         <li><a href="#sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status" class="" data-toc="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-Repo Fleet &amp; Team Status (wayslate fleet, team-status)</a></li>
         <li><a href="#sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade" class="" data-toc="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release Rollouts &amp; Upgrades (wayslate rollout, upgrade)</a></li>
+        <li><a href="#sec-only-published-releases-reach-your-repositories" class="sub" data-toc="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</a></li>
         <li><a href="#sec-what-each-status-means" class="sub" data-toc="sec-what-each-status-means">What each status means</a></li>
         <li><a href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" class="" data-toc="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; Ephemeral Cleanup (onboard, preflight, clean)</a></li>
       </ul>

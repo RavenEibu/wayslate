@@ -20,7 +20,7 @@ Save a decision, cite it in an answer, then change the source and watch the old 
 Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### CLI quickstart (`docs/quickstart.md`)
-Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.
+Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.
 Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
@@ -33,7 +33,7 @@ Sections: Why start from an example; The 6 reference workspaces; Try a question 
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; A skill starts when I do not want it; My AI app still behaves like the old version; WORKSPACE_AMBIGUOUS; rules add says there is no terminal; A skill is missing or a patch failed
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE; I copied Wayslate, but the hooks do nothing; A skill starts when I do not want it; My AI app still behaves like the old version
 
 ### About Wayslate (`docs/about.md`)
 What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
@@ -58,8 +58,8 @@ Resolve projects, storage mounts, and task files offline before an AI starts sea
 Sections: CONTEXT.toml as an offline router; Fail-closed exit codes; Multiple tasks inside one project; Bounded discovery; The 5-level discovery ladder
 
 ### Evidence and safety checks (`docs/gates.md`)
-Checks that block stale writes, ungrounded claims, and silent cost escalation.
-Sections: Invariants enforced in code; Freshness gate & freshness classes; Evidence claim gate & factual domain separation; Behavioral replay harness
+What Wayslate can check, which checks stop a change, and which ones only report when you run them.
+Sections: Principles the checks are built on; What stops a change, and what only reports; Protected repositories; Commit and branch formats; Before something leaves your computer; Freshness checker and freshness classes; Evidence claim checker; Behavioral replay harness
 
 ### Self-learning and review (`docs/learning.md`)
 How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
@@ -113,7 +113,7 @@ Sections: Four separated authority surfaces; Prepare a team checkout; Cooperativ
 
 ### Personal data and privacy (`docs/privacy.md`)
 Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
-Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval & commit-time secret scanning; 4. Files outside your workspace
+Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval and secret scanning; 4. Files outside your workspace
 
 ### Task threads, handoffs and replay (`docs/threads-handoffs.md`)
 Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.
@@ -131,7 +131,11 @@ Sections: 1. Three-layer language separation; 2. Configuring per-user preference
 
 ### CLI command reference (37) (`docs/cli-reference.md`)
 All 37 top-level CLI commands and the built-in MCP server.
-Sections: Find a command by task; Daily & MCP commands; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
+Sections: Find a command by task; Daily & MCP commands; Actions of wayslate rules; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
+
+### Connect your AI client (`docs/client-hooks.md`)
+Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
+Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi (unverified); Without hooks
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
@@ -143,7 +147,7 @@ Sections: Why deterministic tools instead of prompts?; Trace a decision from req
 
 ### Configuration files (`docs/configuration.md`)
 Find the settings that control your workspace, search roots, provider connections and team checkout.
-Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml
+Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml; 4. [model], [controls] and [commit_format]
 
 ### JSON schemas and contracts (`docs/schemas.md`)
 All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.

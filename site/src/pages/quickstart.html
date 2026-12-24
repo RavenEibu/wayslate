@@ -18,7 +18,7 @@
           </tbody>
         </table>
       </div>
-      <p>Hooks can point at <code>wayslate.pyz</code> too (<code>wayslate hooks install --portable PATH</code>), and <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.</p>
+      <p><a href="#client-hooks">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install --client claude --portable PATH --dry-run</code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th></th><th>Wayslate Portable</th><th>Wayslate Lite</th><th>Wayslate Full</th></tr></thead>
@@ -86,6 +86,13 @@
 
       <h2 data-slug="lite-the-smallest-workspace">Lite: the smallest workspace</h2>
       <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes --profile lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code>--budget</code>.</p>
+      <p>The start file is written for models that skip instructions or fill gaps:</p>
+      <ul>
+        <li><strong>The reading order comes first:</strong> <code>FIRST read RULES.md, then CONTEXT.md.</code> Small models often stop at the first file they open.</li>
+        <li><strong>No guesses:</strong> <code>Never invent missing values.</code></li>
+        <li><strong>Repeated work gets noted:</strong> the assistant writes <code>Seen once:</code> only for procedures with several steps that will come back, not for a finished one-off task.</li>
+      </ul>
+      <p>For more help, copy the starter <a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a> to <code>rules/cards.toml</code> in the workspace. Its four short rules cover secrets, invented values, <code>CONTEXT.md</code> edits and <code>Seen once:</code>. They appear when a request names their topic, if you <a href="#client-hooks">connect your AI client</a>. To know whether the workspace fits your model, <a href="#configuration/model-controls-and-commit-format">declare its window</a> and run <code>wayslate doctor</code>.</p>
       <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="#examples">Lite example</a>.</p>
 
       <h2>Code projects keep a clean history</h2>
