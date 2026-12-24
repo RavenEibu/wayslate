@@ -16,9 +16,9 @@ This is the portable way to use Wayslate, with nothing to install. Choose a chat
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/SKILLS_INDEX.md
 ```
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.

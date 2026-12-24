@@ -131,3 +131,13 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Structure of `CONTEXT.md` | `check` and `doctor` warn about a second frontmatter block or a repeated `##` heading | `tools/context_lint.py`, `tools/context_doctor.py` | `tests/test_context_structure.py` |
 | Starter rule cards | Four cards for frequent mistakes of small models | `templates/cards.toml` | `tests/test_starter_cards.py` |
 | pi adapter (unverified) | Extension that runs the guard, the cards and the reload. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
+
+## Changed in `0.23.1`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Rules card and core rule 7 | Closing step, no tool calls written as text, `TASK_CHECKPOINT_BLOCKED` in the card, and withheld values that are never repeated | `core/AI_BOOTSTRAP.template.md`, `core/CORE_RULES.md` | `tests/test_proactive_loop_docs.py` |
+| Answer check without a pack | `ask --check` and `wayslate_ask_check` explain the missing pack without a path | `tools/wayslate/ask.py` | `tests/test_021_release_retrieval.py`, `tests/test_mcp_hardening.py` |
+| Hints that work | `PROFILE_TOO_LARGE` suggests a new Lite folder, and `HOOKS_NOT_CONNECTED` names the client | `tools/profile_fit.py`, `tools/context_doctor.py` | `tests/test_profile_fit.py`, `tests/test_hooks.py` |
+| One context file | The starter card names both spellings and edits the one that exists | `templates/cards.toml` | `tests/test_starter_cards.py` |
+| Chat starter text | A test pins the text that `start --profile lite` recognizes, whatever release its links name | `START_WITH_AI.md`, `tools/wayslate/init_project.py` | `tests/test_021_release_workspace.py` |

@@ -378,7 +378,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.23.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.23.1 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library

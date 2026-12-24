@@ -57,7 +57,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.23.0`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
+The current version is **`0.23.1`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
 - **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
 - **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys and well-known tokens in a commit without any setup, and never shows the value. It is not a full secret scanner.

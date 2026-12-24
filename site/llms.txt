@@ -1,12 +1,12 @@
 # Wayslate
 
-> Wayslate 0.23.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
+> Wayslate 0.23.1 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
 
 Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install (`python3 wayslate.pyz`, or a prompt pasted into a web chat).
 
 ## Start Here
 
-- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
+- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
 - [Full compact manual overview (llms-full.txt)](llms-full.txt): Bounded overview sized for local 27B models.
 
 ## Getting Started
