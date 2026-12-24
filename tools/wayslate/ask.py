@@ -41,7 +41,7 @@ def register(commands):
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
                         help="never write the index or the pack receipt, so a later --check command cannot use this pack; "
-                             "fail if the index is missing or outdated")
+                             "fail if the index is missing or needs a rebuild")
     parser.add_argument("--no-auto-update", action="store_true",
                         help="do not refresh the index first; changed files are reported as STALE")
     parser.set_defaults(run=run)
