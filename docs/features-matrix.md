@@ -122,7 +122,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Command index, symlink sync & diagnostics | Need-to-command index in `route`, `sync --rules` through symlinks with confirmation, `PROFILE_FIT`, `copied/installed/connected` in `doctor`, and `wayslate selfcheck` | `tools/wayslate/command_index.py`, `tools/wayslate/sync.py`, `tools/profile_fit.py`, `tools/context_doctor.py`, `tools/wayslate/selfcheck.py` | `tests/test_command_index.py`, `tests/test_rules_through_links.py`, `tests/test_profile_fit.py`, `tests/test_selfcheck.py` |
 | Two-axis matrix & release policy | Lite/Full × installed/portable test matrix and docs, `docs/releasing.md`, offline `rollout --audit-release`, and published-release rollout gate | `tests/_matrix.py`, `docs/releasing.md`, `tools/wayslate/release_policy.py`, `tools/rollout_upgrade.py` | `tests/test_profile_matrix.py`, `tests/test_release_policy.py`, `tests/test_published_rollout.py` |
 
-## Not released yet
+## Added in `0.23.0`
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|

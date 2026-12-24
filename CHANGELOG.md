@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
-No version is assigned yet. `0.22.0` below was never tagged or published.
+Tipo: MENOR
+
+`0.22.0` below was merged on `main` but never tagged or published (no retroactive tag is created). `0.23.0` is the first tagged release since `0.21.0`, carrying everything listed under `0.22.0` below plus the following additions and hardening.
 
 - **Guardrails for small and local models:**
   - The Lite `AI_BOOTSTRAP.md` now opens with the files to read and their order (`FIRST read RULES.md, then CONTEXT.md`), says `Never invent missing values.`, and keeps `Seen once:` for repeatable multi-step procedures. It still fits 1,000 bytes with every combination of opt-outs, for which the labels `(never drop)` and `off unless asked` became shorter. Lines written by earlier releases are recognized, so an update replaces them and keeps only the lines a person added.

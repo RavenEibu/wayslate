@@ -20,9 +20,9 @@ For a chat that can open links. It reads three files once, about 8,000 tokens:
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md
 ```
 
 ### Lite Portable
@@ -38,7 +38,7 @@ AI_BOOTSTRAP:
 Read RULES and CONTEXT first, then only what the request needs. Read this file again after the chat is compacted. MODE = READ_ONLY until I approve a specific change. CONTEXT updates need no approval.
 When a decision, status, blocker, file or next step changes, update CONTEXT before you finish the turn. If you cannot write, print the update and say TASK_CHECKPOINT_BLOCKED. Never claim you saved something you did not read back.
 Skills: find the name in this index and open its SKILL.md only when needed. If you cannot open a link, give me the exact URL to paste.
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md
 ## Core rules (`CORE_RULES` #1-#9, never drop)
 1. Use the human's language and plain words.
 2. Route first. Load the least context that answers.
@@ -79,9 +79,9 @@ Read this page, `CORE_RULES.md` (the 9 rules) and `SKILLS_INDEX.md` (every skill
 
 Load these only when the request needs them. If you cannot open one, give the user its exact URL to paste:
 
-- The user wants files in Google Drive, OneDrive, SharePoint, Notion, Dropbox, Nextcloud or another connected storage: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/core/STORAGE_CONNECTORS.md`
-- Teams, several tasks, or details of the per-turn loop and auto-skills: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/core/PROACTIVE_LOOP.md`
-- A finished Google Drive example: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.22.0/examples/personal-gdrive/README.md`
+- The user wants files in Google Drive, OneDrive, SharePoint, Notion, Dropbox, Nextcloud or another connected storage: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/STORAGE_CONNECTORS.md`
+- Teams, several tasks, or details of the per-turn loop and auto-skills: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/PROACTIVE_LOOP.md`
+- A finished Google Drive example: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/examples/personal-gdrive/README.md`
 
 ### Step 2: Ask only what is missing (at most 2 short questions)
 
