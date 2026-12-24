@@ -135,6 +135,6 @@ Teaching your workspace should take seconds:
 
 ## When you want more
 
-What this page describes is **Wayslate Portable**: a chat and a folder, with nothing to install. **Wayslate Lite** and **Wayslate Full** add a terminal. All three share the same files. [Compare the profiles](quickstart.md#choose-a-profile).
+What this page describes is **Wayslate Portable**: a chat and a folder, with nothing to install. **Wayslate Lite** and **Wayslate Full** add a terminal. All three share the same files. [Compare the profiles](quickstart.md#choose-a-size-and-a-way-to-run-it).
 
 Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the **same folder**. Your `CONTEXT`, rules, skills and proposals stay where they are. See [CLI quickstart](quickstart.md), or [how lessons become rules](learning.md) for the full picture.

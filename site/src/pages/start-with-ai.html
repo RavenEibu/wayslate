@@ -4,8 +4,10 @@
         <p>Setup gives you structure and safety rules. The assistant does not know your habits yet, so correct it as you would in any chat. Each correction you approve is saved as a rule, and the next chat starts with it.</p>
       </div>
       <h2 data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
-      <p>This is <strong>Wayslate Portable</strong>, the profile with nothing to install. Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
-      <div class="setup-prompt"></div>
+      <p>This is <strong>Wayslate Portable</strong>, the profile with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
+      <div class="setup-prompt">
+        {{SETUP_PROMPT}}
+      </div>
       <p><strong>If your assistant cannot open a link,</strong> download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.</p>
       <p><strong>Small context window or no links at all?</strong> Copy the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a> instead (it is named Lite Portable on that page). It is one short text, never over 10,000 bytes, with the same nine rules and the same automatic skills. It needs no other file.</p>
 

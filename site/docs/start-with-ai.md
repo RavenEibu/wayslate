@@ -12,7 +12,14 @@ Setup gives you structure and safety rules. The assistant does not know your hab
 
 ## 1. Paste the setup prompt
 
-This is **Wayslate Portable**, the profile with nothing to install. Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.
+This is **Wayslate Portable**, the profile with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.
+
+```text
+Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md
+```
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
 

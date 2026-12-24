@@ -1,8 +1,15 @@
-"""Golden HTML-to-Markdown fixtures for the documentation site generator."""
+"""Golden HTML-to-Markdown fixtures and consistency checks for the documentation site generator."""
 import importlib.util
+import json
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("wayslate_site_build", ROOT / "tools" / "site" / "build.py")
@@ -69,6 +76,85 @@ class TestFragmentToMarkdown(unittest.TestCase):
                 with self.subTest(page=source.stem, title=title):
                     self.assertIn(expected, lines)
         self.assertGreater(seen, 0)
+
+
+def heading_anchors(text):
+    """The anchors a Markdown viewer gives a page, written apart from the generator so that both must agree."""
+    anchors, fenced = [], False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        elif not fenced and re.match(r"#{1,6} ", line):
+            label = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line.lstrip("#").strip()).lower()
+            base = "".join(c for c in label if c.isalnum() or c in "_- ").replace(" ", "-")
+            repeats = sum(a == base or re.fullmatch(re.escape(base) + r"-\d+", a) is not None for a in anchors)
+            anchors.append(f"{base}-{repeats}" if base in anchors else base)
+    return set(anchors)
+
+
+class TestGeneratedLinks(unittest.TestCase):
+    def test_every_markdown_anchor_is_a_real_heading(self):
+        docs = ROOT / "site" / "docs"
+        anchors = {page.name: heading_anchors(page.read_text(encoding="utf-8")) for page in docs.glob("*.md")}
+        checked = 0
+        for page in sorted(docs.glob("*.md")):
+            for target in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
+                name, _, anchor = target.partition("#")
+                if ":" in target or not anchor:
+                    continue
+                checked += 1
+                with self.subTest(page=page.name, target=target):
+                    self.assertIn(anchor, anchors[name or page.name])
+        self.assertGreater(checked, 30)
+
+    def test_a_row_without_a_heading_links_to_its_page(self):
+        parser = site_build.FragmentToMarkdown({"gates"}, {"gates": {"old-slug": "new-title"}})
+        parser.feed('<p><a href="#gates/old-slug">a</a> <a href="#gates/some-row">b</a></p>')
+        self.assertEqual(parser.render(), "[a](gates.md#new-title) [b](gates.md)\n")
+
+
+class TestSingleSource(unittest.TestCase):
+    """The version, the setup prompt and the page frame live in one place, and --check notices any other copy."""
+
+    def check(self, root):
+        return subprocess.run([sys.executable, "tools/site/build.py", "--check"], cwd=root, capture_output=True,
+                              text=True, encoding="utf-8", env=isolated_env(root / "sandbox"))
+
+    def test_check_fails_when_a_hand_written_page_drifts(self):
+        version = site_build.read_version()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            skip = shutil.ignore_patterns("__pycache__", "assets", "*.egg-info")
+            for name in ("tools", "modules", "core", "contracts", "templates", "site"):
+                shutil.copytree(ROOT / name, root / name, ignore=skip)
+            for name in ("pyproject.toml", "START_WITH_AI.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            clean = self.check(root)
+            self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+            for name, old, new, report in (
+                ("site/index.html", f">{version} · Apache", ">0.0.1 · Apache", "stale: site/index.html"),
+                ("site/js/app.js", f'"v{version}"', '"v0.0.1"', "stale: site/js/app.js"),
+                ("site/index.html", 'aria-label="Primary"', 'aria-label="Main"', "header differs"),
+                ("site/enterprise.html", "Ko-fi", "Coffee", "footer differs"),
+                ("site/enterprise.html", "Search docs\" autocomplete", "Find\" autocomplete", "search box differs"),
+                ("site/index.html", f">{version} · Apache 2.0", ">Apache 2.0", "expected exactly one version"),
+            ):
+                with self.subTest(name=name, report=report):
+                    page = root / name
+                    original = page.read_text(encoding="utf-8")
+                    self.assertEqual(original.count(old), 1)
+                    page.write_text(original.replace(old, new), encoding="utf-8", newline="\n")
+                    drift = self.check(root)
+                    page.write_text(original, encoding="utf-8", newline="\n")
+                    self.assertNotEqual(drift.returncode, 0)
+                    self.assertIn(report, drift.stderr)
+
+    def test_the_setup_prompt_is_readable_without_javascript(self):
+        prompt = re.search(r"```text\n(.*?)```", (ROOT / "START_WITH_AI.md").read_text(encoding="utf-8"), re.S)[1].strip()
+        for name in ("start-with-ai.html", "start-with-ai.md"):
+            self.assertIn(prompt, (ROOT / "site/docs" / name).read_text(encoding="utf-8"), name)
+        # The language picker replaces that block, so its English text must be the same one.
+        self.assertIn(json.dumps(prompt.splitlines()[0]), (ROOT / "site/js/app.js").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 > Wayslate 0.23.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
 
-Profiles over one file format: Portable (web chat, no install), Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models), Full (`wayslate start DIR`, several projects, teams, MCP).
+Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install (`python3 wayslate.pyz`, or a prompt pasted into a web chat).
 
 ## Start Here
 
