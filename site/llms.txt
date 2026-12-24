@@ -2,7 +2,7 @@
 
 > Wayslate 0.23.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
 
-Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install (`python3 wayslate.pyz`, or a prompt pasted into a web chat).
+Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install (`python3 wayslate.pyz`, or a prompt pasted into a web chat).
 
 ## Start Here
 
@@ -14,7 +14,7 @@ Two independent choices over one file format. Size: Lite (`wayslate start DIR --
 - [New to AI? Start here](docs/new-to-wayslate.md): What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
 - [Get started in a chat](docs/start-with-ai.md): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying...
 - [Verify your first answer](docs/first-answer.md): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise withou...
-- [CLI quickstart](docs/quickstart.md): Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.
+- [CLI quickstart](docs/quickstart.md): Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a...
 - [Installation and home layout](docs/installation.md): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 - [Example workspaces and templates](docs/examples.md): Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music a...
 - [Troubleshooting](docs/troubleshooting.md): Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produc...

@@ -29,7 +29,7 @@
           "title": "CLI quickstart",
           "pageTitle": "CLI quickstart",
           "group": "Getting started",
-          "lead": "Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder."
+          "lead": "Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder."
         },
         {
           "id": "installation",

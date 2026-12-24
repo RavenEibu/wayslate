@@ -32,6 +32,14 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
 
+## No saved evidence pack
+
+`wayslate ask --check` compares an answer with the last pack that `ask` saved for your login and audience. This message means that there is none:
+
+- Ask the question first, then check the answer.
+- `ask --read-only` saves no pack. Ask again without it. Use `--no-auto-update` if you only want to leave the index alone.
+- Use `--shared` on both commands or on neither.
+
 ## The assistant ignores a rule
 
 1. In a chat, say “Check RULES and try again.” Long chats lose track of early instructions, so start a fresh one if it happens again.
@@ -57,7 +65,7 @@ If it keeps happening, the [starter rule cards](client-hooks.md) include one tha
 A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with `wayslate hooks status`:
 
 - `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
-- `installed-but-launcher-missing`: the client's settings name a file or command that moved. Install again with the right path.
+- `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file, and draft review needs `deny_terms`.
 
 The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi-unverified).
@@ -72,7 +80,7 @@ Restart the app after you upgrade Wayslate. A running MCP server keeps the code 
 
 ## WORKSPACE_AMBIGUOUS
 
-The folder has the same file under two spellings, such as `context.md` and `CONTEXT.md`. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again.
+The folder has the same file under two spellings, such as `context.md` and `CONTEXT.md`. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again. On Linux they are two different files, so an assistant can create the second one by mistake. Full uses `context.md`. Lite and chat workspaces use `CONTEXT.md`.
 
 ## `rules add` says there is no terminal
 

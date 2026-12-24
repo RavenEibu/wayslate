@@ -139,7 +139,7 @@
             <tr><td><code>CLOUD_ONLY</code></td><td>Hosted cloud models or routers (OpenRouter, web chats, IDE agents).</td><td>Fast cloud reasoning with no local GPU required.</td></tr>
             <tr><td><code>CLI_AND_IDE</code></td><td>Local agent CLIs or IDE extensions (OpenCode, Copilot, custom CLIs).</td><td>Code, scripts, and local repository verification.</td></tr>
             <tr><td><code>LOCAL_EXECUTOR</code></td><td>Local deterministic scripts and sandboxes paired with local or cloud reasoning.</td><td>Verified tests, private network checks, and strict execution bounds.</td></tr>
-            <tr><td><code>LOCAL_ONLY</code></td><td>Local runtimes (<code>llama.cpp</code>, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on models of 1B to 4B, use the <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite profile</a>, which keeps what the model reads small.</td><td>Offline, air-gapped, or zero-cloud-retention environments.</td></tr>
+            <tr><td><code>LOCAL_ONLY</code></td><td>Local runtimes (<code>llama.cpp</code>, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite profile</a>, which keeps what the model reads small.</td><td>Offline, air-gapped, or zero-cloud-retention environments.</td></tr>
             <tr><td><code>HYBRID</code></td><td>Mix local scripts, small local triage, specialist cloud reasoning, and cross-review.</td><td>Cost-controlled engineering and multi-domain teams.</td></tr>
           </tbody>
         </table>

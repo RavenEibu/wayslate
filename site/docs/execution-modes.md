@@ -14,7 +14,7 @@ Every person has a different hardware setup, technical background, and privacy b
 | `CLOUD_ONLY` | Hosted cloud models or routers (OpenRouter, web chats, IDE agents). | Fast cloud reasoning with no local GPU required. |
 | `CLI_AND_IDE` | Local agent CLIs or IDE extensions (OpenCode, Copilot, custom CLIs). | Code, scripts, and local repository verification. |
 | `LOCAL_EXECUTOR` | Local deterministic scripts and sandboxes paired with local or cloud reasoning. | Verified tests, private network checks, and strict execution bounds. |
-| `LOCAL_ONLY` | Local runtimes (`llama.cpp`, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on models of 1B to 4B, use the [Lite profile](quickstart.md#lite-the-smallest-workspace), which keeps what the model reads small. | Offline, air-gapped, or zero-cloud-retention environments. |
+| `LOCAL_ONLY` | Local runtimes (`llama.cpp`, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the [Lite profile](quickstart.md#lite-the-smallest-workspace), which keeps what the model reads small. | Offline, air-gapped, or zero-cloud-retention environments. |
 | `HYBRID` | Mix local scripts, small local triage, specialist cloud reasoning, and cross-review. | Cost-controlled engineering and multi-domain teams. |
 
 ## Privacy and cost presets

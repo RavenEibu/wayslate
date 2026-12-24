@@ -711,7 +711,7 @@ def render_llms_txt(groups: list[dict], version: str) -> str:
         f"> Wayslate {version} (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. "
         "It is a local-first, federated context and learning environment. Learning means approved text, not model training.",
         "",
-        "Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models) "
+        "Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) "
         "or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install "
         "(`python3 wayslate.pyz`, or a prompt pasted into a web chat).",
         "",

@@ -1,6 +1,6 @@
 # CLI quickstart
 
-> Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.
+> Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
 
 HTML page: `quickstart.html`
 
@@ -12,27 +12,23 @@ This page uses a terminal. If you would rather stay in a chat, use [Get started 
 
 Two choices that do not depend on each other, on one file format. Starting small costs nothing later.
 
-- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small windows (models of about 1B to 4B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
-- **How to run it: installed or portable.** Installed means the `wayslate` command. Portable needs no installation, no network and no local AI: run the single file `python3 wayslate.pyz ...`, or paste a prompt into any chat (no commands, only the rules and the files).
+- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small local models (tested from 4B up, not recommended at 1B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
+- **How to run it: in a chat, portable or installed.** A chat needs only a prompt, and it has no commands, only the rules and the files. Portable is the single file `wayslate.pyz`, with every command and no installation, network or local AI. Installed means the `wayslate` command.
 
-|  | Installed | Portable (nothing to install) |
-| --- | --- | --- |
-| **Lite** | `wayslate start DIR --profile lite` | `python3 wayslate.pyz start DIR --profile lite`, or the Lite Web prompt in a chat |
-| **Full** | `wayslate start DIR` | `python3 wayslate.pyz start DIR`, or the three-file prompt in a chat |
-
-[Hooks for your AI client](client-hooks.md) can point at `wayslate.pyz` too. Preview them with `wayslate hooks install --client claude --portable PATH --dry-run`. `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.
-
-|  | Wayslate Portable | Wayslate Lite | Wayslate Full |
+| Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
 | --- | --- | --- | --- |
-| **Best for** | Web chats, with nothing to install | Small personal projects and local models of 1B to 4B | Several projects, teams, MCP, storage connectors and rollouts |
-| **Start with** | [Paste one prompt](start-with-ai.md) | `wayslate start DIR --profile lite` | `wayslate start DIR` |
-| **What the AI reads first** | Three files, at most 32,000 bytes, or the Lite Web prompt, at most 10,000 | An `AI_BOOTSTRAP.md` of at most 1,000 bytes | `AI_BOOTSTRAP.md`, `RULES.md` and the active context |
-| **Files** | Five items in your storage | Four files | The workspace and client adapters. Team files on request |
-| **Skills that start on their own** | 12 | 6 | 12 |
-| **Evidence per question** | Needs Lite or Full | 2,048 bytes by default | 4,096 bytes by default |
-| **To grow** | Run `wayslate start` on the folder | Run it again with `--profile full` | You are there |
+| **Lite** Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full** Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
 
-The nine core rules and your approval step are the same in all of them. The rest of this page covers Lite and Full.
+What you get with each one:
+
+- **Lite** creates four files. The AI first reads an `AI_BOOTSTRAP.md` of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run `start` again with `--profile full`.
+- **Full** creates the workspace and client adapters, and team files on request. The AI first reads `AI_BOOTSTRAP.md`, `RULES.md` and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.
+- **A chat** creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run `wayslate start` on the same folder later. The prompts are named Portable and Lite Portable in `START_WITH_AI.md`.
+
+[Hooks for your AI client](client-hooks.md) can point at `wayslate.pyz` too. Preview them with `wayslate hooks install --client claude --portable PATH --dry-run`. `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.
+
+The nine core rules and your approval step are the same in every cell. The rest of this page covers the commands.
 
 ## Prerequisites
 

@@ -20,7 +20,7 @@ Save a decision, cite it in an answer, then change the source and watch the old 
 Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### CLI quickstart (`docs/quickstart.md`)
-Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.
+Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
 Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Installation and home layout (`docs/installation.md`)
@@ -33,7 +33,7 @@ Sections: Why start from an example; The 6 reference workspaces; Try a question 
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The assistant ignores a rule; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE; I copied Wayslate, but the hooks do nothing; A skill starts when I do not want it; My AI app still behaves like the old version
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; No saved evidence pack; The assistant ignores a rule; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE; I copied Wayslate, but the hooks do nothing; A skill starts when I do not want it
 
 ### About Wayslate (`docs/about.md`)
 What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.

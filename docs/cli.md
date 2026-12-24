@@ -37,7 +37,7 @@ plus `wayslate doctor` tells you whether the first read fits your window.
 | Profile | Start | Best for |
 |---|---|---|
 | **Wayslate Portable** | Paste a prompt from [`START_WITH_AI.md`](../START_WITH_AI.md). No command line | Web chats |
-| **Wayslate Lite** | `wayslate start DIR --profile lite` | Small personal projects and local models of 1B to 4B |
+| **Wayslate Lite** | `wayslate start DIR --profile lite` | Small personal projects and small local models (tested from 4B up, not recommended at 1B) |
 | **Wayslate Full** | `wayslate start DIR` | Several projects, teams, MCP, storage connectors and rollouts |
 
 See [Lite profile](#lite-profile) for what each one creates and how to upgrade.
@@ -132,7 +132,7 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 - `CONTEXT.md`, `RULES.md`, `SKILLS.md`, `PROPOSALS.md`, `Tasks/` and `Proposals/` keep their names and contents. `CONTEXT.md` remains the only state file, with no second `context.md`.
 - It adds `CONTEXT.toml`, a `README.md` when missing, and the `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. When `AI_BOOTSTRAP.md` lacks the entry points or the `MODE = READ_ONLY` line, it appends a short note.
 - With `--profile lite`, an `AI_BOOTSTRAP.md` that still holds exactly the text of the Lite prompt is replaced by the short one (at most 1,000 bytes). If you or the chat added anything, it stays as it is and a note says so.
-- Two spellings of the same file (`context.md` and `CONTEXT.md`) stop the command with `WORKSPACE_AMBIGUOUS`. Merge them into one and run it again.
+- Two spellings of the same file (`context.md` and `CONTEXT.md`) stop the command with `WORKSPACE_AMBIGUOUS`. Merge them into one and run it again. On Linux they are two different files: Full creates `context.md`, and Lite and chat workspaces use `CONTEXT.md`. Edit the one that exists and never create the other.
 - The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
 
 ### Companion workspaces for code repositories
@@ -298,7 +298,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots. [Configuration, updates, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. [Configuration, updates, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -341,8 +341,8 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 
 **Does the first read fit your model?** Declare the window once, in tokens, in the workspace's `CONTEXT.toml` or in
 `config/model.toml` of your Wayslate home, and `doctor` says whether the files an assistant reads on entry take at most
-a quarter of it (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`, with the next step, such as `--profile lite`). Wayslate
-never guesses the model: with no declaration, it says nothing.
+a quarter of it (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`, with the next step: trim the files, or create a new Lite
+folder, because a Full one cannot become Lite). Wayslate never guesses the model: with no declaration, it says nothing.
 
 ```toml
 [model]

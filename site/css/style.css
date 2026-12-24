@@ -873,6 +873,10 @@ footer .wrap p { font: 600 1.1rem var(--font-display); margin: 0 0 12px; color: 
   vertical-align: top;
 }
 
+/* Headings are set in capitals, but a command or file name is not. */
+.doc-main th code,
+.chapter th code { text-transform: none; }
+
 /* Searchable entries stay readable and focusable on narrow screens. */
 .doc-main tr[data-entry] { scroll-margin-top: 20px; }
 .doc-main tr[data-entry]:focus { background: var(--accent-soft); }

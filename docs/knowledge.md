@@ -46,6 +46,8 @@ auto_update = false
 | `--no-auto-update`, or `auto_update = false` | Only when you run `wayslate index update` | The receipt only |
 | `--read-only` on `ask` or `mcp` | Never | Nothing in the home or your files |
 
+To check the answer later with `ask --check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command stops with `no saved evidence pack`, or reads an older pack if there is one. A server started with `mcp --read-only` keeps its packs in memory, so it can check answers until it stops.
+
 Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` compares branches with `git merge-tree` in a temporary bare Git folder, which can hold merged copies of your files for a moment, and then deletes it. Neither one writes to a workspace.
 
 A running MCP server follows file edits on its own. After you upgrade Wayslate itself, restart the AI app or the server so that it loads the new code.
@@ -56,7 +58,7 @@ A passage that looks like it holds a password, token or key is left out. That in
 
 Unapproved material never enters the index, whatever the globs say. In the home that covers `learning/inbox/`, `learning/proposals/`, `learning/decisions/` and `*.patch`. In every other root it covers `proposals/` and `candidates/` folders at any depth, a root `PROPOSALS.md` and `*.patch`. The comparison ignores letter case. A project's `decisions/` folder holds accepted decisions and stays searchable.
 
-When an upgrade changes these built-in rules, the next `ask` rebuilds the index. A change to your own roots still needs `wayslate index update`, so a new folder is never searched before you confirm it. `ask --read-only` opens the index without writing anything, saves no receipt, reports `STALE` when files changed and fails when a rebuild is needed. It also refuses an index in SQLite's write-ahead mode, which cannot be read without creating files next to it. Wayslate never uses that mode, but another program can switch it on. Run `wayslate index update` once to convert it.
+When an upgrade changes these built-in rules, the next `ask` rebuilds the index. A change to your own roots still needs `wayslate index update`, so a new folder is never searched before you confirm it. `ask --read-only` opens the index without writing anything, saves no receipt, reports `STALE` when files changed and fails when the index is missing or needs a rebuild. It also refuses an index in SQLite's write-ahead mode, which cannot be read without creating files next to it. Wayslate never uses that mode, but another program can switch it on. Run `wayslate index update` once to convert it.
 
 A committed citation looks like `manual:guide.md:L4-L6@<commit>`. Paths use percent encoding. Dirty, untracked and non-Git files use `@worktree-<sha256>` to identify the actual bytes. A changed or missing file or unreachable base commit marks an indexed result `STALE`. Review current source and refresh the index before citing it.
 
