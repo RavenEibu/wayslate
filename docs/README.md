@@ -53,7 +53,7 @@ Two choices on one file format: a size, and a way to run it.
 | Universal standing baseline rules (`rules/core.md`) | [`core/CORE_RULES.md`](../core/CORE_RULES.md) |
 | Per-turn continuity loop, auto-learning, auto-skills, and multi-user surfaces | [`core/PROACTIVE_LOOP.md`](../core/PROACTIVE_LOOP.md) |
 | Pluggable storage backends (`wayslate-storage-connector/v1`) and MCP bindings | [`core/STORAGE_CONNECTORS.md`](../core/STORAGE_CONNECTORS.md) |
-| Execution modes (`CHAT_ONLY` to `HYBRID`), privacy presets, and 27B local floor | [`core/EXECUTION_TOPOLOGY.md`](../core/EXECUTION_TOPOLOGY.md) |
+| Execution modes (`CHAT_ONLY` to `HYBRID`), privacy presets, and sizes for local models | [`core/EXECUTION_TOPOLOGY.md`](../core/EXECUTION_TOPOLOGY.md) |
 | Progressive context routing (`CONTEXT.toml`) | [`core/DISCOVERY_ROUTING.md`](../core/DISCOVERY_ROUTING.md) |
 | Adaptive context compiler & rule cards (Python library for tool builders) | [`core/CONTEXT_COMPILER.md`](../core/CONTEXT_COMPILER.md) |
 | Evidence, freshness, source coherence, privacy projection, safe writes | [`core/README.md`](../core/README.md) |

@@ -433,6 +433,9 @@ class Help(Base):
     def test_top_level_help_is_short_and_points_to_the_guide(self):
         text = self.cli("--help").stdout
         self.assertIn("core everyday commands (8):", text)
+        listed, groups = text.split("core everyday commands (8):")
+        for command in re.findall(r"^    ([a-z][a-z-]*)\b", listed, re.M):
+            self.assertRegex(groups, rf"(?<![\w-]){command}(?![\w-])", command)
         self.assertIn("wayslate help", text)
         self.assertEqual(len(re.findall(r"^    start\s", text, re.M)), 1)
 

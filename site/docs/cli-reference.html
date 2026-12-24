@@ -187,16 +187,12 @@
         </table></div>
       <p>The examples below are independent. Substitute your own paths, project IDs and configuration files. Run <code>wayslate help</code> for a short guide by task, or <code>wayslate help TOPIC</code> for one topic: <code>start</code>, <code>rules</code>, <code>skills</code>, <code>rag</code>, <code>lite</code>, <code>portable</code>, <code>mcp</code>, <code>autonomy</code> or <code>all</code>. Append <code><span class="nw">--help</span></code> at any level to see accepted options, for example <code>wayslate skills install <span class="nw">--help</span></code>. In a code repository, <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find its companion <code>&lt;project&gt;-context</code> folder on their own. For working examples start with <a href="first-answer.html">retrieval</a>, <a href="threads-handoffs.html">task threads</a> or <a href="mcp-integration.html">client setup</a>.</p>
       <h2 id="sec-daily-mcp-commands">Daily &amp; MCP commands <a class="anchor" href="#sec-daily-mcp-commands" aria-hidden="true" tabindex="-1">#</a></h2>
-      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Everyday commands and the MCP server</caption>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">The eight everyday commands</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row" id="sec-start" data-entry="start">
               <th scope="row" role="rowheader"><code>wayslate start</code></th>
               <td role="cell">Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code><span class="nw">--profile</span> lite</code> writes only four short files, and <code><span class="nw">--profile</span> full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> to skip).<br><code class="cli-example">wayslate start ./atlas <span class="nw">--no-sync</span> <span class="nw">--minimal</span></code></td>
-            </tr>
-            <tr role="row" id="sec-rules" data-entry="rules">
-              <th scope="row" role="rowheader"><code>wayslate rules</code></th>
-              <td role="cell">List the rules in force, save one you approved, and check drafts and commits against your own terms. Actions: <code>list</code>, <code>add</code>, <code>card</code>, <code>reload</code>, <code>controls</code>, <code>review-draft</code>, <code>scan-output</code>, <code>check</code> and <code>explain</code>. <a href="cli-reference.html#sec-rules-actions">What each one does</a>.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" <span class="nw">--global</span></code></td>
             </tr>
             <tr role="row" id="sec-ask" data-entry="ask">
               <th scope="row" role="rowheader"><code>wayslate ask</code></th>
@@ -206,9 +202,21 @@
               <th scope="row" role="rowheader"><code>wayslate learn</code></th>
               <td role="cell">Save a lesson for later review. It changes no rule. Pass one line with <code><span class="nw">-m</span></code>, or pipe longer or sensitive text on standard input to keep it out of shell history. Suspected secrets are refused.<br><code class="cli-example">wayslate learn schedule-check <span class="nw">-m</span> "Refresh the index after schedule edits."</code></td>
             </tr>
+            <tr role="row" id="sec-apply" data-entry="apply">
+              <th scope="row" role="rowheader"><code>wayslate apply</code></th>
+              <td role="cell">Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require <code><span class="nw">--yes</span></code>. <code><span class="nw">--no-sync</span></code> leaves client folders alone.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
+            </tr>
             <tr role="row" id="sec-check" data-entry="check">
               <th scope="row" role="rowheader"><code>wayslate check</code></th>
               <td role="cell">Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code.<br><code class="cli-example">wayslate check . <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-skills" data-entry="skills">
+              <th scope="row" role="rowheader"><code>wayslate skills</code></th>
+              <td role="cell"><code>list</code>, <code>usage</code>, <code>activate</code>, <code>install</code> from a local folder and <code>retire</code>. <code>usage</code> counts real invocations and lists mere mentions apart. <a href="skills-overview.html">Review proposals</a> before applying them. Compare active names with optional paths.<br><code class="cli-example">wayslate skills list <span class="nw">--catalog</span></code></td>
+            </tr>
+            <tr role="row" id="sec-goal" data-entry="goal">
+              <th scope="row" role="rowheader"><code>wayslate goal</code></th>
+              <td role="cell"><code>set</code>, <code>check</code>, <code>status</code>, <code>clear</code>, and <code>stop-hook</code> for verified task completion. Inspect the last result without executing the check.<br><code class="cli-example">wayslate goal status</code></td>
             </tr>
             <tr role="row" id="sec-mcp" data-entry="mcp">
               <th scope="row" role="rowheader"><code>wayslate mcp</code></th>
@@ -236,6 +244,10 @@
       <div class="doc-table-wrap" role="region" aria-labelledby="table-4" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-4">Commands for the home, skills and rules</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
           <tbody role="rowgroup">
+            <tr role="row" id="sec-rules" data-entry="rules">
+              <th scope="row" role="rowheader"><code>wayslate rules</code></th>
+              <td role="cell">List the rules in force, save one you approved, and check drafts and commits against your own terms. Actions: <code>list</code>, <code>add</code>, <code>card</code>, <code>reload</code>, <code>controls</code>, <code>review-draft</code>, <code>scan-output</code>, <code>check</code> and <code>explain</code>. <a href="cli-reference.html#sec-rules-actions">What each one does</a>.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" <span class="nw">--global</span></code></td>
+            </tr>
             <tr role="row" id="sec-init-home" data-entry="init-home">
               <th scope="row" role="rowheader"><code>wayslate init-home</code></th>
               <td role="cell">Create <code>$WAYSLATE_HOME</code> layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit.<br><code class="cli-example">wayslate init-home</code></td>
@@ -263,21 +275,9 @@
             <tr role="row" id="sec-gate" data-entry="gate"><th scope="row" role="rowheader"><code>wayslate gate</code></th><td role="cell">Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>. <code>gate guard <span class="nw">--protect-repo</span> PATH</code> also holds a repository to receipts for writes, commits, pushes and merge requests (<code>gh pr</code>, <code>glab mr</code>).<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
             <tr role="row" id="sec-hooks" data-entry="hooks"><th scope="row" role="rowheader"><code>wayslate hooks</code></th><td role="cell"><a href="client-hooks.html">Connect Wayslate's hooks</a> to an AI client without hand-editing its settings. Claude Code and Codex are verified. Gemini CLI is not, and needs <code><span class="nw">--accept-unverified</span></code>. <code>status</code> says whether a client is connected. Preview first with <code><span class="nw">--dry-run</span></code>; <code>remove</code> takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point <code><span class="nw">--portable</span></code> at <code>wayslate.pyz</code> and nothing needs to be installed.<br><code class="cli-example">wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> ./wayslate.pyz <span class="nw">--root</span> ./product <span class="nw">--state</span> ~/gate-state <span class="nw">--dry-run</span></code></td></tr>
             <tr role="row" id="sec-selfcheck" data-entry="selfcheck"><th scope="row" role="rowheader"><code>wayslate selfcheck</code></th><td role="cell">Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code><span class="nw">--suite</span></code>, inside a checkout, also runs the unit tests.<br><code class="cli-example">wayslate selfcheck <span class="nw">--json</span></code></td></tr>
-            <tr role="row" id="sec-apply" data-entry="apply">
-              <th scope="row" role="rowheader"><code>wayslate apply</code></th>
-              <td role="cell">Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require <code><span class="nw">--yes</span></code>. <code><span class="nw">--no-sync</span></code> leaves client folders alone.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
-            </tr>
-            <tr role="row" id="sec-skills" data-entry="skills">
-              <th scope="row" role="rowheader"><code>wayslate skills</code></th>
-              <td role="cell"><code>list</code>, <code>usage</code>, <code>activate</code>, <code>install</code> from a local folder and <code>retire</code>. <code>usage</code> counts real invocations and lists mere mentions apart. <a href="skills-overview.html">Review proposals</a> before applying them. Compare active names with optional paths.<br><code class="cli-example">wayslate skills list <span class="nw">--catalog</span></code></td>
-            </tr>
             <tr role="row" id="sec-lang" data-entry="lang">
               <th scope="row" role="rowheader"><code>wayslate lang</code></th>
               <td role="cell">Show who is working and their language, from <code>config/humans.toml</code>. <code>WAYSLATE_HUMAN</code> selects the person and accepts names in any script.<br><code class="cli-example">wayslate lang <span class="nw">--human</span> sam <span class="nw">--json</span></code></td>
-            </tr>
-            <tr role="row" id="sec-goal" data-entry="goal">
-              <th scope="row" role="rowheader"><code>wayslate goal</code></th>
-              <td role="cell"><code>set</code>, <code>check</code>, <code>status</code>, <code>clear</code>, and <code>stop-hook</code> for verified task completion. Inspect the last result without executing the check.<br><code class="cli-example">wayslate goal status</code></td>
             </tr>
             <tr role="row" id="sec-route-log" data-entry="route-log">
               <th scope="row" role="rowheader"><code>wayslate route-log</code></th>

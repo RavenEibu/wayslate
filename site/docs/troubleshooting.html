@@ -222,7 +222,7 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       <ul>
         <li><code>not-installed</code>: preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> and then install.</li>
         <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> with the right path and install again.</li>
-        <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file, and draft review needs <code>deny_terms</code>.</li>
+        <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file. Draft review finds card numbers and secrets by itself, and needs <code>deny_terms</code> for your own words.</li>
       </ul>
       <p>The pi extension never appears in this list. See <a href="client-hooks.html#sec-pi-unverified">Connect your AI client</a>.</p>
       <h2 id="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it <a class="anchor" href="#sec-a-skill-starts-when-i-do-not-want-it" aria-hidden="true" tabindex="-1">#</a></h2>

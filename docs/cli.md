@@ -29,18 +29,18 @@ Help reads and writes nothing in your home. An unknown topic exits 2 and lists t
 
 ## Which profile do I need?
 
-All profiles use the same file format, so moving up keeps your files. There are two independent choices: the **size**
-(Lite or Full, which follows the project and your model's window) and **how you run it** (installed, or portable with
-`python3 wayslate.pyz ...`: no install, no network, no local AI). Each size works in both ways; `[model] context_tokens`
+All of them use the same file format, so moving up keeps your files. There are two independent choices: the **size**
+(Lite or Full, which follows the project and your model's window) and **how you run it** (in a chat, portable or
+installed). Portable is the single file `wayslate.pyz`: no install, no network, no local AI. `[model] context_tokens`
 plus `wayslate doctor` tells you whether the first read fits your window.
 
-| Profile | Start | Best for |
-|---|---|---|
-| **Wayslate Portable** | Paste a prompt from [`START_WITH_AI.md`](../START_WITH_AI.md). No command line | Web chats |
-| **Wayslate Lite** | `wayslate start DIR --profile lite` | Small personal projects and small local models (tested from 4B up, not recommended at 1B) |
-| **Wayslate Full** | `wayslate start DIR` | Several projects, teams, MCP, storage connectors and rollouts |
+| Size | In a chat (no command line) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
+|---|---|---|---|
+| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B) | Paste the [Lite Web prompt](../START_WITH_AI.md#lite-portable) | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | Paste the [setup prompt](../START_WITH_AI.md#portable-recommended) | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
 
-See [Lite profile](#lite-profile) for what each one creates and how to upgrade.
+`START_WITH_AI.md` and `wayslate help portable` call the two prompts *Portable* and *Lite Portable*. They need no file
+and no command. See [Lite profile](#lite-profile) for what each size creates and how to upgrade.
 
 ## Command overview (37 commands)
 

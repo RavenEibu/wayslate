@@ -69,7 +69,7 @@ Older pages use three names for points on that table: **Portable** is the chat c
 
 All nine core rules and your approval step are the same in every cell. Not sure? Start in a chat, or with Full in a terminal.
 
-**Small models.** The smallest size we recommend is about 4B, with checks that run outside the model. In one pass of eight written cases on `0.23.1` (temperature 0, no tools), a model of about 1B passed 3, two of about 4B passed 5 and 6, one of about 9B passed 6, and three of about 30B to 35B passed 7, 8 and 8. That is a small sample, not a promise. [What we tested, and how much text each setup reads first](https://raveneibu.github.io/wayslate/docs/local-models.html).
+**Small models.** The smallest size we recommend is about 4B, with checks that run outside the model. In one pass of eight written cases on `0.23.1` (temperature 0, no tools), a model of about 1B passed 3, two of about 4B passed 5 and 6, one of about 9B passed 6, and three of about 26B to 35B passed 7, 8 and 8. That is a small sample, not a promise. [What we tested, and how much text each setup reads first](https://raveneibu.github.io/wayslate/docs/local-models.html).
 
 ## New to AI or Wayslate? What to expect
 
