@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.24.0
+
+Tipo: MENOR
+
+An audit of all 36 active skills, two optional skills, a smaller first read for web chats, and outgoing checks that no longer pass when they checked nothing.
+
+- **Active skills:**
+  - Every command, option, field and example that a skill shows now works as written, and a new test checks them against the CLI. `unblock-handoff` shows a `handoff.json` that passes `wayslate handoff-check`, `improve` builds its patch with `git diff` in a clone, and commands that use `$WAYSLATE_HOME` give its default.
+  - Descriptions are shorter, at most 320 bytes, and say when to use the skill. Those that only the user should start say so.
+  - Skills that need tools say what to do in a chat that has none, and never to report a result they did not see.
+  - `privacy-gate`, `handoff`, `learn` and `unslop` name only the kind of a value they leave out. `review-change` keeps a finding it could not run and marks it `not run`. `epistemic-reconcile` has a short path for a single wrong fact.
+  - `local-model-run` covers local models from about 4B to 35B. It said 27B at most.
+  - `cooperative-sync` uses the branch names and the results that `wayslate team-status` prints. `workspace-hygiene` explains the one case that `wayslate clean` covers.
+  - The name checker of `deep-research` answers `UNCHECKED` when DNS does not work. It used to report the domain as free.
+- **Optional catalog, now 102 skills:** both new skills stay inactive until you run `wayslate skills activate`.
+  - `wayslate/peer-threads` coordinates AI chats that work at the same time: one writer per file, short messages that stand alone, corrections, and approvals that do not pass from one chat to another.
+  - `wayslate/scrub-rehydrate` takes a private document to a cloud AI and back: placeholders made on your device, three checks, your yes on the exact file, and the values restored locally. It lowers exposure. It does not make a text anonymous or certify compliance.
+  - `SKILLS_INDEX.md` links to the catalog, which has its own generated page in `modules/skills-learning/catalog/README.md`. MCP clients can read it as a resource. Core rule 6 points to `PROACTIVE_LOOP.md` for the team promotion steps. The first read of a web chat went from 31,817 to 28,728 bytes.
+- **Outgoing checks:**
+  - `wayslate rules scan-output` and `rules review-draft` find a password or key written next to its name, such as `api_key: ...`, when the value has 8 or more characters with letters and digits. Code such as `password = read_password()` passes.
+  - `rules review-draft` and the `draft-review` hook also find card numbers, private keys and tokens, with or without deny terms. A hook still holds a reply at most once per turn.
+  - `rules scan-output --identifiers` also reports emails, IP addresses, numeric dates and long numbers in a text or message.
+  - Fixed checks that ended as clean without checking anything: `scan-output` with nothing to scan, a `--project` file that does not exist, an `--audience` that no control defines when `--project` is given, a `--text` file that is not UTF-8 text, and a `--file` draft that holds JSON. The first four now exit 2, and the JSON is read as the draft.
+- **Tool guard:** a refused call tells the model that it did not run and to say so. The unverified pi extension also shows the person a notice.
+- **Answers with citations:**
+  - A failed `wayslate ask --check` adds `problem`, with the line, the reason and the citation. The report also names the `question` of the pack it used, except with `--shared`. The existing fields and exit codes are the same.
+  - `UNKNOWN.` with a period is accepted, like `UNKNOWN`.
+  - The text output of `ask` shows the short citation after the full one, and `--check` accepts both.
+- **`doctor`:** `PROFILE_FIT` and `PROFILE_TOO_LARGE` count `CONTEXT.toml` and, in Full, `rules/core.md` and `rules/user.md` of your home. The message says that this is size, not how capable the model is.
+- **Upgrade notes:**
+  - No migration is needed. Run `wayslate upgrade` to refresh the core rules, skills and catalog in your Wayslate home.
+  - If `scan_output = true` is in your controls, the commit hooks now also stop a commit that adds a literal password or key, including one made up for a test or an example. Build such values from parts, as this repository's tests do.
+  - If you declared `context_tokens`, a Full workspace that fitted may now show `PROFILE_TOO_LARGE`. The files did not grow: the core rules, about 2,600 tokens by this estimate, were not counted before.
+  - A script that ran `scan-output` with no input, or named a file or audience that does not exist, got exit 0 and now gets exit 2.
+  - A script that looked for optional skills inside `SKILLS_INDEX.md` must read the catalog page or run `wayslate skills list --catalog`.
+
 ## 0.23.1
 
 Tipo: PARCHE

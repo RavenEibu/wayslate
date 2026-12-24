@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -201,7 +201,7 @@ wayslate index stats</code></pre>
       </ul>
 
       <h2 id="sec-4-citations-staleness-and-answer-checking">4. Citations, staleness, and answer checking</h2>
-      <p>Committed files produce citations like <code>manual:guide.md:L4-L6@&lt;commit&gt;</code>. Dirty, untracked, or non-Git files use <code>@worktree-&lt;sha256&gt;</code>. If a file changes on disk or its base commit becomes unreachable, the chunk is marked <code>STALE</code>. When checking an answer with <code>--check</code>, write one claim per sentence with its exact citation in square brackets before the period, or <code>UNKNOWN</code> alone when evidence is insufficient. Numbered and bulleted lists work with one claim per item. Tables always fail, because the check reads sentences. Write their rows as a list.</p>
+      <p>Committed files produce citations like <code>manual:guide.md:L4-L6@&lt;commit&gt;</code>. Dirty, untracked, or non-Git files use <code>@worktree-&lt;sha256&gt;</code>. If a file changes on disk or its base commit becomes unreachable, the chunk is marked <code>STALE</code>. When checking an answer with <code>--check</code>, write one claim per sentence with its exact citation in square brackets before the period, or <code>UNKNOWN</code> alone when evidence is insufficient. Numbered and bulleted lists work with one claim per item. Tables always fail, because the check reads sentences. Write their rows as a list. When a check fails, <code>problem</code> gives the line of the answer, the reason and the citation that did not pass.</p>
 
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="storage-local.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Local folders, NAS and S3</span></a>

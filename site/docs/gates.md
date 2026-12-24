@@ -45,10 +45,13 @@ To check the commits and branches an agent creates, add `--policy CONTEXT.toml` 
 
 ## Before something leaves your computer
 
-- **`wayslate rules review-draft --file draft.md`** looks for the terms you or an `--audience` must not see. It gives line numbers and never prints a term.
-- **`wayslate rules scan-output --staged`** reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys and well-known tokens, even if you have no terms set. It never shows the value it found. Use `--message FILE` for a commit message or `--range A..B` for several commits.
+- **`wayslate rules review-draft --file draft.md`** looks for the terms you or an `--audience` must not see, and for card numbers and secrets. It gives line numbers and never prints what it found.
+- **`wayslate rules scan-output --staged`** reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys, well-known tokens and literal passwords such as `api_key: ...`, even if you have no terms set. It never shows the value it found. Use `--message FILE` for a commit message or `--range A..B` for several commits.
+- **`wayslate rules scan-output --identifiers --text letter.md`** also reports emails, IP addresses, numeric dates and long numbers. Use it for a text that must not identify anyone. It cannot find a name you did not list.
 
-**`scan-output` is not a full secret scanner.** It knows a short list of token formats, so a password in ordinary text passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.
+Exit code 0 means clean and 1 means something was found. Exit code 2 means it could not check, for example because a file name was wrong, so it is not a clean result.
+
+**`scan-output` is not a full secret scanner.** It knows a short list of token formats and finds a password only right after its name, with letters and digits. A password in the middle of a sentence passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.
 
 ## Freshness checker and freshness classes
 

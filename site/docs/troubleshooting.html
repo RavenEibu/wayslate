@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -149,7 +149,7 @@ wayslate route --root . --check</code></pre>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</h2>
-      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
       <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack</h2>
       <p><code>wayslate ask --check</code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>
@@ -166,7 +166,7 @@ wayslate route --root . --check</code></pre>
       <h2 id="sec-profile-too-large">PROFILE_TOO_LARGE</h2>
       <p>You declared your model's window in <a href="configuration.html#sec-model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
       <ol>
-        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>.</li>
+        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>. In Full, the core rules and your own rules in the Wayslate home count too.</li>
         <li>If you use Full with a small model, start a Lite workspace in a <strong>new folder</strong> with <code>wayslate start DIR --profile lite</code> and copy over what you need. A Full folder cannot become Lite.</li>
         <li>Or use a model with a larger window and update the number.</li>
       </ol>

@@ -61,7 +61,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 | MCP tool | Usage and example arguments |
 | --- | --- |
 | `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt. `{"question": "lanternfish", "shared": true}` |
-| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. `{"draft_path": "answer.md", "shared": true}` |
+| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why. `{"draft_path": "answer.md", "shared": true}` |
 | `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5. `{"path": "context.md", "outline": true}` |
 | `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files. `{"root": ".", "check": true}` |
 | `wayslate_check` | Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything. `{"repo": "."}` |

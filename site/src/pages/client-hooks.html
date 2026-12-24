@@ -29,7 +29,7 @@
             <tr data-entry="prompt-cards"><td><code>prompt-cards</code></td><td>When you send a request, shows the short rules whose topics appear in it.</td><td>A <code>rules/cards.toml</code> file</td></tr>
             <tr data-entry="reload-start"><td><code>reload-start</code></td><td>When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model.</td><td>Nothing else</td></tr>
             <tr data-entry="reload-compact"><td><code>reload-compact</code></td><td>Does the same after a long chat is compacted, which is when rules tend to get lost.</td><td>Nothing else</td></tr>
-            <tr data-entry="draft-review"><td><code>draft-review</code></td><td>Holds a reply that contains one of your forbidden terms, at most once per turn, and never prints the term.</td><td><code>deny_terms</code> in your <a href="#configuration/model-controls-and-commit-format">controls</a></td></tr>
+            <tr data-entry="draft-review"><td><code>draft-review</code></td><td>Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it.</td><td>Nothing for cards and secrets. <code>deny_terms</code> in your <a href="#configuration/model-controls-and-commit-format">controls</a> for your own terms</td></tr>
           </tbody>
         </table>
       </div>
@@ -109,5 +109,5 @@ wayslate hooks remove --client claude</code></pre>
       <ul>
         <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync --rules --dry-run</code>, then run it without <code>--dry-run</code>. It copies the core rules, your rules and the cards marked <code>always = true</code>. See <a href="#learning/copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
         <li><strong>Any MCP client:</strong> the <code>wayslate_rule_cards</code> tool returns the cards for a request. The model has to call it.</li>
-        <li><strong>By hand:</strong> <code>wayslate rules reload --event compact --limit 4000</code> prints the rules to paste after a compaction, and <code>wayslate rules review-draft --file draft.md</code> checks a text for your forbidden terms.</li>
+        <li><strong>By hand:</strong> <code>wayslate rules reload --event compact --limit 4000</code> prints the rules to paste after a compaction, and <code>wayslate rules review-draft --file draft.md</code> checks a text for your forbidden terms, card numbers and secrets.</li>
       </ul>

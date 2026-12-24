@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -226,7 +226,7 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
       <h2 id="sec-model-controls-and-commit-format" data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
       <h3 id="sec-your-model-s-window">Your model's window</h3>
-      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
+      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
       <div class="code-block">
         <div class="code-head"><span>TOML // CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>[model]

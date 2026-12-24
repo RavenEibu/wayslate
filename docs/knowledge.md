@@ -68,9 +68,21 @@ The default ranker uses SQLite FTS5 BM25. A build on SQLite without FTS5 selects
 
 The evidence budget charges one unit per UTF-8 byte of each serialized chunk, including citation and provenance. This conservative estimate works without a model tokenizer. The question, instructions and outer formatting are additional. A whole chunk must fit to enter the pack. A very small budget can yield zero chunks. The default is 4096, or 2048 in a [Lite workspace](cli.md#lite-profile).
 
-Write one claim per sentence with its exact pack citation in square brackets before the final period. Numbered and bulleted lists work, with one claim per item. Tables do not: the check reads sentences, so a Markdown table always fails. Write its rows as a list. Use `UNKNOWN` alone when evidence is insufficient. Check reads the latest pack receipt for this OS login and audience, rechecks access and source bytes, and fails on missing, out-of-pack or stale citations. In concurrent sessions, check before issuing another question for the same audience. A successful check establishes citation coverage only. Interpretation, deployment and runtime claims require independent evidence.
+Write one claim per sentence with its exact pack citation in square brackets before the final period. Numbered and bulleted lists work, with one claim per item. Tables do not: the check reads sentences, so a Markdown table always fails. Write its rows as a list. Use `UNKNOWN` alone, with or without a period, when evidence is insufficient. Check reads the latest pack receipt for this OS login and audience, rechecks access and source bytes, and fails on missing, out-of-pack or stale citations. In concurrent sessions, check before issuing another question for the same audience. A successful check establishes citation coverage only. Interpretation, deployment and runtime claims require independent evidence.
 
-Use the full citation when possible. A unique `short_ref` from the current pack also works. The checker reports `semantic_support: NOT_EVALUATED` even when all citations pass.
+Use the full citation when possible. A unique `short_ref` from the current pack also works. Text output prints it after the full tag, as `or [...]`. The checker reports `semantic_support: NOT_EVALUATED` even when all citations pass.
+
+When a check fails, `problem` holds the first place that failed: `line` in the answer, `ref` (the tag, or null) and `reason`:
+
+| `reason` | What to do |
+|---|---|
+| `MISSING_CITATION` | Add the tag of the passage before the final period of that sentence |
+| `CITATION_NOT_VALID` | The tag is not in the last pack, or its source changed. Ask again and copy the new tag |
+| `CITATION_NOT_AT_END_OF_CLAIM` | Move the tag to the end of the sentence, after the claim |
+| `UNCLOSED_CODE_BLOCK` | Close the code block that starts on that line |
+| `NO_CLAIMS` | The answer is empty or has only headings. Write `UNKNOWN` if the evidence is not enough |
+
+The report also repeats the `question` of the pack it used, so you can tell when another question replaced it. With `--shared` it leaves the question out.
 
 A failed check returns exit 1. Add `--record-gap` to capture the original question on failure, or use `--feedback miss` to record a miss explicitly. Both use the deduplicating, secret-filtered learn command. The answer text stays out of the lesson.
 

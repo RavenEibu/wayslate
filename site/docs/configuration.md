@@ -104,7 +104,7 @@ Three optional tables for `CONTEXT.toml`. Without them, nothing changes.
 
 ### Your model's window
 
-Write the window in tokens. `wayslate doctor` then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in `config/model.toml` in your Wayslate home.
+Write the window in tokens. `wayslate doctor` then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in `config/model.toml` in your Wayslate home.
 
 ```text
 [model]

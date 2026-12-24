@@ -30,7 +30,7 @@ Inspect the output before sharing. Expect the original ID, a path starting with 
 
 - **`wayslate ask --shared`:** Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.
 - **`wayslate learn`:** Scans stdin for API keys, tokens, and private markers; fails closed with exit code `3` and line numbers.
-- **`wayslate rules scan-output --staged`:** Checks what a commit adds for your forbidden terms, card numbers, private keys and well-known tokens. It runs when you call it. To run it in every commit, add the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) and set `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format). It is [not a full secret scanner](gates.md).
+- **`wayslate rules scan-output --staged`:** Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) and set `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format). It is [not a full secret scanner](gates.md).
 - **`python3 tools/manifest_check.py`:** Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. `wayslate check` also runs it in a repository that has a `MANIFEST.toml`. No commit starts it for you.
 
 ## 4. Files outside your workspace

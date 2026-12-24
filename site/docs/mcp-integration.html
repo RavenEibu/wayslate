@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -176,7 +176,7 @@
           <thead><tr><th>MCP tool</th><th>Usage and example arguments</th></tr></thead>
           <tbody>
             <tr id="sec-wayslate_ask" data-entry="wayslate_ask"><td><code>wayslate_ask</code></td><td>Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. <code>budget</code> counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
-            <tr id="sec-wayslate_ask_check" data-entry="wayslate_ask_check"><td><code>wayslate_ask_check</code></td><td>Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>.<br><code>{"draft_path": "answer.md", "shared": true}</code></td></tr>
+            <tr id="sec-wayslate_ask_check" data-entry="wayslate_ask_check"><td><code>wayslate_ask_check</code></td><td>Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>. If it is false, <code>problem</code> says where and why.<br><code>{"draft_path": "answer.md", "shared": true}</code></td></tr>
             <tr id="sec-wayslate_slice" data-entry="wayslate_slice"><td><code>wayslate_slice</code></td><td>Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br><code>{"path": "context.md", "outline": true}</code></td></tr>
             <tr id="sec-wayslate_route" data-entry="wayslate_route"><td><code>wayslate_route</code></td><td>Resolve a query or project ID deterministically against <code>CONTEXT.toml</code>. After validation, replace check with a query or project ID to see the selected files.<br><code>{"root": ".", "check": true}</code></td></tr>
             <tr id="sec-wayslate_check" data-entry="wayslate_check"><td><code>wayslate_check</code></td><td>Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything.<br><code>{"repo": "."}</code></td></tr>

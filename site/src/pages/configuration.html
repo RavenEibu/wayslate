@@ -95,7 +95,7 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
       <h2 data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
       <h3>Your model's window</h3>
-      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
+      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
       <div class="code-block">
         <div class="code-head"><span>TOML // CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>[model]

@@ -68,7 +68,7 @@ One file format serves all three. `wayslate start DIR` adopts a Portable folder,
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 37 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, and `0.23.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, and `0.24.0` additions and the `0.23.1` fixes to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 
@@ -79,7 +79,7 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 | If you change | Check the source | Update the manual |
 |---|---|---|
 | Commands or retrieval | [CLI](cli.md), [knowledge](knowledge.md), command help and tests | Quickstart, worked examples, troubleshooting and CLI reference |
-| Skills | [Skill index](../SKILLS_INDEX.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
+| Skills | [Skill index](../SKILLS_INDEX.md), [optional catalog](../modules/skills-learning/catalog/README.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
 | MCP and tools | [Tool definitions](../tools/wayslate/mcp_server.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
 | Workspace and storage | [Core](../core/README.md), [contracts](../contracts/README.md) and [examples](../examples/README.md) | Connector availability, example manifest and validation steps |
 

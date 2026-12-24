@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -195,8 +195,8 @@
             <tr><td><code>card</code></td><td>Print the <a href="client-hooks.html">rule cards</a> whose topics appear in a request, from <code>rules/cards.toml</code>. Prints nothing when none apply.</td><td><code>wayslate rules card --query "ready to commit"</code></td></tr>
             <tr><td><code>reload</code></td><td>Print the standing rules within a byte limit, for a session start or after compaction. The core rules are never cut. Then come the project's rules and yours, newest first.</td><td><code>wayslate rules reload --event compact --limit 4000</code></td></tr>
             <tr><td><code>controls</code></td><td>Show the <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> in force, project and personal together, without printing your terms.</td><td><code>wayslate rules controls</code></td></tr>
-            <tr><td><code>review-draft</code></td><td>Check a draft for terms that you or an <code>--audience</code> must not see. Reports line numbers, never the terms. Exits 1 when it finds one.</td><td><code>wayslate rules review-draft --file draft.md</code></td></tr>
-            <tr><td><code>scan-output</code></td><td>Check staged changes, a range of commits or a message for the same terms, card numbers, private keys and well-known tokens. Never shows what it found. <a href="gates.html">Not a full secret scanner</a>.</td><td><code>wayslate rules scan-output --staged</code></td></tr>
+            <tr><td><code>review-draft</code></td><td>Check a draft for terms that you or an <code>--audience</code> must not see, card numbers and secrets. Reports line numbers, never the values. Exits 1 when it finds one and 2 when it could not check.</td><td><code>wayslate rules review-draft --file draft.md</code></td></tr>
+            <tr><td><code>scan-output</code></td><td>Check staged changes, a range of commits or a message for the same terms, card numbers, private keys, well-known tokens and literal passwords. <code>--identifiers</code> adds emails, IP addresses, dates and long numbers. Never shows what it found. <a href="gates.html">Not a full secret scanner</a>.</td><td><code>wayslate rules scan-output --staged</code></td></tr>
             <tr><td><code>check</code>, <code>explain</code></td><td>Compare <a href="about.html">private methods</a> with the project's policy. <code>check</code> reports what is rejected, and <code>explain</code> also shows what is accepted.</td><td><code>wayslate rules explain --project CONTEXT.toml --private personal.toml</code></td></tr>
           </tbody>
         </table>

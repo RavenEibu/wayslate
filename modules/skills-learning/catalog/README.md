@@ -12,7 +12,7 @@ Third-party packs keep their original text and MIT license. Adapted active versi
 
 ## First-party optional skills (Apache-2.0)
 
-Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/catalog/<catalog-id>/SKILL.md`
+Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/modules/skills-learning/catalog/<catalog-id>/SKILL.md`
 
 | Catalog ID | Purpose and when to use it |
 |---|---|

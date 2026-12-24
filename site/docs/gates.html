@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <span>Wayslate 0.24.0</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
+      <div class="side-version">Wayslate 0.24.0</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -169,10 +169,12 @@ wayslate gate branch feat/lighthouse-map</code></pre>
 
       <h2 id="sec-before-something-leaves-your-computer">Before something leaves your computer</h2>
       <ul>
-        <li><strong><code>wayslate rules review-draft --file draft.md</code></strong> looks for the terms you or an <code>--audience</code> must not see. It gives line numbers and never prints a term.</li>
-        <li><strong><code>wayslate rules scan-output --staged</code></strong> reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys and well-known tokens, even if you have no terms set. It never shows the value it found. Use <code>--message FILE</code> for a commit message or <code>--range A..B</code> for several commits.</li>
+        <li><strong><code>wayslate rules review-draft --file draft.md</code></strong> looks for the terms you or an <code>--audience</code> must not see, and for card numbers and secrets. It gives line numbers and never prints what it found.</li>
+        <li><strong><code>wayslate rules scan-output --staged</code></strong> reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys, well-known tokens and literal passwords such as <code>api_key: ...</code>, even if you have no terms set. It never shows the value it found. Use <code>--message FILE</code> for a commit message or <code>--range A..B</code> for several commits.</li>
+        <li><strong><code>wayslate rules scan-output --identifiers --text letter.md</code></strong> also reports emails, IP addresses, numeric dates and long numbers. Use it for a text that must not identify anyone. It cannot find a name you did not list.</li>
       </ul>
-      <p><strong><code>scan-output</code> is not a full secret scanner.</strong> It knows a short list of token formats, so a password in ordinary text passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.</p>
+      <p>Exit code 0 means clean and 1 means something was found. Exit code 2 means it could not check, for example because a file name was wrong, so it is not a clean result.</p>
+      <p><strong><code>scan-output</code> is not a full secret scanner.</strong> It knows a short list of token formats and finds a password only right after its name, with letters and digits. A password in the middle of a sentence passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.</p>
 
       <h2 id="sec-freshness-gate-freshness-classes" data-slug="freshness-gate-freshness-classes">Freshness checker and freshness classes</h2>
       <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a> compares the revision you expected (<code>git_commit_sha</code>, <code>drive_revision_id</code>, <code>http_etag</code>, <code>s3_version_id</code> or <code>content_sha256</code>) with the one a program observed, and answers <code>STALE_EXTERNAL_AUTHORITY</code> when they differ. It is a standalone checker: <code>wayslate replay</code> tests it, and no other command calls it before a write. The <a href="storage-overview.html">reference storage drivers</a> make their own comparison and refuse a stale write.</p>

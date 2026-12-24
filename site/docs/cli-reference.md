@@ -45,8 +45,8 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `card` | Print the [rule cards](client-hooks.md) whose topics appear in a request, from `rules/cards.toml`. Prints nothing when none apply. | `wayslate rules card --query "ready to commit"` |
 | `reload` | Print the standing rules within a byte limit, for a session start or after compaction. The core rules are never cut. Then come the project's rules and yours, newest first. | `wayslate rules reload --event compact --limit 4000` |
 | `controls` | Show the [controls](configuration.md#4-model-controls-and-commit_format) in force, project and personal together, without printing your terms. | `wayslate rules controls` |
-| `review-draft` | Check a draft for terms that you or an `--audience` must not see. Reports line numbers, never the terms. Exits 1 when it finds one. | `wayslate rules review-draft --file draft.md` |
-| `scan-output` | Check staged changes, a range of commits or a message for the same terms, card numbers, private keys and well-known tokens. Never shows what it found. [Not a full secret scanner](gates.md). | `wayslate rules scan-output --staged` |
+| `review-draft` | Check a draft for terms that you or an `--audience` must not see, card numbers and secrets. Reports line numbers, never the values. Exits 1 when it finds one and 2 when it could not check. | `wayslate rules review-draft --file draft.md` |
+| `scan-output` | Check staged changes, a range of commits or a message for the same terms, card numbers, private keys, well-known tokens and literal passwords. `--identifiers` adds emails, IP addresses, dates and long numbers. Never shows what it found. [Not a full secret scanner](gates.md). | `wayslate rules scan-output --staged` |
 | `check`, `explain` | Compare [private methods](about.md) with the project's policy. `check` reports what is rejected, and `explain` also shows what is accepted. | `wayslate rules explain --project CONTEXT.toml --private personal.toml` |
 
 ## Home, skills, and rule governance

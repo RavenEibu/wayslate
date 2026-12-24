@@ -6,9 +6,9 @@ Generated index of Wayslate's active skills and on-demand core specs. Read a ski
 
 ## Active Skills (36 portable `SKILL.md` modules)
 
-Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/skills/<skill>/SKILL.md`
+Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/modules/skills-learning/skills/<skill>/SKILL.md`
 
-Exception: `cooperative-sync` is at `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/team/skills/cooperative-sync/SKILL.md`.
+Exception: `cooperative-sync` is at `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/modules/team/skills/cooperative-sync/SKILL.md`.
 
 | Skill | Purpose and when to use it |
 |---|---|
@@ -51,11 +51,11 @@ Exception: `cooperative-sync` is at `https://raw.githubusercontent.com/RavenEibu
 
 ## Optional Skill Catalog (102 inactive skills)
 
-Nothing in it loads until someone activates it. List: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/catalog/README.md`
+Nothing in it loads until someone activates it. List: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/modules/skills-learning/catalog/README.md`
 
 ## On-Demand Core Specifications
 
-Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/core/<spec>`
+Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/<spec>`
 
 - `AI_BOOTSTRAP.template.md`
 - `AUTHORITY.md`
