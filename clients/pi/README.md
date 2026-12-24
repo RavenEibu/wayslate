@@ -15,7 +15,7 @@ extension that runs the same `wayslate hooks run ...` commands.
 
 | pi event | Wayslate hook | What happens |
 |---|---|---|
-| `tool_call` | `tool-guard` | Refuses a call that would change the gate, Git hooks, client settings or a protected repository. A failure or a timeout refuses the call too |
+| `tool_call` | `tool-guard` | Refuses a call that would change the gate, Git hooks, client settings or a protected repository. A failure or a timeout refuses the call too. pi shows a notice each time |
 | `before_agent_start` | `prompt-cards` | Adds the [rule cards](../../docs/cli.md#rule-cards) that apply to the request |
 | `session_start`, then the next prompt | `reload-start` | Adds the standing rules |
 | `session_compact`, then the next prompt | `reload-compact` | Adds the standing rules again after a compaction |
@@ -54,7 +54,8 @@ Without the extension, pi still reads `AGENTS.md` in the working folder. In a Li
 2. Add a card, for example from [`templates/cards.toml`](../../templates/cards.toml), and send a request that names one
    of its topics. The card should appear.
 3. Run `/compact` and send another request. The rules should appear again.
-4. With the guard on, ask pi to write `.git/hooks/test`. The call should be refused with `Protected path`.
+4. With the guard on, ask pi to write `.git/hooks/test`. The call should be refused with `Protected path`,
+   in a notice as well as in the model's answer.
 5. Set `WAYSLATE` to a command that does not exist. The same request should still be refused.
 
 If all five hold, open an issue or a pull request with your pi version so that this page can say so.

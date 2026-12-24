@@ -112,6 +112,10 @@ class StandIn(unittest.TestCase):
                 else:
                     self.assertTrue(result["block"])
                     self.assertIn(expected, result["reason"])
+                    self.assertIn("The call did not run. Say so in your reply.", result["reason"])
+        # The person sees each refusal, without the line meant for the model.
+        self.assertEqual(report["notes"], [f"Wayslate refused a tool call. {expected}: the gate surface is read-only for agents."
+                                           for _, _, expected in calls if expected])
 
     def test_a_guard_that_cannot_answer_refuses_and_advice_does_not_stop_the_request(self):
         read = ["tool_call", {"toolName": "read", "input": {"path": "a.md"}}]
@@ -121,11 +125,21 @@ class StandIn(unittest.TestCase):
             self.assertTrue(report["results"][0]["block"], launcher)
             self.assertTrue(report["results"][0]["reason"])
             self.assertEqual(report["results"][1:], [None, None])
-            self.assertEqual(len(report["notes"]), 1)
+            refusal, advice = report["notes"]  # the advice says it once for both requests
+            self.assertIn("Wayslate refused a tool call. ", refusal)
+            self.assertIn("its rules were not added", advice)
         for missing in ("WAYSLATE_PRODUCT_ROOT", "WAYSLATE_GATE_STATE"):
-            result = self.send(read, **self.guard(**{missing: ""}))["results"][0]
-            self.assertTrue(result["block"])
-            self.assertIn("Set both", result["reason"])
+            report = self.send(read, **self.guard(**{missing: ""}))
+            self.assertTrue(report["results"][0]["block"])
+            self.assertIn("Set both", report["results"][0]["reason"])
+            self.assertIn("Set both", report["notes"][0])
+
+    def test_without_a_screen_a_refusal_still_blocks_and_notifies_nobody(self):
+        script = self.base / "pi.mjs"
+        script.write_text(STAND_IN.replace("hasUI: true, ui: { notify: (text) => notes.push(text) }", "hasUI: false"), encoding="utf-8")
+        report = self.send(["tool_call", {"toolName": "write", "input": {"path": ".git/hooks/test", "content": "x"}}], **self.guard())
+        self.assertTrue(report["results"][0]["block"])
+        self.assertEqual(report["notes"], [])
 
 
 if __name__ == "__main__":

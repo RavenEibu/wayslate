@@ -78,6 +78,31 @@ class Fit(unittest.TestCase):
         (self.home / "config" / "model.toml").write_text("[model]\ncontext_tokens = 100\n", encoding="utf-8")
         self.assertEqual(list(self.ids(workspace(self.base / "g", "lite", 32000))), ["PROFILE_FIT"])
 
+    def test_every_file_read_on_entry_counts_and_the_person_rules_only_in_full(self):
+        rules = self.home / "rules"
+        rules.mkdir()
+        (rules / "core.md").write_text("c" * 6000, encoding="utf-8")
+        (rules / "user.md").write_text("u" * 3000, encoding="utf-8")
+        own = {}
+        for profile in ("lite", "full"):
+            root = workspace(self.base / profile, profile, 100_000)
+            tokens, names = profile_fit.entry_tokens(root, profile, self.home)
+            own[profile] = -(-sum(path.stat().st_size for path in root.iterdir()) // 3)
+            self.assertIn("CONTEXT.toml", names)
+            self.assertEqual({"rules/core.md", "rules/user.md"} <= set(names), profile == "full")
+            self.assertAlmostEqual(tokens, own[profile] + (3000 if profile == "full" else 0), delta=1)
+        # A window that holds the workspace alone is too small once the person's rules are counted.
+        window = own["full"] * 4 + 40
+        root = workspace(self.base / "tight", "full", window)
+        self.assertEqual(list(self.ids(root)), ["PROFILE_TOO_LARGE"])
+        self.assertEqual([f["id"] for f in profile_fit.assess(root, self.base / "empty")], ["PROFILE_FIT"])
+
+    def test_the_message_says_it_measures_size_and_not_the_model(self):
+        for name, extra in (("fits", 0), ("large", 3000)):
+            (finding,) = self.ids(workspace(self.base / name, "lite", 8192, extra=extra)).values()
+            self.assertIn("This is size, not how capable the model is", finding["message"])
+            self.assertIn("MCP tools or `wayslate ask` add comes on top", finding["message"])
+
     def test_doctor_reports_it(self):
         root = workspace(self.base / "h", "lite", 500, extra=200)
         with __import__("unittest.mock", fromlist=["patch"]).patch.dict(os.environ, {"WAYSLATE_HOME": str(self.home)}):

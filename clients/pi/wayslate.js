@@ -48,9 +48,14 @@ export default function (pi) {
   // The guard needs both folders, like `wayslate hooks install`. With only one it would look installed and check
   // nothing, so every call is refused until the setup is complete.
   if (root || state) {
+    // The model reads the reason and may leave it out of its answer, so the person is told too.
+    const refuse = (ctx, reason) => {
+      if (ctx.hasUI) ctx.ui.notify(`Wayslate refused a tool call. ${reason.split("\n")[0]}`, "warning");
+      return { block: true, reason };
+    };
     pi.on("tool_call", async (event, ctx) => {
       if (!root || !state) {
-        return { block: true, reason: "Set both WAYSLATE_PRODUCT_ROOT and WAYSLATE_GATE_STATE, or neither" };
+        return refuse(ctx, "Set both WAYSLATE_PRODUCT_ROOT and WAYSLATE_GATE_STATE, or neither");
       }
       const own = [join(agentDir, "extensions"), join(agentDir, "settings.json")];
       const result = await hook(
@@ -59,7 +64,7 @@ export default function (pi) {
         ctx.cwd,
       );
       if (result.code === 0) return undefined;
-      return { block: true, reason: result.stderr.trim() || "Wayslate could not check this call, so it was refused" };
+      return refuse(ctx, result.stderr.trim() || "Wayslate could not check this call, so it was refused");
     });
   }
 

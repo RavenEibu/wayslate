@@ -30,6 +30,7 @@ MASKED = (*("45" + f"32-{m}-1234" for m in MASK4), *(f"{m} {m} {m} 1234" for m i
 SECRETS = ("gh" + "p_" + "aB3" * 12, "github" + "_pat_" + "11AB" * 6, "gl" + "pat-" + "aB3_" * 5, "s" + "k-" + "aB3d" * 8,
            "s" + "k-ant-" + "api03-" + "aB3_" * 6, "s" + "k-proj-" + "aB3_" * 6, "AK" + "IA" + "Q7Z3" * 4,
            "AI" + "za" + "aB3d5" * 7, "xo" + "xb-" + "1234567890-abcd", "h" + "f_" + "aB3d5" * 7, "s" + "k_live_" + "aB3d" * 5)
+LITERAL = "Tr0ub4dor" + "-and-3"  # a made-up password
 KEYS = tuple("-----BEGIN " + f"{kind}PRIVATE KEY{tail}-----" for kind, tail in
              (("", ""), ("RSA ", ""), ("OPENSSH ", ""), ("ENCRYPTED ", ""), ("PGP ", " BLOCK")))
 
@@ -167,6 +168,50 @@ class Scan(unittest.TestCase):
             self.assertIn("error: Git could not read the changes", result.stderr)
         self.assertEqual(self.scan("--range", "HEAD..HEAD").returncode, 0)
 
+    def test_a_scan_that_read_nothing_is_an_error_and_not_a_clean_result(self):
+        draft = self.base / "draft.md"
+        draft.write_text("nothing private\n", encoding="utf-8")
+        latin, archive = self.base / "latin.txt", self.base / "scan.docx"
+        latin.write_bytes("se\u00f1or".encode("latin-1"))
+        archive.write_bytes(b"PK\x03\x04\0\0text")
+        layer = self.base / "case.toml"
+        layer.write_text('[controls.audience.cloud]\ndeny_terms = ["harbor hall"]\n', encoding="utf-8")
+        for argv, said in (((), "Nothing to scan"), (("--staged", "--identifiers"), "reads only --text or --message"),
+                           (("--audience", "partner"), "Nothing to scan"),
+                           (("--text", str(draft), "--project", str(self.base / "typo.toml")), "--project file does not exist"),
+                           (("--text", str(draft), "--project", str(layer), "--audience", "clod"), "No controls define this"),
+                           (("--text", str(latin)), "error:"), (("--text", str(archive)), "Not plain text")):
+            with self.subTest(argv=argv[:1], said=said):
+                result = self.scan(*argv)
+                self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
+                self.assertIn(said, result.stderr)
+        self.assertEqual(self.scan("--text", str(draft), "--project", str(layer), "--audience", "cloud").returncode, 0)
+        # A hook that is switched off still does nothing, whatever it was given.
+        (self.base / "home" / "rules" / "controls.toml").unlink()
+        self.assertEqual(self.scan("--if-enabled").returncode, 0)
+
+    def test_identifiers_are_reported_only_on_request_and_never_shown(self):
+        values = {"email": "sam" + "@example.invalid", "ip-address": "203.0.113.7", "numeric-date": "12/24/2026",
+                  "long-number": "+1 (555) 010-0199"}
+        text = self.base / "case.md"
+        text.write_text("Notes\n" + "".join(f"{kind}: {value}\n" for kind, value in values.items()), encoding="utf-8")
+        self.assertEqual(self.scan("--text", str(text)).returncode, 0)
+        result = self.scan("--identifiers", "--text", str(text))
+        self.assertEqual(result.returncode, 1)
+        for line, (kind, value) in enumerate(values.items(), 2):
+            self.assertRegex(result.stderr, rf"message line {line} \[{kind}:[0-9a-f]{{8}}\]")
+            self.assertNotIn(value, result.stderr)
+        self.assertEqual(self.scan("--identifiers", "--message", str(text)).returncode, 1)
+        text.write_text("On day 12 [PARTY_1] paid about 40 thousand in the north, at 10:30, under section 4.2.\n", encoding="utf-8")
+        self.assertEqual(self.scan("--identifiers", "--text", str(text)).returncode, 0)
+
+    def test_the_commit_scan_blocks_a_literal_password_when_it_is_on(self):
+        self.stage("config.ini", f"[db]\nuser = sam\npassword = {LITERAL}\n")
+        result = self.scan("--staged", "--if-enabled")
+        self.assertEqual(result.returncode, 1)
+        self.assertRegex(result.stderr, r"diff config\.ini:3 \[secret-value:[0-9a-f]{8}\]")
+        self.assertNotIn(LITERAL[:6], result.stderr)
+
     def test_a_very_long_line_without_terms_is_scanned_and_not_an_error(self):
         (self.base / "home" / "rules" / "controls.toml").unlink()
         self.stage("bundle.js", "a " * 600_000 + "\n")
@@ -210,6 +255,22 @@ class BuiltIn(unittest.TestCase):
                      "token = read_token()", "password: ask the owner", "-----BEGIN PUBLIC KEY-----",
                      "-----BEGIN CERTIFICATE-----", "the prefix is gh" + "p_ or s" + "k-"):
             self.assertEqual(self.kinds(text), [], text)
+
+    def test_a_literal_password_or_key_next_to_its_name_is_found(self):
+        for name in ("password", "Passwd", "PWD", "passphrase", "contrase\u00f1a", "contrasena", "api_key", "API-KEY", "apikey",
+                     "access_key", "client-secret", "SECRET_KEY", "DB_PASSWORD"):
+            for shape in ("{}={}", "{}: {}", '{} = "{}"', "**{}**: `{}`", '{{"{}": "{}"}}', "{} = '{}',"):
+                text = shape.format(name, LITERAL)
+                self.assertEqual(self.kinds(text), ["secret-value"], shape + " " + name)
+        one, two = outputscan.builtin_hits(f"password={LITERAL}\napi_key: '{LITERAL}'\n")
+        self.assertEqual((one[0], one[1], two[1]), (two[0], 1, 2))  # one value is one fingerprint, whatever its name
+
+    def test_code_and_prose_about_passwords_pass(self):
+        name = "pass" + "word"
+        for rest in (" = read_secret1()", " = settings1.value", " = config2[key]", "=$DB_PASS1", "=${DB_PASS1}", ": ask the owner",
+                     ": use 12 letters", " = None", "_hash1 = digest2(value)", "less login: enabled2024", " = <your-value-1>",
+                     ": 1234567890", ": onlyletters", " = os.environ['DB_PASS1']", "=short1", " policy: rotate every90days"):
+            self.assertEqual(self.kinds(name + rest), [], rest)
 
     def test_the_source_and_this_file_hold_no_value(self):
         for path in (Path(__file__), Path(outputscan.__file__)):
