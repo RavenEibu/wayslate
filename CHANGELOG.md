@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.22.0
+
+Tipo: MENOR
+
+- **Portable client hooks and data-driven adapters:**
+  - Added `wayslate hooks install`, `remove`, `status`, and `run` with neutral hook definitions (`tool-guard`, `prompt-cards`, `reload-start`, `reload-compact`, `draft-review`), `--dry-run` diffs, explicit confirmation, and `--portable path/to/wayslate.pyz` launchers so hooks run with stdlib-only Python and no `pip install`, network, or local model.
+  - Moved client configuration paths, event names, markers, and attribution signatures into data tables (`tools/wayslate/hook_clients.py`), with verified Claude Code and Codex adapters (`--accept-unverified` required for unverified rows such as Gemini CLI) and equivalent decision tests across adapters.
+  - Extended `agent_guard` to protect installed user-level hook files, their parent directories, the installation registry, and personal controls against edits, moves, or replacement.
+- **Prompt cards, compaction reload, personal controls, and outgoing guards:**
+  - Added `wayslate rules card` for topic-matched rule cards without false-positive substring matches, `wayslate rules reload` for session start and post-compaction injection within per-client caps, and MCP rule-card lookup for clients without hooks.
+  - Added hardening-only user-level controls (`controls.toml`) that neither projects nor the Lite profile can relax, plus `sync --rules` support for writing through symbolic links with explicit confirmation.
+  - Added `wayslate rules check-draft` (per-audience draft review that reports positions/hashes without printing restricted terms, blocking once per turn) and `wayslate rules scan` (outgoing diff, file name, and commit-message scanning against private term lists, wired into `modules/product-guard` hooks).
+- **Protected checkouts, commit format, write classes, verified slices, and routing:**
+  - Added `--protect-repo` (identity by resolved path and remote verification), non-consuming `gate check` for tool hooks paired with Git hooks, typed commit and branch format policies (`gate message`), write-class reporting (`own-task` vs governance), verified `slice --repo` / `--commit` source checks, and a need-to-command index wired into `route`.
+- **Two-axis profile matrix, diagnostics, and local self-check:**
+  - Separated profile size (`Lite` vs `Full`) from distribution (`installed` vs `portable` `.pyz` or chat starter) across `README.md`, docs, site, and a parameterized acceptance matrix (`tests/_matrix.py`, `tests/test_profile_matrix.py`).
+  - Added `PROFILE_FIT` recommendations in `doctor` using `[model] context_tokens`, separated copied kits from actual connected client hooks in `doctor`, and added `wayslate selfcheck [--suite]` to run CI gates locally from a checkout or `.pyz`.
+- **Release numbering policy, rollout publication gate, and governance:**
+  - Documented the release numbering and continuity policy in `docs/releasing.md`, added offline `wayslate rollout --audit-release` parity and `Tipo:` increment validation shared with `tools/dev/release_audit.py`, and required a reviewed published release record before `rollout_upgrade` updates consumers.
+  - Clarified the work-return policy (`docs/rollout.md`, `README.md`, `site/`): only rewritten, domain-free mechanisms may be proposed back by explicit human submission; no content, data, examples, tasks, or lessons return.
+  - Stabilized macOS and Windows CI runs (`macos-15-intel` default pool with manual ARM64 option, `TemporaryWorkspace` retry for transient macOS teardown races, `USERPROFILE` isolation in Windows hook tests, and deterministic conflict synchronization in GenX host tests).
+- **Upgrade notes:**
+  - Backward-compatible with `0.21.0` workspaces and schemas; no workspace migration is required.
+  - Run `wayslate upgrade` (or swap in the new `wayslate.pyz`) to update bundled rules and skills. To connect client hooks, preview first with `wayslate hooks install --client <client> --dry-run`.
+
 ## 0.21.0
 
 Tipo: MENOR
