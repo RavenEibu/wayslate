@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CLI quickstart: Wayslate Docs</title>
-  <meta name="description" content="Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.">
+  <meta name="description" content="Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/quickstart.html">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
   <meta property="og:title" content="CLI quickstart: Wayslate Docs">
-  <meta property="og:description" content="Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.">
+  <meta property="og:description" content="Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/quickstart.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -166,7 +166,7 @@
         </ol>
       </nav>
       <h1>CLI quickstart</h1>
-      <p class="doc-lead">Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.</p>
+      <p class="doc-lead">Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People comfortable with a terminal, and anyone adding tools to a chat folder.</dd></div><div><dt>You get</dt><dd>A checked workspace that your AI client can open.</dd></div><div><dt>You need</dt><dd>Python 3.11 or newer. Git is optional.</dd></div></dl>
       <p class="page-tools"><a href="quickstart.md">Read as Markdown (.md)</a><button type="button" data-copy-page="quickstart.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -179,22 +179,23 @@
       <p>Two choices that do not depend on each other, on one file format. Starting small costs nothing later.</p>
       <ul>
         <li><strong>Size: Lite or Full.</strong> It follows the project and the model. Lite is four short files for one person and for small local models (tested from 4B up, not recommended at 1B). Full is for several projects, teams and larger windows. Declare your model's window in <code>[model] context_tokens</code> and <code>wayslate doctor</code> says whether the first read fits.</li>
-        <li><strong>How to run it: in a chat, portable or installed.</strong> A chat needs only a prompt, and it has no commands, only the rules and the files. Portable is the single file <code>wayslate.pyz</code>, with every command and no installation, network or local AI. Installed means the <code>wayslate</code> command.</li>
+        <li><strong>How to run it: without commands or with commands.</strong> Can your AI run commands where your files are? If not, use Wayslate <strong>without commands</strong>: paste a prompt in a chat, and the AI works from the rules and the files. If it can, use it <strong>with commands</strong>: the <strong>portable</strong> file <code>wayslate.pyz</code>, with nothing to install, or the <strong>installed</strong> <code>wayslate</code> command. Both have the same commands and need Python 3.11 or newer, on your computer or on a cloud machine.</li>
       </ul>
       <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">How to start each size, by way to run it</caption>
-          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">In a chat (no terminal)</th><th scope="col" role="columnheader">Portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">Installed (<code>wayslate</code>)</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Without commands (in a chat)</th><th scope="col" role="columnheader">With commands: portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">With commands: installed (<code>wayslate</code>)</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="In a chat (no terminal)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a>, one text of at most 10,000 bytes</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start DIR <span class="nw">--profile</span> lite</code></td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams, MCP, storage connectors and rollouts</th><td role="cell" data-label="In a chat (no terminal)"><a href="start-with-ai.html">Paste one prompt</a> that opens three files, at most 32,000 bytes</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start DIR</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="Without commands (in a chat)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">Lite Web prompt</a>, one text of at most 2,500 bytes</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start DIR <span class="nw">--profile</span> lite</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams, MCP, storage connectors and rollouts</th><td role="cell" data-label="Without commands (in a chat)">Paste the <a href="start-with-ai.html">Full Web prompt</a>, which opens three files, at most 32,000 bytes</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start DIR</code></td></tr>
           </tbody>
         </table></div>
+      <p><strong>Is your AI in the cloud?</strong> That alone does not decide it. A coding agent with a cloud machine and a copy of your repository can run the commands, in either size: Full works there too if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. If you clone only the code, your personal rules and your context do not come with it. So bring them along, and run <code>start</code> before any other command: <code>python3 wayslate.pyz start . <span class="nw">--yes</span> <span class="nw">--no-sync</span></code>. <a href="choose-your-setup.html#sec-a-cloud-agent-with-your-repository">The steps for a cloud agent</a>.</p>
       <p>What you get with each one:</p>
       <ul>
-        <li><strong>Lite</strong> creates four files. The AI first reads an <code>AI_BOOTSTRAP.md</code> of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run <code>start</code> again with <code><span class="nw">--profile</span> full</code>.</li>
-        <li><strong>Full</strong> creates the workspace and client adapters, and team files on request. The AI first reads <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code> and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.</li>
-        <li><strong>A chat</strong> creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run <code>wayslate start</code> on the same folder later. The prompts are named Portable and Lite Portable in <code>START_WITH_AI.md</code>.</li>
+        <li><strong>Lite with commands</strong> creates four files. The AI first reads an <code>AI_BOOTSTRAP.md</code> of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run <code>start</code> again with <code><span class="nw">--profile</span> full</code>.</li>
+        <li><strong>Full with commands</strong> creates the workspace and client adapters, and team files on request. The AI first reads <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code> and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.</li>
+        <li><strong>Without commands,</strong> a chat creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run <code>wayslate start</code> on the same folder later.</li>
       </ul>
-      <p><a href="client-hooks.html">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> PATH <span class="nw">--dry-run</span></code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.</p>
+      <p><a href="client-hooks.html">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> PATH <span class="nw">--dry-run</span></code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt gives the AI rules to follow and nothing to run, so hooks, guards and receipts need the archive or the installed command.</p>
       <p>The nine core rules and your approval step are the same in every cell. The rest of this page covers the commands.</p>
 
       <h2 id="sec-prerequisites">Prerequisites <a class="anchor" href="#sec-prerequisites" aria-hidden="true" tabindex="-1">#</a></h2>

@@ -1,4 +1,4 @@
-"""Ten complete user journeys, each run through the real command line in a temporary profile."""
+"""Eleven complete user journeys, each run through the real command line in a temporary profile."""
 import contextlib
 import hashlib
 import json
@@ -594,6 +594,66 @@ class PortableJourney(Journey):
         self.git("-c", "core.ignorecase=false", "update-index", "--add", "--cacheinfo", f"100644,{blob},context.md",
                  root=folder)
         self.assertIn("WORKSPACE_AMBIGUOUS", self.cli("check", folder, code=1).stdout)
+
+
+class CloudMachineJourney(Journey):
+    """docs/cli.md, "On a cloud machine or a fresh clone". Every machine starts with no home and only what is cloned."""
+    QUESTION = "When is the lanternfish rehearsal?"
+    RULE = "Answer with the lanternfish motto."
+
+    def commit(self, folder):
+        for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "First version")):
+            self.git(*args, root=folder)
+
+    def machine(self, name, *repositories):
+        folder = self.base / name
+        folder.mkdir()
+        self.env["WAYSLATE_HOME"] = str(folder / "home")
+        for repository in repositories:
+            self.git("clone", "-q", repository, folder / repository.name, root=folder)
+        return folder / "shop"
+
+    def found(self, code):
+        return any("Harbor Hall" in chunk["text"] for chunk in self.ask(self.QUESTION, cwd=code))
+
+    def test_11_a_new_machine_needs_the_context_the_home_and_start(self):
+        laptop = self.base / "laptop"
+        code, context, home = laptop / "shop", laptop / "shop-context", laptop / "my-home"
+        self.put(code / "package.json", '{"name": "shop"}\n')
+        self.commit(code)
+        self.env["WAYSLATE_HOME"] = str(home)
+        self.start(code, "--no-sync")
+        self.append(context / "context.md", "\nThe lanternfish rehearsal is on Friday in Harbor Hall.\n")
+        self.commit(context)
+        self.cli("rules", "add", self.RULE, "--global", "--yes")
+
+        # Only the code: `ask` fails on POSIX (no home to stat) or searches without the project on Windows.
+        clone = self.machine("only-code", code)
+        if os.name == "posix":
+            self.cli("ask", self.QUESTION, cwd=clone, code=1)
+        else:
+            self.assertFalse(self.found(clone))
+        self.assertIn("WAYSLATE_CHECK=PASS", self.start(clone, "--no-sync").stdout)
+        self.assertFalse(self.found(clone))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.git("clone", "-q", context, clone.parent / context.name, root=clone.parent)
+
+        # Code and context side by side: `init-home` does not add the project, and `start` does.
+        clone = self.machine("side-by-side", code, context)
+        self.cli("init-home", cwd=clone)
+        self.assertFalse(self.found(clone))
+        self.start(clone, "--no-sync")
+        self.assertTrue(self.found(clone))
+        for repository in (clone, clone.parent / context.name):
+            self.assertEqual(self.git("status", "--short", root=repository), "")
+        self.assertNotIn(self.RULE, self.cli("rules", "list", cwd=clone).stdout)
+
+        # With a clone of the home, the personal rules are there too.
+        clone = self.machine("with-home", code, context, home)
+        self.env["WAYSLATE_HOME"] = str(clone.parent / home.name)
+        self.start(clone, "--no-sync")
+        self.assertTrue(self.found(clone))
+        self.assertIn(self.RULE, self.cli("rules", "list", cwd=clone).stdout)
 
 
 if __name__ == "__main__":

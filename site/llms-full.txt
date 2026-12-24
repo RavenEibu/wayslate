@@ -13,9 +13,9 @@ For: Anyone new to AI tools or new to Wayslate. No technical knowledge needed. Y
 Sections: The idea in one minute; What to expect: Day 1 is the foundation, not the finished assistant; Three pieces and a waiting room; What runs on its own vs. what always waits for you; How to talk to your assistant (everyday phrases); When it forgets or gets it wrong; Fast learning without tedium; When you want more
 
 ### Choose your setup (`docs/choose-your-setup.md`)
-Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
+Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
 For: People who already use AI, or are about to, and want to know which parts they need. You get: One row that matches how you work, and where to begin.
-Sections: Find your row; One AI in a web chat; One small local model; One larger local model; A local model and a cloud AI; Several AI chats at the same time; Cheap first, stronger when needed; A team or a company; Two choices that fit any setup
+Sections: Find your row; One AI in a web chat; A cloud agent with your repository; One small local model; One larger local model; A local model and a cloud AI; Several AI chats at the same time; Cheap first, stronger when needed; A team or a company; Two choices that fit any setup
 
 ### Get started in a chat (`docs/start-with-ai.md`)
 Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
@@ -23,7 +23,7 @@ For: People who use AI in a chat and do not want a terminal. You get: A folder w
 Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check your workspace; Teach it your first rule; 4. Resume in a new chat; Test a handoff without sharing your chat; Growing to multiple tasks and teammates; Optional tools
 
 ### CLI quickstart (`docs/quickstart.md`)
-Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
+Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.
 For: People comfortable with a terminal, and anyone adding tools to a chat folder. You get: A checked workspace that your AI client can open.
 Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 

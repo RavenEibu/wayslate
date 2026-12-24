@@ -15,8 +15,8 @@ Save a rule
 Ask your files
   wayslate ask "What did we decide last week?"   cited passages. The index updates itself first
 
-Use it in a web chat, with nothing to install
-  wayslate help portable                         paste one prompt into any AI
+Use it in a web chat or from a single file, with nothing to install
+  wayslate help portable                         one prompt to paste, or one file to run
 
 Choose what runs on its own
   wayslate help autonomy                         turn single automatic skills off or on
@@ -108,19 +108,20 @@ Need more later? This upgrades the same folder and keeps your rules and notes:
 
 Example: examples/personal-lite in the Wayslate repository.
 """,
-    "portable": """Portable: use Wayslate in any web chat, with nothing to install
+    "portable": """Use Wayslate with nothing to install
 
-Copy one prompt from START_WITH_AI.md and paste it into your chat:
+With commands, if your AI can run them where your files are, on your computer or on a cloud machine:
+  Portable is one file with every command. It needs Python 3.11 or newer.
+  python3 wayslate.pyz start ~/my-project
+  https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz
+
+Without commands, if it cannot, copy one prompt from START_WITH_AI.md and paste it into your chat:
   https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md
-
-  Portable         full setup for a chat that can open links (about 8,000 tokens)
-  Lite Portable    one self-contained prompt for small context windows (about 600 tokens)
+  Full Web prompt   for a chat that can open links (about 8,000 tokens)
+  Lite Web prompt   one self-contained text for small context windows (about 600 tokens)
 
 Your assistant creates the files in your own storage. If it cannot write there, it gives you the text to save.
 To add search and checks later, run `wayslate start` on the same folder. It keeps what you have.
-
-Have Python but cannot install software? Download the single file and run: python3 wayslate.pyz start ~/my-project
-  https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz
 """,
     "mcp": """Connect your AI app (MCP)
 

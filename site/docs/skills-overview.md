@@ -32,7 +32,7 @@ A skill is a folder with a file named `SKILL.md`, plus scripts or checklists if 
 
 Wayslate ships with two tiers:
 
-- **Active Skills (36):** Core portable skills under `modules/skills-learning/skills/` and `modules/team/skills/`. Linked into your AI providers via `wayslate sync`. See the [Active Skills Guide (36)](skills-active.md).
+- **Active Skills (36):** Core skills under `modules/skills-learning/skills/` and `modules/team/skills/`. Linked into your AI providers via `wayslate sync`. See the [Active Skills Guide (36)](skills-active.md).
 - **Inactive Catalog (102):** Optional skills under `modules/skills-learning/catalog/` (first-party Apache-2.0 `wayslate/` plus vendored third-party MIT packs `mattpocock/` and `pstack/`). They consume **zero context tokens** until you explicitly activate one, because their list is kept out of the first read of a chat. See the [Inactive Catalog (102)](skills-catalog.md).
 
 ## How skills load across environments

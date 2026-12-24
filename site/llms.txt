@@ -2,7 +2,7 @@
 
 > Wayslate 0.24.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
 
-Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install (`python3 wayslate.pyz`, or a prompt pasted into a web chat).
+Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: without commands (a prompt pasted into a chat), or with commands on your computer or a cloud machine: portable (`python3 wayslate.pyz`) or installed (`wayslate`).
 
 ## Setup prompt and overview
 
@@ -12,6 +12,7 @@ Two independent choices over one file format. Size: Lite (`wayslate start DIR --
 ## Guide by setup
 
 - One AI in a web chat: [The setup prompt and a folder](docs/start-with-ai.md)
+- A cloud agent with my repository: [Full or Lite, with commands](docs/choose-your-setup.md)
 - One small model on my computer: [Lite, rule cards and hooks](docs/local-models.md)
 - One larger model on my computer: [Full, cited search and hooks](docs/quickstart.md)
 - A cloud AI for a private document: [scrub-rehydrate, optional](docs/private-documents.md)
@@ -22,9 +23,9 @@ Two independent choices over one file format. Size: Lite (`wayslate start DIR --
 ## Start here
 
 - [New to AI? Start here](docs/new-to-wayslate.md): What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and...
-- [Choose your setup](docs/choose-your-setup.md): Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
+- [Choose your setup](docs/choose-your-setup.md): Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
 - [Get started in a chat](docs/start-with-ai.md): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a...
-- [CLI quickstart](docs/quickstart.md): Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets...
+- [CLI quickstart](docs/quickstart.md): Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or...
 - [Verify your first answer](docs/first-answer.md): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You...
 - [Example workspaces and templates](docs/examples.md): Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden...
 - [Troubleshooting](docs/troubleshooting.md): Start with the symptom. Keep the original files and the exact error until you know which workspace...

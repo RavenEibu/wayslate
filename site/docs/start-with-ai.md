@@ -16,7 +16,7 @@ Setup gives you structure and safety rules. The assistant does not know your hab
 
 ## 1. Paste the setup prompt
 
-This is the portable way to use Wayslate, with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.
+This is Wayslate **without commands**, with nothing to install. Copy the **Full Web prompt** into a chat that can open its three public links. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
@@ -27,7 +27,7 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
 
-**Small context window or no links at all?** Copy the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable) instead (it is named Lite Portable on that page). It is one short text, never over 10,000 bytes, with the same nine rules and the same automatic skills. It needs no other file.
+**Small context window or no links at all?** Copy the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt) instead. It is one short text of at most 2,500 bytes, with the same nine rules and the same automatic skills. It needs no other file.
 
 ## 2. Choose where to save your work
 
@@ -82,7 +82,7 @@ For a reproducible test with local files, try [the same handoff with citations](
 
 ## Optional tools
 
-You can stay in chat mode forever. If you want offline search and automatic checks, add the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an [MCP client](mcp-integration.md) to the **same folder**. `wayslate start` keeps your `CONTEXT.md` as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.
+You can stay without commands forever. If you want offline search and automatic checks, continue **with commands**: add the [command-line tools](quickstart.md), the portable `wayslate.pyz` file or an [MCP client](mcp-integration.md) to the **same folder**. `wayslate start` keeps your `CONTEXT.md` as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.
 
 - **Level 2 (the command line, in Lite or Full size):** Add offline search with citations that keeps itself up to date (`wayslate ask`), rules from the terminal (`wayslate rules add`), secret checks on what you save, and 36 active skills + 102 catalog skills.
 - **Level 3 (Teams and operators):** Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.

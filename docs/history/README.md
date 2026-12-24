@@ -2,6 +2,10 @@
 
 This directory records sanitized historical milestones leading up to Wayslate's extracted kit architecture. Current normative contracts live under `core/`, `contracts/`, `tools/`, and `modules/`.
 
+It also keeps plans that were applied, for their reasons and their evidence:
+
+- [Say clearly who can run Wayslate commands](variants-clarity-plan.md) (after `0.24.0`): why *portable* means only `wayslate.pyz`, and the runs and official pages behind the guide for cloud agents.
+
 ## Generation Lineage
 
 - **Generations 1–7 (Foundation and Control Plane):** Established manifest-first discovery (`deployment-v2.schema.json`), `WorkContext` canonical task state, append-first durable deltas, the semantic `framework-evolution` observation channel (separating observed upstream progress from explicit local adoption), the mechanical evidence-layer claim ceiling (`tools/evidence_claim_gate.py`), source/remote/mirror coherence preflight (`tools/source_coherence.py`), and exact-match WorkContext freshness gating (`tools/work_context_freshness.py`).

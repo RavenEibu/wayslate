@@ -1,6 +1,6 @@
 # Choose your setup
 
-> Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
+> Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
 
 - **For:** People who already use AI, or are about to, and want to know which parts they need.
 - **You get:** One row that matches how you work, and where to begin.
@@ -14,6 +14,7 @@ Every setup uses the same files. You can start with one, add another later and k
 | How you use AI | Good for | Parts of Wayslate | First step |
 | --- | --- | --- | --- |
 | **One AI in a web chat** | The quickest start, with nothing to install and no special computer. | The setup prompt and a folder. | [Paste one prompt](start-with-ai.md) |
+| **A cloud agent with your repository** | Coding tasks that can go on while your computer is off. | Lite or Full with commands, if the machine has Python 3.11 or newer. | [Run `start` on the new machine](choose-your-setup.md#a-cloud-agent-with-your-repository) |
 | **One small local model**<br>About 4B to 9B | Notes, questions about your files and guided tasks, with nothing sent to a cloud. | The Lite size, rule cards, hooks, and checks that run outside the model. | `wayslate start DIR --profile lite` |
 | **One larger local model**<br>About 26B to 35B | Everyday offline work on bigger projects. | The Full size, cited search, hooks and your own controls. | `wayslate start DIR` |
 | **A local model and a cloud AI** | Private documents: legal, health, HR, finance. | The optional skill `scrub-rehydrate`, the outgoing checks and your own review. | [Read the five phases](private-documents.md) |
@@ -24,11 +25,24 @@ The letter B stands for billions of parameters, the usual measure of a model's s
 
 ## One AI in a web chat
 
-You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. A chat has no commands, so no check runs by itself. The rules guide the assistant, and you look at the result.
+You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. This is Wayslate **without commands**. The chat gets rules to follow and nothing to run, so no check runs by itself. The rules guide the assistant, and you look at the result.
 
 - **Start here:** [Get started in a chat](start-with-ai.md).
-- **The chat cannot open links, or its window is small?** Use the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one short text with the same nine rules.
+- **The chat cannot open links, or its window is small?** Use the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt), one short text with the same nine rules.
 - **You use a cloud AI from a terminal or an editor?** Then you can have the commands too. Take the Full size and [connect your client](client-hooks.md).
+
+## A cloud agent with your repository
+
+A coding agent with a cloud machine and a copy of your repository can use Wayslate **with commands**, in either size: Full works there too if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. To find out, ask it to run `python3 --version` and show the output, or to say that it cannot.
+
+**Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
+
+1. **Bring the context, not only the code.** A code project keeps its context in a [separate `<project>-context` folder](storage-git.md#companion-vs-inline-layout) by default. Clone both side by side, or set the project up with `--layout inline`. With the code alone, `start` creates a second, empty context in that same place.
+1. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep [your Wayslate home](installation.md) in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
+1. **Run `start` before any other command.** Download [wayslate.pyz](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run `python3 wayslate.pyz start . --yes --no-sync` in your project. Until then `ask` stops with an error or searches without your project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
+1. **Some steps are only yours.** Inside an agent session Wayslate refuses `hooks install`, `hooks remove` and `gate approve`. Run them in your own terminal.
+
+Commit and push the changes to your context and rules before the machine goes away. [The same steps in the CLI guide](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#on-a-cloud-machine-or-a-fresh-clone) add the details and the official pages behind them.
 
 ## One small local model
 
@@ -81,6 +95,6 @@ Everyone keeps the AI they like. The team shares one set of rules and one record
 
 ## Two choices that fit any setup
 
-Whatever your row, you also choose a **size** (Lite or Full) and a **way to run it** (in a chat, portable or installed). [One table compares them](quickstart.md#choose-a-size-and-a-way-to-run-it), and you can change your mind later.
+Whatever your row, you also choose a **size** (Lite or Full) and a **way to run it** (without commands in a chat, or with commands, portable or installed). [One table compares them](quickstart.md#choose-a-size-and-a-way-to-run-it), and you can change your mind later.
 
 **Still not sure?** Start with one AI in a web chat. It takes a few minutes, and the same folder works with everything else on this page.

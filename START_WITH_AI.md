@@ -12,9 +12,11 @@ Your notes, rules and skills stay in files you own, and any AI can use them. Lea
 
 ## Copy one prompt
 
-Paste it into any AI chat, desktop app, IDE agent or local model, and write in **whatever language you use**. There is nothing to install. You can translate the first line of a prompt. Keep the links and the rules as they are.
+Paste it into any AI chat, desktop app, IDE agent or local model, and write in **whatever language you use**. This way works **without commands**, so there is nothing to install. You can translate the first line of a prompt. Keep the links and the rules as they are.
 
-### Portable (recommended)
+<a id="portable-recommended"></a>
+
+### Full Web prompt (recommended)
 
 For a chat that can open links. It reads three files once, about 8,000 tokens:
 
@@ -25,9 +27,11 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md
 ```
 
-### Lite Portable
+<a id="lite-portable"></a>
 
-The Lite Web prompt, for small context windows, free plans, or a chat that cannot open links. It needs no other file:
+### Lite Web prompt
+
+For small context windows, free plans, or a chat that cannot open links. It needs no other file:
 
 ```text
 Set up a small Wayslate workspace for me. Ask for the topic and where to save it only if I did not say. Work in my language.
@@ -65,13 +69,13 @@ Seen once: record a new multi-step procedure as `Seen once: <name>` in CONTEXT. 
 Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 ```
 
-Tools can come later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
+You can continue **with commands** later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
 
 ---
 
 ## Instructions for the AI Assistant
 
-Follow these steps when a user asks you to set up Wayslate with the Portable prompt.
+Follow these steps when a user asks you to set up Wayslate with the Full Web prompt.
 
 ### Step 1: Read the three files
 

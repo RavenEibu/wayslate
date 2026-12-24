@@ -801,7 +801,7 @@ def guide_href(link: str, tocs: dict[str, list[dict]], prefix: str = "", extensi
 
 
 def render_setups(nav: dict, tocs: dict[str, list[dict]], indent: str) -> str:
-    """The six ways to use AI, and the team, each with its guide. The start page and docs.html share this list."""
+    """The seven ways to use AI, and the team, each with its guide. The start page and docs.html share this list."""
     rows = [
         f'{indent}  <li><a href="{guide_href(it["page"], tocs, "docs/")}">{html_mod.escape(it["title"])}</a>'
         f' <span>{html_mod.escape(it["text"])}</span> <small>{html_mod.escape(it["parts"])}</small></li>'
@@ -911,8 +911,8 @@ def render_llms_txt(nav: dict, groups: list[dict], tocs: dict[str, list[dict]], 
         "It is a local-first, federated context and learning environment. Learning means approved text, not model training.",
         "",
         "Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) "
-        "or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install "
-        "(`python3 wayslate.pyz`, or a prompt pasted into a web chat).",
+        "or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: without commands (a prompt pasted into a chat), or with commands on your computer "
+        "or a cloud machine: portable (`python3 wayslate.pyz`) or installed (`wayslate`).",
         "",
         "## Setup prompt and overview",
         "",
@@ -1037,15 +1037,15 @@ def render_docs_data_js(
 
 
 def render_setup_prompt(version: str) -> str:
-    """The Portable prompt of START_WITH_AI.md as a plain block. app.js replaces it with the language picker."""
+    """The Full Web prompt of START_WITH_AI.md as a plain block. app.js replaces it with the language picker."""
     text = (ROOT / "START_WITH_AI.md").read_text(encoding="utf-8")
-    match = re.search(r"^### Portable\b.*?^```text\n(.*?)^```", text, re.S | re.M)
+    match = re.search(r"^### Full Web prompt\b.*?^```text\n(.*?)^```", text, re.S | re.M)
     if not match:
-        raise ValueError("START_WITH_AI.md has no Portable prompt to publish")
+        raise ValueError("START_WITH_AI.md has no Full Web prompt to publish")
     prompt = re.sub(r"(/RavenEibu/wayslate/)v[^/\s]+/", rf"\g<1>v{version}/", match[1].strip())
     return (
         '<div class="code-block prompt-block">\n'
-        '          <div class="code-head"><span>Setup prompt</span></div>\n'
+        '          <div class="code-head"><span>Full Web prompt</span></div>\n'
         f"          <pre><code>{html_mod.escape(prompt, quote=False)}</code></pre>\n"
         "        </div>"
     )

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Choose your setup: Wayslate Docs</title>
-  <meta name="description" content="Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.">
+  <meta name="description" content="Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/choose-your-setup.html">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
   <meta property="og:title" content="Choose your setup: Wayslate Docs">
-  <meta property="og:description" content="Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.">
+  <meta property="og:description" content="Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/choose-your-setup.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -66,6 +66,7 @@
         <ul class="toc-list">
           <li><a href="#sec-find-your-row" data-toc="sec-find-your-row">Find your row</a></li>
           <li><a href="#sec-one-ai-in-a-web-chat" data-toc="sec-one-ai-in-a-web-chat">One AI in a web chat</a></li>
+          <li><a href="#sec-a-cloud-agent-with-your-repository" data-toc="sec-a-cloud-agent-with-your-repository">A cloud agent with your repository</a></li>
           <li><a href="#sec-one-small-local-model" data-toc="sec-one-small-local-model">One small local model</a></li>
           <li><a href="#sec-one-larger-local-model" data-toc="sec-one-larger-local-model">One larger local model</a></li>
           <li><a href="#sec-a-local-model-and-a-cloud-ai" data-toc="sec-a-local-model-and-a-cloud-ai">A local model and a cloud AI</a></li>
@@ -166,17 +167,18 @@
         </ol>
       </nav>
       <h1>Choose your setup</h1>
-      <p class="doc-lead">Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.</p>
+      <p class="doc-lead">Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People who already use AI, or are about to, and want to know which parts they need.</dd></div><div><dt>You get</dt><dd>One row that matches how you work, and where to begin.</dd></div></dl>
       <p class="page-tools"><a href="choose-your-setup.md">Read as Markdown (.md)</a><button type="button" data-copy-page="choose-your-setup.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
 <p>Every setup uses the same files. You can start with one, add another later and keep everything you saved.</p>
 
       <h2 id="sec-find-your-row">Find your row <a class="anchor" href="#sec-find-your-row" aria-hidden="true" tabindex="-1">#</a></h2>
-      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Six ways to use AI, the parts of Wayslate that fit each one and the first step</caption>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Seven ways to use AI, the parts of Wayslate that fit each one and the first step</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">How you use AI</th><th scope="col" role="columnheader">Good for</th><th scope="col" role="columnheader">Parts of Wayslate</th><th scope="col" role="columnheader">First step</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><strong>One AI in a web chat</strong></th><td role="cell" data-label="Good for">The quickest start, with nothing to install and no special computer.</td><td role="cell" data-label="Parts of Wayslate">The setup prompt and a folder.</td><td role="cell" data-label="First step"><a href="start-with-ai.html">Paste one prompt</a></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>A cloud agent with your repository</strong></th><td role="cell" data-label="Good for">Coding tasks that can go on while your computer is off.</td><td role="cell" data-label="Parts of Wayslate">Lite or Full with commands, if the machine has Python 3.11 or newer.</td><td role="cell" data-label="First step"><a href="choose-your-setup.html#sec-a-cloud-agent-with-your-repository">Run <code>start</code> on the new machine</a></td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>One small local model</strong><br>About 4B to 9B</th><td role="cell" data-label="Good for">Notes, questions about your files and guided tasks, with nothing sent to a cloud.</td><td role="cell" data-label="Parts of Wayslate">The Lite size, rule cards, hooks, and checks that run outside the model.</td><td role="cell" data-label="First step"><code>wayslate start DIR <span class="nw">--profile</span> lite</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>One larger local model</strong><br>About 26B to 35B</th><td role="cell" data-label="Good for">Everyday offline work on bigger projects.</td><td role="cell" data-label="Parts of Wayslate">The Full size, cited search, hooks and your own controls.</td><td role="cell" data-label="First step"><code>wayslate start DIR</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>A local model and a cloud AI</strong></th><td role="cell" data-label="Good for">Private documents: legal, health, HR, finance.</td><td role="cell" data-label="Parts of Wayslate">The optional skill <code>scrub-rehydrate</code>, the outgoing checks and your own review.</td><td role="cell" data-label="First step"><a href="private-documents.html">Read the five phases</a></td></tr>
@@ -187,12 +189,23 @@
       <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="choose-your-setup.html#sec-a-team-or-a-company">a team or a company</a>.</p>
 
       <h2 id="sec-one-ai-in-a-web-chat">One AI in a web chat <a class="anchor" href="#sec-one-ai-in-a-web-chat" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. A chat has no commands, so no check runs by itself. The rules guide the assistant, and you look at the result.</p>
+      <p>You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. This is Wayslate <strong>without commands</strong>. The chat gets rules to follow and nothing to run, so no check runs by itself. The rules guide the assistant, and you look at the result.</p>
       <ul>
         <li><strong>Start here:</strong> <a href="start-with-ai.html">Get started in a chat</a>.</li>
-        <li><strong>The chat cannot open links, or its window is small?</strong> Use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a>, one short text with the same nine rules.</li>
+        <li><strong>The chat cannot open links, or its window is small?</strong> Use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">Lite Web prompt</a>, one short text with the same nine rules.</li>
         <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="client-hooks.html">connect your client</a>.</li>
       </ul>
+
+      <h2 id="sec-a-cloud-agent-with-your-repository" data-slug="a-cloud-agent-with-your-repository">A cloud agent with your repository <a class="anchor" href="#sec-a-cloud-agent-with-your-repository" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A coding agent with a cloud machine and a copy of your repository can use Wayslate <strong>with commands</strong>, in either size: Full works there too if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. To find out, ask it to run <code>python3 <span class="nw">--version</span></code> and show the output, or to say that it cannot.</p>
+      <p><strong>Run <code>start</code> first on every new machine.</strong> It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:</p>
+      <ol>
+        <li><strong>Bring the context, not only the code.</strong> A code project keeps its context in a <a href="storage-git.html#sec-companion-vs-inline-layout">separate <code>&lt;project&gt;-context</code> folder</a> by default. Clone both side by side, or set the project up with <code><span class="nw">--layout</span> inline</code>. With the code alone, <code>start</code> creates a second, empty context in that same place.</li>
+        <li><strong>Bring your personal rules, if you want them there.</strong> They stay on your computer, in <code>~/.wayslate/rules/user.md</code>. To use them elsewhere, keep <a href="installation.html">your Wayslate home</a> in a private repository, clone it there and point <code>WAYSLATE_HOME</code> to the clone. Whoever can read that machine can read your home.</li>
+        <li><strong>Run <code>start</code> before any other command.</strong> Download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz</a> there and run <code>python3 wayslate.pyz start . <span class="nw">--yes</span> <span class="nw">--no-sync</span></code> in your project. Until then <code>ask</code> stops with an error or searches without your project. An AI can invent a result, so look for <code>WAYSLATE_CHECK=PASS</code> in the output and for the files themselves.</li>
+        <li><strong>Some steps are only yours.</strong> Inside an agent session Wayslate refuses <code>hooks install</code>, <code>hooks remove</code> and <code>gate approve</code>. Run them in your own terminal.</li>
+      </ol>
+      <p>Commit and push the changes to your context and rules before the machine goes away. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#on-a-cloud-machine-or-a-fresh-clone">The same steps in the CLI guide</a> add the details and the official pages behind them.</p>
 
       <h2 id="sec-one-small-local-model">One small local model <a class="anchor" href="#sec-one-small-local-model" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Small models lose track of long instructions and fill gaps with guesses. The Lite size keeps the first read to about 1,500 bytes. Then let code do the checking, because it does not depend on what the model remembers.</p>
@@ -242,7 +255,7 @@
       </ul>
 
       <h2 id="sec-two-choices-that-fit-any-setup">Two choices that fit any setup <a class="anchor" href="#sec-two-choices-that-fit-any-setup" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>Whatever your row, you also choose a <strong>size</strong> (Lite or Full) and a <strong>way to run it</strong> (in a chat, portable or installed). <a href="quickstart.html#sec-choose-a-profile">One table compares them</a>, and you can change your mind later.</p>
+      <p>Whatever your row, you also choose a <strong>size</strong> (Lite or Full) and a <strong>way to run it</strong> (without commands in a chat, or with commands, portable or installed). <a href="quickstart.html#sec-choose-a-profile">One table compares them</a>, and you can change your mind later.</p>
       <p><strong>Still not sure?</strong> Start with one AI in a web chat. It takes a few minutes, and the same folder works with everything else on this page.</p>
 
       </div>
@@ -256,6 +269,7 @@
         <ul class="toc-list" id="docToc">
           <li><a href="#sec-find-your-row" data-toc="sec-find-your-row">Find your row</a></li>
           <li><a href="#sec-one-ai-in-a-web-chat" data-toc="sec-one-ai-in-a-web-chat">One AI in a web chat</a></li>
+          <li><a href="#sec-a-cloud-agent-with-your-repository" data-toc="sec-a-cloud-agent-with-your-repository">A cloud agent with your repository</a></li>
           <li><a href="#sec-one-small-local-model" data-toc="sec-one-small-local-model">One small local model</a></li>
           <li><a href="#sec-one-larger-local-model" data-toc="sec-one-larger-local-model">One larger local model</a></li>
           <li><a href="#sec-a-local-model-and-a-cloud-ai" data-toc="sec-a-local-model-and-a-cloud-ai">A local model and a cloud AI</a></li>
