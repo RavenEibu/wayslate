@@ -1,4 +1,6 @@
 #!/bin/sh
 set -eu
-wayslate gate message "$1"
-exec wayslate gate consume --root "$(git rev-parse --show-toplevel)" --state "${WAYSLATE_GATE_STATE:?}" commit
+WAYSLATE=${WAYSLATE:-wayslate}
+$WAYSLATE gate message "$1"
+$WAYSLATE rules scan-output --if-enabled --message "$1"
+exec $WAYSLATE gate consume --root "$(git rev-parse --show-toplevel)" --state "${WAYSLATE_GATE_STATE:?}" commit

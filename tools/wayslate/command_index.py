@@ -51,6 +51,8 @@ NEEDS = (
      "wayslate gate approve --root ROOT --state STATE edit FILE", "give one scoped, single-use approval"),
     (("connect hooks", "install hooks", "hooks for my ai", "guard my agent"),
      "wayslate hooks install --client CLIENT --dry-run", "preview adding Wayslate hooks to an AI client"),
+    (("scan before commit", "scan the diff", "leak check", "forbidden terms in my commit"),
+     "wayslate rules scan-output --staged", "check staged files, added lines and the message for terms you must not publish"),
     (("private methods", "my way of working", "personal methods"),
      "wayslate rules explain --project CONTEXT.toml --private FILE", "see which personal methods the project accepts"),
     (("connect to my ai", "mcp", "use wayslate in my client"),
