@@ -233,7 +233,7 @@ class ReleaseAuditTests(unittest.TestCase):
                 "SKILLS_INDEX.md",
                 "site/index.html",
                 "site/js/app.js",
-                "site/src/pages/about.html",
+                "site/docs/about.html",
                 "tools/bin/wayslate",
             ):
                 dst = fake_repo / rel

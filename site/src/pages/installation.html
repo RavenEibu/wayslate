@@ -16,11 +16,14 @@ wayslate doctor . --home</code></pre>
 ├── config/
 │   ├── autonomy.toml        # Skills that should not start on their own
 │   ├── humans.toml          # Optional language override (default: auto)
+│   ├── model.toml           # Optional: your model's window in tokens
 │   ├── providers.toml       # Skill directories and session log paths
 │   └── knowledge.toml       # Registered source roots / storage caches
 ├── rules/
 │   ├── core.md              # Universal baseline (portable across updates)
 │   ├── user.md              # Your rules (wayslate rules add ... --global)
+│   ├── cards.toml           # Optional: short rules shown by topic
+│   ├── controls.toml        # Optional: terms to refuse, repositories to protect
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
 ├── skills/                  # {{ACTIVE_SKILLS_COUNT}} active skills linked into AI providers
 ├── catalog/                 # {{CATALOG_SKILLS_COUNT}} inactive catalog skills (activate on demand)
@@ -35,13 +38,15 @@ wayslate doctor . --home</code></pre>
                              # (which code repo uses which -context folder)</code></pre>
       </div>
 
+      <p>You create the files marked optional. <a href="#configuration/model-controls-and-commit-format">Configuration files</a> shows what goes in <code>model.toml</code> and <code>controls.toml</code>, and <a href="#examples">the starter templates</a> include a <code>cards.toml</code> to copy.</p>
+
       <div class="callout tip">
         <div class="callout-title">IDEMPOTENT RE-RUNS</div>
         <p>Re-running <code>wayslate init-home</code> preserves your customized <code>rules/user.md</code> and custom skills. It creates only missing files.</p>
       </div>
 
       <h2>Upgrade to a newer version</h2>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>pipx upgrade wayslate          # or: uv tool upgrade wayslate
 wayslate upgrade --dry-run

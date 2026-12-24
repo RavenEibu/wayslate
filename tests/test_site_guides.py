@@ -53,8 +53,8 @@ class SiteGuides(unittest.TestCase):
             self.assertIn("data-copy", body)
             self.assertIn("Check the result.", body)
 
-    def test_cli_examples(self):
-        examples = re.findall(r'<code class="cli-example">wayslate ([^<]+)</code>', self.pages["cli-reference"])
+    def parse(self, examples):
+        """Parse each example with the real parser, without running it, and return the CLI's help."""
         # Capture the real parser before dispatch. Even write examples must only be parsed.
         script = """
 import argparse, json, shlex, sys
@@ -70,12 +70,27 @@ for example in json.load(sys.stdin):
     parser.parse_args(shlex.split(example))
 print(parser.format_help())
 """
-        help_text = subprocess.check_output([sys.executable, "-c", script], cwd=ROOT,
-                                            env=isolated_env(self.enterContext(tempfile.TemporaryDirectory())),
-                                            input=json.dumps(examples), text=True)
+        return subprocess.check_output([sys.executable, "-c", script], cwd=ROOT,
+                                       env=isolated_env(self.enterContext(tempfile.TemporaryDirectory())),
+                                       input=json.dumps(examples), text=True)
+
+    def test_cli_examples(self):
+        examples = re.findall(r'<code class="cli-example">wayslate ([^<]+)</code>', self.pages["cli-reference"])
+        help_text = self.parse(examples)
         commands = re.findall(r"^    ([a-z-]+)\s", help_text, re.M)
         self.assertCountEqual(commands, re.findall(r'data-entry="([^"]+)"', self.pages["cli-reference"]))
         self.assertCountEqual(commands, [example.split()[0] for example in examples])
+
+    def test_shell_blocks_and_rules_actions_parse(self):
+        examples = []
+        for body in self.pages.values():
+            for block in re.findall(r'<div class="code-block" data-shell>.*?<pre><code>(.*?)</code>', body, re.S):
+                lines = html.unescape(re.sub(r"(?m)(?:^|\\s+)# .*$", "", block)).splitlines()
+                examples += [line.removeprefix("wayslate ").split(" > ")[0] for line in lines if line.startswith("wayslate ")]
+        actions = self.pages["cli-reference"].split('data-slug="rules-actions"')[1].split("</table>")[0]
+        rules = [html.unescape(e) for e in re.findall(r"<code>wayslate (rules [a-z-]+[^<]*)</code>", actions)]
+        self.assertGreater(len(rules), 6)
+        self.parse(examples + rules)
 
     def test_mcp_arguments(self):
         rpc = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'

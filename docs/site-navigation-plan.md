@@ -56,6 +56,7 @@ Moving the documentation to **one pre-rendered HTML page per section** (`site/do
 
 - Canonical structured page sources live under `site/src/` (`nav.json` + `pages/<id>.html`).
 - `python3 tools/site/build.py` (Python 3.11+ stdlib only, excluded from wheel, sdist, and `wayslate.pyz`) deterministically builds all generated outputs in `site/` (LF-only, sorted, zero timestamps, zero em-dashes).
+- The builder also stamps the version into `site/index.html` and `site/js/app.js`, takes the setup prompt from `START_WITH_AI.md`, and compares the header, footer and search box of the two hand-written pages.
 - CI enforces `python3 tools/site/build.py --check`, version/license parity, link & 3-form legacy redirect validity, zero root-absolute `/...` links, `llms.txt` / `llms-full.txt` byte budgets, CLI parser checks, MCP schema parity, and packaging exclusion.
 
 ## Owner Decisions (2026-12-21)

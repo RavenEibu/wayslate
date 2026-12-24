@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="docs/cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="docs/client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="docs/mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="docs/tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="docs/configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -137,7 +138,7 @@
           <li><a class="inline-link" href="docs/new-to-wayslate.html"><strong>New to AI? Start here</strong></a> (<a class="inline-link" href="docs/new-to-wayslate.md">.md</a>): What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.</li>
           <li><a class="inline-link" href="docs/start-with-ai.html"><strong>Get started in a chat</strong></a> (<a class="inline-link" href="docs/start-with-ai.md">.md</a>): Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.</li>
           <li><a class="inline-link" href="docs/first-answer.html"><strong>Verify your first answer</strong></a> (<a class="inline-link" href="docs/first-answer.md">.md</a>): Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.</li>
-          <li><a class="inline-link" href="docs/quickstart.html"><strong>CLI quickstart</strong></a> (<a class="inline-link" href="docs/quickstart.md">.md</a>): Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.</li>
+          <li><a class="inline-link" href="docs/quickstart.html"><strong>CLI quickstart</strong></a> (<a class="inline-link" href="docs/quickstart.md">.md</a>): Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.</li>
           <li><a class="inline-link" href="docs/installation.html"><strong>Installation and home layout</strong></a> (<a class="inline-link" href="docs/installation.md">.md</a>): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.</li>
           <li><a class="inline-link" href="docs/examples.html"><strong>Example workspaces and templates</strong></a> (<a class="inline-link" href="docs/examples.md">.md</a>): Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.</li>
           <li><a class="inline-link" href="docs/troubleshooting.html"><strong>Troubleshooting</strong></a> (<a class="inline-link" href="docs/troubleshooting.md">.md</a>): Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.</li>
@@ -151,7 +152,7 @@
           <li><a class="inline-link" href="docs/execution-modes.html"><strong>Execution modes and privacy</strong></a> (<a class="inline-link" href="docs/execution-modes.md">.md</a>): Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.</li>
           <li><a class="inline-link" href="docs/core-rules.html"><strong>Core rules vs. personal rules</strong></a> (<a class="inline-link" href="docs/core-rules.md">.md</a>): Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.</li>
           <li><a class="inline-link" href="docs/routing.html"><strong>Project and task routing</strong></a> (<a class="inline-link" href="docs/routing.md">.md</a>): Resolve projects, storage mounts, and task files offline before an AI starts searching.</li>
-          <li><a class="inline-link" href="docs/gates.html"><strong>Evidence and safety checks</strong></a> (<a class="inline-link" href="docs/gates.md">.md</a>): Checks that block stale writes, ungrounded claims, and silent cost escalation.</li>
+          <li><a class="inline-link" href="docs/gates.html"><strong>Evidence and safety checks</strong></a> (<a class="inline-link" href="docs/gates.md">.md</a>): What Wayslate can check, which checks stop a change, and which ones only report when you run them.</li>
           <li><a class="inline-link" href="docs/learning.html"><strong>Self-learning and review</strong></a> (<a class="inline-link" href="docs/learning.md">.md</a>): How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.</li>
         </ul>
       </section>
@@ -188,6 +189,7 @@
         <h2>Reference</h2>
         <ul>
           <li><a class="inline-link" href="docs/cli-reference.html"><strong>CLI command reference (37)</strong></a> (<a class="inline-link" href="docs/cli-reference.md">.md</a>): All 37 top-level CLI commands and the built-in MCP server.</li>
+          <li><a class="inline-link" href="docs/client-hooks.html"><strong>Connect your AI client</strong></a> (<a class="inline-link" href="docs/client-hooks.md">.md</a>): Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.</li>
           <li><a class="inline-link" href="docs/mcp-integration.html"><strong>MCP server and AI clients</strong></a> (<a class="inline-link" href="docs/mcp-integration.md">.md</a>): Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.</li>
           <li><a class="inline-link" href="docs/tools-reference.html"><strong>Tools and safety guards</strong></a> (<a class="inline-link" href="docs/tools-reference.md">.md</a>): Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.</li>
           <li><a class="inline-link" href="docs/configuration.html"><strong>Configuration files</strong></a> (<a class="inline-link" href="docs/configuration.md">.md</a>): Find the settings that control your workspace, search roots, provider connections and team checkout.</li>
@@ -221,6 +223,7 @@
             <a href="index.html#privacy">Site privacy</a>
             <a href="enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

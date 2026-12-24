@@ -42,12 +42,12 @@ plus `wayslate doctor` tells you whether the first read fits your window.
 
 See [Lite profile](#lite-profile) for what each one creates and how to upgrade.
 
-## Command overview (35 commands)
+## Command overview (37 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (16)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `fleet`, `team-status`, `route`, `slice`, `doctor` |
+| **Setup, safeguards & team (18)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `hooks`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -66,6 +66,9 @@ See [Lite profile](#lite-profile) for what each one creates and how to upgrade.
 | Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Check that a workspace is healthy | `wayslate check DIR` |
+| Remind an AI client of the rules, or guard its tools | `wayslate hooks install --client claude --dry-run` |
+| Check a commit for card numbers, keys and terms I must not publish | `wayslate rules scan-output --staged` |
+| Check that my copy of Wayslate works on this computer | `wayslate selfcheck` |
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
 
@@ -239,7 +242,7 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 - `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies the core rules, the automatic triggers and your approved `rules/user.md` into each client's global rules file. Clients load that file in any folder and after they compact a long chat. Without `--rules`, sync never adds a block to those files.
   - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. The rules inside are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules and triggers always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows, such as `Showing 12 of 30 user rules (newest kept)`.
-  - Symbolic links are skipped with a warning. A block edited by hand or with duplicate markers is left unchanged, and the command exits 1. If `rules/user.md` holds a suspected secret, nothing is copied.
+  - A symbolic link is skipped with a warning that names the real file, unless you confirm in the terminal or add `--follow-links`. A block edited by hand or with duplicate markers is left unchanged, and the command exits 1. If `rules/user.md` holds a suspected secret, nothing is copied.
   - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
 - `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope, then the automatic triggers that are on and off. `--global` omits the project.
 - `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
@@ -492,8 +495,8 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
   model is needed. A file that is not in standard JSON layout is never reformatted without
   `--reformat`. The command is refused inside an agent session.
-  `hooks install` wires five hooks: `tool-guard` (needs `--root` and `--state`; also applies your `protect_repos`
-  and the project's commit format), `prompt-cards` (the rule cards for each request), `reload-start` and
+  `hooks install` wires five hooks: `tool-guard` (needs `--root` and `--state`; also applies your `protect_repos`,
+  but not the project's commit format, which needs `gate guard --policy`), `prompt-cards` (the rule cards for each request), `reload-start` and
   `reload-compact` (the standing rules at session start and after compaction, within each client's byte limit), and
   `draft-review` (holds a reply that contains a forbidden term, once per turn; `--audience NAME` adds that audience's
   terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event

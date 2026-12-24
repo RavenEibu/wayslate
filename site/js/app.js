@@ -83,11 +83,34 @@
     }
   }
 
+  // Some shells, such as zsh, reject a pasted "# note". Leave out comments, but keep a # inside quotes or a word.
+  function shellCommands(source) {
+    let out = "";
+    let quote = "";
+    for (let i = 0; i < source.length; i++) {
+      const c = source[i];
+      if (c === "\\" && quote !== "'") {
+        out += c + (source[++i] ?? "");
+      } else if (c === "#" && !quote && (i === 0 || /\s/.test(source[i - 1]))) {
+        const end = source.indexOf("\n", i);
+        out = out.replace(/[ \t]+$/, "");
+        i = end === -1 ? source.length : end;
+        // A line with only a comment goes away. A comment after a command leaves its line break.
+        if (end !== -1 && out && !out.endsWith("\n")) out += "\n";
+      } else {
+        if (quote ? c === quote : c === "'" || c === '"') quote = quote ? "" : c;
+        out += c;
+      }
+    }
+    return out.trim();
+  }
+
   // Copy source text so visual line wrapping never changes a URL or command.
   document.addEventListener("click", e => {
     const btn = e.target.closest("button[data-copy]");
-    const code = btn?.closest(".code-block")?.querySelector("pre");
-    if (code) copyText(code.textContent.trim(), btn);
+    const block = btn?.closest(".code-block");
+    const code = block?.querySelector("pre");
+    if (code) copyText("shell" in block.dataset ? shellCommands(code.textContent) : code.textContent.trim(), btn);
   });
 
   function resetCopyLabel(button) {

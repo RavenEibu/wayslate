@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -147,7 +148,7 @@
               <td><code>examples/personal-lite/</code></td>
               <td>Local folder</td>
               <td>One person, small or local models</td>
-              <td>The Lite profile: an <code>AI_BOOTSTRAP.md</code> under 1,000 bytes, <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code> for a personal agenda and weekly tasks.</td>
+              <td>The Lite size: an <code>AI_BOOTSTRAP.md</code> under 1,000 bytes, <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code> for a personal agenda and weekly tasks.</td>
             </tr>
             <tr>
               <td><code>examples/individual/</code></td>
@@ -189,7 +190,7 @@
       </ul>
       <h2 id="sec-try-an-example-locally">Try an example locally</h2>
       <p>Run these from a Wayslate checkout. All six sample folders ship in the repository and pass <code>wayslate check</code> (exit 0); <code>examples/personal-gdrive</code> runs as a portable 5-file workspace and emits only the expected <code>WARN</code> about <code>CONTEXT.toml</code> until adopted via <code>wayslate start</code>.</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Run unified read-only checks on any of the six examples
 wayslate check examples/personal-gdrive
@@ -221,6 +222,10 @@ ls "$trial/budget"</code></pre>
         <li><code>templates/project-context.md</code>: L1 startup capsule aligned with <code>wayslate init</code> and <code>examples/*</code> (<code>GOAL</code>, <code>CURRENT</code>, <code>CONSTRAINTS</code>, <code>NEXT</code>, plus optional <code>ACTIVE TASKS</code>, <code>DECISIONS</code>, and environment notes).</li>
         <li><code>templates/task-context.md</code>: L2 bounded task capsule (<code>tasks/&lt;id&gt;/current.md</code> or <code>projects/&lt;project&gt;/tasks/&lt;id&gt;.md</code>) covering <code>GOAL</code>, <code>CURRENT</code>, <code>NEXT</code>, <code>CONSTRAINTS</code>, provenance, and blockers.</li>
         <li><code>templates/task-artifacts.md</code>: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.</li>
+      </ul>
+      <p>One more template is not copied for you, because <code>init</code> copies only the Markdown files:</p>
+      <ul>
+        <li><a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a>: Four short rules for frequent mistakes of small models. Save it as <code>rules/cards.toml</code> in a workspace or in your Wayslate home, then <a href="client-hooks.html">connect your AI client</a> so that they appear when they apply.</li>
       </ul>
 
       <nav class="pager" aria-label="Page navigation">
@@ -256,6 +261,7 @@ ls "$trial/budget"</code></pre>
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

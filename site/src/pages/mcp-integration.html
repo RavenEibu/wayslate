@@ -1,6 +1,7 @@
 <div class="callout">
         <div class="callout-title">In plain words: what is MCP?</div>
         <p>MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.</p>
+        <p>With MCP, the model decides when to use a tool. To run a check every time, use <a href="#client-hooks">hooks</a> if your client has them.</p>
       </div>
 
       <h2>Connect a desktop client</h2>
@@ -79,7 +80,7 @@
 
       <h2>Optional Terminal Client: GenX (<code>clients/genx/</code>)</h2>
       <p><code>clients/genx</code> is an optional terminal client implementing the Generation 10 <code>PreDisplayController</code>. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>GenX basic commands</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
 clients/genx/genx init --scope sandbox-demo

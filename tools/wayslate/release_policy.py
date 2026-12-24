@@ -141,15 +141,15 @@ def check_release(root: Path) -> dict[str, Any]:
         elif m.group(1) != expected:
             errors.append(f"site/js/app.js setupRef fallback is v{m.group(1)}, expected v{expected}")
 
-    # site/src/pages/about.html
-    about_html = root / "site" / "src" / "pages" / "about.html"
+    # site/docs/about.html: the published page, because its source only holds a {{VERSION}} token
+    about_html = root / "site" / "docs" / "about.html"
     if not about_html.is_file():
-        errors.append("missing site/src/pages/about.html")
+        errors.append("missing site/docs/about.html")
     else:
-        checked.append("site/src/pages/about.html")
+        checked.append("site/docs/about.html")
         text = about_html.read_text(encoding="utf-8")
         if f"<code>{expected}</code>" not in text:
-            errors.append(f"site/src/pages/about.html does not contain <code>{expected}</code>")
+            errors.append(f"site/docs/about.html does not contain <code>{expected}</code>")
 
     metadata = root / "site/js/docs-data.js"
     if not metadata.is_file():

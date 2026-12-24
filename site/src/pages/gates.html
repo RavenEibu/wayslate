@@ -1,6 +1,7 @@
-<h2>Invariants enforced in code</h2>
+<h2 data-slug="invariants-enforced-in-code">Principles the checks are built on</h2>
+      <p>Read <code>!=</code> as &ldquo;is not the same as&rdquo;. These lines are design rules, not a program that watches every action.</p>
       <div class="code-block">
-        <div class="code-head"><span>INVARIANTS</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>PRINCIPLES</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code>MODEL_MEMORY != PROJECT_MEMORY
 CHAT_HISTORY != CURRENT_WORK_STATE
 CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH
@@ -8,8 +9,43 @@ CANDIDATE != ACCEPTED
 PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
       </div>
 
-      <h2>Freshness gate &amp; freshness classes</h2>
-      <p>Before applying a change or declaring current state, Wayslate compares the expected revision token (<code>git_commit_sha</code>, <code>drive_revision_id</code>, <code>http_etag</code>, <code>s3_version_id</code>, or <code>content_sha256</code>) against live storage. Any mismatch returns <code>STALE_EXTERNAL_AUTHORITY</code> and blocks the write. Durable facts are tagged into four freshness classes:</p>
+      <h2>What stops a change, and what only reports</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>When it runs</th><th>Can it stop something?</th></tr></thead>
+          <tbody>
+            <tr><td><code>wayslate check</code>, <code>wayslate doctor</code></td><td>When you or your AI run them</td><td>No. They report and return an exit code.</td></tr>
+            <tr><td><code>wayslate learn</code>, <code>wayslate rules add</code></td><td>Every time</td><td>Yes. Suspected secrets are refused.</td></tr>
+            <tr><td>Tool guard and draft review</td><td>After you <a href="#client-hooks">connect the hooks</a></td><td>Yes, in that client.</td></tr>
+            <tr><td><code>gate message</code>, <code>rules scan-output</code></td><td>When you run them, or in every commit with the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Git hooks</a></td><td>Yes, as a Git hook. Someone can still bypass a local Git hook.</td></tr>
+            <tr><td>Freshness and evidence checkers</td><td>When a program calls them, and in <code>wayslate replay</code></td><td>Not by themselves. The caller has to respect the answer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 data-slug="protected-repositories">Protected repositories</h2>
+      <p>With the tool guard on, an agent needs your approval to edit, commit, push or open a merge request in the repositories you name. List them once in your <a href="#configuration/model-controls-and-commit-format">controls</a> (<code>protect_repos</code>), or pass <code>gate guard --protect-repo PATH</code>. You approve one exact action with <code>wayslate gate approve</code> in your own terminal. The approval works once and expires in five minutes.</p>
+      <p>Commands that rewrite history or the working tree, such as <code>git reset</code> or <code>git rebase</code>, stay with you. Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents">guard module</a> has the details.</p>
+
+      <h2 data-slug="commit-and-branch-formats">Commit and branch formats</h2>
+      <p>Describe the format in the project's <a href="#configuration/model-controls-and-commit-format"><code>CONTEXT.toml</code></a> and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. <code>gate message</code> also refuses AI attribution footers such as &ldquo;Generated with&rdquo;.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Check a message and a branch name</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <pre><code>wayslate gate message .git/COMMIT_EDITMSG
+wayslate gate branch feat/lighthouse-map</code></pre>
+      </div>
+      <p>To check the commits and branches an agent creates, add <code>--policy CONTEXT.toml</code> to <code>gate guard</code>. The guard that <code>hooks install</code> writes does not include it.</p>
+
+      <h2>Before something leaves your computer</h2>
+      <ul>
+        <li><strong><code>wayslate rules review-draft --file draft.md</code></strong> looks for the terms you or an <code>--audience</code> must not see. It gives line numbers and never prints a term.</li>
+        <li><strong><code>wayslate rules scan-output --staged</code></strong> reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys and well-known tokens, even if you have no terms set. It never shows the value it found. Use <code>--message FILE</code> for a commit message or <code>--range A..B</code> for several commits.</li>
+      </ul>
+      <p><strong><code>scan-output</code> is not a full secret scanner.</strong> It knows a short list of token formats, so a password in ordinary text passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.</p>
+
+      <h2 data-slug="freshness-gate-freshness-classes">Freshness checker and freshness classes</h2>
+      <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a> compares the revision you expected (<code>git_commit_sha</code>, <code>drive_revision_id</code>, <code>http_etag</code>, <code>s3_version_id</code> or <code>content_sha256</code>) with the one a program observed, and answers <code>STALE_EXTERNAL_AUTHORITY</code> when they differ. It is a standalone checker: <code>wayslate replay</code> tests it, and no other command calls it before a write. The <a href="#storage-overview">reference storage drivers</a> make their own comparison and refuse a stale write.</p>
+      <p>Each fact belongs to one of four freshness classes:</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th>Class</th><th>Examples</th><th>Verification Rule</th></tr></thead>
@@ -22,8 +58,8 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
         </table>
       </div>
 
-      <h2>Evidence claim gate &amp; factual domain separation</h2>
-      <p>Wayslate enforces strict separation across six factual domains: <code>REQUIREMENT != SOURCE != GIT_BRANCH != DEPLOYMENT != ACTIVE_RUNTIME != OBSERVED_EFFECT</code>. It blocks promoting a weaker claim (such as an administrative deployment report) to a stronger claim (such as active runtime verification) until direct readback evidence exists. Missing evidence layers are listed explicitly. See <a class="inline-link" href="#threads-handoffs">Threads, Handoffs &amp; Replay</a> for all 8 replay invariants.</p>
+      <h2 data-slug="evidence-claim-gate-factual-domain-separation">Evidence claim checker</h2>
+      <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_claim_gate.py"><code>evidence_claim_gate.py</code></a> keeps six kinds of facts apart: <code>REQUIREMENT != SOURCE != GIT_BRANCH != DEPLOYMENT != ACTIVE_RUNTIME != OBSERVED_EFFECT</code>. It rejects a strong claim (this runs in production) that rests on weaker evidence (a deployment report), and lists what is missing. It is also a standalone checker that <code>wayslate replay</code> tests. See <a class="inline-link" href="#threads-handoffs">Threads, Handoffs &amp; Replay</a> for all 8 replay invariants.</p>
 
       <h2>Behavioral replay harness</h2>
       <p><code>wayslate replay</code> executes 8 canonical adversarial cases: authority separation, stale external freshness, evidence claim gate, privacy boundary compaction, terminal safety stop handoff, silent expensive fallback block, optimistic reconcile conflict, and cross-user ACL isolation.</p>

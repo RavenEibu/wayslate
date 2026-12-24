@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CLI quickstart: Wayslate Docs</title>
-  <meta name="description" content="Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.">
+  <meta name="description" content="Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/quickstart.html">
   <link rel="alternate" type="text/markdown" href="quickstart.md">
@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -126,7 +127,7 @@
     <main class="doc-main" id="docContent" tabindex="-1">
       <div class="doc-breadcrumb">Getting started</div>
       <h1 tabindex="-1">CLI quickstart</h1>
-      <p class="doc-lead">Choose Portable, Lite or Full. One command sets up a project, or adopts a folder you started in a chat.</p>
+      <p class="doc-lead">Choose a size (Lite or Full) and a way to run it (installed or portable). One command sets up a project or adopts a chat folder.</p>
       <p class="doc-alt-link"><a class="inline-link" href="quickstart.md">Read as Markdown (.md)</a></p>
 <div class="callout">
         <div class="callout-title">Is this page for you?</div>
@@ -148,7 +149,7 @@
           </tbody>
         </table>
       </div>
-      <p>Hooks can point at <code>wayslate.pyz</code> too (<code>wayslate hooks install --portable PATH</code>), and <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.</p>
+      <p><a href="client-hooks.html">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install --client claude --portable PATH --dry-run</code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command. The older names below are starting points on these two choices: Portable is the chat prompt, Lite and Full are sizes.</p>
       <div class="doc-table-wrap">
         <table>
           <thead><tr><th></th><th>Wayslate Portable</th><th>Wayslate Lite</th><th>Wayslate Full</th></tr></thead>
@@ -216,6 +217,13 @@
 
       <h2 id="sec-lite-the-smallest-workspace" data-slug="lite-the-smallest-workspace">Lite: the smallest workspace</h2>
       <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes --profile lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code>--budget</code>.</p>
+      <p>The start file is written for models that skip instructions or fill gaps:</p>
+      <ul>
+        <li><strong>The reading order comes first:</strong> <code>FIRST read RULES.md, then CONTEXT.md.</code> Small models often stop at the first file they open.</li>
+        <li><strong>No guesses:</strong> <code>Never invent missing values.</code></li>
+        <li><strong>Repeated work gets noted:</strong> the assistant writes <code>Seen once:</code> only for procedures with several steps that will come back, not for a finished one-off task.</li>
+      </ul>
+      <p>For more help, copy the starter <a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a> to <code>rules/cards.toml</code> in the workspace. Its four short rules cover secrets, invented values, <code>CONTEXT.md</code> edits and <code>Seen once:</code>. They appear when a request names their topic, if you <a href="client-hooks.html">connect your AI client</a>. To know whether the workspace fits your model, <a href="configuration.html#sec-model-controls-and-commit-format">declare its window</a> and run <code>wayslate doctor</code>.</p>
       <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="examples.html">Lite example</a>.</p>
 
       <h2 id="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</h2>
@@ -284,6 +292,7 @@
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

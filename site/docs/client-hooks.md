@@ -1,0 +1,117 @@
+# Connect your AI client
+
+> Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
+
+HTML page: `client-hooks.html`
+
+**In plain words: what is a hook?**
+
+A hook is a command that your AI client runs by itself at a fixed moment, such as before it uses a tool. Wayslate has five. They remind the model of your rules and stop some mistakes, which helps most with small models and long chats.
+
+Hooks are optional. Without them, your files, [copied rules](learning.md) and [MCP](mcp-integration.md) keep working.
+
+## What works with your client
+
+| Client | Hooks | How to connect it |
+| --- | --- | --- |
+| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`. |
+| **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
+| **Gemini CLI** | **Unverified.** Written from its documentation | `--client gemini-cli`. Writes `~/.gemini/settings.json`, only with `--accept-unverified`. |
+| **pi** | **Unverified.** An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi-unverified). |
+| Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
+| Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
+
+**Verified** means that the format was checked against the real client: a real settings file for Claude Code, and Codex's own list of loaded hooks. Use `--config FILE` if your client keeps its settings somewhere else.
+
+## The five hooks
+
+| Hook | What it does | What it needs |
+| --- | --- | --- |
+| `tool-guard` | Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your [protected repositories](gates.md#protected-repositories). | `--root` and `--state` |
+| `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
+| `reload-start` | When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model. | Nothing else |
+| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
+| `draft-review` | Holds a reply that contains one of your forbidden terms, at most once per turn, and never prints the term. | `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) |
+
+A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.
+
+## Install
+
+Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
+
+```text
+# Shows the exact change and writes nothing
+wayslate hooks install --client claude --dry-run
+
+# Asks before it writes
+wayslate hooks install --client claude
+
+wayslate hooks status --client claude
+```
+
+- **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable /path/to/wayslate.pyz` names another copy. Use an absolute path, because these settings apply to all your projects.
+- **Only some hooks?** Repeat `--only`, for example `--only prompt-cards --only reload-compact`. Each install replaces the Wayslate hooks already in the file, so name every one you want.
+- **Your other hooks stay.** A settings file with an unusual layout is left alone unless you add `--reformat`.
+
+### Add the tool guard
+
+The guard needs the project to protect and a folder for your approvals. Keep that folder outside the project. Without both options, the other four hooks are installed.
+
+```text
+wayslate hooks install --client claude --root ~/my-project --state ~/gate-state --dry-run
+```
+
+**The guard is a convenience layer, not a boundary**
+
+It reads each tool call as text. An agent can write a command in a way that it misses, and it cannot see inside a program that the command runs. Keep the operating system's permissions as the real control.
+
+The installed guard does not check commit messages. To check their format, see [commit and branch formats](gates.md#commit-and-branch-formats).
+
+### Start with four rule cards
+
+The starter [`templates/cards.toml`](https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml) covers four frequent mistakes of small models: writing card numbers or secrets, inventing values, duplicating sections in `CONTEXT.md`, and recording one-off tasks as procedures. Save it as `rules/cards.toml` in a workspace, or in your Wayslate home for every project. Then try it:
+
+```text
+wayslate rules card --query "update the budget"
+```
+
+## Codex: approve the hooks
+
+Codex runs a new hook only after you approve it in Codex itself. Start Codex after the install and review what it shows you. Until then the hooks do not run, even if `hooks status` says `connected`: Wayslate checks the file and the command, and cannot see that decision.
+
+## Copied is not connected
+
+Having `wayslate.pyz` or the Wayslate files in a folder does not connect a client. `wayslate hooks status` tells the difference:
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
+| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there. | Restore it, or install again with the right path. |
+| `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
+
+`wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.
+
+## Disconnect
+
+```text
+wayslate hooks remove --client claude --dry-run
+wayslate hooks remove --client claude
+```
+
+This removes only what Wayslate added.
+
+## pi (unverified)
+
+**Unverified: never run inside pi**
+
+This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore.
+
+pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
+
+**`wayslate hooks status` and `wayslate doctor` cannot see it**, so neither can tell you whether it works. The [pi guide](https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md) has the setup and five checks to do by hand.
+
+## Without hooks
+
+- **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
+- **Any MCP client:** the `wayslate_rule_cards` tool returns the cards for a request. The model has to call it.
+- **By hand:** `wayslate rules reload --event compact --limit 4000` prints the rules to paste after a compaction, and `wayslate rules review-draft --file draft.md` checks a text for your forbidden terms.

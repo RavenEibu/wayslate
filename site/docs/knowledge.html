@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -149,7 +150,7 @@ owner = "seat-a"</code></pre>
       <p>Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, <code>proposals/</code> and <code>candidates/</code> folders and a root <code>PROPOSALS.md</code> in projects, and every <code>*.patch</code> file. A project's own <code>decisions/</code> folder stays searchable.</p>
 
       <h2 id="sec-2-build-query-and-check-answers">2. Build, query, and check answers</h2>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>SHELL // Complete retrieval workflow</span><button class="copy-mini" data-copy>COPY</button></div>
         <pre><code># Assemble a byte-budgeted context pack (text or JSON, local by default).
 # The index is built on first use and refreshed before every question.
@@ -234,6 +235,7 @@ wayslate index stats</code></pre>
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

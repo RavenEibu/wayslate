@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration" class="active" aria-current="page">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -131,6 +132,7 @@
 <div class="callout">
         <div class="callout-title">In plain words: what is MCP?</div>
         <p>MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.</p>
+        <p>With MCP, the model decides when to use a tool. To run a check every time, use <a href="client-hooks.html">hooks</a> if your client has them.</p>
       </div>
 
       <h2 id="sec-connect-a-desktop-client">Connect a desktop client</h2>
@@ -209,7 +211,7 @@
 
       <h2 id="sec-optional-terminal-client-genx-clients-genx">Optional Terminal Client: GenX (<code>clients/genx/</code>)</h2>
       <p><code>clients/genx</code> is an optional terminal client implementing the Generation 10 <code>PreDisplayController</code>. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>GenX basic commands</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
 clients/genx/genx init --scope sandbox-demo
@@ -220,7 +222,7 @@ clients/genx/genx reconcile          # complete partial write after restoring gr
       </div>
 
       <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="cli-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">CLI command reference (37)</span></a>
+        <a class="pager-card prev" href="client-hooks.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Connect your AI client</span></a>
         <a class="pager-card next" href="tools-reference.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Tools and safety guards</span></a>
       </nav>
     </main>
@@ -253,6 +255,7 @@ clients/genx/genx reconcile          # complete partial write after restoring gr
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

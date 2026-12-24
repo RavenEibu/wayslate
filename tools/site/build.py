@@ -12,6 +12,11 @@ generates:
   - site/sitemap.xml       (deterministic sorted sitemap, no volatile timestamps)
   - site/js/docs-data.js   (search corpus + legacy redirect map + version metadata)
 
+It also stamps the version into two hand-written files, site/index.html (byline) and site/js/app.js (setupRef
+fallback), and --check compares the shared header, footer and search box of site/index.html and site/enterprise.html.
+
+Page sources may use {{VERSION}}, {{CLI_COUNT}}, {{ACTIVE_SKILLS_COUNT}}, {{CATALOG_SKILLS_COUNT}} and {{SETUP_PROMPT}}.
+
 Usage:
   python3 tools/site/build.py          # regenerate all outputs in site/
   python3 tools/site/build.py --check  # fail non-zero if any output is stale
@@ -34,6 +39,13 @@ DOCS_DIR = SITE / "docs"
 SITE_BASE_URL = "https://raveneibu.github.io/wayslate"
 LLMS_MAX_CHARS = 8_000
 LLMS_FULL_MAX_CHARS = 50_000
+# Hand-written file -> the one place where it names the release. Group 1 and 2 surround the version.
+VERSION_STAMPS = {
+    "index.html": r"(>)\d+\.\d+\.\d+(\s*(?:·|&middot;)\s*Apache 2\.0)",
+    "js/app.js": r'(const setupRef = [^\n]*: "v)[^"\n]+(";)',
+}
+# Hand-written pages that repeat the generated frame around their own content.
+AUTHORED_PAGES = ("index.html", "enterprise.html")
 
 
 def sanitize_no_em_dash(text: str) -> str:
@@ -113,6 +125,12 @@ def slugify_heading(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", clean.lower()).strip("-")
 
 
+def markdown_anchor(heading: str) -> str:
+    """Return the anchor GitHub and most Markdown viewers give a heading. It is not the site's own slug."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)  # a link counts by its label
+    return re.sub(r"[^\w\- ]", "", text.lower()).strip().replace(" ", "-")
+
+
 def process_page_html(page_id: str, raw_html: str, all_page_ids: set[str]) -> tuple[str, list[dict], list[str]]:
     """Assign deterministic sec-* IDs to h2/h3 and tr[data-entry], extract TOC & entries, and rewrite internal links."""
     toc: list[dict] = []
@@ -174,9 +192,12 @@ def process_page_html(page_id: str, raw_html: str, all_page_ids: set[str]) -> tu
 class FragmentToMarkdown(HTMLParser):
     """Minimal deterministic HTML-fragment-to-Markdown converter for authored site/src/pages/*.html."""
 
-    def __init__(self, all_page_ids: set[str]) -> None:
+    def __init__(self, all_page_ids: set[str], anchors: dict[str, dict[str, str]] | None = None) -> None:
         super().__init__(convert_charrefs=True)
         self.all_page_ids = all_page_ids
+        self.anchors = anchors or {}  # page id -> {data-slug: anchor of that heading in the generated Markdown}
+        self.headings: list[tuple[str | None, str]] = []  # (slug, text) of every heading written, in order
+        self.heading_slug: str | None = None
         self.out: list[str] = []
         self.in_pre = False
         self.in_code = False
@@ -214,7 +235,9 @@ class FragmentToMarkdown(HTMLParser):
             if "/" in frag:
                 page_part, sec_part = frag.split("/", 1)
                 if page_part in self.all_page_ids:
-                    return f"{page_part}.md#{sec_part}"
+                    # A table row has an id in HTML and no heading in Markdown, so link to its page.
+                    anchor = self.anchors.get(page_part, {}).get(sec_part)
+                    return f"{page_part}.md#{anchor}" if anchor else f"{page_part}.md"
             elif frag in self.all_page_ids:
                 return f"{frag}.md"
         return href
@@ -222,7 +245,7 @@ class FragmentToMarkdown(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_map = dict(attrs)
         cls = (attr_map.get("class") or "").split()
-        if tag == "button" or "code-head" in cls or "setup-prompt" in cls:
+        if tag == "button" or "code-head" in cls:
             self.skip_depth += 1
             return
         if self.skip_depth > 0:
@@ -232,6 +255,7 @@ class FragmentToMarkdown(HTMLParser):
         if tag in ("h2", "h3", "h4"):
             self.in_heading = int(tag[1])
             self.heading_buf = []
+            self.heading_slug = attr_map.get("data-slug")
         elif tag == "p":
             if self.in_blockquote:
                 self._emit("\n> ")
@@ -276,7 +300,9 @@ class FragmentToMarkdown(HTMLParser):
         elif tag in ("th", "td") and self.current_row is not None:
             self.current_cell = []
         elif tag == "summary":
-            self._emit("\n\n### ")
+            self.in_heading = 3
+            self.heading_buf = []
+            self.heading_slug = None
         elif tag == "div":
             is_title = "callout-title" in cls and self.callout_buf is None
             self.div_stack.append(is_title)
@@ -287,12 +313,13 @@ class FragmentToMarkdown(HTMLParser):
         if self.skip_depth > 0:
             self.skip_depth -= 1
             return
-        if tag in ("h2", "h3", "h4") and self.in_heading:
+        if tag in ("h2", "h3", "h4", "summary") and self.in_heading:
             text = re.sub(r"\s+", " ", "".join(self.heading_buf)).strip()
             level = self.in_heading
             self.in_heading = 0
             self.heading_buf = []
             if text:
+                self.headings.append((self.heading_slug or slugify_heading(html_mod.escape(text)), text))
                 self.out.append(f"\n\n{'#' * level} {text}\n")
         elif tag == "blockquote":
             self.in_blockquote = False
@@ -344,8 +371,6 @@ class FragmentToMarkdown(HTMLParser):
                     lines.append("| " + " | ".join(row) + " |")
                 self.out.append("\n\n" + "\n".join(lines) + "\n")
             self.table_rows = []
-        elif tag == "summary":
-            self._emit("\n")
         elif tag == "div" and self.div_stack:
             if self.div_stack.pop() and self.callout_buf is not None:
                 title = re.sub(r"\s+", " ", "".join(self.callout_buf)).strip()
@@ -370,8 +395,25 @@ class FragmentToMarkdown(HTMLParser):
         return sanitize_no_em_dash(cleaned) + "\n"
 
 
-def html_fragment_to_markdown(page: dict, raw_html: str, all_page_ids: set[str]) -> str:
+def markdown_anchors(page: dict, raw_html: str, all_page_ids: set[str]) -> dict[str, str]:
+    """Map each heading slug of a page to its anchor in the generated Markdown, numbering repeats as viewers do."""
     parser = FragmentToMarkdown(all_page_ids)
+    parser.feed(raw_html)
+    seen: dict[str, int] = {}
+    anchors: dict[str, str] = {}
+    for slug, text in [(None, page["pageTitle"]), *parser.headings]:
+        base = markdown_anchor(sanitize_no_em_dash(text))
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        if slug:
+            anchors.setdefault(slug, f"{base}-{count}" if count else base)
+    return anchors
+
+
+def html_fragment_to_markdown(
+    page: dict, raw_html: str, all_page_ids: set[str], anchors: dict[str, dict[str, str]] | None = None
+) -> str:
+    parser = FragmentToMarkdown(all_page_ids, anchors)
     parser.feed(raw_html)
     body = parser.render()
     header = (
@@ -423,6 +465,7 @@ def render_footer(prefix: str) -> str:
             <a href="{prefix}index.html#privacy">Site privacy</a>
             <a href="{prefix}enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>
@@ -668,8 +711,9 @@ def render_llms_txt(groups: list[dict], version: str) -> str:
         f"> Wayslate {version} (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. "
         "It is a local-first, federated context and learning environment. Learning means approved text, not model training.",
         "",
-        "Profiles over one file format: Portable (web chat, no install), Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models), "
-        "Full (`wayslate start DIR`, several projects, teams, MCP).",
+        "Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and 1B-4B local models) "
+        "or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: installed, or portable with nothing to install "
+        "(`python3 wayslate.pyz`, or a prompt pasted into a web chat).",
         "",
         "## Start Here",
         "",
@@ -788,12 +832,53 @@ def render_docs_data_js(
     return sanitize_no_em_dash(js)
 
 
-def _apply_dynamic_counts(text: str, inventory: dict[str, int]) -> str:
+def render_setup_prompt(version: str) -> str:
+    """The Portable prompt of START_WITH_AI.md as a plain block. app.js replaces it with the language picker."""
+    text = (ROOT / "START_WITH_AI.md").read_text(encoding="utf-8")
+    match = re.search(r"^### Portable\b.*?^```text\n(.*?)^```", text, re.S | re.M)
+    if not match:
+        raise ValueError("START_WITH_AI.md has no Portable prompt to publish")
+    prompt = re.sub(r"(/RavenEibu/wayslate/)v[^/\s]+/", rf"\g<1>v{version}/", match[1].strip())
+    return (
+        '<div class="code-block prompt-block">\n'
+        '          <div class="code-head"><span>Setup prompt</span></div>\n'
+        f"          <pre><code>{html_mod.escape(prompt, quote=False)}</code></pre>\n"
+        "        </div>"
+    )
+
+
+def _apply_tokens(text: str, inventory: dict[str, int], version: str) -> str:
     return (
         text.replace("{{CLI_COUNT}}", str(inventory["cli_commands"]))
         .replace("{{ACTIVE_SKILLS_COUNT}}", str(inventory["active_skills"]))
         .replace("{{CATALOG_SKILLS_COUNT}}", str(inventory["catalog_skills"]))
+        .replace("{{VERSION}}", version)
+        .replace("{{SETUP_PROMPT}}", render_setup_prompt(version) if "{{SETUP_PROMPT}}" in text else "")
     )
+
+
+def stamp_version(name: str, text: str, version: str) -> str:
+    """Write the version into a hand-written file. A pattern that no longer matches once is an error, not a no-op."""
+    stamped, count = re.subn(VERSION_STAMPS[name], rf"\g<1>{version}\g<2>", text)
+    if count != 1:
+        raise ValueError(f"site/{name}: expected exactly one version to stamp, found {count}")
+    return stamped
+
+
+def authored_frame_problems(name: str, text: str) -> list[str]:
+    """Compare the header, footer and search box of a hand-written page with the ones every generated page gets."""
+    problems = []
+    for label, pattern, rendered in (
+        ("header", r'<header class="masthead">.*?</header>', render_masthead("")),
+        ("footer", r'<footer id="support-enterprise">.*?</footer>', render_footer("")),
+        ("search box", r'<dialog class="search-dialog".*?</dialog>', render_search_dialog()),
+    ):
+        found = re.findall(pattern, text, re.S)
+        # The current page marks its own link, so that attribute may differ.
+        expected = rendered.strip().replace(' aria-current="page"', "")
+        if [part.replace(' aria-current="page"', "") for part in found] != [expected]:
+            problems.append(f"{label} differs from tools/site/build.py: site/{name}")
+    return problems
 
 
 def build_all() -> dict[Path, bytes]:
@@ -809,10 +894,10 @@ def build_all() -> dict[Path, bytes]:
         for it in sec["items"]:
             resolved = {
                 "id": it["id"],
-                "title": _apply_dynamic_counts(it["title"], inventory),
-                "pageTitle": _apply_dynamic_counts(it.get("pageTitle", it["title"]), inventory),
+                "title": _apply_tokens(it["title"], inventory, version),
+                "pageTitle": _apply_tokens(it.get("pageTitle", it["title"]), inventory, version),
                 "group": it.get("group", sec["group"]),
-                "lead": _apply_dynamic_counts(it["lead"], inventory),
+                "lead": _apply_tokens(it["lead"], inventory, version),
             }
             new_items.append(resolved)
             flat_items.append(resolved)
@@ -824,10 +909,16 @@ def build_all() -> dict[Path, bytes]:
     page_tocs: dict[str, list[dict]] = {}
     legacy_redirects: dict[str, str] = {}
 
+    # Markdown links need the headings of every page, so read all the sources first.
+    sources = {
+        it["id"]: _apply_tokens((SRC / "pages" / f"{it['id']}.html").read_text(encoding="utf-8"), inventory, version)
+        for it in flat_items
+    }
+    anchors = {it["id"]: markdown_anchors(it, sources[it["id"]], all_page_ids) for it in flat_items}
+
     for idx, item in enumerate(flat_items):
         pid = item["id"]
-        src_html_path = SRC / "pages" / f"{pid}.html"
-        raw_html = _apply_dynamic_counts(src_html_path.read_text(encoding="utf-8"), inventory).replace("\r\n", "\n")
+        raw_html = sources[pid]
         processed_html, toc, entries = process_page_html(pid, raw_html, all_page_ids)
         page_tocs[pid] = toc
 
@@ -846,7 +937,9 @@ def build_all() -> dict[Path, bytes]:
         outputs[DOCS_DIR / f"{pid}.html"] = render_doc_page(
             item, processed_html, toc, groups, prev_item, next_item, version
         ).encode("utf-8")
-        outputs[DOCS_DIR / f"{pid}.md"] = html_fragment_to_markdown(item, raw_html, all_page_ids).encode("utf-8")
+        outputs[DOCS_DIR / f"{pid}.md"] = html_fragment_to_markdown(
+            item, raw_html, all_page_ids, anchors
+        ).encode("utf-8")
 
         # Keep authored fragment in WAYSLATE_DOCS_PAGES for Ctrl+K search and test_site_guides compatibility
         pages_payload[pid] = {
@@ -865,6 +958,8 @@ def build_all() -> dict[Path, bytes]:
     outputs[SITE / "js" / "docs-data.js"] = render_docs_data_js(
         groups, pages_payload, legacy_redirects, inventory, version
     ).encode("utf-8")
+    for name in VERSION_STAMPS:
+        outputs[SITE / name] = stamp_version(name, (SITE / name).read_text(encoding="utf-8"), version).encode("utf-8")
     return outputs
 
 
@@ -887,6 +982,8 @@ def main(argv: list[str] | None = None) -> int:
             for actual in sorted(DOCS_DIR.iterdir()):
                 if actual not in expected_docs:
                     problems.append(f"extra: {actual.relative_to(ROOT).as_posix()}")
+        for name in AUTHORED_PAGES:
+            problems += authored_frame_problems(name, (SITE / name).read_text(encoding="utf-8"))
         if problems:
             print("SITE_BUILD_CHECK=FAIL", file=sys.stderr)
             for item in problems:

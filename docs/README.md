@@ -36,6 +36,7 @@ One file format serves all three. `wayslate start DIR` adopts a Portable folder,
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
 | Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |
+| Remind my AI client of the rules, or guard its tools | [Connect your AI client](../site/docs/client-hooks.md) |
 | Turn an automatic skill off | [Choose what runs on its own](cli.md#choose-what-runs-on-its-own) |
 | Understand a rollout status | [What each status means](rollout.md#what-each-status-means) |
 | Search my files offline and cite the source | [`docs/knowledge.md`](knowledge.md) |

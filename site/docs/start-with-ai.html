@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -134,8 +135,16 @@
         <p>Setup gives you structure and safety rules. The assistant does not know your habits yet, so correct it as you would in any chat. Each correction you approve is saved as a rule, and the next chat starts with it.</p>
       </div>
       <h2 id="sec-step-1-paste-the-general-purpose-5-url-prompt-in-your-language" data-slug="step-1-paste-the-general-purpose-5-url-prompt-in-your-language">1. Paste the setup prompt</h2>
-      <p>This is <strong>Wayslate Portable</strong>, the profile with nothing to install. Choose a chat that can open the three public links below. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
-      <div class="setup-prompt"></div>
+      <p>This is the portable way to use Wayslate, with nothing to install. Choose a chat that can open the three public links in the prompt. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
+      <div class="setup-prompt">
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Setup prompt</span></div>
+          <pre><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md</code></pre>
+        </div>
+      </div>
       <p><strong>If your assistant cannot open a link,</strong> download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.</p>
       <p><strong>Small context window or no links at all?</strong> Copy the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a> instead (it is named Lite Portable on that page). It is one short text, never over 10,000 bytes, with the same nine rules and the same automatic skills. It needs no other file.</p>
 
@@ -186,7 +195,7 @@
       <h2 id="sec-when-you-want-more-optional" data-slug="when-you-want-more-optional">Optional tools</h2>
       <p>You can stay in chat mode forever. If you want offline search and automatic checks, add the <a href="quickstart.html">command-line tools</a>, the portable <code>wayslate.pyz</code> file or an <a href="mcp-integration.html">MCP client</a> to the <strong>same folder</strong>. <code>wayslate start</code> keeps your <code>CONTEXT.md</code> as the only state file and does not rewrite your rules or skills. The tools read Markdown files, so export Google Docs or Notion pages first.</p>
       <ul>
-        <li><strong>Level 2 (Wayslate Lite or Full):</strong> Add offline search with citations that keeps itself up to date (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and 36 active skills + 100 catalog skills.</li>
+        <li><strong>Level 2 (the command line, in Lite or Full size):</strong> Add offline search with citations that keeps itself up to date (<code>wayslate ask</code>), rules from the terminal (<code>wayslate rules add</code>), secret checks on what you save, and 36 active skills + 100 catalog skills.</li>
         <li><strong>Level 3 (Teams and operators):</strong> Add one branch per person, review before shared rules change, privacy checks on exports and automatic safety tests.</li>
       </ul>
 
@@ -225,6 +234,7 @@
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -146,19 +147,23 @@
 
       <p>Prepare <code>evidence.json</code> with a record such as <code>{"evidence_id":"demo-1","path":"notes.md","text":"draft"}</code>. Use a JSON array of protected strings such as <code>["internal-only"]</code> for the registry. Keep the private, nonempty salt file outside shared storage. You can repeat <code>--registry</code> to combine lists.</p>
       <p>Inspect the output before sharing. Expect the original ID, a path starting with <code>loc-</code>, and <code>[REDACTED]</code> for the text. Unknown fields cause rejection. A summary still needs human review.</p>
-      <h2 id="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval &amp; commit-time secret scanning</h2>
+      <h2 id="sec-3-shared-retrieval-commit-time-secret-scanning" data-slug="3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</h2>
       <ul>
         <li><strong><code>wayslate ask --shared</code>:</strong> Strips private roots and any chunk referencing inaccessible roots, using a temporary visible FTS corpus so private term frequencies never affect shared ranking.</li>
         <li><strong><code>wayslate learn</code>:</strong> Scans stdin for API keys, tokens, and private markers; fails closed with exit code <code>3</code> and line numbers.</li>
-        <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans the entire repository tree for secrets or private markers before every commit.</li>
+        <li><strong><code>wayslate rules scan-output --staged</code>:</strong> Checks what a commit adds for your forbidden terms, card numbers, private keys and well-known tokens. It runs when you call it. To run it in every commit, add the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a> and set <code>scan_output = true</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>. It is <a href="gates.html">not a full secret scanner</a>.</li>
+        <li><strong><code>python3 tools/manifest_check.py</code>:</strong> Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. <code>wayslate check</code> also runs it in a repository that has a <code>MANIFEST.toml</code>. No commit starts it for you.</li>
       </ul>
 
       <h2 id="sec-4-files-outside-your-workspace">4. Files outside your workspace</h2>
-      <p>Two commands use folders of their own. Neither one writes to your workspace.</p>
+      <p>These commands use other folders. None of them writes to your workspace.</p>
       <ul>
         <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>
         <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+        <li><strong><code>wayslate selfcheck</code>:</strong> Creates a home and two sample workspaces in a temporary folder and deletes them at the end.</li>
+        <li><strong><code>wayslate hooks install</code> and <code>remove</code>:</strong> Edit the settings file of the AI client you name, such as <code>~/.claude/settings.json</code>, and keep a list of those files in <code>config/hooks-installed.json</code> in your Wayslate home. Both show the change and ask first. See <a href="client-hooks.html">Connect your AI client</a>.</li>
       </ul>
+      <p><code>wayslate start</code> and <code>wayslate sync</code> also link skills into the folders of your installed clients, and <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">copy your rules</a> there if you accept. <code>--no-sync</code> turns both off in <code>start</code>.</p>
 
       <nav class="pager" aria-label="Page navigation">
         <a class="pager-card prev" href="team-mode.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Working with a team</span></a>
@@ -171,7 +176,7 @@
       <ul class="toc-list" id="docToc">
         <li><a href="#sec-1-optional-private-state-adapter-modules-private-state" class="" data-toc="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (modules/private-state/)</a></li>
         <li><a href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" class="" data-toc="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (wayslate privacy-check)</a></li>
-        <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" class="" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval &amp; commit-time secret scanning</a></li>
+        <li><a href="#sec-3-shared-retrieval-commit-time-secret-scanning" class="" data-toc="sec-3-shared-retrieval-commit-time-secret-scanning">3. Shared retrieval and secret scanning</a></li>
         <li><a href="#sec-4-files-outside-your-workspace" class="" data-toc="sec-4-files-outside-your-workspace">4. Files outside your workspace</a></li>
       </ul>
     </nav>
@@ -191,6 +196,7 @@
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

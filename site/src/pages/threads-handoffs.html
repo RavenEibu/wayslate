@@ -31,7 +31,7 @@ wayslate thread list --project atlas --work-context rehearsal</code></pre>
 
       <h2>3. Verifiable Goals &amp; Stop Hooks (<code>wayslate goal</code>)</h2>
       <p>When running autonomous coding loops (such as <code>/goal</code>), <code>wayslate goal</code> binds a shell verification command to your current worktree so a configured provider hook can request another attempt. Only register shell commands you trust. For this example, open a project with a Python test suite first.</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>Register, check, and wire a goal stop hook</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># Register a verifiable goal (default: max 8 attempts, 300s timeout)
 wayslate goal set "All unit tests pass" --check "python3 -m unittest discover -s tests" --max 8 --timeout 300

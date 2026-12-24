@@ -114,6 +114,7 @@
         <div class="side-group-title">Reference</div>
         <ul class="side-list">
           <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
           <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
           <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
           <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
@@ -162,7 +163,7 @@
 
       <h2 id="sec-save-an-approved-rule-wayslate-rules">Save an approved rule (<code>wayslate rules</code>)</h2>
       <p>Use this for one short rule you already agree with:</p>
-      <div class="code-block">
+      <div class="code-block" data-shell>
         <div class="code-head"><span>List and add rules</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
         <pre><code># See the project, personal and core rules
 wayslate rules list
@@ -192,7 +193,7 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
       </div>
       <ul>
         <li>The copy sits between two markers. Everything else in that file stays as it was. If you edited the block by hand, Wayslate leaves it alone and says so.</li>
-        <li>Symbolic links are skipped with a warning, so a shared or linked file is never overwritten.</li>
+        <li>If a client&rsquo;s rules file is a symbolic link, Wayslate names the real file and skips it. To write into that file, answer <code>yes</code> in the terminal or add <code>--follow-links</code>. The link stays in place.</li>
         <li>The rules are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows.</li>
         <li><code>gemini-cli</code> and <code>antigravity</code> read the same <code>GEMINI.md</code>. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client&rsquo;s links to your skills.</li>
         <li>Later global rules refresh the copies you already have. See <a href="configuration.html">which file each client uses</a>.</li>
@@ -265,6 +266,7 @@ wayslate review list</code></pre>
             <a href="../index.html#privacy">Site privacy</a>
             <a href="../enterprise.html">For companies</a>
             <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
+            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
             <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
           </nav>
         </div>

@@ -20,7 +20,7 @@ Rules live in three places. The core rules come with Wayslate, and the other two
 
 An upgrade refreshes the core rules and never touches yours. To see all three at once, run `wayslate rules list` (it also shows which skills start on their own), or ask your assistant, “Which rules are active?” To add one, see [Self-learning and review](learning.md).
 
-You can [turn automatic skills off](proactive-loop.md#choose-what-runs-on-its-own) one by one. The core rules, your own rules and your approval have no off switch, in every [profile](quickstart.md#choose-a-profile).
+You can [turn automatic skills off](proactive-loop.md#choose-what-runs-on-its-own) one by one. The core rules, your own rules and your approval have no off switch, in every [profile](quickstart.md#choose-a-size-and-a-way-to-run-it).
 
 ## The 9 universal core rules
 
