@@ -22,8 +22,39 @@ In technical terms, it is a **local-first, federated context and learning enviro
 A cloud assistant still sees what you share with it. See [what leaves your device](https://raveneibu.github.io/wayslate/#privacy).
 
 <p align="center">
-  <img alt="26-second Wayslate handoff from Claude Code to Codex CLI with zero shared chat history" src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/demo-wayslate-handoff.gif" width="840">
+  <img alt="Terminal demo of a handoff: one assistant saves that a rehearsal is on Friday, a different one finds that line with its source, and the old answer fails the check once the day changes." src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/demo-wayslate-handoff.gif" width="840">
 </p>
+
+<details>
+<summary>The same demo as text (real output, shortened)</summary>
+
+```console
+$ wayslate start ~/rehearsal --profile lite --yes --no-sync
+wrote 4 files (AI_BOOTSTRAP.md, CONTEXT.toml, CONTEXT.md, RULES.md)
+WAYSLATE_CHECK=PASS
+In a new chat, start with: "Read AI_BOOTSTRAP.md and tell me where we left off."
+
+# Monday: your assistant saves where you left off
+$ cd ~/rehearsal
+$ printf '## CURRENT\nThe lanternfish rehearsal is on Friday.\n' > CONTEXT.md
+
+# Tuesday: a different assistant, with no shared chat, finds it
+$ wayslate ask "When is the lanternfish rehearsal?"
+[rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24]
+The lanternfish rehearsal is on Friday.
+
+# An answer that names its source can be checked
+$ echo 'It is on Friday [rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24].' > ~/answer.md
+$ wayslate ask --check ~/answer.md
+"citations_valid": true
+
+# The plan changes, and the old answer stops passing
+$ printf '## CURRENT\nThe lanternfish rehearsal is on Monday.\n' > CONTEXT.md
+$ wayslate ask --check ~/answer.md
+"citations_valid": false
+```
+
+</details>
 
 <p align="center">
   <sub>
