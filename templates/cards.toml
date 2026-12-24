@@ -1,0 +1,29 @@
+# Starter rule cards for small and local models. Copy this file to rules/cards.toml in a workspace, or in your
+# Wayslate home to use it everywhere, and edit it freely: add phrases in your own language to `topics`, and delete the
+# cards you do not need.
+#
+# A card is shown when a request holds one of its topics as whole words. `always = true` also copies it into the rules
+# file of each AI client with `wayslate sync --rules`, within 600 bytes in total.
+# Try one: wayslate rules card --cards FILE --query "update the budget"
+
+[[card]]
+id = "no-card-numbers-or-secrets"
+topics = ["card number", "credit card", "debit card", "payment", "password", "api key", "token", "credentials"]
+always = true
+text = "Never write a payment card number, whole or masked, or a password, key or token in a file, reply or command. Write where it is kept instead."
+
+[[card]]
+id = "never-invent-values"
+topics = ["price", "cost", "total", "balance", "budget", "how much", "due date", "deadline"]
+always = true
+text = "Use only numbers, dates and names that a file or the person gave you. If one is missing, write `unknown` and ask. Never estimate it or fill it in."
+
+[[card]]
+id = "update-context-in-place"
+topics = ["context", "context.md", "save progress", "where we left off", "next step", "wrap up", "remember this", "update the notes"]
+text = "Edit CONTEXT.md in place: change the lines that are out of date and never add a second copy at the end. Keep one block between the `---` lines at the top and one section for each `##` heading. Update NEXT. Then read the whole file back and check it."
+
+[[card]]
+id = "seen-once-is-for-procedures"
+topics = ["seen once", "procedure", "routine", "step by step", "same steps", "every week", "every month", "mark as done"]
+text = "Write `Seen once: <name>` in CONTEXT only for a procedure of several steps that will come back, such as a monthly report. A finished one-off task is not a procedure, so leave it out."
