@@ -145,8 +145,18 @@ class Pages(unittest.TestCase):
             target, _, anchor = link.attrs["href"].partition("#")
             if ":" in target or not anchor or not target:
                 continue
-            page = ((SITE / name).parent / target).resolve().relative_to(SITE.resolve()).as_posix()
+            folder = SITE if target.startswith("/wayslate/") else (SITE / name).parent  # the page for missing addresses
+            page = (folder / target.removeprefix("/wayslate/")).resolve().relative_to(SITE.resolve()).as_posix()
             self.assertIn(anchor, self.ids[page], link.attrs["href"])
+
+    def test_a_missing_address_gets_a_page_that_works_at_any_depth(self):
+        page = self.trees["404.html"]
+        for node in page.find("a", "link", "script", "img"):
+            target = node.attrs.get("href") or node.attrs.get("src") or "#"
+            self.assertRegex(target, r"^(#|https://|/wayslate/)")
+            if target.startswith("/wayslate/"):
+                self.assertTrue((SITE / target.removeprefix("/wayslate/").partition("#")[0]).exists(), target)
+        self.assertNotIn("404", (SITE / "sitemap.xml").read_text(encoding="utf-8"))
 
     @on_every_page
     def test_tables_and_code_are_named_and_reachable(self, name, tree):

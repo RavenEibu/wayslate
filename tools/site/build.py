@@ -7,6 +7,7 @@ generates:
   - site/docs/<id>.html    (pre-rendered standalone HTML per section)
   - site/docs/<id>.md      (clean Markdown alternate per section)
   - site/docs.html         (setups, common tasks and all guides + 3-form legacy redirects)
+  - site/404.html          (what GitHub Pages shows for an address that does not exist)
   - site/llms.txt          (concise AI index, <= 8,000 chars)
   - site/llms-full.txt     (27B-friendly manual overview, <= 50,000 chars)
   - site/sitemap.xml       (deterministic sorted sitemap, no volatile timestamps)
@@ -865,6 +866,39 @@ def render_docs_index_html(nav: dict, groups: list[dict], tocs: dict[str, list[d
     ))
 
 
+def render_not_found_html() -> str:
+    """GitHub Pages serves this page at any missing address, at any depth, so its links start at the site's root."""
+    root = "/" + SITE_BASE_URL.rsplit("/", 1)[1] + "/"
+    head = render_head("Page not found: Wayslate", "This address does not exist. Find the guide you need.", "404.html", root, f"{root}llms.txt")
+    head = head.replace("<title>", '<meta name="robots" content="noindex">\n  <title>')
+    return sanitize_no_em_dash(f"""<!DOCTYPE html>
+<html lang="en">
+{head}
+<body data-page="not-found" data-site-root="{root.rstrip("/")}">
+  <a class="skip" href="#main">Skip to content</a>
+{render_masthead(root)}
+  <main id="main" tabindex="-1" class="wrap company">
+    <h1>This page is not here</h1>
+    <p>The address may be old or misspelled. The guides are still where they were, so one of these should help. You can also search the docs with Ctrl+K.</p>
+    <nav aria-label="Where to go next">
+      <a class="more" href="{root}docs/new-to-wayslate.html">New to AI? Start here</a>
+      <a class="more" href="{root}docs/choose-your-setup.html">Choose your setup</a>
+      <a class="more" href="{root}docs.html">See all guides</a>
+      <a class="more" href="{root}docs/troubleshooting.html">Fix a problem</a>
+      <a class="more" href="{REPO_URL}/issues/new">Report a broken link</a>
+    </nav>
+  </main>
+
+{render_footer(root)}
+
+{render_search_dialog()}
+
+  <script src="{root}js/app.js"></script>
+</body>
+</html>
+""")
+
+
 def render_llms_txt(nav: dict, groups: list[dict], tocs: dict[str, list[dict]], version: str) -> str:
     lines = [
         "# Wayslate",
@@ -1141,6 +1175,7 @@ def build_all() -> dict[Path, bytes]:
         }
 
     outputs[SITE / "docs.html"] = render_docs_index_html(manifest, groups, page_tocs, version).encode("utf-8")
+    outputs[SITE / "404.html"] = render_not_found_html().encode("utf-8")
     outputs[SITE / "llms.txt"] = render_llms_txt(manifest, groups, page_tocs, version).encode("utf-8")
     outputs[SITE / "llms-full.txt"] = render_llms_full_txt(
         groups, page_tocs, active_skills, inventory, version

@@ -31,7 +31,7 @@ An audit of all 36 active skills, two optional skills, a smaller first read for 
 - **`doctor`:** `PROFILE_FIT` and `PROFILE_TOO_LARGE` count `CONTEXT.toml` and, in Full, `rules/core.md` and `rules/user.md` of your home. The message says that this is size, not how capable the model is.
 - **Website:** every page, section link and old bookmark still works, and a test now keeps the list.
   - Four new guides: "Choose your setup" (six ways to use AI, and teams), "Local and small models" (what we tested from about 1B to 35B, and how much text each setup reads first), "Private documents and a cloud AI" and "Several AI chats at once".
-  - The guides are in seven groups by goal. Each one says who it is for, what you get and what you need. There is a breadcrumb, a contents list on phones and tablets, and a button that copies the page for an AI.
+  - The guides are in seven groups by goal. Each one says who it is for, what you get and what you need. There is a breadcrumb, a contents list on phones and tablets, a button that copies the page for an AI, and a page of our own for addresses that do not exist.
   - The denser pages (routing, storage, teams, upgrades, privacy, threads, long files) say the same things in plainer words.
   - Search finds sections, takes several words in any order and marks them. It loads its data only when you open it. Before, each guide built the index on load and asked for four images that do not exist.
   - Accessibility: larger text that follows your browser's setting, visible focus, named tables that scroll with the keyboard and become lists on phones, commands that do not break inside an option, and pages that show everything without JavaScript.

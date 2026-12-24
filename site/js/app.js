@@ -554,7 +554,7 @@
       link.id = `result-${position}`;
       link.role = "option";
       link.tabIndex = -1;
-      link.href = (pageType === "doc-page" ? "" : "docs/") + entry.target;
+      link.href = `${siteRoot}/docs/${entry.target}`;
       link.append(marked("small", entry.path, []), marked("b", entry.title, words), marked("span", entry.text, words, true));
       item.append(link);
       return item;

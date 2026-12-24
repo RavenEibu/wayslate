@@ -61,6 +61,7 @@ What a reader finds:
 - **Three ways in** on `docs.html`: how you use AI (six setups and a team), what you want to do, and all guides in seven groups by goal. The start page shows the same setups. Both come from `site/src/nav.json`.
 - **Every guide starts the same way:** a breadcrumb, one plain sentence, who it is for, what you get and, when it matters, what you need.
 - **Nothing depends on a script.** Without JavaScript, all text, the list of guides, the contents list and the setup prompt are on the page. Styles that hide something until a button opens it start with `.js`.
+- **A missing address gets help.** `404.html` keeps the header, the search and the main ways in. GitHub Pages shows it at any depth, so its links start at `/wayslate/`. It is the only page with such links.
 - **Search loads on demand.** `docs-data.js` holds the search text and the old links. A page loads it when someone opens the search, and `docs.html` when it gets an old link.
 - **Sizes and colors:** text follows the reader's browser setting, no label is smaller than 12.8 px at the default size, prose lines stay near 70 characters, and both themes keep a contrast of 4.5 for text and 3 for controls.
 
