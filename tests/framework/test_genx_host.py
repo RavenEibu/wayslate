@@ -133,7 +133,7 @@ class GenxHost(unittest.TestCase):
         self.assertIn("unavailable agent", p.stderr)
 
     def test_scope_guard_rejects_real_task_ids(self):
-        for bad in ("11208", "task-11208", "sandbox-", "Sandbox-x", "sandbox-../x"):
+        for bad in ("10042", "task-10042", "sandbox-", "Sandbox-x", "sandbox-../x"):
             p = self.genx("init", "--scope", bad, home=self.home.parent / ("h-" + str(abs(hash(bad)))))
             self.assertEqual(2, p.returncode, bad)
         p = self.genx("ask", "--scope", "sandbox-other", "q")

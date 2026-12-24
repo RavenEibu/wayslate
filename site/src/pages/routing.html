@@ -16,7 +16,7 @@ wayslate route --root examples/team --query "invoice-idempotency"</code></pre>
       </div>
 
       <h2>Multiple tasks inside one project</h2>
-      <p>A project can say where its task files are with <code>task_glob</code>: for example <code>projects/ops/tasks/*.md</code>, or one folder per task with <code>projects/ops/tasks/*/current.md</code>. Then you can ask for a ticket number (<code>#11208</code>) or a short name (<code>dns-migration</code>). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.</p>
+      <p>A project can say where its task files are with <code>task_glob</code>: for example <code>projects/ops/tasks/*.md</code>, or one folder per task with <code>projects/ops/tasks/*/current.md</code>. Then you can ask for a ticket number (<code>#10042</code>) or a short name (<code>dns-migration</code>). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.</p>
       <p>To run several tasks of one project side by side, use <code>wayslate thread</code> (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). See <a href="#threads-handoffs">task threads</a>.</p>
 
       <h2>Bounded discovery</h2>
