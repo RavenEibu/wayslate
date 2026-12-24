@@ -50,7 +50,7 @@ export default function (pi) {
   if (root || state) {
     // The model reads the reason and may leave it out of its answer, so the person is told too.
     const refuse = (ctx, reason) => {
-      if (ctx.hasUI) ctx.ui.notify(`Wayslate refused a tool call. ${reason.split("\n")[0]}`, "warning");
+      if (ctx.hasUI) ctx.ui.notify(`Wayslate refused a tool call. ${reason.split(/\r?\n/)[0]}`, "warning");
       return { block: true, reason };
     };
     pi.on("tool_call", async (event, ctx) => {
