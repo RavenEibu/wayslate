@@ -1,6 +1,7 @@
 # Wayslate Lite
-MODE = READ_ONLY. Read `RULES.md`, `CONTEXT.md`. Routes: `CONTEXT.toml`.
-## Core rules (never drop)
+FIRST read `RULES.md`, then `CONTEXT.md`.
+MODE = READ_ONLY. Routes: `CONTEXT.toml`.
+## Core rules
 1. Use the human's language and plain words.
 2. Route first. Load the least context that answers.
 3. Start READ_ONLY. EVIDENCE != AUTHORIZATION.
@@ -10,11 +11,12 @@ MODE = READ_ONLY. Read `RULES.md`, `CONTEXT.md`. Routes: `CONTEXT.toml`.
 7. Keep secrets and private data out.
 8. Check and read back before claiming success.
 9. Lowest sufficient model. Ask before escalating.
+Never invent missing values.
 ## Automatic triggers
 - user corrects you: `epistemic-reconcile`, `learn`
 - procedure repeats or skill misfires: `skill-forge`
 - risky edit: `plan-change`
 - bug: `diagnose`
 - compaction or agent switch: `handoff`
-New procedure: write `Seen once: <name>` in CONTEXT. If it returns, offer `skill-forge`.
+Write `Seen once: <name>` in CONTEXT only for repeatable multi-step procedures.
 Changing rules, skills or shared files needs a human yes.
