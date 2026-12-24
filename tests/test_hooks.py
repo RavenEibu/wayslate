@@ -108,7 +108,7 @@ class HookInstall(unittest.TestCase):
         self.assertIn("HOOKS_NOT_CONNECTED", findings)
         self.assertIn("portable", findings["HOOKS_NOT_CONNECTED"]["message"])
         archive = self.base / "wayslate.pyz"
-        archive.write_bytes(b"")
+        build_zipapp.build_zipapp(archive)
         data = json.loads(self.config.read_text())
         for groups in data["hooks"].values():
             for group in groups:
@@ -120,6 +120,36 @@ class HookInstall(unittest.TestCase):
         self.assertNotIn("HOOKS_NOT_CONNECTED", findings)
         self.assertEqual(self.run_cli("remove", "--yes"), 0)
         self.assertFalse([f for f in diagnose_home(home) if f["id"].startswith("HOOKS_")])
+
+    def test_copied_kit_is_not_a_connection_and_a_bad_launcher_is_not_enough(self):
+        from tests._env import isolated_env
+        env = isolated_env(self.base)
+        workspace = self.base / "workspace"
+        workspace.mkdir()
+        archive = build_zipapp.build_zipapp(workspace / "wayslate.pyz")
+        command = [sys.executable, "-I", str(archive)]
+
+        def run(*args):
+            proc = subprocess.run([*command, *args], env=env, cwd=self.base, text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            return proc.stdout
+
+        run("start", str(workspace), "--profile", "lite", "--yes", "--no-sync")
+        report = json.loads(run("doctor", str(workspace), "--json"))["connection"]
+        self.assertEqual(report["runtime"], "portable")
+        self.assertTrue(report["copied"])
+        self.assertFalse(report["connected"])
+        self.assertIn("hooks install --client CLIENT --dry-run", report["next"])
+        run("hooks", "install", "--client", "claude", "--config", str(self.config),
+            "--python", sys.executable, "--portable", "./wayslate.pyz", "--yes")
+        self.assertIn("Connected: not checked", run("doctor", str(workspace)))
+        report = json.loads(run("doctor", str(workspace), "--home", "--json"))["connection"]
+        self.assertTrue(report["connected"])
+        self.assertEqual(report["next"], "")
+        broken = self.base / "wayslate.pyz"
+        broken.write_bytes(b"")
+        self.assertEqual(hooks._launcher_state("python3 wayslate.pyz hooks run prompt-cards", self.base),
+                         ("portable", False))
 
     def test_owned_entries_are_recognized_only_by_the_wayslate_command(self):
         self.assertEqual(hooks.owner("python3 /x/wayslate.pyz hooks run tool-guard --root r"), "tool-guard")

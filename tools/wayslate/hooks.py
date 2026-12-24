@@ -315,27 +315,35 @@ def run_remove(args):
     return _apply(args, strip_owned)
 
 
-def _launcher_state(command):
+def _launcher_state(command, workspace=None):
+    import shutil
+
     try:
         words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
     except ValueError:
-        return None, False
+        return "unknown", False
     index = next((i for i, w in enumerate(words) if w == "hooks"), 0)
     head = words[:index]
     target = next((w for w in head if w.endswith(".pyz")), None)
     if target:
-        return "portable", Path(target).expanduser().is_file()
-    import shutil
+        archive = (workspace or Path.cwd()) / Path(target).expanduser()
+        if not archive.is_file() or not shutil.which(head[0]):
+            return "portable", False
+        try:
+            with zipfile.ZipFile(archive) as app:
+                return "portable", {"__main__.py", "wayslate/__main__.py"} <= set(app.namelist())
+        except (OSError, zipfile.BadZipFile):
+            return "portable", False
     return "installed", bool(head) and shutil.which(head[0]) is not None
 
 
-def status(client_name, path):
+def status(client_name, path, *, workspace=None):
     data, _, _ = load(path) if path.exists() else ({}, None, "")
     found = {}
     for event, groups in (data.get("hooks") or {}).items():
         for group in groups if isinstance(groups, list) else []:
             for handler in _own_handlers(group):
-                mode, reachable = _launcher_state(handler["command"])
+                mode, reachable = _launcher_state(handler["command"], workspace)
                 found[owner(handler["command"])] = {"event": event, "mode": mode, "launcher_found": reachable}
     ok = bool(found) and all(v["launcher_found"] for v in found.values())
     return {"client": client_name, "file": str(path), "hooks": found,

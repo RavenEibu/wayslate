@@ -469,6 +469,11 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  A copied kit or archive alone does not connect a client. `doctor DIR --home` reports the running distribution
+  and whether at least one registered client has reachable launchers. Relative archive paths resolve from DIR.
+  Without `--home`, personal client files stay closed. When a registry exists the connection is marked as
+  unchecked. Preview an installation with `hooks install --client CLIENT --dry-run`, replacing CLIENT with
+  your client name. A connected launcher can still require a trust decision in the client.
   The commands written use `python3 path/to/wayslate.pyz`, so no `pip install`, network or
   model is needed. A file that is not in standard JSON layout is never reformatted without
   `--reformat`. The command is refused inside an agent session.

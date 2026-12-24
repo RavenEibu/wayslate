@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tomllib
 import unicodedata
+import zipfile
 from contextlib import closing
 from pathlib import Path
 
@@ -426,7 +427,7 @@ def check_providers(home_dir, report):
                        f"{provider_name}: {raw_target}", "WARN")
 
 
-def check_hooks(home_dir, report):
+def check_hooks(home_dir, report, workspace=None):
     """Say whether each client file Wayslate edited is connected, and through the portable or the installed command."""
     try:
         entries = json.loads((home_dir / "config" / "hooks-installed.json").read_text(encoding="utf-8"))["entries"]
@@ -443,7 +444,7 @@ def check_hooks(home_dir, report):
         if not isinstance(entry, dict) or entry.get("client") not in hooks.CLIENTS or not isinstance(entry.get("path"), str):
             continue
         try:
-            result = hooks.status(entry["client"], Path(entry["path"]))
+            result = hooks.status(entry["client"], Path(entry["path"]), workspace=workspace)
         except (hooks.HookError, OSError):
             result = {"state": "unreadable", "hooks": {}}
         modes = "/".join(sorted({v["mode"] for v in result["hooks"].values()})) or "none"
@@ -478,7 +479,7 @@ def check_home_learning(home_dir, report):
                "Review and commit them", shown, "WARN")
 
 
-def diagnose_home(home_path=None):
+def diagnose_home(home_path=None, *, workspace=None):
     """Read-only diagnostics for $WAYSLATE_HOME (rules, config, connectors, index, provider symlinks)."""
     if home_path is None:
         home_path = Path(os.environ.get("WAYSLATE_HOME") or "~/.wayslate").expanduser()
@@ -550,7 +551,7 @@ def diagnose_home(home_path=None):
     check_index(home_dir, report_path)
 
     check_providers(home_dir, report_rel)
-    check_hooks(home_dir, report_rel)
+    check_hooks(home_dir, report_rel, workspace)
     check_home_learning(home_dir, report_rel)
 
     return sorted(findings, key=lambda f: (f["path"], f["id"], str(f["evidence"])))
@@ -691,6 +692,33 @@ def diagnose(root):
     return sorted(findings, key=lambda f: (f["path"], f["id"], str(f["evidence"])))
 
 
+def connection_summary(root, home_dir, findings):
+    """Separate files on disk, the running distribution and registered hook launchers."""
+    copied = any((root / name).is_file() for name in
+                 ("framework/core/CORE_RULES.md", "framework/wayslate.pyz", "wayslate.pyz"))
+    if home_dir is None and not copied:
+        return None
+    archive = getattr(globals().get("__loader__"), "archive", None)
+    portable = bool(archive and zipfile.is_zipfile(archive))
+    package = getattr(sys.modules.get("wayslate"), "__file__", "") or ""
+    installed = bool({"site-packages", "dist-packages"} & set(Path(package).parts))
+    runtime = "portable" if portable else "installed" if installed else "source"
+    if home_dir is None:
+        # Never open personal client configurations without --home.
+        home = Path(os.environ.get("WAYSLATE_HOME") or "~/.wayslate").expanduser()
+        connected = None if (home / "config/hooks-installed.json").exists() else False
+    else:
+        connected = any(item["id"] == "HOOKS_CONNECTED" for item in findings)
+    launcher = "python3 wayslate.pyz" if portable else "wayslate"
+    return {
+        "copied": copied,
+        "runtime": runtime,
+        "connected": connected,
+        "next": (f"{launcher} doctor --home" if connected is None else
+                 "" if connected else f"{launcher} hooks install --client CLIENT --dry-run"),
+    }
+
+
 def configure(parser):
     parser.add_argument("repo", type=Path, nargs="?", default=Path.cwd())
     parser.add_argument("--home", action="store_true",
@@ -720,14 +748,23 @@ def run(args):
     home_dir = None
     if check_home:
         home_dir = (args.home_dir or Path(os.environ.get("WAYSLATE_HOME") or "~/.wayslate")).expanduser().resolve()
-        findings = sorted(findings + diagnose_home(home_dir),
+        findings = sorted(findings + diagnose_home(home_dir, workspace=target_repo),
                           key=lambda f: (f["path"], f["id"], str(f["evidence"])))
+    connection = connection_summary(target_repo, home_dir, findings)
     if args.json:
         payload = {"findings": findings}
+        if connection is not None:
+            payload["connection"] = connection
         if home_dir is not None:
             payload["home"] = str(home_dir)
         print(json.dumps(payload))
     else:
+        if connection is not None:
+            label = {None: "not checked", False: "no", True: "yes"}
+            print(f"Kit copied: {label[connection['copied']]} | Runtime: {connection['runtime']} | "
+                  f"Connected: {label[connection['connected']]}")
+            if connection["next"]:
+                print(f"Next: {connection['next']}")
         for item in findings:
             print("{severity} {id} {path} {message} ({evidence})".format(**item))
         print(len(findings), "findings")
