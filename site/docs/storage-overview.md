@@ -11,7 +11,7 @@ HTML page: `storage-overview.html`
 
 Your files can stay where they are. Git is Wayslate’s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets work with the same files and rules.
 
-**Do you need this page?** With **Wayslate Portable**, your chat uses the storage tools it already has. **Wayslate Lite** works in a plain local folder. Connectors and their checks belong to **Wayslate Full**. The files are the same in all three.
+**Do you need this page?** **Without commands** (in a chat), your assistant uses the storage tools the chat already has. With commands, **Wayslate Lite** works in a plain local folder, and connectors and their checks belong to **Wayslate Full**. The files are the same in all three.
 
 ## What works with the included drivers?
 

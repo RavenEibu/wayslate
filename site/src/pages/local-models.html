@@ -60,11 +60,11 @@
             <tr><td><strong>Lite Web prompt</strong><br>One text for a chat</td><td>2,269 bytes</td><td>760</td><td>3,000 tokens</td></tr>
             <tr><td><strong>A new Lite workspace</strong></td><td>1,500 bytes</td><td>500</td><td>2,000 tokens</td></tr>
             <tr><td><strong>A new Full workspace</strong><br>With the core rules of your home</td><td>13,800 bytes</td><td>4,600</td><td>18,400 tokens</td></tr>
-            <tr><td><strong>The setup prompt in a chat</strong><br>Three files</td><td>28,728 bytes</td><td>9,600</td><td>38,300 tokens</td></tr>
+            <tr><td><strong>Full Web prompt</strong><br>Three files for a chat</td><td>28,728 bytes</td><td>9,600</td><td>38,300 tokens</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest setup prompt we allow. Your own rules and notes add to it. So do these two:</p>
+      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
       <ul>
         <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
         <li><strong>The MCP server</strong> describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>

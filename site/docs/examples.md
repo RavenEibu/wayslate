@@ -37,7 +37,7 @@ Share only the linked material with a fresh assistant. Compare its answer with t
 
 ## Try an example locally
 
-Run these from a Wayslate checkout. All six sample folders ship in the repository and pass `wayslate check` (exit 0); `examples/personal-gdrive` runs as a portable 5-file workspace and emits only the expected `WARN` about `CONTEXT.toml` until adopted via `wayslate start`.
+Run these from a Wayslate checkout. All six sample folders ship in the repository and pass `wayslate check` (exit 0); `examples/personal-gdrive` runs as a 5-file workspace from a chat and emits only the expected `WARN` about `CONTEXT.toml` until adopted via `wayslate start`.
 
 ```text
 # Run unified read-only checks on any of the six examples

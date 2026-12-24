@@ -119,6 +119,7 @@
 <!-- build:setups -->
       <ul class="setups">
         <li><a href="docs/start-with-ai.html">One AI in a web chat</a> <span>Nothing to install. Paste one prompt, choose a folder, and any other chat can continue from there.</span> <small>The setup prompt and a folder</small></li>
+        <li><a href="docs/choose-your-setup.html#sec-a-cloud-agent-with-your-repository">A cloud agent with my repository</a> <span>A coding agent with a cloud machine and your code can run the commands. Bring your context and rules, and use the start command first.</span> <small>Full or Lite, with commands</small></li>
         <li><a href="docs/local-models.html">One small model on my computer</a> <span>About 4B to 9B. Short files, short rules, and checks that do not depend on the model.</span> <small>Lite, rule cards and hooks</small></li>
         <li><a href="docs/quickstart.html">One larger model on my computer</a> <span>About 26B to 35B. A full workspace with offline search and answers you can trace to a line.</span> <small>Full, cited search and hooks</small></li>
         <li><a href="docs/private-documents.html">A cloud AI for a private document</a> <span>Replace the names on your device, check the copy, send it after your yes, and put the names back yourself.</span> <small>scrub-rehydrate, optional</small></li>
@@ -136,20 +137,20 @@
       <div class="doc-table-wrap" role="region" aria-labelledby="sizesCaption" tabindex="0" data-scroller>
         <table role="table">
           <caption class="sr-only" id="sizesCaption">How to start each size, by way to run it</caption>
-          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">In a chat (no terminal)</th><th scope="col" role="columnheader">Portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">Installed (<code>wayslate</code>)</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Without commands (in a chat)</th><th scope="col" role="columnheader">With commands: portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">With commands: installed (<code>wayslate</code>)</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="In a chat (no terminal)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">one-text Lite Web prompt</a> into any chat</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-notes <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code></td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams and connected AI apps</th><td role="cell" data-label="In a chat (no terminal)">Paste the prompt below into a chat that can open links</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-project</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start ~/my-project</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="Without commands (in a chat)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">one-text Lite Web prompt</a> into any chat</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-notes <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams and connected AI apps</th><td role="cell" data-label="Without commands (in a chat)">Paste the Full Web prompt below into a chat that can open links</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-project</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-project</code></td></tr>
           </tbody>
         </table>
       </div>
       <div class="setup">
         <article>
-          <h3>In a chat (nothing to install)</h3>
-          <p>The easiest way to begin. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
+          <h3>Without commands, in a chat</h3>
+          <p>The easiest way to begin, with nothing to install. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
           <div class="setup-prompt">
 <!-- build:setup-prompt -->
-            <div class="code-block prompt-block"><div class="code-head"><span>Setup prompt</span></div><pre tabindex="0" role="group" aria-label="Setup prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
+            <div class="code-block prompt-block"><div class="code-head"><span>Full Web prompt</span></div><pre tabindex="0" role="group" aria-label="Full Web prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
 https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md</code></pre>
@@ -160,8 +161,8 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md</co
           <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub</a>
         </article>
         <article id="local-setup">
-          <h3>In a terminal</h3>
-          <p>Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release</a>.</p>
+          <h3>With commands, in a terminal</h3>
+          <p>For your computer, or a cloud machine where <a href="docs/choose-your-setup.html#sec-a-cloud-agent-with-your-repository">a coding agent has your repository</a>. Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release</a>.</p>
           <div class="code-block">
             <div class="code-head">
               <div class="installers" role="group" aria-label="How to install Wayslate">

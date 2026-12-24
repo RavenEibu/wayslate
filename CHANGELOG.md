@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+No version is assigned yet. These are changes to text, help and checks. There are no new commands, options or settings.
+
+- **Names for how you run Wayslate:** *without commands* is a prompt in a chat. *With commands* is a machine where your AI can run them, on your computer or in the cloud, portable or installed.
+  - *Portable* now means only the file `wayslate.pyz`. It also named the prompts for a chat.
+  - The two prompts in `START_WITH_AI.md` are the *Full Web prompt* and the *Lite Web prompt*. Their text is the same, and links to the old headings still work.
+  - `wayslate help portable` keeps its name and explains both ways.
+- **Cloud agents:** the guides cover a coding agent on a cloud machine with a copy of your repository. It can use Full with Python 3.11 or newer. Run `start` first on every new machine, with your context and personal rules in place, because a clone of the code does not bring them.
+- **One limit for the Lite Web prompt:** at most 2,500 bytes in every guide, and the release audit now fails above it. The prompt has 2,269. Some pages said 10,000, which was the old limit of the audit.
+- **Website:** "Choose your setup" has seven ways to use AI, with the cloud agent as a new one.
+
 ## 0.24.0
 
 Tipo: MENOR

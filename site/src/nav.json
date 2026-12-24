@@ -7,6 +7,12 @@
       "parts": "The setup prompt and a folder"
     },
     {
+      "title": "A cloud agent with my repository",
+      "text": "A coding agent with a cloud machine and your code can run the commands. Bring your context and rules, and use the start command first.",
+      "page": "choose-your-setup/a-cloud-agent-with-your-repository",
+      "parts": "Full or Lite, with commands"
+    },
+    {
       "title": "One small model on my computer",
       "text": "About 4B to 9B. Short files, short rules, and checks that do not depend on the model.",
       "page": "local-models",
@@ -73,7 +79,7 @@
         {
           "id": "choose-your-setup",
           "title": "Choose your setup",
-          "lead": "Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.",
+          "lead": "Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.",
           "for": "People who already use AI, or are about to, and want to know which parts they need.",
           "get": "One row that matches how you work, and where to begin."
         },
@@ -88,7 +94,7 @@
         {
           "id": "quickstart",
           "title": "CLI quickstart",
-          "lead": "Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.",
+          "lead": "Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.",
           "for": "People comfortable with a terminal, and anyone adding tools to a chat folder.",
           "get": "A checked workspace that your AI client can open.",
           "need": "Python 3.11 or newer. Git is optional."

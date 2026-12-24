@@ -30,17 +30,20 @@ Help reads and writes nothing in your home. An unknown topic exits 2 and lists t
 ## Which profile do I need?
 
 All of them use the same file format, so moving up keeps your files. There are two independent choices: the **size**
-(Lite or Full, which follows the project and your model's window) and **how you run it** (in a chat, portable or
-installed). Portable is the single file `wayslate.pyz`: no install, no network, no local AI. `[model] context_tokens`
-plus `wayslate doctor` tells you whether the first read fits your window.
+(Lite or Full, which follows the project and your model's window) and **how you run it** (without commands or with
+commands). Can your AI run commands where your files are? If not, use Wayslate **without commands**: paste a prompt in
+a chat, and the AI works from the rules and the files. If it can, use it **with commands**: portable or installed. Both
+have the same commands and need Python 3.11 or newer, on your computer or on a cloud machine. Portable is the single
+file `wayslate.pyz`: no install, no network, no local AI. `[model] context_tokens` plus `wayslate doctor` tells you
+whether the first read fits your window.
 
-| Size | In a chat (no command line) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
+| Size | Without commands (in a chat) | With commands: portable (`wayslate.pyz`) | With commands: installed (`wayslate`) |
 |---|---|---|---|
-| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B) | Paste the [Lite Web prompt](../START_WITH_AI.md#lite-portable) | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
-| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | Paste the [setup prompt](../START_WITH_AI.md#portable-recommended) | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
+| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B) | Paste the [Lite Web prompt](../START_WITH_AI.md#lite-web-prompt), one text of at most 2,500 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | Paste the [Full Web prompt](../START_WITH_AI.md#full-web-prompt-recommended), which opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
 
-`START_WITH_AI.md` and `wayslate help portable` call the two prompts *Portable* and *Lite Portable*. They need no file
-and no command. See [Lite profile](#lite-profile) for what each size creates and how to upgrade.
+The two prompts need no file and no command. See [Lite profile](#lite-profile) for what each size creates and how to
+upgrade.
 
 ## Command overview (37 commands)
 
@@ -94,7 +97,7 @@ The server may read its working directory, the Wayslate home, the kit and your c
 
 ## Run from a single portable file (`wayslate.pyz`)
 
-For machines without `pipx`/`uv` or Python sandboxes (chat code interpreters, Colab, air-gapped servers), [download the zero-dependency zipapp](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) or build it:
+For machines without `pipx` or `uv`, such as a cloud machine, a Python sandbox or an air-gapped server, [download the zero-dependency zipapp](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) or build it:
 
 ```sh
 python3 tools/build_zipapp.py --output dist/wayslate.pyz
@@ -104,6 +107,27 @@ python3 dist/wayslate.pyz mcp
 ```
 
 The file needs its rules, skills and checkers on disk, so its first run extracts them into a private cache folder named after the file's SHA-256 digest: `wayslate-zipapp/` in `$XDG_CACHE_HOME`, `%LOCALAPPDATA%` or `~/.cache`, or in the temporary folder when none of them can be written. Every later run compares that copy with the archive before using it. This happens with every command, including `--read-only` ones. Nothing is written to your workspace, and you can delete the folder at any time.
+
+### On a cloud machine or a fresh clone
+
+A coding agent with a cloud machine and a copy of your repository can run the commands in this guide, in Full or in Lite, if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. To find out, ask the AI to run `python3 --version` and show the output, or to say that it cannot.
+
+**Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
+
+1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place.
+2. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep your Wayslate home in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
+3. **Run `start` before any other command.** [Download `wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run this in your project:
+
+   ```sh
+   python3 wayslate.pyz start . --yes --no-sync
+   ```
+
+   `--yes` accepts every default, and `--no-sync` leaves the folders of AI clients alone. With a home from another computer, `start` names each project folder that is missing here and skips it. Until you run it, `ask` stops with an error or searches without your project. `init-home` is not enough, because it does not add the project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
+4. **Some steps are only yours.** Inside an agent session Wayslate refuses `hooks install`, `hooks remove` and `gate approve`. Run them in your own terminal.
+
+Commit and push the changes to your context and rules before the machine goes away.
+
+This section names no product, because they differ and change. The [notes behind it](history/variants-clarity-plan.md#providers) list what the official pages of four coding agents and three chats said on 2026-12-24.
 
 ## Start in one command (`wayslate start`)
 
@@ -131,7 +155,7 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 
 - `CONTEXT.md`, `RULES.md`, `SKILLS.md`, `PROPOSALS.md`, `Tasks/` and `Proposals/` keep their names and contents. `CONTEXT.md` remains the only state file, with no second `context.md`.
 - It adds `CONTEXT.toml`, a `README.md` when missing, and the `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` adapters. When `AI_BOOTSTRAP.md` lacks the entry points or the `MODE = READ_ONLY` line, it appends a short note.
-- With `--profile lite`, an `AI_BOOTSTRAP.md` that still holds exactly the text of the Lite prompt is replaced by the short one (at most 1,000 bytes). If you or the chat added anything, it stays as it is and a note says so.
+- With `--profile lite`, an `AI_BOOTSTRAP.md` that still holds exactly the text of the Lite Web prompt is replaced by the short one (at most 1,000 bytes). If you or the chat added anything, it stays as it is and a note says so.
 - Two spellings of the same file (`context.md` and `CONTEXT.md`) stop the command with `WORKSPACE_AMBIGUOUS`. Merge them into one and run it again. On Linux they are two different files: Full creates `context.md`, and Lite and chat workspaces use `CONTEXT.md`. Edit the one that exists and never create the other.
 - The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
 

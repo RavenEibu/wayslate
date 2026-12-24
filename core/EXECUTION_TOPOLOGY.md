@@ -28,8 +28,8 @@ Users choose whichever mode matches their workflow and can mix modes across task
 | Mode | How it runs | Typical user setup |
 |---|---|---|
 | `CHAT_ONLY` | Web or app chat with storage connectors or file uploads; zero terminal. | Non-technical or mobile workflows (household budgets, study notes, Google Docs, Notion). |
-| `CLOUD_ONLY` | Managed cloud models or API routers (OpenRouter, hosted chats, IDE assistants). | Fast setup with no local GPU hardware. |
-| `CLI_AND_IDE` | Local CLI agents or IDE assistants (OpenCode, Copilot, subscription CLIs) running on local checkouts. | Developers and technical operators running local checks and tests. |
+| `CLOUD_ONLY` | Managed cloud models or API routers (OpenRouter, hosted chats, IDE assistants). It says where the model runs, not whether it can run commands. | Fast setup with no local GPU hardware. |
+| `CLI_AND_IDE` | CLI agents or IDE assistants (OpenCode, Copilot, subscription CLIs) running on a checkout, on your computer or on a cloud machine. | Developers and technical operators running checks and tests. |
 | `LOCAL_EXECUTOR` | Local scripts and deterministic tools (`L0`/`L1`) paired with either local or cloud reasoning (`L2`/`L3`). | Workspaces requiring local verification, sandboxing, or private network access. |
 | `LOCAL_ONLY` | Local inference runtimes (`llama.cpp`, Ollama, vLLM) on your own computer. Use Full from about 26B up, and Lite from about 4B up (not recommended at 1B). | Air-gapped, offline, or zero-cloud-retention environments. |
 | `HYBRID` / `MULTI_PROVIDER` | Different backends assigned by task class (for example local scripts + small local triage + specialist cloud reasoning + independent reviewer). | Cost-controlled, multi-domain, or team workflows. |

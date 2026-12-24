@@ -2,7 +2,7 @@
 
 Wayslate is **BYO-AI and BYO-Storage**. Your knowledge, rules, decisions, and learning history live in storage **you own**.
 
-**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. In **Wayslate Portable** the assistant opens it only then, and uses the storage tools your chat already has. **Wayslate Lite** works on a plain local folder and needs no connector. **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in all three.
+**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. **Without commands** (in a chat), the assistant opens it only then, and uses the storage tools your chat already has. With commands, **Wayslate Lite** works on a plain local folder and needs no connector, and **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in all three.
 
 - **Git** is the default reference backend for software, infrastructure, and multi-user PR-reviewed workflows.
 - **Other storage backends** (local folders, **Google Drive** for personal finance spreadsheets and receipts, Dropbox, SharePoint, Notion, Confluence, Airtable, Nextcloud/WebDAV, S3-compatible buckets, Obsidian vaults, or custom MCP/CLI drivers) connect to the same Wayslate core through the **Storage Connector Contract** (`contracts/storage-connector.schema.json`).

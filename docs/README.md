@@ -10,14 +10,14 @@ Choose the path that matches how you use it. Every level builds on the same file
 
 ### Choose a profile
 
-Two choices on one file format: a size, and a way to run it.
+Two choices on one file format: a size, and a way to run it, without commands or with commands.
 
-| Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
+| Size | Without commands (in a chat) | With commands: portable (`wayslate.pyz`) | With commands: installed (`wayslate`) |
 |---|---|---|---|
-| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B). Four files, six automatic skills, 2,048 bytes of evidence per question | The [Lite Web prompt](../START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite`. See [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
-| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | [`START_WITH_AI.md`](../START_WITH_AI.md), a prompt that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR`. See [Start in one command](cli.md#start-in-one-command-wayslate-start) |
+| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B). Four files, six automatic skills, 2,048 bytes of evidence per question | The [Lite Web prompt](../START_WITH_AI.md#lite-web-prompt), one text of at most 2,500 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite`. See [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | The [Full Web prompt](../START_WITH_AI.md#full-web-prompt-recommended), which opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR`. See [Start in one command](cli.md#start-in-one-command-wayslate-start) |
 
-`wayslate start DIR` adopts a folder that began in a chat, and `--profile full` upgrades a Lite one. To start from how you use AI (one chat, a local model, a private document, several chats, a team), read [Choose your setup](../site/docs/choose-your-setup.md).
+`wayslate start DIR` adopts a folder that began in a chat, and `--profile full` upgrades a Lite one. To start from how you use AI (one chat, a cloud agent, a local model, a private document, several chats, a team), read [Choose your setup](../site/docs/choose-your-setup.md).
 
 ### By experience level
 
@@ -34,6 +34,7 @@ Two choices on one file format: a size, and a way to run it.
 | I want to... | Go to |
 |---|---|
 | Save a rule and have every client follow it | [Capture and apply changes](cli.md#capture-and-apply-changes) |
+| Use Wayslate with a coding agent in the cloud | [On a cloud machine or a fresh clone](cli.md#on-a-cloud-machine-or-a-fresh-clone) |
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
 | Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |

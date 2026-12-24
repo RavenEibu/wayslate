@@ -1,6 +1,6 @@
 # CLI quickstart
 
-> Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
+> Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.
 
 - **For:** People comfortable with a terminal, and anyone adding tools to a chat folder.
 - **You get:** A checked workspace that your AI client can open.
@@ -17,20 +17,22 @@ This page uses a terminal. If you would rather stay in a chat, use [Get started 
 Two choices that do not depend on each other, on one file format. Starting small costs nothing later.
 
 - **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small local models (tested from 4B up, not recommended at 1B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
-- **How to run it: in a chat, portable or installed.** A chat needs only a prompt, and it has no commands, only the rules and the files. Portable is the single file `wayslate.pyz`, with every command and no installation, network or local AI. Installed means the `wayslate` command.
+- **How to run it: without commands or with commands.** Can your AI run commands where your files are? If not, use Wayslate **without commands**: paste a prompt in a chat, and the AI works from the rules and the files. If it can, use it **with commands**: the **portable** file `wayslate.pyz`, with nothing to install, or the **installed** `wayslate` command. Both have the same commands and need Python 3.11 or newer, on your computer or on a cloud machine.
 
-| Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
+| Size | Without commands (in a chat) | With commands: portable (`wayslate.pyz`) | With commands: installed (`wayslate`) |
 | --- | --- | --- | --- |
-| **Lite**<br>Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
-| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
+| **Lite**<br>Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt), one text of at most 2,500 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | Paste the [Full Web prompt](start-with-ai.md), which opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
+
+**Is your AI in the cloud?** That alone does not decide it. A coding agent with a cloud machine and a copy of your repository can run the commands, in either size: Full works there too if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. If you clone only the code, your personal rules and your context do not come with it. So bring them along, and run `start` before any other command: `python3 wayslate.pyz start . --yes --no-sync`. [The steps for a cloud agent](choose-your-setup.md#a-cloud-agent-with-your-repository).
 
 What you get with each one:
 
-- **Lite** creates four files. The AI first reads an `AI_BOOTSTRAP.md` of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run `start` again with `--profile full`.
-- **Full** creates the workspace and client adapters, and team files on request. The AI first reads `AI_BOOTSTRAP.md`, `RULES.md` and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.
-- **A chat** creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run `wayslate start` on the same folder later. The prompts are named Portable and Lite Portable in `START_WITH_AI.md`.
+- **Lite with commands** creates four files. The AI first reads an `AI_BOOTSTRAP.md` of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run `start` again with `--profile full`.
+- **Full with commands** creates the workspace and client adapters, and team files on request. The AI first reads `AI_BOOTSTRAP.md`, `RULES.md` and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.
+- **Without commands,** a chat creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run `wayslate start` on the same folder later.
 
-[Hooks for your AI client](client-hooks.md) can point at `wayslate.pyz` too. Preview them with `wayslate hooks install --client claude --portable PATH --dry-run`. `wayslate doctor` tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.
+[Hooks for your AI client](client-hooks.md) can point at `wayslate.pyz` too. Preview them with `wayslate hooks install --client claude --portable PATH --dry-run`. `wayslate doctor` tells portable, installed and connected apart. A chat prompt gives the AI rules to follow and nothing to run, so hooks, guards and receipts need the archive or the installed command.
 
 The nine core rules and your approval step are the same in every cell. The rest of this page covers the commands.
 

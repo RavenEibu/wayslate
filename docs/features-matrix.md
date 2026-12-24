@@ -101,7 +101,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|
-| Portable, Lite and Full profiles | One file format. Portable first turn within 32,000 bytes and a self-contained Lite Web prompt, `--profile lite` with a 1,000-byte `AI_BOOTSTRAP.md` and a 2048-byte `ask` budget, in-place upgrade with `--profile full` | `START_WITH_AI.md`, `tools/wayslate/floor.py`, `tools/wayslate/init_project.py`, `examples/personal-lite/` | `tests/test_021_profiles_and_help.py` |
+| Lite and Full profiles, and two prompts for a chat | One file format. Full Web prompt with a first turn within 32,000 bytes and a self-contained Lite Web prompt, `--profile lite` with a 1,000-byte `AI_BOOTSTRAP.md` and a 2048-byte `ask` budget, in-place upgrade with `--profile full` | `START_WITH_AI.md`, `tools/wayslate/floor.py`, `tools/wayslate/init_project.py`, `examples/personal-lite/` | `tests/test_021_profiles_and_help.py` |
 | Help by task | `wayslate help [topic or command]` in plain language | `tools/wayslate/help_cmd.py` | `tests/test_021_profiles_and_help.py` |
 | Search that updates itself | `ask` and `wayslate_ask` refresh the index first, opt out with `auto_update = false` or `--no-auto-update`, no disk writes with `--read-only` | `tools/wayslate/index.py`, `tools/wayslate/ask.py`, `modules/knowledge/store.py` | `tests/test_auto_update.py` |
 | Autonomy with opt-out | Twelve automatic skills, each with an off switch. Core rules and human approval always apply | `tools/wayslate/floor.py`, `config/autonomy.toml`, `wayslate rules list` | `tests/test_0201_floor_and_autonomy.py` |
@@ -109,13 +109,13 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Scripted review decisions | `review decide --yes` after a person agreed to that exact decision | `tools/wayslate/review.py` | `tests/test_0201_floor_and_autonomy.py` |
 | Rollout statuses | Stops on downgrades, a stale base, unreachable origins and version formats it cannot edit | `tools/rollout_upgrade.py`, `docs/rollout.md` | `tests/test_021_rollout_and_cli_hardening.py`, `tests/test_rollout_upgrade.py` |
 | Skill use, not mentions | `skills usage` counts invocations and lists mentions apart | `tools/wayslate/skills.py` | `tests/test_0201_floor_and_autonomy.py` |
-| Release ceilings | Byte limits on the rules floor, the Lite bootstrap, the Portable starter and the Lite Web prompt, and whole skill descriptions | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |
+| Release ceilings | Byte limits on the rules floor, the Lite bootstrap, the Full Web prompt and the Lite Web prompt, and whole skill descriptions | `tools/dev/release_audit.py` | `tests/test_examples_and_release_audit.py` |
 
 ## Added in `0.22.0`
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|
-| Portable client hooks | Neutral hook definitions (`tool-guard`, `prompt-cards`, `reload-start`, `reload-compact`, `draft-review`), data-driven client adapters, `--dry-run`, `--portable wayslate.pyz`, and user hook-file protection | `tools/wayslate/hooks.py`, `tools/wayslate/hook_clients.py`, `tools/wayslate/agent_guard.py` | `tests/test_hooks.py`, `tests/test_hooks_wiring.py`, `tests/test_adapter_guard.py` |
+| Client hooks | Neutral hook definitions (`tool-guard`, `prompt-cards`, `reload-start`, `reload-compact`, `draft-review`), data-driven client adapters, `--dry-run`, `--portable wayslate.pyz`, and user hook-file protection | `tools/wayslate/hooks.py`, `tools/wayslate/hook_clients.py`, `tools/wayslate/agent_guard.py` | `tests/test_hooks.py`, `tests/test_hooks_wiring.py`, `tests/test_adapter_guard.py` |
 | Prompt cards, reload & non-hook fallback | Topic-matched rule cards (`rules card`), start/compaction reload (`rules reload`), and MCP rule cards for clients without hooks | `tools/wayslate/rules.py`, `tools/wayslate/mcp_server.py` | `tests/test_rule_cards.py`, `tests/test_rules_reload.py`, `tests/test_cards_without_hooks.py` |
 | Personal controls, draft & output checks | Hardening-only user controls (`controls.toml`), audience draft review without disclosing terms (`rules review-draft`), and outgoing diff/message scanning (`rules scan-output`) | `tools/wayslate/controls.py`, `tools/wayslate/drafts.py`, `tools/wayslate/outputscan.py` | `tests/test_user_controls.py`, `tests/test_draft_review.py`, `tests/test_output_scan.py` |
 | Protected checkouts, commit format & verified slices | `gate guard --protect-repo` by resolved path and remote, which checks receipts for commits and pushes without spending them, write classes, typed commit/branch format policy, and `slice` source verification | `tools/wayslate/receipts.py`, `tools/wayslate/agent_guard.py`, `tools/wayslate/write_gate.py`, `tools/context_slice.py` | `tests/test_protect_repo.py`, `tests/test_commit_format.py`, `tests/test_write_classes.py`, `tests/test_slice_repo.py` |
@@ -157,3 +157,11 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Guides by setup | Six ways to use AI and a team path, model results and first-read sizes, private documents, several chats at once | `site/src/nav.json`, `site/src/pages/choose-your-setup.html`, `local-models.html`, `private-documents.html`, `parallel-chats.html` | `tests/test_site_guides.py` |
 | Accessible site | Landmarks, names, table captions, keyboard scrolling, contrast of both themes, and pages that work without JavaScript | `tools/site/build.py`, `site/css/style.css`, `site/js/app.js` | `tests/test_site_accessibility.py` |
 | Bookmarks that last | A frozen list of page ids, section anchors, Markdown anchors and old links | `tests/fixtures/site_bookmarks.json` | `tests/test_site_accessibility.py` |
+
+## Not released yet
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Names for how you run it | *Without commands* in a chat, or *with commands*, portable or installed. *Portable* names only `wayslate.pyz`, and old links still work | `START_WITH_AI.md`, `README.md`, `docs/cli.md`, `tools/wayslate/help_cmd.py`, `site/src/pages/` | `tests/test_site_markdown.py`, `tests/test_021_profiles_and_help.py` |
+| Cloud machines and fresh clones | What a new machine lacks, in which order to bring it, and what an agent session cannot do | `docs/cli.md`, `site/src/pages/choose-your-setup.html` | `tests/test_e2e_journeys.py` |
+| One limit for the Lite Web prompt | At most 2,500 bytes, the same in the guides and in the audit | `tools/dev/release_audit.py`, `START_WITH_AI.md` | `tests/test_examples_and_release_audit.py` |

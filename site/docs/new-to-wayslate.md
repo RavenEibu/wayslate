@@ -142,7 +142,7 @@ Teaching your workspace should take seconds:
 What this page describes needs only a chat and a folder. If you want more later, there are two separate choices. All of them use the same files, so you can change your mind:
 
 - **Size:** **Lite** is four short files for one person or a small model. **Full** is for several projects and teams.
-- **How you run it:** in a **chat**, as on this page; **portable**, with the single file `wayslate.pyz` and nothing to install; or **installed**, as a command in your terminal.
+- **How you run it:** **without commands**, in a chat, as on this page; or **with commands**, if your AI can run them where your files are. Then use the **portable** file `wayslate.pyz`, with nothing to install, or the **installed** command.
 
 [Compare the options](quickstart.md#choose-a-size-and-a-way-to-run-it).
 

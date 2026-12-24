@@ -160,6 +160,12 @@ class TestSingleSource(unittest.TestCase):
 
 
 class TestProfileMatrix(unittest.TestCase):
+    """Two sizes by the ways to run Wayslate, with the same names in the repository and on the site."""
+
+    HEAD = ["Size", "Without commands (in a chat)", "With commands: portable (wayslate.pyz)",
+            "With commands: installed (wayslate)"]
+    GUIDES = ("README.md", "docs/README.md", "docs/cli.md")
+
     def test_the_start_page_and_the_quickstart_show_one_table_of_size_by_way_to_run(self):
         for name in ("site/index.html", "site/src/pages/quickstart.html"):
             page = (ROOT / name).read_text(encoding="utf-8")
@@ -168,13 +174,39 @@ class TestProfileMatrix(unittest.TestCase):
                 self.assertEqual(len(tables), 1)
                 head, *rows = [[re.sub(r"<[^>]+>", "", cell) for cell in re.findall(r"<t[hd](?: [^>]*)?>(.*?)</t[hd]>", row, re.S)]
                                for row in re.findall(r"<tr[^>]*>(.*?)</tr>", tables[0], re.S)]
-                self.assertEqual(head, ["Size", "In a chat (no terminal)", "Portable (wayslate.pyz)", "Installed (wayslate)"])
+                self.assertEqual(head, self.HEAD)
                 self.assertEqual([len(row) for row in rows], [4, 4])
                 for (size, chat, portable, installed), label in zip(rows, ("Lite", "Full")):
                     self.assertTrue(size.startswith(label))
                     self.assertIn("Paste", chat)
                     self.assertEqual(portable, f"python3 wayslate.pyz {installed.removeprefix('wayslate ')}")
                     self.assertEqual("--profile lite" in installed, label == "Lite")
+
+    def test_the_repository_guides_show_the_same_table(self):
+        for name in self.GUIDES:
+            tables = re.findall(r"^\| Size \|.*\n(?:\|.*\n)+", (ROOT / name).read_text(encoding="utf-8"), re.M)
+            with self.subTest(name):
+                self.assertEqual(len(tables), 1)
+                head, _, *rows = [[re.sub(r"\[([^\]]*)\]\([^)]*\)|[`*]", r"\1", cell).strip() for cell in line.strip("|").split("|")]
+                                  for line in tables[0].splitlines()]
+                self.assertEqual(head, self.HEAD)
+                self.assertEqual([len(row) for row in rows], [4, 4])
+                for (size, chat, portable, installed), label in zip(rows, ("Lite", "Full")):
+                    self.assertTrue(size.startswith(label))
+                    self.assertIn(f"{label} Web prompt", chat)
+                    self.assertTrue(installed.startswith(portable.replace("python3 wayslate.pyz", "wayslate")), installed)
+                    self.assertEqual("--profile lite" in portable, label == "Lite")
+
+    def test_portable_names_only_the_single_file(self):
+        """A chat runs without commands. Its two texts are the Full Web prompt and the Lite Web prompt."""
+        retired = re.compile(r"(?:wayslate|lite) portable|portable (?:prompt|starter|way to use|\(recommended)|in a chat, portable"
+                             r"|chat has no commands|it has no commands", re.I)
+        names = (*self.GUIDES, "START_WITH_AI.md", "docs/features-matrix.md", "core/STORAGE_CONNECTORS.md",
+                 "core/EXECUTION_TOPOLOGY.md", "tools/wayslate/help_cmd.py", "site/index.html", "site/llms.txt", "site/src/nav.json")
+        for page in (*(ROOT / name for name in names), *sorted((ROOT / "site/src/pages").glob("*.html"))):
+            with self.subTest(page.name):
+                text = re.sub(r"</?(?:strong|em|code)>|[`*]", "", page.read_text(encoding="utf-8"))
+                self.assertEqual(retired.findall(text), [])
 
     def test_no_public_page_recommends_a_1b_model(self):
         pages = [ROOT / "README.md", *(ROOT / "docs").glob("*.md"), ROOT / "site/index.html", ROOT / "site/llms.txt",

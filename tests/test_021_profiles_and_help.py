@@ -1,4 +1,4 @@
-"""Portable, Lite and `wayslate help`: size ceilings, the journey from Lite to Full, and plain-language help."""
+"""The prompts for a chat, Lite and `wayslate help`: size ceilings, the journey from Lite to Full, and plain-language help."""
 import json
 import os
 import re
@@ -144,7 +144,7 @@ class FloorProfiles(unittest.TestCase):
                 self.assertEqual("\n".join(kept) + "\n", lite_0_22_0(off))
 
 
-class Portable(unittest.TestCase):
+class WebPrompts(unittest.TestCase):
     def setUp(self):
         self.text = (ROOT / "START_WITH_AI.md").read_text(encoding="utf-8")
         self.prompts = re.findall(r"```text\n(.*?)```", self.text, re.S)
@@ -152,19 +152,23 @@ class Portable(unittest.TestCase):
     def footprint(self, prompt):
         return size(prompt) + sum((ROOT / rel).stat().st_size for rel in RAW.findall(prompt))
 
-    def test_first_turn_of_the_full_starter_fits_32000_bytes(self):
+    def test_first_turn_of_the_full_web_prompt_fits_32000_bytes(self):
         full, _ = self.prompts
         self.assertEqual(RAW.findall(full), ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"])
         self.assertLessEqual(self.footprint(full), 32_000)
         self.assertLessEqual(self.footprint(full) / 4, 8_000)
 
-    def test_lite_web_prompt_fits_10000_bytes_and_stands_alone(self):
+    def test_lite_web_prompt_fits_2500_bytes_and_stands_alone(self):
         _, lite = self.prompts
-        self.assertLessEqual(size(lite), 10_000)
-        self.assertLessEqual(size(lite) / 4, 2_500)
+        self.assertLessEqual(size(lite), 2_500)
+        self.assertLessEqual(size(lite) / 4, 625)
         # Its only link is for later chats, so the first turn reads nothing else.
         self.assertEqual(RAW.findall(lite), ["SKILLS_INDEX.md"])
         self.assertIn("only when needed", lite)
+
+    def test_links_to_the_former_headings_still_work(self):
+        for anchor, heading in (("portable-recommended", "Full Web prompt (recommended)"), ("lite-portable", "Lite Web prompt")):
+            self.assertIn(f'\n<a id="{anchor}"></a>\n\n### {heading}\n', self.text)
 
     def test_day_two_bootstrap_carries_skills_rules_triggers_and_counter(self):
         saved = self.prompts[1].split("AI_BOOTSTRAP:\n")[1]
@@ -402,6 +406,14 @@ class Help(Base):
             self.assertIn(help_cmd.TOPICS[topic], self.cli("help", topic).stdout)
         self.assertEqual(self.cli("help", "all").stdout, self.cli("--help").stdout)
         self.assertEqual(self.cli("help", "LITE").stdout, help_cmd.TOPICS["lite"])
+
+    def test_the_portable_topic_covers_both_ways_to_run(self):
+        file, chat = self.cli("help", "portable").stdout.split("\nWithout commands, ")
+        for text in ("With commands, ", "Portable is one file", "Python 3.11 or newer", "python3 wayslate.pyz start", "on a cloud machine"):
+            self.assertIn(text, file)
+        for text in ("START_WITH_AI.md", "Full Web prompt", "Lite Web prompt"):
+            self.assertIn(text, chat)
+        self.assertNotIn("ortable", chat)
 
     def test_any_command_forwards_to_its_own_help(self):
         for command in (("check",), ("doctor",), ("init-project",), ("gov", "plan"), ("rules", "add")):

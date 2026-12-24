@@ -9,7 +9,7 @@ Verifies deterministically from a repository checkout:
   4. All example workspaces under examples/* pass `wayslate check` without unexpected warnings.
   5. All contracts/*.schema.json pass JSON Schema checks and README listing.
   6. Static site build check (`tools/site/build.py --check`) and `tools/manifest_check.py`.
-  7. Ceilings on what a model reads first: the rules floor, the Lite bootstrap, the Portable starter, the Lite Web
+  7. Ceilings on what a model reads first: the rules floor, the Lite bootstrap, the Full Web prompt, the Lite Web
      prompt, and whole descriptions in SKILLS_INDEX.md and in the catalog's README.md.
 """
 from __future__ import annotations
@@ -45,9 +45,9 @@ EXPECTED_EXAMPLE_WARNINGS = {"personal-gdrive": re.compile(r"WARN CRITICAL_MARKE
 # Literal limits on purpose: raising a constant in the product must not raise the release ceiling with it.
 FLOOR_MAX_BYTES = 1_200
 LITE_BOOTSTRAP_MAX_BYTES = 1_000
-PORTABLE_TURN_1_MAX_BYTES = 32_000
-LITE_WEB_PROMPT_MAX_BYTES = 10_000
-PORTABLE_STARTER_FILES = ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"]
+FULL_WEB_PROMPT_TURN_1_MAX_BYTES = 32_000
+LITE_WEB_PROMPT_MAX_BYTES = 2_500  # the guides state this same limit
+FULL_WEB_PROMPT_FILES = ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"]
 RAW_FILE_RE = re.compile(r"https://raw\.githubusercontent\.com/RavenEibu/wayslate/v[^/\s]+/([\w./-]+)")
 CATALOG_README = "modules/skills-learning/catalog/README.md"
 SKILL_ROW_RE = re.compile(r"^\| `([^`]+)` \| (.*) \|$")
@@ -975,17 +975,17 @@ def check_ceilings(root: Path) -> dict[str, Any]:
         start = (root / "START_WITH_AI.md").read_text(encoding="utf-8")
         prompts = re.findall(r"```text\n(.*?)```", start, re.S)
         if len(prompts) != 2:
-            errors.append(f"START_WITH_AI.md has {len(prompts)} copyable prompts, expected Portable and Lite Portable")
+            errors.append(f"START_WITH_AI.md has {len(prompts)} copyable prompts, expected the Full and the Lite Web prompt")
         else:
-            portable, lite = prompts
-            files = RAW_FILE_RE.findall(portable)
-            if files != PORTABLE_STARTER_FILES:
-                errors.append(f"the Portable starter opens {files}, expected {PORTABLE_STARTER_FILES}")
-            limit("Portable starter turn 1", len(portable.encode("utf-8"))
-                  + sum((root / name).stat().st_size for name in files), PORTABLE_TURN_1_MAX_BYTES)
+            full, lite = prompts
+            files = RAW_FILE_RE.findall(full)
+            if files != FULL_WEB_PROMPT_FILES:
+                errors.append(f"the Full Web prompt opens {files}, expected {FULL_WEB_PROMPT_FILES}")
+            limit("Full Web prompt turn 1", len(full.encode("utf-8"))
+                  + sum((root / name).stat().st_size for name in files), FULL_WEB_PROMPT_TURN_1_MAX_BYTES)
             limit("Lite Web prompt", len(lite.encode("utf-8")), LITE_WEB_PROMPT_MAX_BYTES)
     except (OSError, UnicodeDecodeError) as exc:
-        errors.append(f"could not measure the Portable starter: {exc}")
+        errors.append(f"could not measure the web prompts: {exc}")
 
     for page, whole in _skill_descriptions(root).items():
         try:

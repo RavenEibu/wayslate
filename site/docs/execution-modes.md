@@ -14,8 +14,8 @@ A mode says where the model runs and which tools it has. Your files and rules st
 | Mode | How it runs | Best fit |
 | --- | --- | --- |
 | `CHAT_ONLY` | A web or app chat that reads your storage or the files you upload. No terminal. | Everyday personal work, budgets, study notes, Google Docs, Notion. |
-| `CLOUD_ONLY` | Cloud models or services that route between them (OpenRouter, web chats, agents in an editor). | Strong models with no graphics card of your own. |
-| `CLI_AND_IDE` | An agent in your terminal or editor (OpenCode, Copilot, custom CLIs). | Code, scripts and checks on a local repository. |
+| `CLOUD_ONLY` | Cloud models or services that route between them (OpenRouter, web chats, agents in an editor). It says where the model runs, not whether it can run commands. | Strong models with no graphics card of your own. |
+| `CLI_AND_IDE` | An agent in a terminal or editor (OpenCode, Copilot, custom CLIs) that works on a checkout, on your computer or on a cloud machine. | Code, scripts and checks on a repository. |
 | `LOCAL_EXECUTOR` | Local scripts and sandboxes do the work, and a local or cloud model does the thinking. | Verified tests, private networks and strict limits on what may run. |
 | `LOCAL_ONLY` | A model on your own computer (`llama.cpp`, Ollama, vLLM) with the Full size from about 26B up. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the [Lite profile](quickstart.md#lite-the-smallest-workspace), which keeps what the model reads small. | No network, or nothing may be stored in a cloud. See [Local and small models](local-models.md). |
 | `HYBRID` | A mix: local scripts, a small local model to sort the work, a cloud model for the hard part and another one to review. | Teams that watch costs, and [private documents with a cloud AI](private-documents.md). |

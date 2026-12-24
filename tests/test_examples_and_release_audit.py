@@ -290,11 +290,20 @@ class ReleaseAuditTests(unittest.TestCase):
         res = release_audit.check_ceilings(ROOT)
         self.assertTrue(res["ok"], res)
         for name, maximum in (("floor.render()", 1_200), ("floor.lite_bootstrap()", 1_000),
-                              ("Portable starter turn 1", 32_000), ("Lite Web prompt", 10_000)):
+                              ("Full Web prompt turn 1", 32_000), ("Lite Web prompt", 2_500)):
             self.assertGreater(res["measured"][name], 0, name)
             self.assertLessEqual(res["measured"][name], maximum, name)
         self.assertGreaterEqual(res["measured"]["SKILLS_INDEX.md descriptions"], 36)
         self.assertGreaterEqual(res["measured"][f"{release_audit.CATALOG_README} descriptions"], 1)
+
+    def test_the_guides_state_the_limits_that_the_audit_enforces(self) -> None:
+        full, lite = (f"{limit:,}" for limit in (release_audit.FULL_WEB_PROMPT_TURN_1_MAX_BYTES, release_audit.LITE_WEB_PROMPT_MAX_BYTES))
+        for name in ("README.md", "docs/README.md", "docs/cli.md", "site/src/pages/quickstart.html", "site/src/pages/start-with-ai.html"):
+            text = re.sub(r"<[^>]+>|\]\([^)]*\)", "", (ROOT / name).read_text(encoding="utf-8"))
+            stated = re.findall(r"Lite Web prompt[^|\n]{0,60}?\btext,? (?:of )?(?:about|at most|under|never over|up to) ([\d,]+) bytes", text)
+            with self.subTest(name):
+                self.assertEqual(set(stated), {lite})
+                self.assertIn(f"at most {full} bytes", text)
 
     def _ceiling_fixture(self, base: Path) -> Path:
         repo = base / "repo"
@@ -328,11 +337,11 @@ class ReleaseAuditTests(unittest.TestCase):
             grown = errors_after("tools/wayslate/floor.py", rule, rule + " Padding." * 20)
             self.assertIn("floor.render() is", grown)
             self.assertIn("floor.lite_bootstrap() is", grown)
-            self.assertIn("Portable starter turn 1 is",
+            self.assertIn("Full Web prompt turn 1 is",
                           errors_after("core/CORE_RULES.md", "\n", "\n" + "x" * 32_000 + "\n"))
             self.assertIn("Lite Web prompt is",
-                          errors_after("START_WITH_AI.md", "AI_BOOTSTRAP:\n", "AI_BOOTSTRAP:\n" + "x" * 10_000 + "\n"))
-            self.assertIn("the Portable starter opens",
+                          errors_after("START_WITH_AI.md", "AI_BOOTSTRAP:\n", "AI_BOOTSTRAP:\n" + "x" * 250 + "\n"))
+            self.assertIn("the Full Web prompt opens",
                           errors_after("START_WITH_AI.md", "/core/CORE_RULES.md", "/core/PROACTIVE_LOOP.md"))
 
             row = re.search(r"^\| `diagnose` \| (.*) \|$", (repo / "SKILLS_INDEX.md").read_text(encoding="utf-8"), re.M)
