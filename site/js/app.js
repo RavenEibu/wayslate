@@ -590,7 +590,6 @@
     openButton.querySelector("kbd").textContent = "⌘K";
   }
   openButton.addEventListener("click", openSearch);
-  ["pointerenter", "focus"].forEach(type => openButton.addEventListener(type, () => loadDocs().catch(() => {}), { once: true }));
   byId("closeSearch").addEventListener("click", () => modal.close());
   modal.addEventListener("click", event => {
     // The dark area around the box belongs to the dialog too. A result closes it, also on the page that is open.

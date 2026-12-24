@@ -178,7 +178,7 @@
       <ul>
         <li><strong>May even a cleaned copy leave?</strong> Look at the contract, your professional duty and the person's consent.</li>
         <li><strong>Do you accept how the provider stores and uses what you send?</strong> Check its terms on retention and training.</li>
-        <li><strong>Would someone who knows the case recognize it without the names?</strong> A rare diagnosis, an exact date, a city and an amount can identify a person together.</li>
+        <li><strong>Can you remove every detail that would let someone recognize the case?</strong> A rare diagnosis, an exact date, a city and an amount can identify a person together.</li>
       </ul>
 
       <h2 id="sec-turn-the-skill-on">Turn the skill on <a class="anchor" href="#sec-turn-the-skill-on" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -217,7 +217,7 @@ wayslate rules scan-output <span class="nw">--identifiers</span> <span class="nw
       <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The exit code each check must give, and what it proves</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Check</th><th scope="col" role="columnheader">Must end with</th><th scope="col" role="columnheader">What it proves</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><strong>1. The original</strong></th><td role="cell" data-label="Must end with">Exit code 1</td><td role="cell" data-label="What it proves">Your list is loaded, because the check finds the names in the original.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>1. The original</strong></th><td role="cell" data-label="Must end with">Exit code 1 and a count of forbidden terms</td><td role="cell" data-label="What it proves">Your list is loaded, because the check finds the names in the original. A card or password alone also gives exit code 1.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>2. The copy</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">None of the listed names, card numbers or secrets it knows is left.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>3. Other identifiers</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name.</td></tr>
           </tbody>

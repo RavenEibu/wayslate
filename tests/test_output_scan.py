@@ -204,6 +204,14 @@ class Scan(unittest.TestCase):
         self.assertEqual(self.scan("--identifiers", "--message", str(text)).returncode, 1)
         text.write_text("On day 12 [PARTY_1] paid about 40 thousand in the north, at 10:30, under section 4.2.\n", encoding="utf-8")
         self.assertEqual(self.scan("--identifiers", "--text", str(text)).returncode, 0)
+        dotted = self.base / "host_time.txt"
+        dotted.write_text("endpoint 192.0.2.1:443 at 2026-12-24T12:01:02Z\n", encoding="utf-8")
+        hit = self.scan("--identifiers", "--text", str(dotted))
+        self.assertEqual(hit.returncode, 1)
+        self.assertRegex(hit.stderr, r"\[ip-address:[0-9a-f]{8}\]")
+        self.assertRegex(hit.stderr, r"\[numeric-date:[0-9a-f]{8}\]")
+        self.assertNotIn("192.0.2.1", hit.stderr)
+        self.assertNotIn("2026-12-24", hit.stderr)
 
     def test_the_commit_scan_blocks_a_literal_password_when_it_is_on(self):
         self.stage("config.ini", f"[db]\nuser = sam\npassword = {LITERAL}\n")
@@ -264,6 +272,11 @@ class BuiltIn(unittest.TestCase):
                 self.assertEqual(self.kinds(text), ["secret-value"], shape + " " + name)
         one, two = outputscan.builtin_hits(f"password={LITERAL}\napi_key: '{LITERAL}'\n")
         self.assertEqual((one[0], one[1], two[1]), (two[0], 1, 2))  # one value is one fingerprint, whatever its name
+        dotted = "abcd" + "." + "1234"
+        for sample in (f'password = "{dotted}"', f"password = {dotted}", f"api_key: '{dotted}'"):
+            self.assertEqual(self.kinds(sample), ["secret-value"], sample.replace("1", "#"))
+        q1, q2 = outputscan.builtin_hits(f'password = "{dotted}"\npassword = {dotted}\n')
+        self.assertEqual(q1[0], q2[0])
 
     def test_code_and_prose_about_passwords_pass(self):
         name = "pass" + "word"

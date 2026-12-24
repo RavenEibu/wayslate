@@ -18,7 +18,7 @@ Answer these first. If an answer is no, or you do not know, stop and keep the wh
 
 - **May even a cleaned copy leave?** Look at the contract, your professional duty and the person's consent.
 - **Do you accept how the provider stores and uses what you send?** Check its terms on retention and training.
-- **Would someone who knows the case recognize it without the names?** A rare diagnosis, an exact date, a city and an amount can identify a person together.
+- **Can you remove every detail that would let someone recognize the case?** A rare diagnosis, an exact date, a city and an amount can identify a person together.
 
 ## Turn the skill on
 
@@ -67,7 +67,7 @@ wayslate rules scan-output --identifiers --text scrubbed.md --audience cloud --p
 
 | Check | Must end with | What it proves |
 | --- | --- | --- |
-| **1. The original** | Exit code 1 | Your list is loaded, because the check finds the names in the original. |
+| **1. The original** | Exit code 1 and a count of forbidden terms | Your list is loaded, because the check finds the names in the original. A card or password alone also gives exit code 1. |
 | **2. The copy** | Exit code 0 | None of the listed names, card numbers or secrets it knows is left. |
 | **3. Other identifiers** | Exit code 0 | Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name. |
 
