@@ -54,6 +54,10 @@ class Matrix(unittest.TestCase):
             self.assertEqual(result.returncode, 1, (argv, result.stderr))
             self.assertNotIn("moonlight", (result.stdout + result.stderr).lower())
         self.assertEqual(cell.run("rules", "review-draft", stdin="nothing to see\n").returncode, 0)
+        (cell.home / "rules" / "controls.toml").unlink()  # the built-in list needs no setup
+        card = cell.run("rules", "scan-output", "--text", "-", stdin="paid with 4" + "1" * 15 + "\n")
+        self.assertEqual(card.returncode, 1, card.stderr)
+        self.assertRegex(card.stderr, r"message line 1 \[payment-card:[0-9a-f]{8}\]")
 
     @each_cell
     def test_a_request_with_no_project_gets_the_documented_command(self, cell):

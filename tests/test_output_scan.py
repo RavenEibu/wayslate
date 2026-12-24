@@ -1,5 +1,7 @@
+import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -9,8 +11,27 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+from tools.wayslate import outputscan  # noqa: E402
 
 CONTROLS = '[controls]\ndeny_terms = ["moonlight project", "internal-codename"]\nscan_output = true\n'
+
+
+# Every value below is synthetic and put together here, so no file of this repository holds one: a scanner that reads
+# the source, ours or a code host's, finds nothing.
+VISA = "4" + "1" * 15
+GROUPED = " ".join([VISA[:4], *["1" * 4] * 3])
+CARDS = (VISA, GROUPED, GROUPED.replace(" ", "-"), GROUPED.replace(" ", "\u00a0"), GROUPED.replace(" ", "\u2011"),
+         "4" + "2" * 12, "5" * 12 + "4" * 4, "22" + "21" + "0" * 11 + "9",
+         "37" + "82822463" + "10005", "37" + "82 822463 " + "10005", "60" + "11" + "1" * 11 + "7", "30" + "5693" + "09025904")
+MASK4 = ("x" * 4, "X" * 4, "*" * 4, "\u2022" * 4)
+MASKED = (*("45" + f"32-{m}-1234" for m in MASK4), *(f"{m} {m} {m} 1234" for m in MASK4), *(f"{m}-{m}-{m}-1234" for m in MASK4),
+          *("45" + f"32 {m} {m} 1234" for m in MASK4), "4532" + "12" + "*" * 6 + "1234", "X" * 12 + "1234",
+          "37" + "82 " + "*" * 6 + " *0005", "**" + "45" + "32-xxxx-1234" + "**")
+SECRETS = ("gh" + "p_" + "aB3" * 12, "github" + "_pat_" + "11AB" * 6, "gl" + "pat-" + "aB3_" * 5, "s" + "k-" + "aB3d" * 8,
+           "s" + "k-ant-" + "api03-" + "aB3_" * 6, "s" + "k-proj-" + "aB3_" * 6, "AK" + "IA" + "Q7Z3" * 4,
+           "AI" + "za" + "aB3d5" * 7, "xo" + "xb-" + "1234567890-abcd", "h" + "f_" + "aB3d5" * 7, "s" + "k_live_" + "aB3d" * 5)
+KEYS = tuple("-----BEGIN " + f"{kind}PRIVATE KEY{tail}-----" for kind, tail in
+             (("", ""), ("RSA ", ""), ("OPENSSH ", ""), ("ENCRYPTED ", ""), ("PGP ", " BLOCK")))
 
 
 def git(repo, *args, check=True):
@@ -101,6 +122,98 @@ class Scan(unittest.TestCase):
         self.assertNotEqual(blocked.returncode, 0)
         self.assertNotIn("moonlight", (blocked.stdout + blocked.stderr).lower())
         self.assertEqual(git(self.repo, "rev-list", "--count", "HEAD").stdout.strip(), "1")
+
+
+    def test_cards_and_secrets_are_caught_with_no_terms_configured(self):
+        (self.base / "home" / "rules" / "controls.toml").unlink()
+        for value, kind in ((GROUPED, "payment-card"), (MASKED[0], "masked-card"), (SECRETS[0], "secret-token"),
+                            (KEYS[1], "private-key")):
+            with self.subTest(kind):
+                self.stage("notes.md", f"intro\n\nsee {value} here\n")
+                result = self.scan("--staged")
+                self.assertEqual(result.returncode, 1)
+                self.assertRegex(result.stderr, rf"diff notes\.md:3 \[{kind}:[0-9a-f]{{8}}\]")
+                self.assertEqual(self.scan("--staged", "--if-enabled").returncode, 0)  # still only on request
+        (self.base / "home" / "rules" / "controls.toml").write_text("[controls]\nscan_output = true\n", encoding="utf-8")
+        self.assertEqual(self.scan("--staged", "--if-enabled").returncode, 1)
+
+    def test_no_part_of_a_card_or_a_guessable_hash_is_shown(self):
+        self.stage(f"invoices/{VISA}.md", f"card {GROUPED}\nagain {VISA}\n")
+        message = self.base / "msg"
+        message.write_text(f"add {GROUPED.replace(' ', '-')}\n", encoding="utf-8")
+        reports = [self.scan("--staged", "--message", str(message)) for _ in range(2)]
+        for report in reports:
+            self.assertEqual((report.returncode, report.stdout), (1, ""))
+            self.assertIn("name file 1", report.stderr)
+            self.assertIn("(file name withheld):1", report.stderr)
+            for part in ("1111", "invoices", hashlib.sha256(VISA.encode()).hexdigest()[:8]):
+                self.assertNotIn(part, report.stderr)
+        # One card is one fingerprint in a report, however it was written, and another one in the next report.
+        prints = [set(re.findall(r"payment-card:([0-9a-f]{8})", report.stderr)) for report in reports]
+        self.assertEqual([len(found) for found in prints], [1, 1])
+        self.assertNotEqual(*prints)
+
+    def test_a_line_that_looks_like_a_diff_header_is_still_scanned(self):
+        self.stage("a.md", f"++ {GROUPED}\n@@ -1 +1 @@ {GROUPED}\nold\rmac {GROUPED}\npage\x0c {GROUPED}\n"
+                           "++ the moonlight project\n")
+        result = self.scan("--staged")
+        for number in range(1, 6):
+            self.assertIn(f"diff a.md:{number} ", result.stderr)
+
+    def test_changes_that_git_cannot_read_are_an_error_and_not_a_clean_result(self):
+        for argv in (("--range", "missing..HEAD"), ("--staged", "--repo", str(self.base))):
+            result = self.scan(*argv)
+            self.assertEqual((result.returncode, result.stdout), (2, ""), argv)
+            self.assertIn("error: Git could not read the changes", result.stderr)
+        self.assertEqual(self.scan("--range", "HEAD..HEAD").returncode, 0)
+
+    def test_a_very_long_line_without_terms_is_scanned_and_not_an_error(self):
+        (self.base / "home" / "rules" / "controls.toml").unlink()
+        self.stage("bundle.js", "a " * 600_000 + "\n")
+        self.assertEqual(self.scan("--staged").returncode, 0)
+
+
+class BuiltIn(unittest.TestCase):
+    def kinds(self, text):
+        return [found.split(":")[0] for found, _ in outputscan.builtin_hits(text)]
+
+    def test_each_value_is_found_once_with_its_line(self):
+        for kind, values in (("payment-card", CARDS), ("masked-card", MASKED), ("secret-token", SECRETS), ("private-key", KEYS)):
+            for index, value in enumerate(values):
+                with self.subTest(kind=kind, index=index):
+                    self.assertEqual(self.kinds(value), [kind])
+                    found = outputscan.builtin_hits(f"first\r\nthe value is: {value}, noted\r\n")
+                    self.assertEqual([number for _, number in found], [2])
+
+    def test_what_stands_next_to_a_card_does_not_hide_it(self):
+        for text in (f"{GROUPED} 123", f"{GROUPED} 12/29", f"2027 {GROUPED}", f"1234 {GROUPED} 999", f"card_{VISA}.txt",
+                     f'"pan":"{VISA}",', f"**{GROUPED}**", f"No.{GROUPED}", f"({VISA})"):
+            self.assertEqual(self.kinds(text), ["payment-card"], text.replace("1", "#"))
+        self.assertEqual(self.kinds(f"{GROUPED}, {GROUPED}"), ["payment-card"] * 2)
+
+    def test_other_long_numbers_are_not_cards(self):
+        for text in (VISA[:-1] + "2",  # wrong check digit
+                     "1766534400000", "1766534400000000", "1766534400000000000",  # milliseconds, micro, nano
+                     VISA + "1" * 4, "a" + VISA, VISA + "f", "0." + VISA, VISA + ".5",
+                     "1234 5678 1234 5670",  # passes the check digit, and no network issues it
+                     "4" + "0" * 11 + "6",  # a barcode that also passes the check digit
+                     "550e8400-4111-1111-1111-111111111111", "0" * 16, "4,111,111,111,111,111", "+1 415 555 0100",
+                     "2026-12-24 10:20:30", "192.168.100.100", "1111 1111 1111 1111"):
+            self.assertEqual(self.kinds(text), [], text)
+
+    def test_placeholders_and_ordinary_code_pass(self):
+        x4 = "X" * 4
+        for text in ("-".join([x4] * 4), " ".join(["*" * 4] * 4), "xxx-xxx-1234", "XXX-XX-1234", "**** 1234", "**bold** 1234",
+                     "555-0100", f"2026-{x4}-0001", f"{x4}-{x4}-1234", "*" * 40, "# 1234", "#### 1234", "x1234", "0xffff1234",
+                     "|----|----|----|1234", "gh" + "p_" + "x" * 36, "AK" + "IA" + "X" * 16, "AK" + "IA" + "IOSFODNN7" + "EXAMPLE",
+                     "s" + "k-" + "x" * 40, "s" + "k-learn-contrib-examples-and-more", "task-" + "a1" * 12,
+                     "token = read_token()", "password: ask the owner", "-----BEGIN PUBLIC KEY-----",
+                     "-----BEGIN CERTIFICATE-----", "the prefix is gh" + "p_ or s" + "k-"):
+            self.assertEqual(self.kinds(text), [], text)
+
+    def test_the_source_and_this_file_hold_no_value(self):
+        for path in (Path(__file__), Path(outputscan.__file__)):
+            self.assertEqual(outputscan.builtin_hits(path.read_text(encoding="utf-8")), [], path.name)
 
 
 class Portable(unittest.TestCase):

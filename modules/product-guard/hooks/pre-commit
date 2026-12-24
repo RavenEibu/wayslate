@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-# Refuse a commit whose file names or added lines hold a term in your deny list. Does nothing unless
-# scan_output is on in your controls. It never prints the term.
+# Refuse a commit whose file names or added lines hold a term in your deny list, a payment card number, a private
+# key or a well-known token. Does nothing unless scan_output is on in your controls. It never prints what it found.
 WAYSLATE=${WAYSLATE:-wayslate}
 exec $WAYSLATE rules scan-output --if-enabled --staged
