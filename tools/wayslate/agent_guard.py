@@ -107,9 +107,22 @@ def _resolved(raw, bases):
     return found
 
 
+def user_files():
+    """Files in the person's own folders that the guard depends on: the client files that hold Wayslate hooks, the
+    record of which they are, and the personal controls. They are identified by their resolved path, never by name,
+    so a folder somewhere else with the same name is a different place. Removing or moving a parent counts too."""
+    from . import hooks
+    from .common import home
+    try:
+        files = [*hooks.installed_paths(), hooks.registry_path(), home() / "rules" / "controls.toml"]
+        return [Path(path.absolute().parent.resolve() / path.name) for path in files]
+    except (OSError, RuntimeError):
+        return []
+
+
 def protected_paths(root, state, extra=()):
     root = Path(root).resolve()
-    paths = [Path(state).resolve(), *(Path(p).resolve() for p in extra)]
+    paths = [Path(state).resolve(), *(Path(p).resolve() for p in extra), *user_files()]
     paths += [(root / name).resolve() for name in SETTINGS]
     return paths
 
