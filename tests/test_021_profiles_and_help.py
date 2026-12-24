@@ -35,6 +35,25 @@ def opt_outs():
         yield from combinations(floor.SKILLS, count)
 
 
+GENERATED = floor.generated_lite_lines("CONTEXT.md", "RULES.md")
+
+
+def lite_0_22_0(off=()):
+    """The Lite AI_BOOTSTRAP.md that releases up to 0.22.0 wrote, for people who switched off the triggers in `off`."""
+    triggers = [("user corrects you", ("epistemic-reconcile", "learn")),
+                ("procedure repeats or skill misfires", ("skill-forge",)), ("risky edit", ("plan-change",)),
+                ("bug", ("diagnose",)), ("compaction or agent switch", ("handoff",))]
+    shown = [(condition, [f"`{skill}`" for skill in skills if skill not in off]) for condition, skills in triggers]
+    return "\n".join([
+        "# Wayslate Lite", "MODE = READ_ONLY. Read `RULES.md`, `CONTEXT.md`. Routes: `CONTEXT.toml`.",
+        "## Core rules (never drop)", *(f"{n}. {rule}" for n, rule in enumerate(floor.CORE_RULES, 1)),
+        "## Automatic triggers", *(f"- {condition}: {', '.join(skills)}" for condition, skills in shown if skills),
+        *([f"- off unless asked: {', '.join(s for s in floor.SKILLS if s in off)}"] if off else []),
+        *([] if "skill-forge" in off else
+          ["New procedure: write `Seen once: <name>` in CONTEXT. If it returns, offer `skill-forge`."]),
+        "Changing rules, skills or shared files needs a human yes."]) + "\n"
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
@@ -86,7 +105,7 @@ class FloorProfiles(unittest.TestCase):
         self.assertEqual(floor.render(disabled=()), floor.render(disabled=(), profile="full"))
         lite = floor.render(disabled=(), profile="lite")
         self.assertEqual({skill for skill in floor.SKILLS if f"`{skill}`" in lite}, set(floor.LITE_SKILLS))
-        self.assertIn("off unless asked: audit", floor.render(disabled={"audit"}, profile="lite"))
+        self.assertIn("\n- off: audit\n", floor.render(disabled={"audit"}, profile="lite"))
         with self.assertRaisesRegex(ValueError, "unknown profile"):
             floor.render(disabled=(), profile="tiny")
 
@@ -96,6 +115,33 @@ class FloorProfiles(unittest.TestCase):
         edited = text.replace("\n", "\r\n") + "\r\nCall me Captain.\r\n"
         self.assertEqual(floor.split_lite_bootstrap(edited)[1], "Call me Captain.")
         self.assertIsNone(floor.split_lite_bootstrap("# My own file\n"))
+
+    def test_every_generated_bootstrap_is_recognized_whole(self):
+        for disabled in opt_outs():
+            text = floor.lite_bootstrap(disabled=disabled)
+            for line in text.splitlines():
+                self.assertIn(line, GENERATED, disabled)
+        for text in (floor.lite_bootstrap("context.md", "Rules.md", disabled=("learn",)), floor.lite_bootstrap()):
+            state, rules = ("context.md", "Rules.md") if "Rules.md" in text else ("CONTEXT.md", "RULES.md")
+            self.assertEqual(floor.split_lite_bootstrap(text, state, rules), (text.splitlines(), ""))
+
+    def test_lite_names_the_first_reads_in_order_and_forbids_invented_values(self):
+        lines = floor.lite_bootstrap().splitlines()
+        self.assertEqual(lines[1], "FIRST read `RULES.md`, then `CONTEXT.md`.")  # nothing comes before it but the title
+        for disabled in ((), floor.SKILLS):
+            text = floor.lite_bootstrap(disabled=disabled)
+            self.assertIn("\nNever invent missing values.\n", text)
+            self.assertLess(text.index("9. "), text.index("Never invent"))
+        # `rules list` and the reload after compaction print this text without the title and the first reads.
+        self.assertIn("Never invent missing values.", floor.render(disabled=(), profile="lite"))
+        self.assertIn("only for repeatable multi-step procedures", floor.lite_bootstrap())
+
+    def test_lines_from_an_earlier_release_are_not_taken_for_personal_ones(self):
+        for off in ((), ("audit",), ("improve", "audit"), ("skill-forge",)):
+            with self.subTest(off=off):
+                kept, added = floor.split_lite_bootstrap(lite_0_22_0(off) + "\nCall me Captain.\n")
+                self.assertEqual(added, "Call me Captain.")
+                self.assertEqual("\n".join(kept) + "\n", lite_0_22_0(off))
 
 
 class Portable(unittest.TestCase):
@@ -232,6 +278,21 @@ class Lite(Base):
         self.start(folder)
         self.assertEqual(bootstrap.read_text(encoding="utf-8"),
                          floor.lite_bootstrap(disabled={"skill-forge"}) + "\nCall me Captain.\n")
+
+    def test_a_bootstrap_from_an_earlier_release_is_refreshed_without_leftovers(self):
+        self.put(self.home / floor.CONFIG_FILE, '[autonomy]\ndisabled_triggers = ["audit"]\n')
+        for profile in ("lite", "full"):
+            folder = self.base / f"older-{profile}"
+            self.start(folder, "--profile", "lite")
+            bootstrap = self.put(folder / "AI_BOOTSTRAP.md", lite_0_22_0(("audit",)) + "\nCall me Captain.\n")
+            self.start(folder, "--profile", profile)
+            text = bootstrap.read_text(encoding="utf-8")
+            if profile == "lite":
+                self.assertEqual(text, floor.lite_bootstrap(disabled={"audit"}) + "\nCall me Captain.\n")
+            self.assertEqual(text.count("Call me Captain."), 1)
+            for old in ("Read `RULES.md`, `CONTEXT.md`.", "(never drop)", "off unless asked", "New procedure:"):
+                self.assertNotIn(old, text, profile)
+            self.assertClean(folder)
 
     def test_conflicting_requests_stop_before_writing(self):
         folder = self.base / "garden"

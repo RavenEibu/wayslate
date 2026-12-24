@@ -55,7 +55,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.22.0`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
+The current version is **`0.23.0`**, with 37 CLI commands, 36 active skills and 100 optional ones. What it brings:
 
 - **Two choices, one file format.** [Lite or Full](quickstart.md#choose-a-profile) follows the project and the model; installed or portable (no install, no network, no local AI) is how you run it. Every combination shares the same files, and moving up keeps them.
 - **Portable client hooks and guards.** `wayslate hooks install` wires tool guards, prompt rule cards, start/compaction reload, and draft review into client files using either the installed CLI or `wayslate.pyz`, while `doctor` reports copied kits and connected hooks separately.

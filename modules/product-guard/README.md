@@ -44,7 +44,7 @@ reads:
 
 - writes to the approval state directory, the repository's `.git` directory
   (including hooks), agent and editor settings folders (`.claude`, `.codex`,
-  `.gemini`, `.cursor`, `.vscode`, `.windsurf`, `.opencode`), `opencode.json`,
+  `.gemini`, `.pi`, `.cursor`, `.vscode`, `.windsurf`, `.opencode`), `opencode.json`,
   `.mcp.json`, `.github/copilot-instructions.md` and any `--protect` path, with
   `..` and symbolic links resolved;
 - shell commands that mention those locations, run `gate approve`, set
@@ -52,7 +52,7 @@ reads:
 - malformed or ambiguous tool calls, including a missing tool name.
 
 `gate approve` also refuses to run when the environment shows an agent session
-(`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, or
+(`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, `PI_CODING_AGENT`, or
 `WAYSLATE_AGENT_SESSION`). Settings that people export in their own shell
 (`CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`,
 `CLAUDE_CODE_USE_FOUNDRY`) do not count as a session. `consume` is unaffected so

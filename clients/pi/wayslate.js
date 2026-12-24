@@ -1,0 +1,84 @@
+// Wayslate hooks for pi (https://github.com/earendil-works/pi).
+//
+// UNVERIFIED: written from pi's extension documentation (release 1.7.0) and tested with a stand-in for pi, never
+// inside pi itself. Read README.md next to this file, then try it with `pi -e ./wayslate.js` before you rely on it.
+//
+// pi has no hook file for `wayslate hooks install` to edit. It loads extensions, so this one asks the same commands:
+// `wayslate hooks run tool-guard | prompt-cards | reload-start | reload-compact`. All decisions stay in Wayslate.
+import { spawn } from "node:child_process";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const TIMEOUT_MS = 10_000;
+const env = process.env;
+// The same variables as the scripts in modules/product-guard/hooks.
+const launcher = (env.WAYSLATE?.trim() || "wayslate").split(/\s+/); // or "python3 /path/to/wayslate.pyz"
+const root = env.WAYSLATE_PRODUCT_ROOT;
+const state = env.WAYSLATE_GATE_STATE;
+const agentDir = env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
+
+/** Run one hook. `code` is null when it could not start or took too long. */
+function hook(args, event, cwd) {
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    const child = spawn(launcher[0], [...launcher.slice(1), "hooks", "run", ...args], { cwd, timeout: TIMEOUT_MS });
+    child.stdout.setEncoding("utf8").on("data", (text) => (stdout += text));
+    child.stderr.setEncoding("utf8").on("data", (text) => (stderr += text));
+    child.on("error", () => resolve({ code: null, stdout: "", stderr: "" }));
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+    child.stdin.on("error", () => {}); // the hook may end without reading its input
+    child.stdin.end(JSON.stringify(event));
+  });
+}
+
+export default function (pi) {
+  let reload = "reload-start";
+  let warned = false;
+
+  /** Advice: when a hook fails, say so once and let the request go on. */
+  async function advice(args, event, ctx) {
+    const result = await hook(args, event, ctx.cwd);
+    if (result.code === 0) return result.stdout.trim();
+    if (!warned && ctx.hasUI) ctx.ui.notify("Wayslate did not answer, so its rules were not added", "warning");
+    warned = true;
+    return "";
+  }
+
+  // The guard needs both folders, like `wayslate hooks install`. With only one it would look installed and check
+  // nothing, so every call is refused until the setup is complete.
+  if (root || state) {
+    pi.on("tool_call", async (event, ctx) => {
+      if (!root || !state) {
+        return { block: true, reason: "Set both WAYSLATE_PRODUCT_ROOT and WAYSLATE_GATE_STATE, or neither" };
+      }
+      const own = [join(agentDir, "extensions"), join(agentDir, "settings.json")];
+      const result = await hook(
+        ["tool-guard", "--root", root, "--state", state, ...own.flatMap((path) => ["--protect", path])],
+        { tool_name: event.toolName, tool_input: event.input, cwd: ctx.cwd },
+        ctx.cwd,
+      );
+      if (result.code === 0) return undefined;
+      return { block: true, reason: result.stderr.trim() || "Wayslate could not check this call, so it was refused" };
+    });
+  }
+
+  pi.on("session_start", () => {
+    reload = "reload-start";
+  });
+  pi.on("session_compact", () => {
+    reload = "reload-compact";
+  });
+
+  // Rules come back with the next prompt. After a compaction in the middle of a run, that is when the run ends.
+  pi.on("before_agent_start", async (event, ctx) => {
+    const parts = [];
+    if (reload) {
+      parts.push(await advice([reload], {}, ctx));
+      reload = "";
+    }
+    if (event.prompt) parts.push(await advice(["prompt-cards"], { prompt: event.prompt }, ctx));
+    const content = parts.filter(Boolean).join("\n\n");
+    return content ? { message: { customType: "wayslate", content, display: true } } : undefined;
+  });
+}

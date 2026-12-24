@@ -158,7 +158,7 @@ def register(commands):
     drafts.add_arguments(review)
     review.set_defaults(run=drafts.run)
 
-    scanning = actions.add_parser("scan-output", help="scan a diff, file names or a commit message for terms you must not publish")
+    scanning = actions.add_parser("scan-output", help="scan a diff, file names or a commit message for terms, card numbers and secrets")
     outputscan.add_arguments(scanning)
     scanning.set_defaults(run=outputscan.run)
 

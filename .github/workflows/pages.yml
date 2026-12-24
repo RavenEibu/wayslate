@@ -1,6 +1,6 @@
 name: Deploy Wayslate Documentation to GitHub Pages
 
-# The site links to raw files under the release tag, such as .../wayslate/v0.22.0/START_WITH_AI.md. Those links
+# The site links to raw files under the release tag, such as .../wayslate/v0.23.0/START_WITH_AI.md. Those links
 # return 404 until the tag exists, so nothing is published before it does.
 on:
   push:

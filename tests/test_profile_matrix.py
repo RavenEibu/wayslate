@@ -29,6 +29,12 @@ class Matrix(unittest.TestCase):
         self.assertEqual(size <= 1000, cell.size == "lite", size)
         self.assertEqual(cell.run("check", str(cell.workspace)).returncode, 0)
         self.assertEqual(cell.run("doctor", str(cell.workspace)).returncode, 0)
+        state = next(p for p in cell.workspace.iterdir() if p.name.lower() == "context.md")
+        state.write_text(state.read_text(encoding="utf-8") * 2, encoding="utf-8")
+        doubled = cell.run("check", str(cell.workspace))
+        self.assertEqual(doubled.returncode, 0, doubled.stderr)
+        for code in ("CONTEXT_FRONTMATTER_DUPLICATE", "CONTEXT_HEADING_DUPLICATE"):
+            self.assertIn(f"WARN {code}", doubled.stdout)
 
     @each_cell
     def test_rules_cards_reload_and_controls(self, cell):
@@ -54,6 +60,10 @@ class Matrix(unittest.TestCase):
             self.assertEqual(result.returncode, 1, (argv, result.stderr))
             self.assertNotIn("moonlight", (result.stdout + result.stderr).lower())
         self.assertEqual(cell.run("rules", "review-draft", stdin="nothing to see\n").returncode, 0)
+        (cell.home / "rules" / "controls.toml").unlink()  # the built-in list needs no setup
+        card = cell.run("rules", "scan-output", "--text", "-", stdin="paid with 4" + "1" * 15 + "\n")
+        self.assertEqual(card.returncode, 1, card.stderr)
+        self.assertRegex(card.stderr, r"message line 1 \[payment-card:[0-9a-f]{8}\]")
 
     @each_cell
     def test_a_request_with_no_project_gets_the_documented_command(self, cell):

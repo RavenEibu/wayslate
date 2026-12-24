@@ -121,3 +121,13 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Protected checkouts, commit format & verified slices | `--protect-repo` by resolved path and remote, non-consuming `gate check`, write classes, typed commit/branch format policy, and `slice` source verification | `tools/wayslate/receipts.py`, `tools/wayslate/agent_guard.py`, `tools/wayslate/write_gate.py`, `tools/context_slice.py` | `tests/test_protect_repo.py`, `tests/test_commit_format.py`, `tests/test_write_classes.py`, `tests/test_slice_repo.py` |
 | Command index, symlink sync & diagnostics | Need-to-command index in `route`, `sync --rules` through symlinks with confirmation, `PROFILE_FIT`, `copied/installed/connected` in `doctor`, and `wayslate selfcheck` | `tools/wayslate/command_index.py`, `tools/wayslate/sync.py`, `tools/profile_fit.py`, `tools/context_doctor.py`, `tools/wayslate/selfcheck.py` | `tests/test_command_index.py`, `tests/test_rules_through_links.py`, `tests/test_profile_fit.py`, `tests/test_selfcheck.py` |
 | Two-axis matrix & release policy | Lite/Full × installed/portable test matrix and docs, `docs/releasing.md`, offline `rollout --audit-release`, and published-release rollout gate | `tests/_matrix.py`, `docs/releasing.md`, `tools/wayslate/release_policy.py`, `tools/rollout_upgrade.py` | `tests/test_profile_matrix.py`, `tests/test_release_policy.py`, `tests/test_published_rollout.py` |
+
+## Added in `0.23.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Lite wording for small models | First reads in order, `Never invent missing values.`, `Seen once:` only for repeatable procedures, still at most 1,000 bytes with any opt-outs. Text from earlier releases is replaced, and personal lines stay | `tools/wayslate/floor.py`, `examples/personal-lite/` | `tests/test_021_profiles_and_help.py` |
+| Built-in output checks | `rules scan-output` finds payment cards (whole or masked), private keys and well-known tokens with no terms configured, and never shows the value | `tools/wayslate/outputscan.py` | `tests/test_output_scan.py` |
+| Structure of `CONTEXT.md` | `check` and `doctor` warn about a second frontmatter block or a repeated `##` heading | `tools/context_lint.py`, `tools/context_doctor.py` | `tests/test_context_structure.py` |
+| Starter rule cards | Four cards for frequent mistakes of small models | `templates/cards.toml` | `tests/test_starter_cards.py` |
+| pi adapter (unverified) | Extension that runs the guard, the cards and the reload. The guard also protects `.pi/`, and `PI_CODING_AGENT` marks an agent session | `clients/pi/`, `tools/wayslate/hook_clients.py` | `tests/test_pi_extension.py`, `tests/test_agent_guard.py` |
