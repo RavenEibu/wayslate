@@ -568,6 +568,7 @@ def diagnose(root):
                              path=path.relative_to(root).as_posix(), message=message, evidence=evidence))
 
     for check, category in [(lint.check_links, "links"), (lint.check_context_budgets, "budget"),
+                            (lint.check_state_structure, "structure"),
                             (lint.check_decisions, "decisions")]:
         for issue in check(root):
             report(issue["code"], category, Path(issue["path"]), issue["message"],

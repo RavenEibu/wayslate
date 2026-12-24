@@ -29,6 +29,12 @@ class Matrix(unittest.TestCase):
         self.assertEqual(size <= 1000, cell.size == "lite", size)
         self.assertEqual(cell.run("check", str(cell.workspace)).returncode, 0)
         self.assertEqual(cell.run("doctor", str(cell.workspace)).returncode, 0)
+        state = next(p for p in cell.workspace.iterdir() if p.name.lower() == "context.md")
+        state.write_text(state.read_text(encoding="utf-8") * 2, encoding="utf-8")
+        doubled = cell.run("check", str(cell.workspace))
+        self.assertEqual(doubled.returncode, 0, doubled.stderr)
+        for code in ("CONTEXT_FRONTMATTER_DUPLICATE", "CONTEXT_HEADING_DUPLICATE"):
+            self.assertIn(f"WARN {code}", doubled.stdout)
 
     @each_cell
     def test_rules_cards_reload_and_controls(self, cell):

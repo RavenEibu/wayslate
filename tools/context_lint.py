@@ -535,6 +535,80 @@ def check_links(root: Path) -> list[dict[str, str]]:
     return out
 
 
+# One tight `key: value` block between two `---` lines. A horizontal rule has a blank line or prose after it.
+FRONTMATTER_KEY_RE = re.compile(r"""["']?(\w[\w.-]*)["']?\s*:(?:\s|$)""")
+FRONTMATTER_MORE_RE = re.compile(r"\s*$|\s+\S|-\s|#(?!#)")  # blank, continued, list and comment lines
+SECTION_RE = re.compile(r" {0,3}##(?:[ \t]|$)")
+
+
+def _frontmatter_block(lines: list[str], start: int) -> tuple[int, set[str]] | None:
+    """Return (index after the closing `---`, keys) when a frontmatter block opens at `start`."""
+    if start + 1 >= len(lines) or lines[start].rstrip() != "---" or not FRONTMATTER_KEY_RE.match(lines[start + 1]):
+        return None
+    keys: set[str] = set()
+    for number in range(start + 1, len(lines)):
+        line = lines[number]
+        if line.rstrip() == "---":
+            return number + 1, keys
+        if key := FRONTMATTER_KEY_RE.match(line):
+            keys.add(key[1].casefold())
+        elif not FRONTMATTER_MORE_RE.match(line):
+            return None
+    return None
+
+
+def state_structure(text: str) -> list[tuple[str, str]]:
+    """Return (code, message) for each part of a state file that was added again instead of updated in place.
+
+    Fenced code and HTML comments are examples, not structure. `###` headings may repeat: `### Status` under every
+    section is normal.
+    """
+    lines = text.splitlines()
+    top = next((n for n, line in enumerate(lines) if line.strip()), 0)
+    first = _frontmatter_block(lines, top)
+    # The frontmatter is not Markdown, so a fence inside it does not open a code block in the rest.
+    body = first[0] if first else 0
+    prose = [""] * body + markdown_prose("\n".join(lines[body:])).split("\n")
+    found = []
+    number = body
+    while first and number < len(prose):
+        block = _frontmatter_block(prose, number)
+        if not block:
+            number += 1
+            continue
+        between = any(line.strip() for line in prose[body:number])
+        if first[1] & block[1] or not between:
+            found.append(("CONTEXT_FRONTMATTER_DUPLICATE",
+                          f"second frontmatter block at line {number + 1}, the first is at line {top + 1}; "
+                          "keep one, with the current values"))
+        number = block[0]
+    seen: dict[str, int] = {}
+    for number, line in enumerate(prose):
+        if not SECTION_RE.match(line):
+            continue
+        # The prose has code spans blanked, so take the title from the line as it was written.
+        title = " ".join(COMMENT_RE.sub("", lines[number]).strip()[2:].split())
+        opened = title.rstrip("#")
+        title = opened if opened.endswith(" ") else title  # `## NEXT ##` closes the heading, `## C#` does not
+        key = title.strip("*_: ").casefold()  # `## **Next:**` names the same section as `## NEXT`
+        if not key:
+            continue
+        if key in seen:
+            found.append(("CONTEXT_HEADING_DUPLICATE",
+                          f"heading {'## ' + title[:60]!r} at line {number + 1} repeats line {seen[key] + 1}; "
+                          "merge both sections and update the one that stays"))
+        seen.setdefault(key, number)
+    return found
+
+
+def check_state_structure(root: Path) -> list[dict[str, str]]:
+    """Warn when CONTEXT.md holds the same section or frontmatter twice, so a reader cannot tell which one is current."""
+    files = [p for p in root.iterdir() if p.name.casefold() == "context.md"] if root.is_dir() else []
+    files += root.glob("projects/*/context.md")
+    return [issue("WARN", code, path, message)
+            for path in sorted(files) if path.is_file() for code, message in state_structure(read(path))]
+
+
 def check_context_budgets(root: Path) -> list[dict[str, str]]:
     out = []
     bootstrap = root / "AI_BOOTSTRAP.md"
@@ -761,6 +835,7 @@ def main() -> int:
         check_tasks,
         check_links,
         check_context_budgets,
+        check_state_structure,
         check_secrets,
         check_local_user_paths,
     ):
