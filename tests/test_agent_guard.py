@@ -95,7 +95,7 @@ class AgentGuard(unittest.TestCase):
         self.assertTrue(self.check(call("Write", cwd="/elsewhere", file_path=".git/config")))
 
     def test_more_client_settings_are_protected(self):
-        for target in (".windsurf/rules/a.md", ".opencode/plugin/a.js", "opencode.json",
+        for target in (".windsurf/rules/a.md", ".opencode/plugin/a.js", ".pi/extensions/a.js", "opencode.json",
                        ".github/copilot-instructions.md"):
             self.assertTrue(self.check(call("Write", file_path=target)), target)
             self.assertTrue(self.check(call("Bash", command=f"echo x > {target}")), target)
@@ -124,13 +124,14 @@ class AgentGuard(unittest.TestCase):
 class ApproveRefusal(unittest.TestCase):
     def test_agent_environment_detection(self):
         for name in ("CLAUDECODE", "CODEX_SANDBOX", "T3CODE_THREAD_ID", "CLAUDE_CODE_ENTRYPOINT",
-                     "WAYSLATE_AGENT_SESSION"):
+                     "PI_CODING_AGENT", "WAYSLATE_AGENT_SESSION"):
             self.assertTrue(in_agent_session({name: "1"}), name)
         self.assertFalse(in_agent_session({"PATH": "/usr/bin", "HOME": "/home/x"}))
 
     def test_static_configuration_is_not_a_session(self):
         static = {"CODEX_HOME": "/home/x/.codex", "CLAUDE_CODE_USE_BEDROCK": "1",
-                  "CLAUDE_CODE_USE_VERTEX": "1", "CLAUDE_CODE_USE_FOUNDRY": "1"}
+                  "CLAUDE_CODE_USE_VERTEX": "1", "CLAUDE_CODE_USE_FOUNDRY": "1",
+                  "PI_CODING_AGENT_DIR": "/home/x/pi", "PI_OFFLINE": "1", "PI_HOME": "/opt/pi"}
         self.assertFalse(in_agent_session(static))
         for name in ("CODEX_THREAD_ID", "CODEX_HOME_EXTRA", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_USE_OTHER",
                      "T3CODE_THREAD_ID", "T3CODE_HOME", "GEMINI_CLI"):

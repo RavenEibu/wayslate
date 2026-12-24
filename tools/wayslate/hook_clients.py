@@ -7,6 +7,9 @@ written from the client's documentation and not yet checked against the installe
 claude: checked against a real settings file. codex: checked with `codex app-server` (`hooks/list`) in a throwaway
 CODEX_HOME: it reads hooks.json with the same shape, accepts these event names and trusts a hook only after the
 person approves it in Codex itself.
+
+pi has no row, because it has no JSON hook file: it loads JavaScript or TypeScript extensions. A row would write a table
+that pi ignores and report it as connected. clients/pi/ holds an extension that runs the same hooks instead.
 """
 import os
 from pathlib import Path
@@ -70,6 +73,8 @@ MARKERS = {
                "static_env": ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")},
     "codex": {"env_prefixes": ("CODEX_",), "settings": (".codex",), "static_env": ("CODEX_HOME",)},
     "gemini-cli": {"env": ("GEMINI_CLI",), "settings": (".gemini",)},
+    # Unverified: from pi's documentation. Only this exact name marks a session: people export other PI_ settings.
+    "pi": {"env": ("PI_CODING_AGENT",), "settings": (".pi",)},
     "t3code": {"env": ("T3CODE_THREAD_ID",), "env_prefixes": ("T3CODE_",)},
     "cursor": {"settings": (".cursor",)},
     "vscode": {"settings": (".vscode",)},
