@@ -294,6 +294,7 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertGreater(res["measured"][name], 0, name)
             self.assertLessEqual(res["measured"][name], maximum, name)
         self.assertGreaterEqual(res["measured"]["SKILLS_INDEX.md descriptions"], 36)
+        self.assertGreaterEqual(res["measured"][f"{release_audit.CATALOG_README} descriptions"], 1)
 
     def _ceiling_fixture(self, base: Path) -> Path:
         repo = base / "repo"
@@ -328,7 +329,7 @@ class ReleaseAuditTests(unittest.TestCase):
             self.assertIn("floor.render() is", grown)
             self.assertIn("floor.lite_bootstrap() is", grown)
             self.assertIn("Portable starter turn 1 is",
-                          errors_after("core/CORE_RULES.md", "\n", "\n" + "x" * 2_000 + "\n"))
+                          errors_after("core/CORE_RULES.md", "\n", "\n" + "x" * 32_000 + "\n"))
             self.assertIn("Lite Web prompt is",
                           errors_after("START_WITH_AI.md", "AI_BOOTSTRAP:\n", "AI_BOOTSTRAP:\n" + "x" * 10_000 + "\n"))
             self.assertIn("the Portable starter opens",
@@ -338,6 +339,11 @@ class ReleaseAuditTests(unittest.TestCase):
             for cut in (row[1][:60] + "...", row[1][:60] + "\u2026", row[1][:60]):
                 self.assertIn("description for diagnose", errors_after("SKILLS_INDEX.md", row[1], cut))
             self.assertIn("does not list diagnose", errors_after("SKILLS_INDEX.md", row[0] + "\n", ""))
+
+            catalog = release_audit.CATALOG_README
+            row = re.search(r"^\| `(wayslate/linux-ops-safety)` \| (.*) \|$", (repo / catalog).read_text(encoding="utf-8"), re.M)
+            self.assertIn(f"description for {row[1]}", errors_after(catalog, row[2], row[2][:60]))
+            self.assertIn(f"{catalog} does not list {row[1]}", errors_after(catalog, row[0] + "\n", ""))
 
     def test_examples_check_rejects_unexpected_warnings(self) -> None:
         def audit(name: str, line: str) -> list[str]:

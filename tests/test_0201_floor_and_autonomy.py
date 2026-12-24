@@ -226,12 +226,23 @@ class SkillTriggers(Base):
             if expected[0] == expected[-1] == '"':
                 expected = expected[1:-1]
             self.assertIn(f"| `{name}` | {expected} |", index)
-        # One pattern per section, plus the team skill that lives elsewhere.
+        # One pattern per section, the team skill that lives elsewhere, and the link to the optional catalog.
         self.assertEqual(index.count("https://raw.githubusercontent.com/"), 4)
         pattern = re.search(r"Raw URL pattern: `.*?/v[\d.]+/(\S+<skill>\S+)`", index)[1]
         self.assertTrue((ROOT / pattern.replace("<skill>", "learn")).is_file())
         exception = re.search(r"Exception: `cooperative-sync` is at `.*?/v[\d.]+/(\S+)`", index)[1]
         self.assertTrue((ROOT / exception).is_file())
+
+    def test_optional_catalog_has_its_own_page_outside_the_first_read(self):
+        index = (ROOT / "SKILLS_INDEX.md").read_text(encoding="utf-8")
+        catalog = (ROOT / build_skills_index.CATALOG_BASE / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(catalog, build_skills_index.build_catalog_readme())
+        self.assertIn(f"{build_skills_index.RAW_BASE}/{build_skills_index.CATALOG_BASE}/README.md", index)
+        for only_in_catalog in ("| `wayslate/linux-ops-safety` |", "| `mattpocock/` | 39 |", "| `pstack/` | 60 |"):
+            self.assertIn(only_in_catalog, catalog)
+            self.assertNotIn(only_in_catalog, index)
+        pattern = re.search(r"Raw URL pattern: `.*?/v[\d.]+/(\S+<catalog-id>\S+)`", catalog)[1]
+        self.assertTrue((ROOT / pattern.replace("<catalog-id>", "wayslate/linux-ops-safety")).is_file())
 
     def test_skills_list_prints_whole_descriptions(self):
         self.cli("init-home")

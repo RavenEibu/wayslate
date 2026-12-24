@@ -57,6 +57,9 @@ class McpServerUnitTests(unittest.TestCase):
         uris = {r["uri"] for r in res_list["result"]["resources"]}
         self.assertIn("wayslate://core/CORE_RULES.md", uris)
         self.assertIn("wayslate://skills/plan-change", uris)
+        catalog = "wayslate://modules/skills-learning/catalog/README.md"
+        self.assertIn(catalog, uris)
+        self.assertIn("wayslate/linux-ops-safety", mcp_server.read_resource(catalog)["contents"][0]["text"])
 
     def test_skills_slice_replay_and_traversal_rejection(self) -> None:
         listed = mcp_server.call_tool("wayslate_skills_list", {"include_catalog": True})

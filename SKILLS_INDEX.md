@@ -2,9 +2,7 @@
 
 Generated index of Wayslate's active skills and on-demand core specs. Read a skill's purpose here, then load its full `SKILL.md` only when a task needs it.
 
-- **In CLI (`pipx install wayslate`) or MCP (`wayslate mcp`):** all active skills and tools load automatically (`wayslate skills list`, `wayslate_skill_read`).
-- **In single-file Python sandboxes (`wayslate.pyz`):** run `python3 wayslate.pyz skills list` or `python3 wayslate.pyz mcp` with zero install.
-- **In pure web chats (no CLI, no MCP):** build the raw URL from the pattern in each section. Many web chats block links the user did not paste, so if you cannot fetch it, give the user the exact URL to paste.
+**In web chats (no CLI, no MCP):** build the raw URL from the pattern in each section. Many web chats block links the user did not paste, so if you cannot fetch it, give the user the exact URL to paste.
 
 ## Active Skills (36 portable `SKILL.md` modules)
 
@@ -51,23 +49,9 @@ Exception: `cooperative-sync` is at `https://raw.githubusercontent.com/RavenEibu
 | `why` | Explain why a piece of code, configuration or threshold is the way it is, reconstructing the decision from commit history, PRs and docs. Use for "why is it done like this" or when investigating past decisions. |
 | `workspace-hygiene` | Clean up after a task without losing work. Classify dirty checkouts, worktrees and scratch files, save what must survive, read it back, then remove only exact owned paths. Use when closing a task or for "clean up workspace", "prune worktrees" or "sync local clones". |
 
-## Inactive Skill Catalog (100 optional skills)
+## Optional Skill Catalog (100 inactive skills)
 
-Wayslate also bundles **100 optional catalog skills** under `modules/skills-learning/catalog/` (zero context cost until activated via `wayslate skills activate <id>`):
-
-| Pack | Skills | License |
-|---|---|---|
-| `wayslate/` | 1 | Apache-2.0 (Wayslate first-party) |
-| `mattpocock/` | 39 | MIT (third-party; `mattpocock/LICENSE`) |
-| `pstack/` | 60 | MIT (third-party; `pstack/LICENSE`) |
-
-### First-Party Optional Catalog Skills (Apache-2.0)
-
-Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/catalog/<catalog-id>/SKILL.md`
-
-| Catalog ID | Purpose and when to use it |
-|---|---|
-| `wayslate/linux-ops-safety` | Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs (setfacl), btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys. Activate when administering Linux hosts, storage, or automation infrastructure alongside plan-change. |
+Nothing in it loads until someone activates it. List: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/catalog/README.md`
 
 ## On-Demand Core Specifications
 
