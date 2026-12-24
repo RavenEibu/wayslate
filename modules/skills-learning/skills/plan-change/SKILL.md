@@ -7,6 +7,8 @@ description: Plan, dry-run, and review a non-trivial change before executing it.
 
 Serious mistakes come from unverified assumptions: a directory change that failed, a recursive operation on the wrong path, or a command chain that kept running after an error. State the plan, verify the facts, and check the blast radius before mutating anything.
 
+**No tools in this chat?** Say so in one line, work from what the user pasted, and give the exact command for anything that must be run or looked up. Report a result only after you saw its output.
+
 ## 1. Classify the change
 
 | Level | Examples | Requires |
@@ -43,4 +45,4 @@ Re-read the plan adversarially: where does each step actually run, what if a var
 
 ## 5. Verify and close
 
-Run the verification step, compare actual vs. expected state, and report in the human's language (`wayslate lang`). For published deploys, verify both the deploy job and a live check. Record mistakes or reusable findings with `learn`, and clean up scratch/worktrees with `workspace-hygiene`.
+Run the verification step, compare actual vs. expected state, and report in the user's language. For published deploys, verify both the deploy job and a live check. Record mistakes or reusable findings with `learn`, and clean up scratch/worktrees with `workspace-hygiene`.

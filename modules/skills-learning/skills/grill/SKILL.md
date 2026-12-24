@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Interview the user relentlessly about a plan, decision, or idea until there is shared understanding, working open design branches as a tree in batched frontier rounds with a recommended answer per question. Use for "grill me", "stress-test this idea", before a big design, or before turning a conversation into a spec.
+description: Interview the user relentlessly about one plan, design or idea, in rounds of numbered questions with a recommended answer each, until nothing is left open. Only when the user asks, for example "grill me", "stress-test this idea" or "interview me before the spec".
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,7 @@ Interview the user until you reach a shared understanding. Map it as a **design 
 - A question whose answer depends on another question still open belongs to a later round.
 - Each round of answers reshapes the tree: recompute the frontier and ask the next round.
 
-Format (in the user's language, `wayslate lang`):
+Format (in the user's language):
 
 ```
 Q1 — <title>: <question, with options if there are any>
@@ -29,10 +29,10 @@ Q1 — <title>: <question, with options if there are any>
 
 ## Facts vs. decisions
 
-Finding facts is your job, never the user's: if a question needs a fact from the environment (files, repos, tools, live state), look it up yourself or delegate the lookup. The decisions are the user's: put each one to them and wait.
+Finding facts is your job, never the user's: if a question needs a fact from the environment (files, repos, tools, live state), look it up yourself or delegate the lookup. With no tools, ask the user for those facts in a short separate list, and never describe a lookup you did not run. The decisions are the user's: put each one to them and wait.
 
 ## Done
 
-The session is done when the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. Do not act on it until the user confirms you share the same understanding. Then, if it should become a document, use `to-spec`.
+The session is done when the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. Do not act on it until the user confirms you share the same understanding. Then, if it should become a document, offer `to-spec` and let the user start it.
 
 Adapted from `grilling` / `grill-me` (mattpocock/skills, MIT).

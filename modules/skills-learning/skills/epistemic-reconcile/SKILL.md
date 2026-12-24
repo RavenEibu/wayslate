@@ -9,6 +9,8 @@ Treat a human correction as a belief update, not a reflex apology or an automati
 
 Core invariants: `USER_CORRECTION != MODEL_REGRESSION`; `ACKNOWLEDGED != RECONCILED`; `SCOPE_CORRECTION != EXECUTION_APPROVAL`; `RUNTIME_COUNTEREVIDENCE > PRIOR_SUCCESS`.
 
+**Fast path (most corrections):** one fact, name, date or preference was wrong. Say the corrected fact in one line, name what you had built on it, fix that, and redo the next step. Use the steps below only when a plan, a deliverable or an earlier "it works" rested on the old premise. The class names are for you: tell the user in plain words.
+
 ## Steps
 
 1. **Extract the proposition** that changed, not just the wording ("component A does not own flow B", "exclude X", "indentation is structural").
@@ -23,7 +25,7 @@ Core invariants: `USER_CORRECTION != MODEL_REGRESSION`; `ACKNOWLEDGED != RECONCI
 3. **Compute the propagation set** by dependency direction (not transcript recency): review active diagnosis, architecture model, plan, pending mutations, summaries, risk level, and task state; revise or strike every conclusion built on the invalidated premise.
 4. **Replay the next action** against the corrected model (`corrected_model + next_action -> still valid?`). If not, stop and replan instead of merely acknowledging the correction.
 5. **Check recurrence**: if the same superseded premise reappears later without new evidence, classify it as a `MODEL_REGRESSION` (propagation failure).
-6. **Persist or no-op**: record only reusable, verified, non-trivial lessons via `wayslate learn` (never the whole chat); otherwise keep local or no-op. Report to the human in their language (`wayslate lang`).
+6. **Persist or no-op**: record only reusable, verified, non-trivial lessons via `wayslate learn` (never the whole chat); otherwise keep local or no-op. Report to the human in the user's language.
 
 ## Known traps
 

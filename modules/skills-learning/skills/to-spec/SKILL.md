@@ -1,12 +1,12 @@
 ---
 name: to-spec
-description: Turn the current conversation and what you know of the codebase into a written spec (problem, solution, user stories, implementation and testing decisions, out of scope), without interviewing the user again. Use for "write the spec", "turn this into an issue", or after a `grill` session.
+description: Turn the current conversation into a written spec (problem, solution, user stories, implementation and testing decisions, out of scope) without interviewing the user again. Only when the user asks, for example "write the spec", "turn this into an issue", or after a grill session.
 disable-model-invocation: true
 ---
 
 # To spec
 
-Synthesize what was already discussed; do not interview the user again (use `grill` first if the understanding is not shared yet).
+Synthesize what was already discussed; do not interview the user again (suggest `grill` first if the understanding is not shared yet).
 
 ## Process
 

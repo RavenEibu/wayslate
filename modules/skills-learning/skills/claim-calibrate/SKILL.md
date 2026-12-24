@@ -7,7 +7,7 @@ description: Audit technical drafts, design docs, summaries, and knowledge candi
 
 Keep every material assertion at or below the strength, specificity, and scope proven by its evidence. Simplification may shorten wording; it must never strengthen certainty or breadth.
 
-Core invariants: `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`; `REQUIREMENT != SOURCE != DEPLOYMENT_REPORTED != DEPLOYED_IN_TARGET != ACTIVE_RUNTIME != OBSERVED_EFFECT`; `MECHANISM_EXISTS != ENFORCED`.
+Core invariants: `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`; `MECHANISM_EXISTS != ENFORCED`.
 
 ## Steps
 
@@ -26,7 +26,7 @@ Core invariants: `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`; `REQUIREMENT != SOURCE !
    - **Source vs causality**: versioned code supports a `test hypothesis` or bounded mechanism, never runtime causal proof without verified deployed identity and bounded runtime observation.
    - **Scope inflation**: one sample or implementation path is not a system-wide rule.
    - **Frontdoor enforcement**: policy prose or an unwired helper file is not enforced behavior without frontdoor wiring and a removal-failing test.
-5. **Stop** when every material claim is supported, explicitly qualified, or removed. Run extra discovery only if a stronger claim is materially required. Report findings in the human's language (`wayslate lang`).
+5. **Stop** when every material claim is supported, explicitly qualified, or removed. Run extra discovery only if a stronger claim is materially required. Report findings in the user's language.
 
 ## Known traps
 

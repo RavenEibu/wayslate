@@ -1,6 +1,6 @@
 ---
 name: explain-simply
-description: "Default communication baseline: explain plans, findings, and changes in plain everyday language without programming or tooling jargon while respecting the user's own professional vocabulary, and expand into explicit technical detail only when the user asks for more explanation. Always active as the default style; also invoke explicitly when something got too technical or before confirming a large change."
+description: Explain plans, findings and changes in plain everyday words, keep the user's own professional vocabulary, and give technical detail when they ask. This is the default style of every reply. Also use it when something got too technical or before confirming a large change.
 ---
 
 # Explain Simply (Plain Language by Default)

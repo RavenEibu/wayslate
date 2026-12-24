@@ -1,11 +1,13 @@
 ---
 name: skill-forge
-description: Proactively learn, forge, improve, and manage reusable skills across any domain (finance, personal life, architecture, writing, operations, software). Fire automatically whenever a procedure repeats twice, a skill causes a correction, a catalog skill fits an active need, unused skills accumulate, or the user asks to turn a workflow into a skill.
+description: Create, improve, activate and retire reusable skills in any domain, from finance to software. Fire automatically when a multi-step procedure repeats, a skill misses a step or causes a correction, a catalog skill fits, or unused skills pile up. Also for "turn this into a skill".
 ---
 
 # Skill forge
 
 A skill is a procedure the agent loads only when it applies. Your Wayslate home (`$WAYSLATE_HOME`) keeps a small set of **active** skills (`skills/`, linked into every provider) and a large **catalog** of inactive ones (`catalog/<source>/`, vendored from the sources the user chose). Skills earn their place by use: learn from lessons, pull from the catalog when a need appears, forge new ones when nothing fits, and retire what nobody uses.
+
+**No tools in this chat?** Then you cannot save anything, not even in memory. Print the text as one copy-ready block, and end with one line that says it is not saved and where the user should paste it.
 
 ## Proactive mode by default
 
@@ -52,6 +54,7 @@ wayslate apply <proposal>.patch --yes
 **Edit to an existing skill:** change a clone and turn the difference into a proposal.
 
 ```bash
+WAYSLATE_HOME="${WAYSLATE_HOME:-$HOME/.wayslate}"   # the default when it is not set
 git clone -q "$WAYSLATE_HOME" <temporary-folder>/clone
 # edit <temporary-folder>/clone/skills/<name>/SKILL.md
 git --no-pager -C <temporary-folder>/clone diff --output="$WAYSLATE_HOME/learning/proposals/<slug>.patch"

@@ -7,6 +7,8 @@ description: Diagnose bugs or performance regressions by first building a reprod
 
 Do not theorize or propose patches without a reproducible loop that has already failed with the exact symptom. If that loop does not exist, building it is the first job.
 
+**No tools in this chat?** Say so in one line, work from what the user pasted, and give the exact command for anything that must be run or looked up. Report a result only after you saw its output.
+
 ## Steps
 
 1. **Exact symptom.** Error message, observed vs. expected value, host, environment and current version or commit.
@@ -19,9 +21,9 @@ Do not theorize or propose patches without a reproducible loop that has already 
 
 ## Known traps
 
-- An identity or auth error in a guard (pre-push, CI) can come from the CLI tool the guard queries: check that tool first. For example, a forge CLI may ignore its config file unless permissions are `600`, while the guard only reports a missing identity; the CLI's auth-status command shows the real cause.
-- A CI pipeline stuck in `pending` or failed with `stuck_pending_no_matching_runners` is a runner problem, not code: inspect the job's `failure_reason` and runner availability first.
-- A tool that hides remote stderr (returning only a generic exit code) can mean an account or resource does not exist rather than a wrong credential: verify names read-only (never printing secrets) and check credential equality/length without echoing values.
+- An auth error in a guard (pre-push, CI) can come from the tool the guard calls. Run that tool's own status command first.
+- A CI job stuck in `pending` is a runner problem, not code.
+- A generic exit code from a remote tool can mean the account or resource does not exist. Check names read-only before blaming a credential, and never print one.
 - One failed access route is not proof that none exists: before telling the user you cannot read or verify something (or asking for screenshots or new access), search the workspace documentation and capability map for documented alternatives and try each once, without retry loops.
 
 Adapted from `diagnosing-bugs` (mattpocock/skills, MIT) and `principle-attack-the-premise` / `principle-fix-root-causes` (cursor/plugins, pstack, MIT).

@@ -26,7 +26,7 @@ Automatic stop hooks are **not installed automatically by default** — they req
 
 - Point your client's stop hook at `wayslate goal stop-hook --format <client-format>` (for example `--format generic` or the client-specific response format documented in `wayslate goal stop-hook --help`).
 - If your client also has a native goal evaluator that reads conversation output, run `wayslate goal check` and keep its output visible in the turn.
-- If your client has no stop hook configured, follow the explicit loop in step 3 manually — `wayslate goal check` enforces the same command and attempt budget everywhere.
+- If your client has no stop hook configured, follow the explicit loop in step 3 manually — `wayslate goal check` runs the same command everywhere and prints the count (`attempt 3/8`). It does not stop at the limit: when both numbers match, you stop and go to step 4.
 
 ## 3. Loop
 
@@ -46,4 +46,4 @@ Report: **BLOCKED**, what is missing, what was tried, and the last `wayslate goa
 
 ## 5. Close
 
-One line with the condition, the last `wayslate goal check` result, and the attempt in which it held. Log it with `wayslate route-log log` like any task.
+One line with the condition, the last `wayslate goal check` result, and the attempt in which it held. Log it with `wayslate route-log log` (full command in `providers`).

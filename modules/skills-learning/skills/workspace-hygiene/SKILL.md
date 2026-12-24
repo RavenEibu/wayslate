@@ -1,6 +1,6 @@
 ---
 name: workspace-hygiene
-description: Classify dirty checkouts and temporary scratch before cleanup, promote durable outputs with readback, inspect and apply exact-file cleanup manifests via wayslate clean, remove ephemeral worktrees safely, and sync canonical local clones. Use when closing a task, cleaning temp or worktree directories, finishing delegated edits, or for "clean up workspace", "prune worktrees", or "sync local clones".
+description: Clean up after a task without losing work. Classify dirty checkouts, worktrees and scratch files, save what must survive, read it back, then remove only exact owned paths. Use when closing a task or for "clean up workspace", "prune worktrees" or "sync local clones".
 ---
 
 # Workspace hygiene
@@ -11,7 +11,7 @@ Core invariants: `EPHEMERAL_WORKSPACE != CANONICAL_CONTEXT`; `CLEANUP_READY != C
 
 ## Steps
 
-1. **Inventory operation-owned paths**: inspect the exact-file cleanup plan with `wayslate clean --plan`, list linked worktrees (`git worktree list`), and inspect dirty/untracked files (`git status --short`). Never scan or prune outside paths owned by the current operation.
+1. **Inventory operation-owned paths**: list linked worktrees (`git worktree list`) and dirty or untracked files (`git status --short`). Never scan or prune outside paths owned by the current operation.
 2. **Classify every artifact before modifying or deleting it**:
    - `RETAIN_ACTIVE` — still needed by an open or interrupted operation; keep intact.
    - `PROMOTE_THEN_DELETE` — sole copy of durable state, evidence, or code; promote first.
@@ -19,8 +19,8 @@ Core invariants: `EPHEMERAL_WORKSPACE != CANONICAL_CONTEXT`; `CLEANUP_READY != C
    - `UNKNOWN_DO_NOT_DELETE` — unresolved ownership or downstream need; keep and flag.
 3. **Promote with verified readback**: persist only compact validated conclusions, evidence pointers, or accepted diffs to their canonical owner (never dump whole scratch folders), verify exact committed SHA or file readback, and only then reclassify the exact scratch path as `DELETE_NOW`.
 4. **Apply exact-file cleanup conservatively**:
-   - After promotion and readback pass, review `wayslate clean --plan` again and apply only when authorized with `wayslate clean --apply`.
-   - Before deleting a remote feature branch (even if a human says it was merged), inspect the target branch on the remote first so an unmerged PR is never closed accidentally. Confirm all commits are reachable from a named local/remote ref, create and verify a `git bundle --all` backup if anything is unpushed, then run plain `git worktree remove <exact-path>` (no `--force`). Block cleanup on dirty, locked, stale, or unreferenced worktrees.
+   - After promotion and readback pass, delete only the exact paths you listed, and only when authorized. `wayslate clean --plan` and `--apply` cover one case: files listed with their SHA-256 in `$WAYSLATE_HOME/.wayslate-state/ephemeral.json`. Nothing writes that list for you, so "No such file" means it does not apply here.
+   - Before deleting a remote feature branch (even if a human says it was merged), inspect the target branch on the remote first so an unmerged PR is never closed accidentally. Confirm all commits are reachable from a named local/remote ref, back up unpushed work with `git bundle create <file> --all` and `git bundle verify <file>`, then run plain `git worktree remove <exact-path>` (no `--force`). Block cleanup on dirty, locked, stale, or unreferenced worktrees.
 5. **Reconcile canonical local clones**: after edits made in a temporary worktree, scratch copy, or another host, fast-forward the canonical local clone (`git fetch && git merge --ff-only`) and verify any newly created repository is cloned canonically and registered if a workspace registry check exists.
 6. **Close with a bounded record** (`wayslate lang`): state owned paths, what was promoted and verified, what exact authorized paths were deleted, and what remains retained.
 

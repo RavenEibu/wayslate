@@ -73,7 +73,7 @@ The skill stays available on request. Core rules and your own rules cannot be tu
 | `blast-radius` | auto / manual | Find non-grep impact of risky changes and prove key safety facts with code |
 | `claim-calibrate` | auto / manual | Keep material claims at or below proven evidence layer, breadth, and contract wording |
 | `client-questionnaire` | auto / manual | Turn questions only an outside stakeholder can answer into a short, ready-to-send questionnaire |
-| `compact-capsule` | auto / manual | Compact overgrown task/project capsules under L01–L10 laws with 10-question re-entry |
+| `compact-capsule` | auto / manual | Shrink overgrown task or project state without losing decisions, then check that a new reader can resume |
 | `create-verification` | manual | Generate and test a local E2E verification skill for a project |
 | `deep-research` | auto / manual | Multi-source research with primary citations, counterarguments, and explicit gaps |
 | `diagnose` | auto / manual | Reproducible-failure-first debugging and root-cause isolation |
@@ -84,7 +84,7 @@ The skill stays available on request. Core rules and your own rules cannot be tu
 | `how` | auto / manual | Read-only architectural explanation of a subsystem from real code |
 | `improve` | auto / manual (`/improve`) | Distill inbox lessons into reviewable patches in `learning/proposals/` |
 | `learn` | auto / manual | Record verified, reusable lessons into `learning/inbox/` via `wayslate learn` |
-| `local-model-run` | auto / manual | Run `<=27B` local models with compact P0 prompts, early exit, 1-retry rollback, and state clearing |
+| `local-model-run` | auto / manual | Run small local models (about 4B to 35B) with short prompts, early exit, 1-retry rollback, and state clearing |
 | `objective` | auto / manual | Work toward a command-verified done condition via `wayslate goal` |
 | `one-by-one-triage` | auto / manual | Resolve what is certain first, then ask about the rest one item at a time |
 | `plan-change` | auto / manual | Classify risk, verify facts, dry-run, and review before modifying state |

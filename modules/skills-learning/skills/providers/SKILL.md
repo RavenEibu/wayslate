@@ -23,7 +23,9 @@ Read your personal provider/model mapping and capabilities from `$WAYSLATE_HOME/
 
 When starting a non-trivial task (more than a quick lookup or trivial edit), write one line before executing:
 
-`Triage: <type> · risk <low|high> · current <provider:model:level> -> <ok | down to <tier> | up to <tier> | split>`
+`Triage: debug · risk low · current local:qwen3.5-9b:none -> ok`
+
+Give the type, the risk (`low` or `high`), the current `provider:model:level`, and a verdict: `ok`, `down to` a tier, `up to` a tier, or `split`.
 
 Map each capability tier below to the concrete provider/model recorded in `$WAYSLATE_HOME/library.md`:
 
@@ -47,7 +49,7 @@ What to do per verdict:
 - **up to `<tier>`**: do not escalate unilaterally (it spends scarce budget/quota). State it in one line and ask the user; stay read-only until approved.
 - **split**: multi-stage task -> explore (`fast`) -> criteria (`balanced`/`frontier`) -> implement (`scoped coder`) -> independent review (`review-change`). Keep one writer per checkout.
 
-When closing the task, log the measured outcome (seconds, never blocks):
+When closing the task, log the measured outcome (seconds, never blocks). `--model` takes exactly three parts split by `:`, so write `ollama:qwen3.5-9b:none`, not `ollama:qwen3.5:9b`:
 
 ```bash
 wayslate route-log log --model <provider:model:level> --type <type> --risk <low|high> \
@@ -60,5 +62,5 @@ Judge `ok`, `oversized`, or `undersized` on evidence (attempts, rework), not imp
 
 Launch and coordinate other agents through whatever orchestration your environment provides (native subagents, an IDE/workspace orchestrator, MCP, or isolated terminal sessions). Keep one writer per checkout or worktree, run exploratory and review tasks in read-only or sandboxed modes where available, and never approve trust prompts, hooks, or elevated permissions on the user's behalf — if a delegated agent blocks waiting for human approval, report it and stop.
 
-- Before delegating or after a problem: search past lessons for the task type (`grep -ril "task: <type>" "$WAYSLATE_HOME/learning"`) and check the `learn` skill.
-- Write briefs to other agents in English; ask them to report to the human in the human's language (`wayslate lang`).
+- Before delegating or after a problem: search past lessons for the task type (`grep -ril "task: <type>" "${WAYSLATE_HOME:-$HOME/.wayslate}/learning"`) and check the `learn` skill.
+- Write briefs to other agents in English; ask them to report to the human in the user's language.

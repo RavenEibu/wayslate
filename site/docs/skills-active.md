@@ -152,7 +152,7 @@ Use benchmark-checklist. Check the claim that search is twice as fast. Compare t
 
 ### local-model-run
 
-Runs coding and reasoning tasks on small local models (<=27B) using compact P0 prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.
+Runs coding and reasoning tasks on small local models (about 4B to 35B) using short prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.
 
 ```text
 Use local-model-run. Fit the routing question into a small local model run. Keep exact project IDs.
