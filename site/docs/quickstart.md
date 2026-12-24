@@ -62,7 +62,7 @@ wayslate start ~/my-project
 
 The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:
 
-1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
+1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 102-skill optional catalog.
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
 1. Writes the workspace: `AI_BOOTSTRAP.md`, `RULES.md`, `context.md`, `CONTEXT.toml`, `README.md` and short adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Existing files are kept. Add `--full` or `--mode team` for `deployment.json` and starter templates.
 1. Builds the local search index and runs `wayslate check`.

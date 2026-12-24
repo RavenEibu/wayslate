@@ -49,7 +49,7 @@ Exception: `cooperative-sync` is at `https://raw.githubusercontent.com/RavenEibu
 | `why` | Explain why a piece of code, configuration or threshold is the way it is, reconstructing the decision from commit history, PRs and docs. Use for "why is it done like this" or when investigating past decisions. |
 | `workspace-hygiene` | Clean up after a task without losing work. Classify dirty checkouts, worktrees and scratch files, save what must survive, read it back, then remove only exact owned paths. Use when closing a task or for "clean up workspace", "prune worktrees" or "sync local clones". |
 
-## Optional Skill Catalog (100 inactive skills)
+## Optional Skill Catalog (102 inactive skills)
 
 Nothing in it loads until someone activates it. List: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/modules/skills-learning/catalog/README.md`
 

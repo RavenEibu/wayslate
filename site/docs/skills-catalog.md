@@ -1,6 +1,6 @@
-# Optional skill catalog (100)
+# Optional skill catalog (102)
 
-> Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+> Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
 
 HTML page: `skills-catalog.html`
 
@@ -12,7 +12,7 @@ HTML page: `skills-catalog.html`
 
 | Source Pack | Count | License | Focus Areas |
 | --- | --- | --- | --- |
-| `wayslate/` | 1 skill | Apache-2.0 (Wayslate first-party) | Optional domain-specific operational safety packs maintained directly in Wayslate (starting with Linux/shell/ACL/btrfs/Ansible safety checklists). |
+| `wayslate/` | 3 skills | Apache-2.0 (Wayslate first-party) | Optional procedures maintained directly in Wayslate: Linux and storage safety, several AI chats at the same time, and private documents with a cloud AI. |
 | `mattpocock/` | 39 skills | MIT (`mattpocock/LICENSE`) | Engineering workflows (20), productivity & interviewing (7), in-progress writing & architecture experiments (9), misc guardrails & scaffolding (3). |
 | `pstack/` | 60 skills | MIT (`pstack/LICENSE`) | 24 atomic engineering principles (`principle-*`), architecture & statecharts, formal & E2E verification, technical writing, TypeScript best practices, and interactive modes. |
 
@@ -36,6 +36,8 @@ Catalog path prefix `wayslate/`
 | Skill and source | When to use it |
 | --- | --- |
 | [`linux-ops-safety`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md) | Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys. |
+| [`peer-threads`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md) | Coordinate AI chats that work at the same time: one writer per file, short messages, corrections, and approvals that stay with you. |
+| [`scrub-rehydrate`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md) | Ask a cloud AI about a private document: replace the identities on your device, check the copy, send it after your yes, and restore the values locally. |
 
 ## Matt Pocock
 

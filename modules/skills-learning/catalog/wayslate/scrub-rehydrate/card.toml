@@ -1,0 +1,6 @@
+# Optional reminder for `scrub-rehydrate`. Copy it into rules/cards.toml of the workspace where you handle private
+# documents, and add phrases in your own language to `topics` (at most 8). It reminds. It cannot stop a paste.
+[[card]]
+id = "scrub-before-cloud"
+topics = ["anonymize", "anonymise", "de-identify", "pseudonymize", "redact", "rehydrate", "confidential document", "personal data"]
+text = "Private document: never open or paste the original in a cloud chat. Follow `scrub-rehydrate`: list and replace identifiers on this device, run its checks, and wait for the person's yes on the exact file. A clean scan does not mean safe, anonymous or compliant."

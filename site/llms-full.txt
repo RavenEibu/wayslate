@@ -1,7 +1,7 @@
 # Wayslate 0.23.1 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
-Inventory: 37 CLI commands, 36 active skills, 100 inactive catalog skills.
+Inventory: 37 CLI commands, 36 active skills, 102 inactive catalog skills.
 Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
@@ -75,8 +75,8 @@ Sections: Skills you can ask for today; What is a Wayslate skill?; How skills lo
 Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
 Sections: Which skill should I try first?; 1. Planning, Design & Requirements (6 skills); 2. Engineering, Debugging & Verification (9 skills); 3. Research, Explanation & Prose Quality (6 skills); 4. Continuity, Handoffs, Privacy & Teams (8 skills); 5. Self-Learning, Governance & Orchestration (7 skills)
 
-### Optional skill catalog (100) (`docs/skills-catalog.md`)
-Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+### Optional skill catalog (102) (`docs/skills-catalog.md`)
+Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
 Sections: How the catalog works; Catalog sources; How to activate or retire a catalog skill; Wayslate (first-party Apache-2.0); Matt Pocock; Pstack
 
 ## Storage

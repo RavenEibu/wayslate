@@ -34,7 +34,7 @@ When Git is available, initialization attempts to commit newly created home file
 │   ├── controls.toml        # Optional: terms to refuse, repositories to protect
 │   └── AGENTS.md            # Entry adapter referencing core.md + user.md
 ├── skills/                  # 36 active skills linked into AI providers
-├── catalog/                 # 100 inactive catalog skills (activate on demand)
+├── catalog/                 # 102 inactive catalog skills (activate on demand)
 ├── library.md               # Notes about your tools and models
 ├── learning/
 │   ├── inbox/               # Unreviewed lessons from wayslate learn
