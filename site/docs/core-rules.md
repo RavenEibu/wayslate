@@ -26,11 +26,11 @@ You can [turn automatic skills off](proactive-loop.md#choose-what-runs-on-its-ow
 
 1. **Language:** Global rules, skills, and inter-agent briefs stay in English. Default to `auto` language detection so the AI replies in whatever language you write. Leave workspace files in their declared language.
 1. **Route before loading:** Read `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `CONTEXT`) first, then load the smallest sufficient scope.
-1. **Evidence vs. authorization:** Start technical tasks in `MODE = READ_ONLY`: look, compare and explain, but change nothing. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`.
+1. **Evidence vs. authorization:** Start technical tasks in `MODE = READ_ONLY`: look, compare and explain, but change nothing. Enter `MODE = IMPLEMENT` only with bounded human approval, and keep `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. An assistant with no tools answers in words and never writes a tool call as text.
 1. **Plan before state changes:** Verify facts, classify risk, dry-run when possible, and ask for human approval before high-risk or irreversible mutations.
-1. **Proactive turn-by-turn continuity:** On every material turn (decision, status, blocker, artifact, next step), update `CONTEXT` before closing so tomorrow’s chat in any AI resumes cleanly. Write nothing on trivial Q&A.
+1. **Proactive turn-by-turn continuity:** On every material turn (decision, status, blocker, artifact, next step), update `CONTEXT` before closing so tomorrow’s chat in any AI resumes cleanly. Write nothing on trivial Q&A. An assistant that cannot write prints the update and says `TASK_CHECKPOINT_BLOCKED`.
 1. **Proactive self-learning and auto-skills:** Surface lessons, preferences, and repeated workflows (2+ times) directly in conversation (`SHADOW != HIDDEN`). Working alone, a plain “yes” saves the exact line. In a team, stage a proposal and apply it with `wayslate apply` or a pull request.
-1. **Privacy and secret hygiene:** Keep credentials and personal identifiers out of shared or public storage. Run `wayslate privacy-check` before exporting evidence.
+1. **Privacy and secret hygiene:** Keep credentials and personal identifiers out of shared or public storage. Run `wayslate privacy-check` before exporting evidence. When the assistant withholds a value, it names the kind and where it is kept, and never repeats the value, not even to explain.
 1. **Independent verification:** Run deterministic tools (`wayslate check`, `wayslate replay`, project tests) first, and cross-review changes with an independent model when risk justifies it.
 1. **Model routing discipline:** Pick the lowest sufficient layer and model (`wayslate plan`). Ask before escalating to a more expensive tier.
 

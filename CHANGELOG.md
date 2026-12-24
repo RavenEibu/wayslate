@@ -1,18 +1,39 @@
 # Changelog
 
-## Unreleased
+## 0.23.1
 
-Website and documentation only. The commands and the version stay at `0.23.0`.
+Tipo: PARCHE
 
+Clearer rules, hints and error messages, and an updated website. There are no new commands, options or settings.
+
+- **Rules for assistants:**
+  - The rules card in a new Full `AI_BOOTSTRAP.md` is also checked before a closing step. It tells an assistant with no tools to answer in words and never write a tool call as text (#3), one that cannot write to print the update and say `TASK_CHECKPOINT_BLOCKED` (#5), and one that withholds a value to name only its kind, also when it explains why (#7).
+  - Core rule 7 says the same about withheld values: name the kind and where it is kept, and never repeat the value.
+  - The starter card `update-context-in-place` names both `context.md` and `CONTEXT.md`, and tells the model to edit the one that exists and never create the other.
+- **Hints and error messages:**
+  - `wayslate ask --check` with no saved pack now says so and how to get one. Before, it printed a system error with the path of a file in your Wayslate home, also to MCP clients.
+  - `doctor` no longer tells you to run `start --profile lite` on a Full folder (`PROFILE_TOO_LARGE`), which `start` refuses. It suggests a new Lite folder. The hint for `HOOKS_NOT_CONNECTED` includes `--client`, which `hooks install` requires.
+  - The help of `ask --check`, `ask --read-only` and `index` says which pack is checked, that `--read-only` saves none, and what `build`, `update` and `stats` do.
+- **Small models:** the guides say what was tested, from 4B up, and no longer recommend Lite for 1B models.
 - **Website:**
   - Added the page "Connect your AI client": the five hooks, what is verified with each client, Codex approval, the limits of the tool guard, and the unverified pi extension.
-  - The start page and the guides describe two choices, size (Lite or Full) and way to run (installed or portable), instead of three profiles. The start page also explains the help for small models.
+  - The start page and the CLI quickstart show one table with two choices, size (Lite or Full) and way to run (in a chat, portable or installed), instead of three profiles. The start page also explains the help for small models.
   - Documented `[model]`, `[controls]`, `[commit_format]`, `rules/cards.toml`, `rules/controls.toml`, `PROFILE_TOO_LARGE`, the two `CONTEXT_*_DUPLICATE` warnings, `rollout --audit-release` and the published-release requirement.
   - Corrected what the evidence page says is enforced: the freshness and evidence checkers are separate tools that `wayslate replay` tests, and they do not block writes by themselves.
   - "Get started in a chat" shows the setup prompt without JavaScript and in its Markdown version. Links between Markdown pages reach the right heading.
   - Copying a shell example leaves out its comments, which some shells reject.
-- **Documentation fixes:** the count of 37 commands, the names `rules review-draft` and `rules scan-output`, the options that `hooks install` needs, when `sync --rules` follows a symbolic link, and that the installed tool guard does not check the commit format.
+- **Documentation fixes:** `context.md` and `CONTEXT.md` on Linux, `--read-only` compared with `--no-auto-update`, when to run `index build`, the count of 37 commands, the names `rules review-draft` and `rules scan-output`, the options that `hooks install` needs, when `sync --rules` follows a symbolic link, and that the installed tool guard does not check the commit format.
 - **Site builder:** `tools/site/build.py` writes the version on the start page and in `app.js`, and `--check` also compares the header, footer and search box of the hand-written pages. The release audit reads the version from the generated `site/docs/about.html`.
+- **Upgrade notes:**
+  - No migration is needed. Run `wayslate upgrade` to refresh `rules/core.md` in your Wayslate home. Lite workspaces do not change.
+  - An existing Full workspace keeps its own `AI_BOOTSTRAP.md`. To get the new card, replace these four lines under `## Action-time rules card` by hand. If your file says `CONTEXT.md` in rule 5, keep that name:
+
+    ```text
+    Recheck before a write, commit, push, pull request, external message, handoff or closing step.
+    3. Start in `MODE = READ_ONLY` (formerly `MODE = AUDIT`). EVIDENCE != AUTHORIZATION. With no tools attached, answer in words and never write a tool call as text (`CORE_RULES` #3).
+    5. Refresh `context.md` on material turns. Leave Q&A turns with zero commits. If you cannot write, print the update and say `TASK_CHECKPOINT_BLOCKED` (`CORE_RULES` #5).
+    7. Scan outgoing changes for secrets, private data and forbidden markers. If you withhold a value, name only its kind, also when you explain why (`CORE_RULES` #7).
+    ```
 
 ## 0.23.0
 

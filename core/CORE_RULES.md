@@ -52,6 +52,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 - Never write secrets, tokens, credentials, personal identifiers, or private state into shared or public repositories, lessons, or receipts.
 - Run secret and privacy checks (`wayslate privacy-check`, `wayslate check`) before persisting or sharing artifacts.
 - Keep private state separated from shared context; never use a shared folder as a privacy boundary.
+- When you withhold a value, name its kind and where it is kept. Never repeat the value later in the reply, not even to explain what you withheld.
 
 ## 8. Independent verification
 

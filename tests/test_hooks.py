@@ -107,6 +107,10 @@ class HookInstall(unittest.TestCase):
         findings = {f["id"]: f for f in diagnose_home(home) if f["id"].startswith("HOOKS_")}
         self.assertIn("HOOKS_NOT_CONNECTED", findings)
         self.assertIn("portable", findings["HOOKS_NOT_CONNECTED"]["message"])
+        hint = findings["HOOKS_NOT_CONNECTED"]["evidence"]
+        self.assertIn("wayslate hooks install --client claude --dry-run", hint)
+        named = hint.split("wayslate ")[-1].split()  # the command it names works
+        self.assertEqual(invoke(*named, "--config", str(self.config), env=self.env), 0)
         archive = self.base / "wayslate.pyz"
         build_zipapp.build_zipapp(archive)
         data = json.loads(self.config.read_text())

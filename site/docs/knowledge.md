@@ -60,6 +60,8 @@ Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files wit
 | `--no-auto-update`, or `auto_update = false` | Only when you run `wayslate index update` | The receipt only |
 | `--read-only` | Never | Nothing in the home or your files |
 
+To check the answer later with `--check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command [has no pack to read](troubleshooting.md#no-saved-evidence-pack). A server started with `mcp --read-only` keeps its packs in memory until it stops.
+
 All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first `[roots.*]` table:
 
 ```text
@@ -78,7 +80,7 @@ Passages that look like a password, token or key never enter the index, includin
 
 ## 3. How chunking, ranking, and 1-hop expansion work
 
-- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and reports that a rebuild is needed.
+- **Disposable index:** Stored in gitignored `.wayslate-state/index.sqlite`. Delete it anytime and run `wayslate index build` to reconstruct it atomically. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and stops if the index is missing or needs a rebuild.
 - **Chunking rules:** Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.
 - **Ranker & 1-hop graph expansion:** Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (`relation: EXPLICIT`).
 - **Byte budget:** Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. The default is 4,096, or 2,048 in a [Lite workspace](quickstart.md#lite-the-smallest-workspace). `--tokens N` overrides `--budget` with an estimate of four bytes per token.

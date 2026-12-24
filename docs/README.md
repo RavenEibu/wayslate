@@ -13,7 +13,7 @@ Choose the path that matches how you use it. Every level builds on the same file
 | Profile | Best for | Guide |
 |---|---|---|
 | **Wayslate Portable** | Web chats. A starter of three files (at most 32,000 bytes) or one self-contained Lite Web prompt (at most 10,000 bytes) | [`START_WITH_AI.md`](../START_WITH_AI.md) |
-| **Wayslate Lite** | Small personal projects and local models of 1B to 4B. Four files, six automatic skills, 2,048 bytes of evidence per question | [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
+| **Wayslate Lite** | Small personal projects and small local models (tested from 4B up, not recommended at 1B). Four files, six automatic skills, 2,048 bytes of evidence per question | [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
 | **Wayslate Full** | Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | [Start in one command](cli.md#start-in-one-command-wayslate-start) |
 
 One file format serves all three. `wayslate start DIR` adopts a Portable folder, and `--profile full` upgrades a Lite one.
@@ -68,7 +68,7 @@ One file format serves all three. `wayslate start DIR` adopts a Portable folder,
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 37 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, and `0.23.0` additions to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, and `0.23.0` additions and the `0.23.1` fixes to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 

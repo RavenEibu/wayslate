@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.0</span>
+    <span>Wayslate 0.23.1</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.0</div>
+      <div class="side-version">Wayslate 0.23.1</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -181,6 +181,7 @@ wayslate index stats</code></pre>
           </tbody>
         </table>
       </div>
+      <p>To check the answer later with <code>--check</code>, use <code>--no-auto-update</code>: it leaves the index alone and still saves the receipt. <code>ask --read-only</code> saves none, so a later <code>--check</code> command <a href="troubleshooting.html#sec-no-saved-evidence-pack">has no pack to read</a>. A server started with <code>mcp --read-only</code> keeps its packs in memory until it stops.</p>
       <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first <code>[roots.*]</code> table:</p>
       <div class="code-block">
         <div class="code-head"><span>TOML // ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>COPY</button></div>
@@ -193,7 +194,7 @@ wayslate index stats</code></pre>
       <p>Passages that look like a password, token or key never enter the index, including web addresses with a user name and password. The command says how many were left out, without showing them.</p>
       <h2 id="sec-3-how-chunking-ranking-and-1-hop-expansion-work">3. How chunking, ranking, and 1-hop expansion work</h2>
       <ul>
-        <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and reports that a rebuild is needed.</li>
+        <li><strong>Disposable index:</strong> Stored in gitignored <code>.wayslate-state/index.sqlite</code>. Delete it anytime and run <code>wayslate index build</code> to reconstruct it atomically. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and stops if the index is missing or needs a rebuild.</li>
         <li><strong>Chunking rules:</strong> Hidden paths, symlinks, binary files, and files over 2,000,000 bytes are skipped. Headings and blank lines delimit chunks; each chunk carries a 1-based line range, mtime, base Git commit, visibility, and evidence class.</li>
         <li><strong>Ranker &amp; 1-hop graph expansion:</strong> Uses SQLite FTS5 BM25 (with a stdlib Python BM25 fallback). Restricted searches build a temporary visible FTS corpus so private term frequencies never leak into shared rankings. For up to 20 lexical hits, expansion follows explicit outgoing Markdown links, file paths, and line citations by one hop (<code>relation: EXPLICIT</code>).</li>
         <li><strong>Byte budget:</strong> Charges 1 unit per UTF-8 byte of each serialized chunk (including citation and provenance), working deterministically without a model tokenizer. The default is 4,096, or 2,048 in a <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite workspace</a>. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>

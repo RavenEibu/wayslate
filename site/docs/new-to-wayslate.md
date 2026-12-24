@@ -138,7 +138,7 @@ Teaching your workspace should take seconds:
 What this page describes needs only a chat and a folder. If you want more later, there are two separate choices. All of them use the same files, so you can change your mind:
 
 - **Size:** **Lite** is four short files for one person or a small model. **Full** is for several projects and teams.
-- **How you run it:** **installed**, as a command in your terminal, or **portable**, with nothing to install. A chat is portable.
+- **How you run it:** in a **chat**, as on this page; **portable**, with the single file `wayslate.pyz` and nothing to install; or **installed**, as a command in your terminal.
 
 [Compare the options](quickstart.md#choose-a-size-and-a-way-to-run-it).
 

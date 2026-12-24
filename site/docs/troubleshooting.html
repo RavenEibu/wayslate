@@ -52,11 +52,11 @@
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.0</span>
+    <span>Wayslate 0.23.1</span>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.0</div>
+      <div class="side-version">Wayslate 0.23.1</div>
       <div class="side-group">
         <div class="side-group-title">Getting started</div>
         <ul class="side-list">
@@ -150,6 +150,13 @@ wayslate route --root . --check</code></pre>
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack</h2>
+      <p><code>wayslate ask --check</code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
+      <ul>
+        <li>Ask the question first, then check the answer.</li>
+        <li><code>ask --read-only</code> saves no pack. Ask again without it. Use <code>--no-auto-update</code> if you only want to leave the index alone.</li>
+        <li>Use <code>--shared</code> on both commands or on neither.</li>
+      </ul>
       <h2 id="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</h2>
       <ol>
         <li>In a chat, say &ldquo;Check RULES and try again.&rdquo; Long chats lose track of early instructions, so start a fresh one if it happens again.</li>
@@ -170,7 +177,7 @@ wayslate route --root . --check</code></pre>
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>
         <li><code>not-installed</code>: preview <code>wayslate hooks install --client CLIENT --dry-run</code> and then install.</li>
-        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Install again with the right path.</li>
+        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install --client CLIENT --dry-run</code> with the right path and install again.</li>
         <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file, and draft review needs <code>deny_terms</code>.</li>
       </ul>
       <p>The pi extension never appears in this list. See <a href="client-hooks.html#sec-pi-unverified">Connect your AI client</a>.</p>
@@ -179,7 +186,7 @@ wayslate route --root . --check</code></pre>
       <h2 id="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</h2>
       <p>Restart the app after you upgrade Wayslate. A running MCP server keeps the code it started with.</p>
       <h2 id="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</h2>
-      <p>The folder has the same file under two spellings, such as <code>context.md</code> and <code>CONTEXT.md</code>. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again.</p>
+      <p>The folder has the same file under two spellings, such as <code>context.md</code> and <code>CONTEXT.md</code>. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again. On Linux they are two different files, so an assistant can create the second one by mistake. Full uses <code>context.md</code>. Lite and chat workspaces use <code>CONTEXT.md</code>.</p>
       <h2 id="sec-rules-add-says-there-is-no-terminal"><code>rules add</code> says there is no terminal</h2>
       <p>An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with <code>--yes</code>, or run it yourself in a terminal and answer the question.</p>
       <p><code>wayslate review decide</code> works the same way: it prints the exact decision, and <code>--yes</code> means that a person already agreed to it.</p>
@@ -202,6 +209,7 @@ wayslate route --root . --check</code></pre>
         <li><a href="#sec-my-project-looks-empty" class="" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
         <li><a href="#sec-no-chunks-or-missing-results" class="" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
         <li><a href="#sec-stale-or-citations-valid-is-false" class="" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+        <li><a href="#sec-no-saved-evidence-pack" class="" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
         <li><a href="#sec-the-assistant-ignores-a-rule" class="" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
         <li><a href="#sec-profile-too-large" class="" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
         <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" class="" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>

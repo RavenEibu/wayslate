@@ -43,7 +43,7 @@ A cloud assistant still sees what you share with it. See [what leaves your devic
 
 Two choices that do not depend on each other. Every combination uses the **same file format**, so you can start small and grow in the same folder.
 
-- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small windows (models of about 1B to 4B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
+- **Size: Lite or Full.** It follows the project and the model. Lite is four short files for one person and for small local models (tested from 4B up, not recommended at 1B). Full is for several projects, teams and larger windows. Declare your model's window in `[model] context_tokens` and `wayslate doctor` says whether the first read fits.
 - **How to run it: installed or portable.** Installed means the `wayslate` command. Portable needs no installation, no network and no local AI: run the single file `python3 wayslate.pyz ...` (every command, hook and check works from it), or paste a prompt into any chat (no commands, only the rules and the files).
 
 | | Installed | Portable (nothing to install) |
@@ -59,7 +59,7 @@ The older names below are starting points on those two choices: **Portable** is 
 
 | | **Wayslate Portable** | **Wayslate Lite** | **Wayslate Full** |
 |---|---|---|---|
-| **Best for** | Web chats, with nothing to install | Small personal projects and local models of 1B to 4B | Several projects, teams, MCP, storage connectors and rollouts |
+| **Best for** | Web chats, with nothing to install | Small personal projects and small local models (tested from 4B up, not recommended at 1B) | Several projects, teams, MCP, storage connectors and rollouts |
 | **Start with** | [Paste one prompt](#option-a-start-in-any-web-chat-no-terminal-required) | `wayslate start DIR --profile lite` | `wayslate start DIR` |
 | **What the AI reads first** | Three files, at most 32,000 bytes. Or the [Lite Web prompt](START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | An `AI_BOOTSTRAP.md` of at most 1,000 bytes | `AI_BOOTSTRAP.md`, `RULES.md` and the active context |
 | **Files created** | Five items in your storage | Four files | The workspace, client adapters, and team files on request |
@@ -129,9 +129,9 @@ Paste this **general-purpose prompt** (in **any language**) into **any AI client
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.23.1/SKILLS_INDEX.md
 ```
 
 > Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
@@ -257,7 +257,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.23.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 37 in total) with two independent choices over one file format (size: Lite or Full; way to run: installed or portable), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, portable client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus an unverified `clients/pi/` extension, prompt rule cards (`rules card`), start/compaction reload (`rules reload`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key and token detection), protected-repository receipts (`gate approve`, `gate guard --protect-repo`) and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.23.1` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 37 in total) with two independent choices over one file format (size: Lite or Full; way to run: installed or portable), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, portable client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus an unverified `clients/pi/` extension, prompt rule cards (`rules card`), start/compaction reload (`rules reload`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key and token detection), protected-repository receipts (`gate approve`, `gate guard --protect-repo`) and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 100 optional catalog skills, a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

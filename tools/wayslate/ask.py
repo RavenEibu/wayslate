@@ -31,7 +31,7 @@ def register(commands):
     parser.add_argument("question", nargs="?")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", type=Path, metavar="FILE",
-                      help="check the citations in an answer file, or in standard input with -")
+                      help="check the citations in an answer file, or in standard input with -, against the last saved pack")
     mode.add_argument("--feedback", choices=["miss"])
     parser.add_argument("--record-gap", action="store_true", help="with --check, record a retrieval-gap lesson when citations fail")
     parser.add_argument("--budget", type=positive_int,
@@ -40,7 +40,8 @@ def register(commands):
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
-                        help="never write the index or the pack receipt; fail if the index needs a rebuild")
+                        help="never write the index or the pack receipt, so a later --check command cannot use this pack; "
+                             "fail if the index is missing or needs a rebuild")
     parser.add_argument("--no-auto-update", action="store_true",
                         help="do not refresh the index first; changed files are reported as STALE")
     parser.set_defaults(run=run)
@@ -107,7 +108,14 @@ def run(args):
                 raise ValueError("use --check with an answer file only")
             saved = _read_only_packs.get(receipt) if read_only else None
             if saved is None:
-                saved = json.loads(receipt.read_text(encoding="utf8"))
+                try:
+                    raw = receipt.read_text(encoding="utf8")
+                except FileNotFoundError:
+                    # Without the path: an MCP client sees this message.
+                    raise ValueError("no saved evidence pack for this audience. Ask the question first, with "
+                                     "`wayslate ask` or wayslate_ask, and keep the same --shared choice. "
+                                     "`wayslate ask --read-only` saves none") from None
+                saved = json.loads(raw)
             rows, _ = projection(db, configured, audience)
             by_name = {r.name: r for r in configured}
             revisions = {}

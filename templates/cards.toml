@@ -21,7 +21,7 @@ text = "Use only numbers, dates and names that a file or the person gave you. If
 [[card]]
 id = "update-context-in-place"
 topics = ["context", "context.md", "save progress", "where we left off", "next step", "wrap up", "remember this", "update the notes"]
-text = "Edit CONTEXT.md in place: change the lines that are out of date and never add a second copy at the end. Keep one block between the `---` lines at the top and one section for each `##` heading. Update NEXT. Then read the whole file back and check it."
+text = "Edit the context file that exists, `context.md` or `CONTEXT.md`, in place and never create the other: change the lines that are out of date and never add a second copy at the end. Keep one block between the `---` lines at the top and one section for each `##` heading. Update NEXT. Then read the whole file back and check it."
 
 [[card]]
 id = "seen-once-is-for-procedures"

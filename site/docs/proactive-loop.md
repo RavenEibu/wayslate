@@ -58,13 +58,16 @@ This is the instruction assistants follow. You do not need to learn it:
 ```text
 1. ENTRY       Read AI_BOOTSTRAP + RULES + CONTEXT (only the active scope)
 2. LANGUAGE    Detect your language automatically (default: auto); global rules stay in English
-3. WORK        Answer or execute using live storage with citations
+3. WORK        Answer or execute using live storage with citations.
+               Recheck the short rules card before a write, a message, a handoff or a closing step.
 4. TURN DELTA  Check CONTEXT freshness and update status/blockers/next-step in place.
                If storage is read-only (CHAT_ONLY), emit a copy-ready delta (TASK_CHECKPOINT_BLOCKED).
                If trivial read-only Q&A -> write nothing (NO-OP).
 5. PROACTIVE   Notice a correction, preference, or repeated workflow (2+ times)?
    IMPROVE     Offer in plain language to save it to RULES or forge/update a SKILL.
 ```
+
+If your assistant says `TASK_CHECKPOINT_BLOCKED`, it could not save. Copy the update it printed into `CONTEXT` yourself.
 
 ## Real user cases
 

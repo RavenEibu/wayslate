@@ -157,6 +157,31 @@ class TestSingleSource(unittest.TestCase):
         self.assertIn(json.dumps(prompt.splitlines()[0]), (ROOT / "site/js/app.js").read_text(encoding="utf-8"))
 
 
+class TestProfileMatrix(unittest.TestCase):
+    def test_the_start_page_and_the_quickstart_show_one_table_of_size_by_way_to_run(self):
+        for name in ("site/index.html", "site/src/pages/quickstart.html"):
+            page = (ROOT / name).read_text(encoding="utf-8")
+            tables = [table for table in re.findall(r"<table>.*?</table>", page, re.S) if "<strong>Lite</strong>" in table]
+            with self.subTest(name):
+                self.assertEqual(len(tables), 1)
+                head, *rows = [[re.sub(r"<[^>]+>", "", cell) for cell in re.findall(r"<t[hd]>(.*?)</t[hd]>", row, re.S)]
+                               for row in re.findall(r"<tr>(.*?)</tr>", tables[0], re.S)]
+                self.assertEqual(head, ["Size", "In a chat (no terminal)", "Portable (wayslate.pyz)", "Installed (wayslate)"])
+                self.assertEqual([len(row) for row in rows], [4, 4])
+                for (size, chat, portable, installed), label in zip(rows, ("Lite", "Full")):
+                    self.assertTrue(size.startswith(label))
+                    self.assertIn("Paste", chat)
+                    self.assertEqual(portable, f"python3 wayslate.pyz {installed.removeprefix('wayslate ')}")
+                    self.assertEqual("--profile lite" in installed, label == "Lite")
+
+    def test_no_public_page_recommends_a_1b_model(self):
+        pages = [ROOT / "README.md", *(ROOT / "docs").glob("*.md"), ROOT / "site/index.html", ROOT / "site/llms.txt",
+                 *(ROOT / "site/docs").glob("*.md")]
+        for page in pages:
+            with self.subTest(page.name):
+                self.assertIsNone(re.search(r"\b1B(?: to |-)4B\b", page.read_text(encoding="utf-8")))
+
+
 @unittest.skipUnless(shutil.which("node"), "Node required to run the copy button's code")
 class TestCopiedCommands(unittest.TestCase):
     def copied(self, *sources):

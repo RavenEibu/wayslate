@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
 import profile_fit  # noqa: E402
+from tests._env import isolated_env  # noqa: E402
 from tools.context_doctor import diagnose  # noqa: E402
 
 
@@ -45,6 +46,23 @@ class Fit(unittest.TestCase):
         self.assertIn("--profile lite", found["PROFILE_TOO_LARGE"]["message"])
         lite = workspace(self.base / "c", "lite", 400, extra=300)
         self.assertNotIn("--profile lite", self.ids(lite)["PROFILE_TOO_LARGE"]["message"])
+
+    def test_the_advice_for_a_full_folder_is_a_new_one_because_start_refuses_to_shrink_it(self):
+        message = self.ids(workspace(self.base / "b2", "full", 400, extra=300))["PROFILE_TOO_LARGE"]["message"]
+        self.assertIn("create a new Lite folder", message)
+        self.assertIn("wayslate start NEW_DIR --profile lite", message)
+        self.assertNotIn("start the folder again", message)
+        env = isolated_env(self.base / "account")
+
+        def start(folder, *arguments):
+            return subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), "start", str(folder), "--yes",
+                                   "--no-sync", *arguments], cwd=self.base, env=env, capture_output=True, text=True)
+
+        self.assertEqual(start(self.base / "grown").returncode, 0)
+        refused = start(self.base / "grown", "--profile", "lite")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("Use a new folder for a Lite workspace", refused.stderr)
+        self.assertEqual(start(self.base / "small", "--profile", "lite").returncode, 0)
 
     def test_nothing_is_said_without_a_declared_window_and_nothing_is_inferred(self):
         self.assertEqual(self.ids(workspace(self.base / "d", "full")), {})

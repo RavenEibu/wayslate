@@ -138,7 +138,9 @@ def save_vectors(cache):
 
 def register(commands):
     parser = commands.add_parser("index", help="maintain the local knowledge index")
-    parser.add_argument("action", choices=("build", "update", "stats"))
+    parser.add_argument("action", choices=("build", "update", "stats"),
+                        help="build: recreate it from scratch; update: read what changed and accept new roots; "
+                             "stats: show counts")
     parser.set_defaults(run=run)
 
 

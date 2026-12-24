@@ -100,6 +100,22 @@ class ProactiveLoopDocsTests(unittest.TestCase):
         card_refs = set(re.findall(r"`CORE_RULES` #(\d+)", match.group(1)))
         self.assertEqual(card_refs, core_nums, "Action-time rules card must map 1:1 to CORE_RULES.md headings")
 
+    def test_rules_card_covers_closing_steps_missing_tools_blocked_writes_and_withheld_values(self) -> None:
+        template = (ROOT / "core" / "AI_BOOTSTRAP.template.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(template.encode("utf-8")), 5_500)
+        card = template.split("## Action-time rules card\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("handoff or closing step.", card)
+        rules = dict(re.findall(r"^(\d+)\. (.*)$", card, re.M))
+        self.assertEqual(list(rules), [str(number) for number in range(1, 10)])
+        self.assertIn("With no tools attached, answer in words and never write a tool call as text", rules["3"])
+        self.assertIn("If you cannot write, print the update and say `TASK_CHECKPOINT_BLOCKED`", rules["5"])
+        self.assertIn("If you withhold a value, name only its kind, also when you explain why", rules["7"])
+        for number, rule in rules.items():
+            self.assertTrue(rule.endswith(f"(`CORE_RULES` #{number})."), rule)
+        core_rules = (ROOT / "core" / "CORE_RULES.md").read_text(encoding="utf-8")
+        privacy = core_rules.split("\n## 7. ", 1)[1].split("\n## 8. ", 1)[0]
+        self.assertIn("Never repeat the value later in the reply, not even to explain what you withheld.", privacy)
+
 
 if __name__ == "__main__":
     unittest.main()

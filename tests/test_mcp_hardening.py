@@ -120,6 +120,16 @@ class PolicyTests(Fixture):
         self.assertTrue(self.call("ask_check", draft_text="A needle [other].", shared=True)[0])
         self.assertEqual(tree(self.home), before)
 
+    def test_a_check_with_no_earlier_question_explains_it_without_a_path(self):
+        self.populate()
+        for arguments in ({}, {"shared": True}):
+            error, text = self.call("ask_check", draft_text="Claim [x].", **arguments)
+            self.assertTrue(error)
+            self.assertIn("no saved evidence pack", text)
+            self.assertIn("wayslate_ask", text)
+            for leaked in ("Errno", "last-pack-", ".wayslate-state", str(self.base)):
+                self.assertNotIn(leaked, text)
+
     def test_shared_only_hides_private_material_everywhere(self):
         self.populate()
         self.enterContext(contextlib.chdir(self.base / "vault"))
