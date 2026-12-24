@@ -454,7 +454,7 @@ def check_hooks(home_dir, report, workspace=None):
         else:
             report("HOOKS_NOT_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Hooks are {result['state']}; the {modes} launcher may be missing",
-                   "run wayslate hooks status, then wayslate hooks install --dry-run", "WARN")
+                   f"run wayslate hooks status, then wayslate hooks install --client {entry['client']} --dry-run", "WARN")
 
 
 def check_home_learning(home_dir, report):

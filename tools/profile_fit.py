@@ -55,7 +55,8 @@ def assess(root: Path, home: Path | None = None) -> list[dict]:
         return [{**base, "id": "PROFILE_FIT", "severity": "INFO",
                  "message": f"The {profile} profile fits a {window}-token window ({tokens} of {limit} tokens)"}]
     advice = ("trim RULES.md and CONTEXT.md, or use a larger window" if profile == "lite"
-              else "start the folder again with `wayslate start --profile lite`, or trim RULES.md and context.md")
+              else "trim RULES.md and context.md, or create a new Lite folder with "
+                   "`wayslate start NEW_DIR --profile lite` and copy what you need (a Full folder cannot become Lite)")
     return [{**base, "id": "PROFILE_TOO_LARGE", "severity": "WARN",
              "message": f"The {profile} profile reads {tokens} tokens on entry; a {window}-token window allows {limit}. "
                         f"Try: {advice}"}]

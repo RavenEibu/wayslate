@@ -1,6 +1,7 @@
 """Workspace, validator, encoding and locking fixes before 0.21.0. Every case runs in a disposable home."""
 import argparse
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -21,6 +22,8 @@ from tests._env import isolated_env
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/bin/wayslate"
 BOM = b"\xef\xbb\xbf"
+# The AI_BOOTSTRAP text of the Lite prompt in START_WITH_AI.md, normalized by init_project._meaningful_lines.
+STARTER_SHA256 = "faff6123770f0c930a5ca26954614062c15fed35e89e55b1c9631186c6ebc8ab"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import context_doctor
@@ -598,6 +601,20 @@ class PortableToLite(Fixture):
             self.assertLessEqual(len(result.encode()), floor.LITE_MAX_BYTES)
             self.assertNotIn("Note:", shown.replace("Note: some provider", ""))
         self.assertIn("WAYSLATE_CHECK=PASS", self.cli("check", self.base / "ws0").stdout)
+
+    def test_the_starter_text_is_pinned_apart_from_its_release(self):
+        """Chats saved this text word for word, and only an exact match is replaced by the short bootstrap.
+
+        If this fails, the prose changed: folders started with the earlier text stop being recognized. Teach
+        `is_portable_starter` the earlier text first, and then change this digest. A new release number does not change it.
+        """
+        for release in ("v0.23.1", "v0.23.2", "v1.0.0"):
+            text = re.sub(r"(?<=/RavenEibu/wayslate/)v[\d.]+(?=/)", release, self.starter)
+            self.assertIn(f"/{release}/SKILLS_INDEX.md", text)
+            self.assertTrue(init_project.is_portable_starter(text), release)
+            lines = "\n".join(init_project._meaningful_lines(text))
+            self.assertEqual(hashlib.sha256(lines.encode("utf-8")).hexdigest(), STARTER_SHA256, release)
+        self.assertFalse(init_project.is_portable_starter(self.starter + "Call me Captain.\n"))
 
     def test_a_personal_line_is_kept_and_explained(self):
         for number, text in enumerate((self.starter + "Call me Captain.\n", "Garden plans.\n" + self.starter,

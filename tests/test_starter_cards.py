@@ -48,6 +48,12 @@ class Starter(unittest.TestCase):
         for card in always:
             self.assertIn(card["text"], text)
 
+    def test_the_context_card_names_both_spellings_and_never_asks_for_a_second_file(self):
+        text = next(card["text"] for card in self.cards if card["id"] == "update-context-in-place")
+        self.assertIn("`context.md` or `CONTEXT.md`", text)
+        self.assertIn("never create the other", text)
+        self.assertLessEqual(len(text), 400)
+
     def test_the_file_can_be_copied_to_a_client(self):
         text = STARTER.read_text(encoding="utf-8")
         self.assertFalse(has_secret(text))  # `sync --rules` refuses to copy text that looks like a secret

@@ -10,15 +10,15 @@ Core and user rules apply in every project. Run `wayslate rules list`, or read `
 
 ## Action-time rules card
 
-Recheck before a write, commit, push, pull request, external message or handoff.
+Recheck before a write, commit, push, pull request, external message, handoff or closing step.
 
 1. Speak plainly in the human's language (`CORE_RULES` #1).
 2. Route to the active scope and search its docs before reporting a blocker (`CORE_RULES` #2).
-3. Start in `MODE = READ_ONLY` (formerly `MODE = AUDIT`). EVIDENCE != AUTHORIZATION (`CORE_RULES` #3).
+3. Start in `MODE = READ_ONLY` (formerly `MODE = AUDIT`). EVIDENCE != AUTHORIZATION. With no tools attached, answer in words and never write a tool call as text (`CORE_RULES` #3).
 4. Verify facts, plan the smallest change and group related confirmations (`CORE_RULES` #4).
-5. Refresh `context.md` on material turns. Leave Q&A turns with zero commits (`CORE_RULES` #5).
+5. Refresh `context.md` on material turns. Leave Q&A turns with zero commits. If you cannot write, print the update and say `TASK_CHECKPOINT_BLOCKED` (`CORE_RULES` #5).
 6. Check existing rules and offer reusable lessons for review (`CORE_RULES` #6).
-7. Scan outgoing changes for secrets, private data and forbidden markers (`CORE_RULES` #7).
+7. Scan outgoing changes for secrets, private data and forbidden markers. If you withhold a value, name only its kind, also when you explain why (`CORE_RULES` #7).
 8. Run deterministic checks and read back the result before claiming success (`CORE_RULES` #8).
 9. Choose the lowest sufficient model tier and ask before escalating (`CORE_RULES` #9).
 

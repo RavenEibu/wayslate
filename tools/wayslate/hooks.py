@@ -20,7 +20,8 @@ from .hook_clients import CLIENTS
 
 # id -> what runs, when. `event` is neutral; hook_clients maps it to the client's own name.
 DEFINITIONS = {
-    # Keep the gate's own surface, protected repositories and commit formats out of an agent's reach.
+    # Keep the gate's own surface and protected repositories out of an agent's reach. The installed command passes
+    # no --policy, so commit and branch formats are not checked here: `gate guard --policy FILE` does that.
     "tool-guard": {"event": "before-tool", "match": None, "needs": ("root", "state"), "timeout": 10},
     # Show the short rule cards that apply to what the person just asked.
     "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10},

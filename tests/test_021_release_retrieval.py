@@ -343,6 +343,42 @@ class Screening(Fixture):
         self.assertNotIn("secret", reply)
 
 
+class SavedPack(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.write({"garden/a.md": "Garden needle.\n"})
+        self.roots("garden")
+        self.cli("index", "build")
+
+    def refused(self, *args):
+        shown = self.cli("ask", "--check", "-", *args, code=1, input="UNKNOWN").stderr
+        self.assertIn("no saved evidence pack", shown)
+        for leaked in ("Errno", "last-pack-", ".wayslate-state", str(self.base)):
+            self.assertNotIn(leaked, shown)
+
+    def test_a_check_after_a_read_only_question_says_why_there_is_no_pack(self):
+        self.refused()
+        citation = self.ask("needle", "--read-only")["chunks"][0]["citation"]
+        self.refused()
+        self.refused("--read-only")
+        self.assertEqual(self.ask("needle")["chunks"][0]["citation"], citation)
+        shown = self.cli("ask", "--check", "-", input=f"The garden has a needle [{citation}].")
+        self.assertTrue(json.loads(shown.stdout)["citations_valid"])
+
+    def test_each_audience_has_its_own_pack(self):
+        self.ask("needle", "--shared")
+        self.refused()
+        self.cli("ask", "--shared", "--check", "-", input="UNKNOWN")
+        self.ask("needle")
+        self.cli("ask", "--check", "-", input="UNKNOWN")
+
+    def test_a_missing_answer_file_is_still_named(self):
+        self.ask("needle")
+        shown = self.cli("ask", "--check", self.base / "absent-answer.txt", code=1).stderr
+        self.assertIn("absent-answer.txt", shown)
+        self.assertNotIn("no saved evidence pack", shown)
+
+
 class MissingCompanion(Fixture):
     def setUp(self):
         super().setUp()
