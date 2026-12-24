@@ -119,6 +119,10 @@ class AgentGuard(unittest.TestCase):
                                 text=True, capture_output=True, env=env)
         self.assertEqual((bad.returncode, ok.returncode, junk.returncode, broken.returncode), (2, 0, 2, 2))
         self.assertNotIn(str(self.state), bad.stderr)
+        for refused in (bad, junk, broken):
+            self.assertTrue(refused.stderr.endswith("\nThe call did not run. Say so in your reply.\n"), refused.stderr)
+        self.assertEqual(bad.stderr.splitlines()[0], "Protected path: the gate surface is read-only for agents.")
+        self.assertEqual(ok.stderr, "")
 
 
 class ApproveRefusal(unittest.TestCase):

@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Project and task routing: Wayslate Docs</title>
-  <meta name="description" content="Resolve projects, storage mounts, and task files offline before an AI starts searching.">
+  <meta name="description" content="Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/routing.html">
   <link rel="alternate" type="text/markdown" href="routing.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Project and task routing: Wayslate Docs">
+  <meta property="og:description" content="Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/routing.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,199 +46,232 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-context-toml-as-an-offline-router" data-toc="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router</a></li>
+          <li><a href="#sec-fail-closed-exit-codes" data-toc="sec-fail-closed-exit-codes">Fail-closed exit codes</a></li>
+          <li><a href="#sec-multiple-tasks-inside-one-project" data-toc="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project</a></li>
+          <li><a href="#sec-bounded-discovery" data-toc="sec-bounded-discovery">Bounded discovery</a></li>
+          <li><a href="#sec-the-5-level-discovery-ladder" data-toc="sec-the-5-level-discovery-ladder">The 5-level discovery ladder</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing" class="active" aria-current="page">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing" aria-current="page">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Core concepts</div>
-      <h1 tabindex="-1">Project and task routing</h1>
-      <p class="doc-lead">Resolve projects, storage mounts, and task files offline before an AI starts searching.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="routing.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router</h2>
-      <p>Wayslate uses a declarative <code>CONTEXT.toml</code> registry validated by <code>tools/route_context.py</code> so agents load exact entry files instead of scanning entire trees.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code># From the root of the Wayslate checkout
-wayslate route --root examples/team --check
-wayslate route --root examples/team --project billing-api
-wayslate route --root examples/team --query "invoice-idempotency"</code></pre>
-      </div>
-
-      <h2 id="sec-fail-closed-exit-codes">Fail-closed exit codes</h2>
-      <div class="callout invariant">
-        <div class="callout-title">INVARIANT // NO GUESSING ON UNKNOWN OR AMBIGUOUS NAMES</div>
-        <p>When a project ID is unknown or a query matches multiple entries, <code>wayslate route</code> exits with code <code>3</code> and lists the matching candidates.</p>
-      </div>
-
-      <h2 id="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project</h2>
-      <p>Each project can declare <code>task_glob</code> (for example <code>projects/ops/tasks/*.md</code> or self-contained <code>projects/ops/tasks/*/current.md</code>). <code>wayslate route</code> matches both numeric tickets (<code>#11208</code>) and alphanumeric task slugs (<code>dns-migration</code>) from frontmatter and loads only that task&rsquo;s canonical capsule, never all tasks at once. For parallel, paused, forked, or merged tasks within one project, use <code>wayslate thread</code> (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>).</p>
-
-      <h2 id="sec-bounded-discovery">Bounded discovery</h2>
-      <p><code>wayslate discover --root PATH --max-depth 3 --max-files 200</code> scans within explicit limits and emits enrollment candidates only. It never modifies <code>CONTEXT.toml</code> automatically.</p>
-
-      <h2 id="sec-the-5-level-discovery-ladder">The 5-level discovery ladder</h2>
-      <p>Specified in <code>core/DISCOVERY_ROUTING.md</code>, Wayslate follows <code>ROUTE BEFORE SEARCH &rarr; KNOWN ROUTE BEFORE DISCOVERY &rarr; NARROW BEFORE BROAD &rarr; RUNTIME LAST</code>:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Level</th><th>Scope</th><th>Stop Condition</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Level 0</strong></td><td>Fact already grounded in current context</td><td>Identity and authority are already proven.</td></tr>
-            <tr><td><strong>Level 1</strong></td><td>Exact registered document, route, or index</td><td><code>CONTEXT.toml</code> route answers the question.</td></tr>
-            <tr><td><strong>Level 2</strong></td><td>Exact-key search inside the owning surface</td><td>Symbol, config key, or exact ID found.</td></tr>
-            <tr><td><strong>Level 3</strong></td><td>Narrow structural discovery</td><td>Directory, include chain, or config relation resolved.</td></tr>
-            <tr><td><strong>Level 4</strong></td><td>Bounded read-only runtime/source corroboration</td><td>Used only when static source cannot answer runtime state.</td></tr>
-            <tr><td><strong>Level 5</strong></td><td>Broad discovery</td><td>Last resort when Levels 0-4 cannot resolve the question.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="core-rules.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Core rules vs. personal rules</span></a>
-        <a class="pager-card next" href="gates.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Evidence and safety checks</span></a>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-teams">Teams and operations</a></li>
+          <li aria-current="page">Project and task routing</li>
+        </ol>
       </nav>
+      <h1>Project and task routing</h1>
+      <p class="doc-lead">Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People with several projects or tasks in one workspace.</dd></div><div><dt>You get</dt><dd>A small file that maps names to projects, and a command that stops instead of guessing.</dd></div></dl>
+      <p class="page-tools"><a href="routing.md">Read as Markdown (.md)</a><button type="button" data-copy-page="routing.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router <a class="anchor" href="#sec-context-toml-as-an-offline-router" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An AI that searches a whole folder is slow and can open the wrong file. <code>CONTEXT.toml</code> is a small map. It names your projects, the other names you use for them, and the files to read first. <code>wayslate route</code> reads the map and answers with the exact files. It runs on your computer, without a model (<code>tools/route_context.py</code>).</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Check the map, then find a project and a task</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Check the map, then find a project and a task">Copy</button></div><pre tabindex="0" role="group" aria-label="Check the map, then find a project and a task" data-scroller><code><span class="note"># From the root of the Wayslate checkout</span>
+wayslate route <span class="nw">--root</span> examples/team <span class="nw">--check</span>
+wayslate route <span class="nw">--root</span> examples/team <span class="nw">--project</span> billing-api
+wayslate route <span class="nw">--root</span> examples/team <span class="nw">--query</span> "invoice-idempotency"</code></pre>
+      </div>
+      <p>To write your own map, see <a href="configuration.html#sec-1-context-toml-project-routing">the example in Configuration files</a>.</p>
+
+      <h2 id="sec-fail-closed-exit-codes">Fail-closed exit codes <a class="anchor" href="#sec-fail-closed-exit-codes" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="callout invariant">
+        <div class="callout-title">It never guesses an unknown or ambiguous name</div>
+        <p>When no project has that name, or several match, <code>wayslate route</code> stops with exit code <code>3</code> and lists the matching candidates. You or the AI then choose one.</p>
+      </div>
+
+      <h2 id="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project <a class="anchor" href="#sec-multiple-tasks-inside-one-project" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A project can say where its task files are with <code>task_glob</code>: for example <code>projects/ops/tasks/*.md</code>, or one folder per task with <code>projects/ops/tasks/*/current.md</code>. Then you can ask for a ticket number (<code>#11208</code>) or a short name (<code>dns-migration</code>). Wayslate finds it in the header of each task file and loads that one file, never all the tasks at once.</p>
+      <p>To run several tasks of one project side by side, use <code>wayslate thread</code> (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). See <a href="threads-handoffs.html">task threads</a>.</p>
+
+      <h2 id="sec-bounded-discovery">Bounded discovery <a class="anchor" href="#sec-bounded-discovery" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Not sure which projects a folder holds? <code>wayslate discover <span class="nw">--root</span> PATH <span class="nw">--max-depth</span> 3 <span class="nw">--max-files</span> 200</code> looks inside that folder, within the limits you give, and suggests entries for the map. It never changes <code>CONTEXT.toml</code>.</p>
+
+      <h2 id="sec-the-5-level-discovery-ladder">The 5-level discovery ladder <a class="anchor" href="#sec-the-5-level-discovery-ladder" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>When the map is not enough, an assistant climbs a ladder. It starts from what is known, looks close before it looks far, and asks a running system last. The full rules are in <code>core/DISCOVERY_ROUTING.md</code>: <code>ROUTE BEFORE SEARCH &rarr; KNOWN ROUTE BEFORE DISCOVERY &rarr; NARROW BEFORE BROAD &rarr; RUNTIME LAST</code>.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The discovery ladder, from known fact to broad search</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Level</th><th scope="col" role="columnheader">Where it looks</th><th scope="col" role="columnheader">When it stops</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 0</strong></th><td role="cell" data-label="Where it looks">The fact is already in this chat, with its source.</td><td role="cell" data-label="When it stops">It is clear what the thing is and who decides about it.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 1</strong></th><td role="cell" data-label="Where it looks">The exact document, route or index that is registered.</td><td role="cell" data-label="When it stops">The route in <code>CONTEXT.toml</code> answers the question.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 2</strong></th><td role="cell" data-label="Where it looks">An exact word, inside the place that owns the answer.</td><td role="cell" data-label="When it stops">The symbol, setting or ID is found.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 3</strong></th><td role="cell" data-label="Where it looks">The structure around it: folders, includes and related settings.</td><td role="cell" data-label="When it stops">The connection between the files is clear.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 4</strong></th><td role="cell" data-label="Where it looks">A limited, read-only look at a running system or its source.</td><td role="cell" data-label="When it stops">Only for questions that files cannot answer, such as what is running now.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Level 5</strong></th><td role="cell" data-label="Where it looks">A broad search.</td><td role="cell" data-label="When it stops">The last resort, when Levels 0-4 cannot answer.</td></tr>
+          </tbody>
+        </table></div>
+
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/routing.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="team-mode.html"><span>Previous</span> Working with a team</a><a class="pager-next" rel="next" href="fleet-rollout.html"><span>Next</span> Machines, fleets and upgrades</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-context-toml-as-an-offline-router" class="" data-toc="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router</a></li>
-        <li><a href="#sec-fail-closed-exit-codes" class="" data-toc="sec-fail-closed-exit-codes">Fail-closed exit codes</a></li>
-        <li><a href="#sec-multiple-tasks-inside-one-project" class="" data-toc="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project</a></li>
-        <li><a href="#sec-bounded-discovery" class="" data-toc="sec-bounded-discovery">Bounded discovery</a></li>
-        <li><a href="#sec-the-5-level-discovery-ladder" class="" data-toc="sec-the-5-level-discovery-ladder">The 5-level discovery ladder</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-context-toml-as-an-offline-router" data-toc="sec-context-toml-as-an-offline-router">CONTEXT.toml as an offline router</a></li>
+          <li><a href="#sec-fail-closed-exit-codes" data-toc="sec-fail-closed-exit-codes">Fail-closed exit codes</a></li>
+          <li><a href="#sec-multiple-tasks-inside-one-project" data-toc="sec-multiple-tasks-inside-one-project">Multiple tasks inside one project</a></li>
+          <li><a href="#sec-bounded-discovery" data-toc="sec-bounded-discovery">Bounded discovery</a></li>
+          <li><a href="#sec-the-5-level-discovery-ladder" data-toc="sec-the-5-level-discovery-ladder">The 5-level discovery ladder</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

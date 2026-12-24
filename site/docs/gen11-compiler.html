@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/gen11-compiler.html">
   <link rel="alternate" type="text/markdown" href="gen11-compiler.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Context slicing for long files: Wayslate Docs">
+  <meta property="og:description" content="Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/gen11-compiler.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,193 +46,224 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
+          <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (wayslate slice)</a></li>
+          <li><a href="#sec-3-context-epochs-tools-context-epoch-py" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (tools/context_epoch.py)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler" aria-current="page">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler" class="active" aria-current="page">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Context slicing for long files</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-files">Files and search</a></li>
+          <li aria-current="page">Context slicing for long files</li>
+        </ol>
+      </nav>
+      <h1>Context slicing for long files</h1>
       <p class="doc-lead">Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="gen11-compiler.md">Read as Markdown (.md)</a></p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People with long files and a small window, and people who build AI clients.</dd></div><div><dt>You get</dt><dd>The exact section you need, without sending the whole file.</dd></div></dl>
+      <p class="page-tools"><a href="gen11-compiler.md">Read as Markdown (.md)</a><button type="button" data-copy-page="gen11-compiler.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
 <div class="callout">
         <div class="callout-title">Which part of this page do you need?</div>
         <p><strong>Working with long files?</strong> Go to <a href="gen11-compiler.html#sec-2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
         <p><strong>Building your own AI client in Python?</strong> The context compiler and context epochs are <strong>library modules</strong>. No <code>wayslate</code> command, MCP tool or profile runs them. They follow fixed rules and never call a model.</p>
       </div>
 
-      <h2 id="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>)</h2>
-      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a deterministic Python module: a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
+      <h2 id="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>) <a class="anchor" href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Your client has many possible texts to send to a model, and a limited window. The context compiler decides which ones fit. You give it a list of sources (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and a budget, and it returns a fixed plan, a <code>ContextPlan</code>. The same input always gives the same plan. It reads no files, uses no network and starts no other program. The full rules are in <code>core/CONTEXT_COMPILER.md</code>.</p>
       <ul>
-        <li><strong>Mandatory closure:</strong> Closes <code>registry.kernel</code>, <code>intent.required</code>, and <code>explicit</code> modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with <code>status="BLOCKED"</code>.</li>
-        <li><strong>Atomic optional selection:</strong> Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.</li>
-        <li><strong>Budget envelope:</strong> Supports exact UTF-8 framed byte mode (<code>utf8-framed-v1</code>) or host-supplied token counters, bounded by local safety caps (<code>MAX_BYTES = 2,000,000</code>, <code>MAX_CONTEXT_BYTES = 8,000,000</code>).</li>
-        <li><strong>Contextual Rule Cards &amp; Rules-Only Recovery:</strong> Declarative <code>RuleCard</code> constraints are filtered by intent and ordered by <code>(priority, id)</code>. If mandatory context overflows the budget, the compiler still returns <code>BLOCKED</code> (<code>BUDGET_INSUFFICIENT</code>) and can render <code>recovery_rule_cards</code> via <code>materialize_recovery()</code> to guide narrowing without ever advancing a blocked operation.</li>
+        <li><strong>What must be there:</strong> it takes the modules in <code>registry.kernel</code>, <code>intent.required</code> and <code>explicit</code>, with everything they depend on, always in the same order. If a required source is missing, old, changed or out of scope, it stops with <code>status="BLOCKED"</code>.</li>
+        <li><strong>What can wait:</strong> optional modules come in groups. A group goes in whole or not at all, and the plan says why it was left out.</li>
+        <li><strong>The budget:</strong> counted in exact UTF-8 bytes (<code>utf8-framed-v1</code>) or with your own token counter, under two safety limits (<code>MAX_BYTES = 2,000,000</code>, <code>MAX_CONTEXT_BYTES = 8,000,000</code>).</li>
+        <li><strong>Rules when nothing fits:</strong> each <code>RuleCard</code> applies to certain intents, in the order <code>(priority, id)</code>. If the required text is larger than the budget, the answer is still <code>BLOCKED</code> (<code>BUDGET_INSUFFICIENT</code>). <code>materialize_recovery()</code> can then show the <code>recovery_rule_cards</code>, which help to narrow the request. They never let a blocked operation go on.</li>
       </ul>
 
-      <h2 id="sec-2-deterministic-markdown-slicing-wayslate-slice" data-slug="2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown Slicing (<code>wayslate slice</code>)</h2>
-      <p>When working with long specs or on a 27B local model with a tight context window, never dump an entire file into the prompt. <code>wayslate slice</code> gives you a read-only outline first, then extracts exact literal sections or line ranges with SHA-256 digests. If <code>--max-bytes</code> is exceeded, it fails closed (exit code <code>3</code>) with a sub-outline instead of silently truncating:</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL // Outline and slice a long document</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code># 1. Inspect headings, line ranges, and byte sizes
-wayslate slice START_WITH_AI.md --outline
+      <h2 id="sec-2-deterministic-markdown-slicing-wayslate-slice" data-slug="2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (<code>wayslate slice</code>) <a class="anchor" href="#sec-2-deterministic-markdown-slicing-wayslate-slice" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A long document can fill the window of a local model, even one of 27B, and bury the part that matters. Do not paste the whole file. <code>wayslate slice</code> first shows its outline and then gives you the exact text of a section or a range of lines, with a SHA-256 fingerprint. It never changes the file. If the text is larger than <code><span class="nw">--max-bytes</span></code>, it stops with exit code <code>3</code> and an outline of that part. It never cuts the text without telling you.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Outline and slice a long document</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Outline and slice a long document">Copy</button></div><pre tabindex="0" role="group" aria-label="Outline and slice a long document" data-scroller><code><span class="note"># 1. Inspect headings, line ranges, and byte sizes</span>
+wayslate slice START_WITH_AI.md <span class="nw">--outline</span>
 
-# 2. Extract exact literal sections by title, slug, 'Parent &gt; Child', or #index
-wayslate slice examples/personal-gdrive/CONTEXT.md --section GOAL --section NEXT
-wayslate slice START_WITH_AI.md --section "#3" --shallow --max-bytes 2000
+<span class="note"># 2. Extract exact literal sections by title, slug, 'Parent &gt; Child', or #index</span>
+wayslate slice examples/personal-gdrive/CONTEXT.md <span class="nw">--section</span> GOAL <span class="nw">--section</span> NEXT
+wayslate slice START_WITH_AI.md <span class="nw">--section</span> "#3" <span class="nw">--shallow</span> <span class="nw">--max-bytes</span> 2000
 
-# 3. Extract an exact 1-based line range or stop before child subheadings
-wayslate slice examples/personal-gdrive/CONTEXT.md --lines 9:17
-wayslate slice docs/cli.md --section "Installation" --shallow --json</code></pre>
+<span class="note"># 3. Extract an exact 1-based line range or stop before child subheadings</span>
+wayslate slice examples/personal-gdrive/CONTEXT.md <span class="nw">--lines</span> 9:17
+wayslate slice docs/cli.md <span class="nw">--section</span> "Installation" <span class="nw">--shallow</span> <span class="nw">--json</span></code></pre>
       </div>
 
-      <h2 id="sec-3-context-epochs-tools-context-epoch-py" data-slug="3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (<code>tools/context_epoch.py</code>)</h2>
-      <p><code>tools/context_epoch.py</code> stamps active <code>WorkContext</code> snapshots with a monotonic <code>uint64</code> semantic epoch. Subagent outputs or stale chat summaries generated against an earlier epoch are flagged before they can overwrite newer decisions.</p>
+      <h2 id="sec-3-context-epochs-tools-context-epoch-py" data-slug="3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (<code>tools/context_epoch.py</code>) <a class="anchor" href="#sec-3-context-epochs-tools-context-epoch-py" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>When several agents work on one task, one can come back with an answer that rests on an old decision. <code>tools/context_epoch.py</code> gives each version of the shared state (<code>WorkContext</code>) a number that only grows, a <code>uint64</code> epoch. A result made from an earlier number is marked, so it cannot overwrite a newer decision.</p>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="knowledge.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Local search and citations</span></a>
-        <a class="pager-card next" href="team-mode.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Working with a team</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/gen11-compiler.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="knowledge.html"><span>Previous</span> Local search and citations</a><a class="pager-next" rel="next" href="gates.html"><span>Next</span> Evidence and safety checks</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" class="" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
-        <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" class="" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown Slicing (wayslate slice)</a></li>
-        <li><a href="#sec-3-context-epochs-tools-context-epoch-py" class="" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (tools/context_epoch.py)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
+          <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (wayslate slice)</a></li>
+          <li><a href="#sec-3-context-epochs-tools-context-epoch-py" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (tools/context_epoch.py)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/gates.html">
   <link rel="alternate" type="text/markdown" href="gates.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Evidence and safety checks: Wayslate Docs">
+  <meta property="og:description" content="What Wayslate can check, which checks stop a change, and which ones only report when you run them.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/gates.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,234 +46,264 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-invariants-enforced-in-code" data-toc="sec-invariants-enforced-in-code">Principles the checks are built on</a></li>
+          <li><a href="#sec-what-stops-a-change-and-what-only-reports" data-toc="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</a></li>
+          <li><a href="#sec-protected-repositories" data-toc="sec-protected-repositories">Protected repositories</a></li>
+          <li><a href="#sec-commit-and-branch-formats" data-toc="sec-commit-and-branch-formats">Commit and branch formats</a></li>
+          <li><a href="#sec-before-something-leaves-your-computer" data-toc="sec-before-something-leaves-your-computer">Before something leaves your computer</a></li>
+          <li><a href="#sec-freshness-gate-freshness-classes" data-toc="sec-freshness-gate-freshness-classes">Freshness checker and freshness classes</a></li>
+          <li><a href="#sec-evidence-claim-gate-factual-domain-separation" data-toc="sec-evidence-claim-gate-factual-domain-separation">Evidence claim checker</a></li>
+          <li><a href="#sec-behavioral-replay-harness" data-toc="sec-behavioral-replay-harness">Behavioral replay harness</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates" class="active" aria-current="page">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates" aria-current="page">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Core concepts</div>
-      <h1 tabindex="-1">Evidence and safety checks</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-safety">Safety and privacy</a></li>
+          <li aria-current="page">Evidence and safety checks</li>
+        </ol>
+      </nav>
+      <h1>Evidence and safety checks</h1>
       <p class="doc-lead">What Wayslate can check, which checks stop a change, and which ones only report when you run them.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="gates.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-invariants-enforced-in-code" data-slug="invariants-enforced-in-code">Principles the checks are built on</h2>
+      <dl class="page-facts"><div><dt>For</dt><dd>Anyone who lets an AI edit files, commit or publish.</dd></div><div><dt>You get</dt><dd>What each check stops, what it misses, and how to run it.</dd></div></dl>
+      <p class="page-tools"><a href="gates.md">Read as Markdown (.md)</a><button type="button" data-copy-page="gates.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-invariants-enforced-in-code" data-slug="invariants-enforced-in-code">Principles the checks are built on <a class="anchor" href="#sec-invariants-enforced-in-code" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Read <code>!=</code> as &ldquo;is not the same as&rdquo;. These lines are design rules, not a program that watches every action.</p>
-      <div class="code-block">
-        <div class="code-head"><span>PRINCIPLES</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>MODEL_MEMORY != PROJECT_MEMORY
+      <div class="code-block"><div class="code-head"><span>Principles</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Principles">Copy</button></div><pre tabindex="0" role="group" aria-label="Principles" data-scroller><code>MODEL_MEMORY != PROJECT_MEMORY
 CHAT_HISTORY != CURRENT_WORK_STATE
 CLAIM_STRENGTH &lt;= EVIDENCE_STRENGTH
 CANDIDATE != ACCEPTED
 PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
       </div>
 
-      <h2 id="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Check</th><th>When it runs</th><th>Can it stop something?</th></tr></thead>
-          <tbody>
-            <tr><td><code>wayslate check</code>, <code>wayslate doctor</code></td><td>When you or your AI run them</td><td>No. They report and return an exit code.</td></tr>
-            <tr><td><code>wayslate learn</code>, <code>wayslate rules add</code></td><td>Every time</td><td>Yes. Suspected secrets are refused.</td></tr>
-            <tr><td>Tool guard and draft review</td><td>After you <a href="client-hooks.html">connect the hooks</a></td><td>Yes, in that client.</td></tr>
-            <tr><td><code>gate message</code>, <code>rules scan-output</code></td><td>When you run them, or in every commit with the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Git hooks</a></td><td>Yes, as a Git hook. Someone can still bypass a local Git hook.</td></tr>
-            <tr><td>Freshness and evidence checkers</td><td>When a program calls them, and in <code>wayslate replay</code></td><td>Not by themselves. The caller has to respect the answer.</td></tr>
+      <h2 id="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports <a class="anchor" href="#sec-what-stops-a-change-and-what-only-reports" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">When each check runs and whether it can stop something</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Check</th><th scope="col" role="columnheader">When it runs</th><th scope="col" role="columnheader">Can it stop something?</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate check</code>, <code>wayslate doctor</code></th><td role="cell" data-label="When it runs">When you or your AI run them</td><td role="cell" data-label="Can it stop something?">No. They report and return an exit code.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate learn</code>, <code>wayslate rules add</code></th><td role="cell" data-label="When it runs">Every time</td><td role="cell" data-label="Can it stop something?">Yes. Suspected secrets are refused.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Tool guard and draft review</th><td role="cell" data-label="When it runs">After you <a href="client-hooks.html">connect the hooks</a></td><td role="cell" data-label="Can it stop something?">Yes, in that client.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>gate message</code>, <code>rules scan-output</code></th><td role="cell" data-label="When it runs">When you run them, or in every commit with the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Git hooks</a></td><td role="cell" data-label="Can it stop something?">Yes, as a Git hook. Someone can still bypass a local Git hook.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Freshness and evidence checkers</th><td role="cell" data-label="When it runs">When a program calls them, and in <code>wayslate replay</code></td><td role="cell" data-label="Can it stop something?">Not by themselves. The caller has to respect the answer.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-protected-repositories" data-slug="protected-repositories">Protected repositories</h2>
-      <p>With the tool guard on, an agent needs your approval to edit, commit, push or open a merge request in the repositories you name. List them once in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> (<code>protect_repos</code>), or pass <code>gate guard --protect-repo PATH</code>. You approve one exact action with <code>wayslate gate approve</code> in your own terminal. The approval works once and expires in five minutes.</p>
+      <h2 id="sec-protected-repositories" data-slug="protected-repositories">Protected repositories <a class="anchor" href="#sec-protected-repositories" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>With the tool guard on, an agent needs your approval to edit, commit, push or open a merge request in the repositories you name. List them once in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> (<code>protect_repos</code>), or pass <code>gate guard <span class="nw">--protect-repo</span> PATH</code>. You approve one exact action with <code>wayslate gate approve</code> in your own terminal. The approval works once and expires in five minutes.</p>
       <p>Commands that rewrite history or the working tree, such as <code>git reset</code> or <code>git rebase</code>, stay with you. Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents">guard module</a> has the details.</p>
 
-      <h2 id="sec-commit-and-branch-formats" data-slug="commit-and-branch-formats">Commit and branch formats</h2>
+      <h2 id="sec-commit-and-branch-formats" data-slug="commit-and-branch-formats">Commit and branch formats <a class="anchor" href="#sec-commit-and-branch-formats" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Describe the format in the project's <a href="configuration.html#sec-model-controls-and-commit-format"><code>CONTEXT.toml</code></a> and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. <code>gate message</code> also refuses AI attribution footers such as &ldquo;Generated with&rdquo;.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Check a message and a branch name</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate gate message .git/COMMIT_EDITMSG
+      <div class="code-block" data-shell><div class="code-head"><span>Check a message and a branch name</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Check a message and a branch name">Copy</button></div><pre tabindex="0" role="group" aria-label="Check a message and a branch name" data-scroller><code>wayslate gate message .git/COMMIT_EDITMSG
 wayslate gate branch feat/lighthouse-map</code></pre>
       </div>
-      <p>To check the commits and branches an agent creates, add <code>--policy CONTEXT.toml</code> to <code>gate guard</code>. The guard that <code>hooks install</code> writes does not include it.</p>
+      <p>To check the commits and branches an agent creates, add <code><span class="nw">--policy</span> CONTEXT.toml</code> to <code>gate guard</code>. The guard that <code>hooks install</code> writes does not include it.</p>
 
-      <h2 id="sec-before-something-leaves-your-computer">Before something leaves your computer</h2>
+      <h2 id="sec-before-something-leaves-your-computer" data-slug="before-something-leaves-your-computer">Before something leaves your computer <a class="anchor" href="#sec-before-something-leaves-your-computer" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><strong><code>wayslate rules review-draft --file draft.md</code></strong> looks for the terms you or an <code>--audience</code> must not see. It gives line numbers and never prints a term.</li>
-        <li><strong><code>wayslate rules scan-output --staged</code></strong> reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys and well-known tokens, even if you have no terms set. It never shows the value it found. Use <code>--message FILE</code> for a commit message or <code>--range A..B</code> for several commits.</li>
+        <li><strong><code>wayslate rules review-draft <span class="nw">--file</span> draft.md</code></strong> looks for the terms you or an <code><span class="nw">--audience</span></code> must not see, and for card numbers and secrets. It gives line numbers and never prints what it found.</li>
+        <li><strong><code>wayslate rules scan-output <span class="nw">--staged</span></code></strong> reads the file names and added lines of a commit. It looks for your terms, payment card numbers, private keys, well-known tokens and literal passwords such as <code>api_key: ...</code>, even if you have no terms set. It never shows the value it found. Use <code><span class="nw">--message</span> FILE</code> for a commit message or <code><span class="nw">--range</span> A..B</code> for several commits. With <code>scan_output = true</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>, the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a> run it for you, and a commit that adds a literal password stops, even one made up for a test.</li>
+        <li><strong><code>wayslate rules scan-output <span class="nw">--identifiers</span> <span class="nw">--text</span> letter.md</code></strong> also reports emails, IP addresses, numeric dates and long numbers. Use it for a text that must not identify anyone. It cannot find a name you did not list. For a whole document, follow <a href="private-documents.html">the five phases</a>.</li>
       </ul>
-      <p><strong><code>scan-output</code> is not a full secret scanner.</strong> It knows a short list of token formats, so a password in ordinary text passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.</p>
+      <p>Exit code 0 means clean and 1 means something was found. Exit code 2 means it could not check, for example because a file name was wrong, so it is not a clean result. In other words, these checks fail closed: nothing passes because nothing was read.</p>
+      <p><strong><code>scan-output</code> is not a full secret scanner.</strong> It knows a short list of token formats and finds a password only right after its name, with letters and digits. A password in the middle of a sentence passes. It also reports the published test card numbers that payment companies use in their documentation, because it cannot tell them from real ones.</p>
 
-      <h2 id="sec-freshness-gate-freshness-classes" data-slug="freshness-gate-freshness-classes">Freshness checker and freshness classes</h2>
+      <h2 id="sec-freshness-gate-freshness-classes" data-slug="freshness-gate-freshness-classes">Freshness checker and freshness classes <a class="anchor" href="#sec-freshness-gate-freshness-classes" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a> compares the revision you expected (<code>git_commit_sha</code>, <code>drive_revision_id</code>, <code>http_etag</code>, <code>s3_version_id</code> or <code>content_sha256</code>) with the one a program observed, and answers <code>STALE_EXTERNAL_AUTHORITY</code> when they differ. It is a standalone checker: <code>wayslate replay</code> tests it, and no other command calls it before a write. The <a href="storage-overview.html">reference storage drivers</a> make their own comparison and refuse a stale write.</p>
       <p>Each fact belongs to one of four freshness classes:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Class</th><th>Examples</th><th>Verification Rule</th></tr></thead>
-          <tbody>
-            <tr><td><code>STABLE</code></td><td>Standing rules, architecture contracts, JSON schemas</td><td>Valid until explicitly superseded.</td></tr>
-            <tr><td><code>REVISION_BOUND</code></td><td>Code behavior, docs, index chunks</td><td>Bound to exact commit SHA or <code>@worktree-&lt;sha256&gt;</code>.</td></tr>
-            <tr><td><code>RUNTIME_SNAPSHOT</code></td><td>Process state, deployment version, service health</td><td>Valid only for the observed timestamp and host.</td></tr>
-            <tr><td><code>VOLATILE</code></td><td>Mutable queues, live balances, external APIs</td><td>Fails closed without a current identity-bound observation.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Four freshness classes and how each is verified</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Class</th><th scope="col" role="columnheader">Examples</th><th scope="col" role="columnheader">Verification rule</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>STABLE</code></th><td role="cell" data-label="Examples">Standing rules, architecture contracts, JSON schemas</td><td role="cell" data-label="Verification rule">Valid until explicitly superseded.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>REVISION_BOUND</code></th><td role="cell" data-label="Examples">Code behavior, docs, index chunks</td><td role="cell" data-label="Verification rule">Bound to exact commit SHA or <code>@worktree-&lt;sha256&gt;</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>RUNTIME_SNAPSHOT</code></th><td role="cell" data-label="Examples">Process state, deployment version, service health</td><td role="cell" data-label="Verification rule">Valid only for the observed timestamp and host.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>VOLATILE</code></th><td role="cell" data-label="Examples">Mutable queues, live balances, external APIs</td><td role="cell" data-label="Verification rule">Fails closed without a current identity-bound observation.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-evidence-claim-gate-factual-domain-separation" data-slug="evidence-claim-gate-factual-domain-separation">Evidence claim checker</h2>
-      <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_claim_gate.py"><code>evidence_claim_gate.py</code></a> keeps six kinds of facts apart: <code>REQUIREMENT != SOURCE != GIT_BRANCH != DEPLOYMENT != ACTIVE_RUNTIME != OBSERVED_EFFECT</code>. It rejects a strong claim (this runs in production) that rests on weaker evidence (a deployment report), and lists what is missing. It is also a standalone checker that <code>wayslate replay</code> tests. See <a class="inline-link" href="threads-handoffs.html">Threads, Handoffs &amp; Replay</a> for all 8 replay invariants.</p>
+      <h2 id="sec-evidence-claim-gate-factual-domain-separation" data-slug="evidence-claim-gate-factual-domain-separation">Evidence claim checker <a class="anchor" href="#sec-evidence-claim-gate-factual-domain-separation" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_claim_gate.py"><code>evidence_claim_gate.py</code></a> keeps six kinds of facts apart: <code>REQUIREMENT != SOURCE != GIT_BRANCH != DEPLOYMENT != ACTIVE_RUNTIME != OBSERVED_EFFECT</code>. It rejects a strong claim (this runs in production) that rests on weaker evidence (a deployment report), and lists what is missing. It is also a standalone checker that <code>wayslate replay</code> tests. See <a href="threads-handoffs.html">Threads, Handoffs &amp; Replay</a> for all 8 replay invariants.</p>
 
-      <h2 id="sec-behavioral-replay-harness">Behavioral replay harness</h2>
+      <h2 id="sec-behavioral-replay-harness">Behavioral replay harness <a class="anchor" href="#sec-behavioral-replay-harness" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>wayslate replay</code> executes 8 canonical adversarial cases: authority separation, stale external freshness, evidence claim gate, privacy boundary compaction, terminal safety stop handoff, silent expensive fallback block, optimistic reconcile conflict, and cross-user ACL isolation.</p>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate replay --json</code></pre>
+      <div class="code-block"><div class="code-head"><span>Run the eight safety cases</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Run the eight safety cases">Copy</button></div><pre tabindex="0" role="group" aria-label="Run the eight safety cases" data-scroller><code>wayslate replay <span class="nw">--json</span></code></pre>
       </div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="routing.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Project and task routing</span></a>
-        <a class="pager-card next" href="learning.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Self-learning and review</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/gates.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="gen11-compiler.html"><span>Previous</span> Context slicing for long files</a><a class="pager-next" rel="next" href="privacy.html"><span>Next</span> Personal data and privacy</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-invariants-enforced-in-code" class="" data-toc="sec-invariants-enforced-in-code">Principles the checks are built on</a></li>
-        <li><a href="#sec-what-stops-a-change-and-what-only-reports" class="" data-toc="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</a></li>
-        <li><a href="#sec-protected-repositories" class="" data-toc="sec-protected-repositories">Protected repositories</a></li>
-        <li><a href="#sec-commit-and-branch-formats" class="" data-toc="sec-commit-and-branch-formats">Commit and branch formats</a></li>
-        <li><a href="#sec-before-something-leaves-your-computer" class="" data-toc="sec-before-something-leaves-your-computer">Before something leaves your computer</a></li>
-        <li><a href="#sec-freshness-gate-freshness-classes" class="" data-toc="sec-freshness-gate-freshness-classes">Freshness checker and freshness classes</a></li>
-        <li><a href="#sec-evidence-claim-gate-factual-domain-separation" class="" data-toc="sec-evidence-claim-gate-factual-domain-separation">Evidence claim checker</a></li>
-        <li><a href="#sec-behavioral-replay-harness" class="" data-toc="sec-behavioral-replay-harness">Behavioral replay harness</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-invariants-enforced-in-code" data-toc="sec-invariants-enforced-in-code">Principles the checks are built on</a></li>
+          <li><a href="#sec-what-stops-a-change-and-what-only-reports" data-toc="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</a></li>
+          <li><a href="#sec-protected-repositories" data-toc="sec-protected-repositories">Protected repositories</a></li>
+          <li><a href="#sec-commit-and-branch-formats" data-toc="sec-commit-and-branch-formats">Commit and branch formats</a></li>
+          <li><a href="#sec-before-something-leaves-your-computer" data-toc="sec-before-something-leaves-your-computer">Before something leaves your computer</a></li>
+          <li><a href="#sec-freshness-gate-freshness-classes" data-toc="sec-freshness-gate-freshness-classes">Freshness checker and freshness classes</a></li>
+          <li><a href="#sec-evidence-claim-gate-factual-domain-separation" data-toc="sec-evidence-claim-gate-factual-domain-separation">Evidence claim checker</a></li>
+          <li><a href="#sec-behavioral-replay-harness" data-toc="sec-behavioral-replay-harness">Behavioral replay harness</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

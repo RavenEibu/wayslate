@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/skills-active.html">
   <link rel="alternate" type="text/markdown" href="skills-active.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Active skills (36): Wayslate Docs">
+  <meta property="og:description" content="Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/skills-active.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,103 +46,168 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-which-skill-should-i-try-first" data-toc="sec-which-skill-should-i-try-first">Which skill should I try first?</a></li>
+          <li><a href="#sec-1-planning-design-requirements-6-skills" data-toc="sec-1-planning-design-requirements-6-skills">1. Planning, design &amp; requirements (6 skills)</a></li>
+          <li class="sub"><a href="#sec-plan-change" data-toc="sec-plan-change">plan-change</a></li>
+          <li class="sub"><a href="#sec-to-spec" data-toc="sec-to-spec">to-spec</a></li>
+          <li class="sub"><a href="#sec-grill" data-toc="sec-grill">grill</a></li>
+          <li class="sub"><a href="#sec-tune-prompt" data-toc="sec-tune-prompt">tune-prompt</a></li>
+          <li class="sub"><a href="#sec-client-questionnaire" data-toc="sec-client-questionnaire">client-questionnaire</a></li>
+          <li class="sub"><a href="#sec-one-by-one-triage" data-toc="sec-one-by-one-triage">one-by-one-triage</a></li>
+          <li><a href="#sec-2-engineering-debugging-verification-9-skills" data-toc="sec-2-engineering-debugging-verification-9-skills">2. Engineering, debugging &amp; verification (9 skills)</a></li>
+          <li class="sub"><a href="#sec-audit" data-toc="sec-audit">audit</a></li>
+          <li class="sub"><a href="#sec-tdd" data-toc="sec-tdd">tdd</a></li>
+          <li class="sub"><a href="#sec-diagnose" data-toc="sec-diagnose">diagnose</a></li>
+          <li class="sub"><a href="#sec-blast-radius" data-toc="sec-blast-radius">blast-radius</a></li>
+          <li class="sub"><a href="#sec-review-change" data-toc="sec-review-change">review-change</a></li>
+          <li class="sub"><a href="#sec-create-verification" data-toc="sec-create-verification">create-verification</a></li>
+          <li class="sub"><a href="#sec-benchmark-checklist" data-toc="sec-benchmark-checklist">benchmark-checklist</a></li>
+          <li class="sub"><a href="#sec-local-model-run" data-toc="sec-local-model-run">local-model-run</a></li>
+          <li class="sub"><a href="#sec-principles" data-toc="sec-principles">principles</a></li>
+          <li><a href="#sec-3-research-explanation-prose-quality-6-skills" data-toc="sec-3-research-explanation-prose-quality-6-skills">3. Research, explanation &amp; prose quality (6 skills)</a></li>
+          <li class="sub"><a href="#sec-deep-research" data-toc="sec-deep-research">deep-research</a></li>
+          <li class="sub"><a href="#sec-how" data-toc="sec-how">how</a></li>
+          <li class="sub"><a href="#sec-why" data-toc="sec-why">why</a></li>
+          <li class="sub"><a href="#sec-explain-simply" data-toc="sec-explain-simply">explain-simply</a></li>
+          <li class="sub"><a href="#sec-unslop" data-toc="sec-unslop">unslop</a></li>
+          <li class="sub"><a href="#sec-claim-calibrate" data-toc="sec-claim-calibrate">claim-calibrate</a></li>
+          <li><a href="#sec-4-continuity-handoffs-privacy-teams-8-skills" data-toc="sec-4-continuity-handoffs-privacy-teams-8-skills">4. Continuity, handoffs, privacy &amp; teams (8 skills)</a></li>
+          <li class="sub"><a href="#sec-handoff" data-toc="sec-handoff">handoff</a></li>
+          <li class="sub"><a href="#sec-compact-capsule" data-toc="sec-compact-capsule">compact-capsule</a></li>
+          <li class="sub"><a href="#sec-unblock-handoff" data-toc="sec-unblock-handoff">unblock-handoff</a></li>
+          <li class="sub"><a href="#sec-objective" data-toc="sec-objective">objective</a></li>
+          <li class="sub"><a href="#sec-privacy-gate" data-toc="sec-privacy-gate">privacy-gate</a></li>
+          <li class="sub"><a href="#sec-cooperative-sync" data-toc="sec-cooperative-sync">cooperative-sync</a></li>
+          <li class="sub"><a href="#sec-workspace-hygiene" data-toc="sec-workspace-hygiene">workspace-hygiene</a></li>
+          <li class="sub"><a href="#sec-rollout-upgrade" data-toc="sec-rollout-upgrade">rollout-upgrade</a></li>
+          <li><a href="#sec-5-self-learning-governance-orchestration-7-skills" data-toc="sec-5-self-learning-governance-orchestration-7-skills">5. Self-learning, governance &amp; orchestration (7 skills)</a></li>
+          <li class="sub"><a href="#sec-learn" data-toc="sec-learn">learn</a></li>
+          <li class="sub"><a href="#sec-improve" data-toc="sec-improve">improve</a></li>
+          <li class="sub"><a href="#sec-skill-forge" data-toc="sec-skill-forge">skill-forge</a></li>
+          <li class="sub"><a href="#sec-promotion-review" data-toc="sec-promotion-review">promotion-review</a></li>
+          <li class="sub"><a href="#sec-epistemic-reconcile" data-toc="sec-epistemic-reconcile">epistemic-reconcile</a></li>
+          <li class="sub"><a href="#sec-agent-retro" data-toc="sec-agent-retro">agent-retro</a></li>
+          <li class="sub"><a href="#sec-providers" data-toc="sec-providers">providers</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active" class="active" aria-current="page">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active" aria-current="page">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Skills</div>
-      <h1 tabindex="-1">Active skills (36)</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-rules">Rules, skills and memory</a></li>
+          <li aria-current="page">Active skills (36)</li>
+        </ol>
+      </nav>
+      <h1>Active skills (36)</h1>
       <p class="doc-lead">Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="skills-active.md">Read as Markdown (.md)</a></p>
-<div class="callout tip">
-        <div class="callout-title">HOW TO INVOKE ANY SKILL</div>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who want a ready procedure, from planning a change to checking a release.</dd></div><div><dt>You get</dt><dd>For each skill, a prompt to copy and a result to check.</dd></div></dl>
+      <p class="page-tools"><a href="skills-active.md">Read as Markdown (.md)</a><button type="button" data-copy-page="skills-active.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<div class="callout">
+        <div class="callout-title">How to start any skill</div>
         <p>In any synced AI client after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
       </div>
 
-      <h2 id="sec-which-skill-should-i-try-first">Which skill should I try first?</h2>
+      <h2 id="sec-which-skill-should-i-try-first">Which skill should I try first? <a class="anchor" href="#sec-which-skill-should-i-try-first" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li>Before you ship, sign or publish anything, use <a href="skills-active.html#sec-audit">audit</a>. It tests software, documents, finances or agent instructions and changes nothing.</li>
         <li>For unfamiliar code, use <a href="skills-active.html#sec-how">how</a> to trace behavior or <a href="skills-active.html#sec-why">why</a> to recover the decision behind it.</li>
@@ -142,441 +215,376 @@
         <li>When work pauses, <a href="skills-active.html#sec-handoff">prepare a handoff</a>. When a missing capability prevents progress, use <a href="skills-active.html#sec-unblock-handoff">unblock-handoff</a>.</li>
         <li>For repeated work, <a href="skills-active.html#sec-learn">capture a lesson</a>. <a href="skills-active.html#sec-improve">Improve an existing procedure</a> or <a href="skills-active.html#sec-skill-forge">draft a new one</a>.</li>
       </ul>
-      <h2 id="sec-1-planning-design-requirements-6-skills">1. Planning, Design &amp; Requirements (6 skills)</h2>
+      <h2 id="sec-1-planning-design-requirements-6-skills">1. Planning, design &amp; requirements (6 skills) <a class="anchor" href="#sec-1-planning-design-requirements-6-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <section data-entry="plan-change">
-        <h3 id="sec-plan-change" data-slug="plan-change">plan-change</h3>
+        <h3 id="sec-plan-change" data-slug="plan-change">plan-change <a class="anchor" href="#sec-plan-change" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Builds a written implementation plan with verified facts, dry-run steps, and a second-look check before modifying files, configs, permissions, or services. Use it before any non-trivial edit, migration, or configuration change.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use plan-change. Plan moving our decision files into docs/. Show what would break before editing.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use plan-change. Plan moving our decision files into docs/. Show what would break before editing.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A preview lists affected links, a rollback step and a check that resolves each new path. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/plan-change/SKILL.md">Read the plan-change procedure</a>.</p>
       </section>
       <section data-entry="to-spec">
-        <h3 id="sec-to-spec" data-slug="to-spec">to-spec</h3>
+        <h3 id="sec-to-spec" data-slug="to-spec">to-spec <a class="anchor" href="#sec-to-spec" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Converts a conversation and codebase findings into a structured written specification (problem statement, solution, user stories, acceptance criteria, implementation plan). Use it before building a new feature or handing work to another engineer or agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use to-spec. Turn our rehearsal notes into a room booking spec. Preserve unresolved questions.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use to-spec. Turn our rehearsal notes into a room booking spec. Preserve unresolved questions.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Two overlapping bookings for one room have a testable expected outcome. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/to-spec/SKILL.md">Read the to-spec procedure</a>.</p>
       </section>
       <section data-entry="grill">
-        <h3 id="sec-grill" data-slug="grill">grill</h3>
+        <h3 id="sec-grill" data-slug="grill">grill <a class="anchor" href="#sec-grill" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Interviews you about a plan, decision, or idea, working open design branches in batched frontier rounds until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use grill. Challenge our booking policy one decision at a time. Start with cancellations.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use grill. Challenge our booking policy one decision at a time. Start with cancellations.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each answer narrows the next decision. The assistant flags conflicting requirements. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/grill/SKILL.md">Read the grill procedure</a>.</p>
       </section>
       <section data-entry="tune-prompt">
-        <h3 id="sec-tune-prompt" data-slug="tune-prompt">tune-prompt</h3>
+        <h3 id="sec-tune-prompt" data-slug="tune-prompt">tune-prompt <a class="anchor" href="#sec-tune-prompt" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Deepens and sharpens a rough request using precise technical terminology, the right raw material, and a clear execution method. Use it before sending a complex prompt to an expensive model or subagent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use tune-prompt. Rewrite “make search better” using this empty-result example and our latency target.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use tune-prompt. Rewrite “make search better” using this empty-result example and our latency target.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The prompt specifies the query, expected passage, timing method and acceptance threshold. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/tune-prompt/SKILL.md">Read the tune-prompt procedure</a>.</p>
       </section>
       <section data-entry="client-questionnaire">
-        <h3 id="sec-client-questionnaire" data-slug="client-questionnaire">client-questionnaire</h3>
+        <h3 id="sec-client-questionnaire" data-slug="client-questionnaire">client-questionnaire <a class="anchor" href="#sec-client-questionnaire" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Turns unresolved project questions that only a client, partner, or external stakeholder can answer into a concise, prioritized questionnaire. Use it when technical work is blocked on external business or stakeholder decisions.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use client-questionnaire. Use the contract and issue list to draft the few questions our venue must answer.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use client-questionnaire. Use the contract and issue list to draft the few questions our venue must answer.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Questions already answered by the contract are gone. Each remaining answer unlocks a decision. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/client-questionnaire/SKILL.md">Read the client-questionnaire procedure</a>.</p>
       </section>
       <section data-entry="one-by-one-triage">
-        <h3 id="sec-one-by-one-triage" data-slug="one-by-one-triage">one-by-one-triage</h3>
+        <h3 id="sec-one-by-one-triage" data-slug="one-by-one-triage">one-by-one-triage <a class="anchor" href="#sec-one-by-one-triage" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Resolves everything deterministic first, then triages remaining ambiguous items strictly one per turn with human-readable references. Use it when clearing a backlog of mixed issues, alerts, or ambiguous review items.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, then bring me one ambiguous pair.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, then bring me one ambiguous pair.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The first question names the reports and the consequence of combining them. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md">Read the one-by-one-triage procedure</a>.</p>
       </section>
 
-      <h2 id="sec-2-engineering-debugging-verification-9-skills">2. Engineering, Debugging &amp; Verification (9 skills)</h2>
+      <h2 id="sec-2-engineering-debugging-verification-9-skills">2. Engineering, debugging &amp; verification (9 skills) <a class="anchor" href="#sec-2-engineering-debugging-verification-9-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <section data-entry="audit">
-        <h3 id="sec-audit" data-slug="audit">audit</h3>
+        <h3 id="sec-audit" data-slug="audit">audit <a class="anchor" href="#sec-audit" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Tries to prove that something does <em>not</em> keep its promises, and reports what survives. It works on software, documents, contracts, financial records, processes and AI instructions. It is strictly read-only (<code>MODE = READ_ONLY</code>) and tests on isolated copies, starting from scratch like a new user would. Use it before a release or a sign-off. For a single diff use <a href="skills-active.html#sec-review-change">review-change</a>. For a known bug use <a href="skills-active.html#sec-diagnose">diagnose</a>.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Every promise receives a calibrated verdict (KEPT, PARTIAL, BROKEN, CONTRADICTED, or UNTESTED) backed by file lines or reproduced command output. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/audit/SKILL.md">Read the audit procedure</a>.</p>
       </section>
       <section data-entry="tdd">
-        <h3 id="sec-tdd" data-slug="tdd">tdd</h3>
+        <h3 id="sec-tdd" data-slug="tdd">tdd <a class="anchor" href="#sec-tdd" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Enforces red-green-refactor test-driven development in vertical slices against public interfaces. Use it when implementing features or fixing bugs where behavioral regression matters.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use tdd. Make a regression test for booking the same room twice. Show the failure before the fix.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use tdd. Make a regression test for booking the same room twice. Show the failure before the fix.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The same public booking call fails for the expected reason and passes after the change. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/tdd/SKILL.md">Read the tdd procedure</a>.</p>
       </section>
       <section data-entry="diagnose">
-        <h3 id="sec-diagnose" data-slug="diagnose">diagnose</h3>
+        <h3 id="sec-diagnose" data-slug="diagnose">diagnose <a class="anchor" href="#sec-diagnose" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Diagnoses bugs or performance regressions by first constructing a reproducible command that fails with the exact symptom before proposing fixes. Use it whenever a bug, flaky test, or latency spike is reported.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use diagnose. Reproduce why this shared query returns no chunks. Keep the source unchanged.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use diagnose. Reproduce why this shared query returns no chunks. Keep the source unchanged.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A minimal failing query, a control and a single changed variable isolate the cause. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/diagnose/SKILL.md">Read the diagnose procedure</a>.</p>
       </section>
       <section data-entry="blast-radius">
-        <h3 id="sec-blast-radius" data-slug="blast-radius">blast-radius</h3>
+        <h3 id="sec-blast-radius" data-slug="blast-radius">blast-radius <a class="anchor" href="#sec-blast-radius" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Assesses what a change can break outside its diff (beyond simple grep) and proves with executed code the key invariant that makes it safe. Use it before refactoring shared libraries, schemas, APIs, or core configs.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use blast-radius. Trace who reads the old room ID before we rename it. Test one saved booking.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use blast-radius. Trace who reads the old room ID before we rename it. Test one saved booking.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The review covers stored records and exports as well as direct callers. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/blast-radius/SKILL.md">Read the blast-radius procedure</a>.</p>
       </section>
       <section data-entry="review-change">
-        <h3 id="sec-review-change" data-slug="review-change">review-change</h3>
+        <h3 id="sec-review-change" data-slug="review-change">review-change <a class="anchor" href="#sec-review-change" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Reviews a diff, PR, or branch read-only along two separate axes (Specification compliance and Engineering standards), reporting only verified findings. Use it before merging a pull request or accepting work from another agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use review-change. Review this change against the double-booking requirement. Leave the branch untouched.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use review-change. Review this change against the double-booking requirement. Leave the branch untouched.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each finding names a location, a reproducible impact and the requirement or standard at stake. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md">Read the review-change procedure</a>.</p>
       </section>
       <section data-entry="create-verification">
-        <h3 id="sec-create-verification" data-slug="create-verification">create-verification</h3>
+        <h3 id="sec-create-verification" data-slug="create-verification">create-verification <a class="anchor" href="#sec-create-verification" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Generates a local end-to-end verification skill for a project or service that lacks automated real-behavior tests (startup, health checks, real requests). Use it when adopting a legacy service or building a new app without E2E coverage.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use create-verification. Design a repeatable check that creates a booking and reads it back after restart.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use create-verification. Design a repeatable check that creates a booking and reads it back after restart.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A fresh session can run the check, observe persistence and clean up its test data. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/create-verification/SKILL.md">Read the create-verification procedure</a>.</p>
       </section>
       <section data-entry="benchmark-checklist">
-        <h3 id="sec-benchmark-checklist" data-slug="benchmark-checklist">benchmark-checklist</h3>
+        <h3 id="sec-benchmark-checklist" data-slug="benchmark-checklist">benchmark-checklist <a class="anchor" href="#sec-benchmark-checklist" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Audits a performance measurement or model comparison before reporting or acting on it (bottlenecks, tuning, limits, error bars, holdouts). Use it before publishing benchmark results or switching models/hardware based on speed.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use benchmark-checklist. Check the claim that search is twice as fast. Compare the two run logs.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use benchmark-checklist. Check the claim that search is twice as fast. Compare the two run logs.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report distinguishes cold and warm caches, sample variation and differences in results. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/benchmark-checklist/SKILL.md">Read the benchmark-checklist procedure</a>.</p>
       </section>
       <section data-entry="local-model-run">
-        <h3 id="sec-local-model-run" data-slug="local-model-run">local-model-run</h3>
-        <p>Runs coding and reasoning tasks on small local models (&lt;=27B) using compact P0 prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use local-model-run. Fit the routing question into a small local model run. Keep exact project IDs.</code></pre>
+        <h3 id="sec-local-model-run" data-slug="local-model-run">local-model-run <a class="anchor" href="#sec-local-model-run" aria-hidden="true" tabindex="-1">#</a></h3>
+        <p>Runs coding and reasoning tasks on small local models (about 4B to 35B) using short prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.</p>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use local-model-run. Fit the routing question into a small local model run. Keep exact project IDs.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The input has a size limit, a single task, a checkable output and a retry limit. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/local-model-run/SKILL.md">Read the local-model-run procedure</a>.</p>
       </section>
       <section data-entry="principles">
-        <h3 id="sec-principles" data-slug="principles">principles</h3>
+        <h3 id="sec-principles" data-slug="principles">principles <a class="anchor" href="#sec-principles" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Provides a compact catalog of core engineering principles (prove it works, subtract before adding, fix root causes, encode lessons in structure). Use it during architecture reviews, refactors, or design tie-breakers.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use principles. Review the two proposed booking abstractions. Which one could we remove?</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use principles. Review the two proposed booking abstractions. Which one could we remove?</code></pre>
         </div>
         <p><strong>Check the result.</strong> A named principle explains the tradeoff and the behavior that must survive. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/principles/SKILL.md">Read the principles procedure</a>.</p>
       </section>
 
-      <h2 id="sec-3-research-explanation-prose-quality-6-skills">3. Research, Explanation &amp; Prose Quality (6 skills)</h2>
+      <h2 id="sec-3-research-explanation-prose-quality-6-skills">3. Research, explanation &amp; prose quality (6 skills) <a class="anchor" href="#sec-3-research-explanation-prose-quality-6-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <section data-entry="deep-research">
-        <h3 id="sec-deep-research" data-slug="deep-research">deep-research</h3>
+        <h3 id="sec-deep-research" data-slug="deep-research">deep-research <a class="anchor" href="#sec-deep-research" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Runs rigorous, multi-source research across the web, inside a repository or multi-repo codebase, or both, with cited evidence. Use it when evaluating technologies, auditing unfamiliar codebases, or writing RFCs.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use deep-research. Compare the retention claims in these two manuals against their release notes.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use deep-research. Compare the retention claims in these two manuals against their release notes.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each conclusion links to evidence, with conflicting versions and gaps called out. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/deep-research/SKILL.md">Read the deep-research procedure</a>.</p>
       </section>
       <section data-entry="how">
-        <h3 id="sec-how" data-slug="how">how</h3>
+        <h3 id="sec-how" data-slug="how">how <a class="anchor" href="#sec-how" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Explains how a subsystem or flow works by reading the real implementation (architecture, data flow, boundaries, and entry points). Use it when onboarding to a new module or documenting existing behavior.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use how. Trace a search from the CLI argument to the citation printed on screen.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use how. Trace a search from the CLI argument to the citation printed on screen.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The walkthrough names the entry point, visibility filter and formatter in execution order. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/how/SKILL.md">Read the how procedure</a>.</p>
       </section>
       <section data-entry="why">
-        <h3 id="sec-why" data-slug="why">why</h3>
+        <h3 id="sec-why" data-slug="why">why <a class="anchor" href="#sec-why" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Reconstructs why a piece of code, configuration, or threshold exists using Git history, commit messages, PRs, and decision records. Use it before deleting or changing mysterious legacy logic or magic numbers.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use why. Find the origin of the search budget. Separate recorded reasons from guesses.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use why. Find the origin of the search budget. Separate recorded reasons from guesses.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A commit or decision supports the reason, or the assistant explicitly reports it as unknown. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/why/SKILL.md">Read the why procedure</a>.</p>
       </section>
       <section data-entry="explain-simply">
-        <h3 id="sec-explain-simply" data-slug="explain-simply">explain-simply</h3>
+        <h3 id="sec-explain-simply" data-slug="explain-simply">explain-simply <a class="anchor" href="#sec-explain-simply" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Explains plans, findings and changes in everyday language. Use it when communicating with non-technical users or summarizing complex changes clearly.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use explain-simply. Explain the stale citation to the rehearsal organizer in two sentences.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use explain-simply. Explain the stale citation to the rehearsal organizer in two sentences.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The organizer knows which detail changed and which source to check next. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/explain-simply/SKILL.md">Read the explain-simply procedure</a>.</p>
       </section>
       <section data-entry="unslop">
-        <h3 id="sec-unslop" data-slug="unslop">unslop</h3>
+        <h3 id="sec-unslop" data-slug="unslop">unslop <a class="anchor" href="#sec-unslop" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Cleans up technical prose, READMEs, notes, and PR descriptions by removing AI filler, hedging, and tics while preserving code, paths, and facts. Use it before publishing documentation, READMEs, or pull request descriptions.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use unslop. Edit this announcement for clarity. Preserve every command and version number.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use unslop. Edit this announcement for clarity. Preserve every command and version number.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Compare the before and after for changed facts, options and caveats. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/unslop/SKILL.md">Read the unslop procedure</a>.</p>
       </section>
       <section data-entry="claim-calibrate">
-        <h3 id="sec-claim-calibrate" data-slug="claim-calibrate">claim-calibrate</h3>
+        <h3 id="sec-claim-calibrate" data-slug="claim-calibrate">claim-calibrate <a class="anchor" href="#sec-claim-calibrate" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Audits technical drafts, design docs, and summaries so every material claim stays at or below its supporting evidence layer. Use it before publishing incident reports, deployment claims, or architecture summaries.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use claim-calibrate. Check our release notes against the attached build log and deployment receipt.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use claim-calibrate. Check our release notes against the attached build log and deployment receipt.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The rewrite distinguishes a passing build from evidence of a running service. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/claim-calibrate/SKILL.md">Read the claim-calibrate procedure</a>.</p>
       </section>
 
-      <h2 id="sec-4-continuity-handoffs-privacy-teams-8-skills">4. Continuity, Handoffs, Privacy &amp; Teams (8 skills)</h2>
+      <h2 id="sec-4-continuity-handoffs-privacy-teams-8-skills">4. Continuity, handoffs, privacy &amp; teams (8 skills) <a class="anchor" href="#sec-4-continuity-handoffs-privacy-teams-8-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <section data-entry="handoff">
-        <h3 id="sec-handoff" data-slug="handoff">handoff</h3>
+        <h3 id="sec-handoff" data-slug="handoff">handoff <a class="anchor" href="#sec-handoff" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Compacts the current thread into a structured handoff document so another AI provider or a new session can continue with the decisions and outstanding work in view. Use it when switching models (e.g., Claude to Codex), hitting context limits, or pausing for the day.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use handoff. Write a handoff for tomorrow’s session using the current branch and test output.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use handoff. Write a handoff for tomorrow’s session using the current branch and test output.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A new assistant can identify the last verified step, blocker and next command. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/handoff/SKILL.md">Read the handoff procedure</a>.</p>
       </section>
       <section data-entry="compact-capsule">
-        <h3 id="sec-compact-capsule" data-slug="compact-capsule">compact-capsule</h3>
+        <h3 id="sec-compact-capsule" data-slug="compact-capsule">compact-capsule <a class="anchor" href="#sec-compact-capsule" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Shortens a project record while preserving decisions, sources and unresolved blockers. Use it when <code>context.md</code> or a task capsule grows past its byte budget.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use compact-capsule. Shorten this task record to 2 KB. Preserve the decision, owner and source revision.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use compact-capsule. Shorten this task record to 2 KB. Preserve the decision, owner and source revision.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Measure the final bytes and compare all unresolved items with the original. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/compact-capsule/SKILL.md">Read the compact-capsule procedure</a>.</p>
       </section>
       <section data-entry="unblock-handoff">
-        <h3 id="sec-unblock-handoff" data-slug="unblock-handoff">unblock-handoff</h3>
+        <h3 id="sec-unblock-handoff" data-slug="unblock-handoff">unblock-handoff <a class="anchor" href="#sec-unblock-handoff" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Tests permitted alternatives and records what another person or environment needs to continue a blocked task. Use it whenever an agent hits an environment, network, or permission blocker.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use unblock-handoff. The runner cannot access the test fixture. Check authorized alternatives and draft a handoff.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use unblock-handoff. The runner cannot access the test fixture. Check authorized alternatives and draft a handoff.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The packet lists attempts, the missing capability, bounded inputs and the expected return. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/unblock-handoff/SKILL.md">Read the unblock-handoff procedure</a>.</p>
       </section>
       <section data-entry="objective">
-        <h3 id="sec-objective" data-slug="objective">objective</h3>
+        <h3 id="sec-objective" data-slug="objective">objective <a class="anchor" href="#sec-objective" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Works toward a verifiable objective using a bounded command check (<code>wayslate goal</code>) with optional client stop-hook integration across any AI client. Use it for long-running tasks with an automated pass/fail verification command.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report includes the actual command result and distinguishes exhaustion from success. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/objective/SKILL.md">Read the objective procedure</a>.</p>
       </section>
       <section data-entry="privacy-gate">
-        <h3 id="sec-privacy-gate" data-slug="privacy-gate">privacy-gate</h3>
+        <h3 id="sec-privacy-gate" data-slug="privacy-gate">privacy-gate <a class="anchor" href="#sec-privacy-gate" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Runs pre-persistence privacy checks: typed privacy projection preserving provenance, multi-source protected-registry union, and secret scanning. Use it before publishing summaries, exporting shared packs, or committing to public repos.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use privacy-gate. Review this draft for sharing outside the team. Keep evidence IDs intact.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use privacy-gate. Review this draft for sharing outside the team. Keep evidence IDs intact.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Protected paths are replaced, evidence remains traceable and uncertain fields are held back. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/privacy-gate/SKILL.md">Read the privacy-gate procedure</a>.</p>
       </section>
       <section data-entry="cooperative-sync">
-        <h3 id="sec-cooperative-sync" data-slug="cooperative-sync">cooperative-sync</h3>
+        <h3 id="sec-cooperative-sync" data-slug="cooperative-sync">cooperative-sync <a class="anchor" href="#sec-cooperative-sync" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Runs read-only peer drift checks across user branches, verifies single-checkout and branch-ownership guards, and prepares exact-head handoffs. In multi-user Git team mode before branching, pushing, or requesting review.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use cooperative-sync. Check my branch for peer changes before review. Report conflicts without merging.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use cooperative-sync. Check my branch for peer changes before review. Report conflicts without merging.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The comparison identifies branch owners, base revision and any unresolved drift. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/skills/cooperative-sync/SKILL.md">Read the cooperative-sync procedure</a>.</p>
       </section>
       <section data-entry="workspace-hygiene">
-        <h3 id="sec-workspace-hygiene" data-slug="workspace-hygiene">workspace-hygiene</h3>
+        <h3 id="sec-workspace-hygiene" data-slug="workspace-hygiene">workspace-hygiene <a class="anchor" href="#sec-workspace-hygiene" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Classifies dirty checkouts and temporary scratch before cleanup, promotes durable outputs with readback verification, and removes ephemeral worktrees safely. Use it at the end of a sprint or before cleaning up scratch directories and worktrees.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use workspace-hygiene. Inventory these temporary outputs. Identify which ones must survive cleanup. Do not delete anything.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use workspace-hygiene. Inventory these temporary outputs. Identify which ones must survive cleanup. Do not delete anything.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each proposed removal has an owner and a verified destination for any durable result. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/workspace-hygiene/SKILL.md">Read the workspace-hygiene procedure</a>.</p>
       </section>
       <section data-entry="rollout-upgrade">
-        <h3 id="sec-rollout-upgrade" data-slug="rollout-upgrade">rollout-upgrade</h3>
+        <h3 id="sec-rollout-upgrade" data-slug="rollout-upgrade">rollout-upgrade <a class="anchor" href="#sec-rollout-upgrade" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Rolls out a new Wayslate release across registered consumer repositories using an adoption registry with allowlist, conflict detection, and per-repo merge policies. Use it when maintaining multiple repositories that consume Wayslate.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use rollout-upgrade. Preview this release against our registry. Flag repositories with local changes.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use rollout-upgrade. Preview this release against our registry. Flag repositories with local changes.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report separates exclusions, conflicts and eligible updates without pushing branches. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/rollout-upgrade/SKILL.md">Read the rollout-upgrade procedure</a>.</p>
       </section>
 
-      <h2 id="sec-5-self-learning-governance-orchestration-7-skills">5. Self-Learning, Governance &amp; Orchestration (7 skills)</h2>
+      <h2 id="sec-5-self-learning-governance-orchestration-7-skills">5. Self-learning, governance &amp; orchestration (7 skills) <a class="anchor" href="#sec-5-self-learning-governance-orchestration-7-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <section data-entry="learn">
-        <h3 id="sec-learn" data-slug="learn">learn</h3>
+        <h3 id="sec-learn" data-slug="learn">learn <a class="anchor" href="#sec-learn" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Records reusable lessons from daily work into the secret-scanned inbox so future reviewers can decide which procedures need updating. Use it when closing a task, after fixing your own mistake, or after a user correction.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use learn. Capture why we checked the current schedule after a stale citation. Remove private details.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use learn. Capture why we checked the current schedule after a stale citation. Remove private details.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The inbox candidate records the observation, its cause and a reusable check. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/learn/SKILL.md">Read the learn procedure</a>.</p>
       </section>
       <section data-entry="improve">
-        <h3 id="sec-improve" data-slug="improve">improve</h3>
+        <h3 id="sec-improve" data-slug="improve">improve <a class="anchor" href="#sec-improve" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Distills lessons from <code>$WAYSLATE_HOME/learning/inbox/</code> into proposed patches for active skills and per-provider strength tables. Use it during a regular review to turn raw lessons into permanent skill upgrades.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use improve. Compare the last three schedule lessons and propose one change to the review skill.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use improve. Compare the last three schedule lessons and propose one change to the review skill.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A reviewable patch addresses the repeated cause and explains how to test it. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/improve/SKILL.md">Read the improve procedure</a>.</p>
       </section>
       <section data-entry="skill-forge">
-        <h3 id="sec-skill-forge" data-slug="skill-forge">skill-forge</h3>
+        <h3 id="sec-skill-forge" data-slug="skill-forge">skill-forge <a class="anchor" href="#sec-skill-forge" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Proactively learns, forges, improves, and manages reusable skills across any domain (software, finance, architecture, writing, personal workflows). Use it after the second successful run of a procedure and want to codify it.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use skill-forge. Turn these two successful monthly reconciliations into a reusable procedure.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use skill-forge. Turn these two successful monthly reconciliations into a reusable procedure.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The draft defines inputs, stopping conditions and how to verify that totals match. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/skill-forge/SKILL.md">Read the skill-forge procedure</a>.</p>
       </section>
       <section data-entry="promotion-review">
-        <h3 id="sec-promotion-review" data-slug="promotion-review">promotion-review</h3>
+        <h3 id="sec-promotion-review" data-slug="promotion-review">promotion-review <a class="anchor" href="#sec-promotion-review" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Triages reusable learning and knowledge candidates with separate proposer and maintainer/steward views, checking novelty and scope before promotion. Use it in team mode when reviewing candidates in <code>learning/proposals/</code>.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use promotion-review. Review whether this naming convention belongs to one project or every team.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use promotion-review. Review whether this naming convention belongs to one project or every team.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The recommendation names the intended scope, existing overlap and evidence for promotion. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/promotion-review/SKILL.md">Read the promotion-review procedure</a>.</p>
       </section>
       <section data-entry="epistemic-reconcile">
-        <h3 id="sec-epistemic-reconcile" data-slug="epistemic-reconcile">epistemic-reconcile</h3>
+        <h3 id="sec-epistemic-reconcile" data-slug="epistemic-reconcile">epistemic-reconcile <a class="anchor" href="#sec-epistemic-reconcile" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Classifies human corrections, propagates invalidated premises across plans and claims, replays the next action, and detects recurring failure patterns. Use it when a user corrects a fundamental assumption mid-task.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use epistemic-reconcile. Correction: the client approved only the date. Revisit every task that assumed a venue.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use epistemic-reconcile. Correction: the client approved only the date. Revisit every task that assumed a venue.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The revised plan withdraws the venue claim and updates dependent actions. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/epistemic-reconcile/SKILL.md">Read the epistemic-reconcile procedure</a>.</p>
       </section>
       <section data-entry="agent-retro">
-        <h3 id="sec-agent-retro" data-slug="agent-retro">agent-retro</h3>
+        <h3 id="sec-agent-retro" data-slug="agent-retro">agent-retro <a class="anchor" href="#sec-agent-retro" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Audits agent instructions (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, skills, and briefs) to remove duplicates, dead rules, and contradictions. Use it periodically to keep instruction files lean and conflict-free.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use agent-retro. Compare the project bootstrap and provider adapters for contradictory instructions.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use agent-retro. Compare the project bootstrap and provider adapters for contradictory instructions.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report identifies the conflicting lines, their owners and one place for each rule. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/agent-retro/SKILL.md">Read the agent-retro procedure</a>.</p>
       </section>
       <section data-entry="providers">
-        <h3 id="sec-providers" data-slug="providers">providers</h3>
+        <h3 id="sec-providers" data-slug="providers">providers <a class="anchor" href="#sec-providers" aria-hidden="true" tabindex="-1">#</a></h3>
         <p>Provides provider-neutral delegation and model-tier triage using your own measured setup in <code>$WAYSLATE_HOME/library.md</code> and <code>wayslate route-log</code> so tasks go to the right tier at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-          <pre><code>Use providers. Choose a provider for a read-only review given these data restrictions and budget.</code></pre>
+        <div class="code-block prompt-block"><div class="code-head"><span>Example prompt</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Example prompt">Copy</button></div><pre tabindex="0" role="group" aria-label="Example prompt" data-scroller><code>Use providers. Choose a provider for a read-only review given these data restrictions and budget.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The choice accounts for data access, task risk, available tools and cost. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/providers/SKILL.md">Read the providers procedure</a>.</p>
       </section>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="skills-overview.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">How skills work</span></a>
-        <a class="pager-card next" href="skills-catalog.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Optional skill catalog (100)</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/skills-active.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="skills-overview.html"><span>Previous</span> How skills work</a><a class="pager-next" rel="next" href="skills-catalog.html"><span>Next</span> Optional skill catalog (102)</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-which-skill-should-i-try-first" class="" data-toc="sec-which-skill-should-i-try-first">Which skill should I try first?</a></li>
-        <li><a href="#sec-1-planning-design-requirements-6-skills" class="" data-toc="sec-1-planning-design-requirements-6-skills">1. Planning, Design &amp; Requirements (6 skills)</a></li>
-        <li><a href="#sec-plan-change" class="sub" data-toc="sec-plan-change">plan-change</a></li>
-        <li><a href="#sec-to-spec" class="sub" data-toc="sec-to-spec">to-spec</a></li>
-        <li><a href="#sec-grill" class="sub" data-toc="sec-grill">grill</a></li>
-        <li><a href="#sec-tune-prompt" class="sub" data-toc="sec-tune-prompt">tune-prompt</a></li>
-        <li><a href="#sec-client-questionnaire" class="sub" data-toc="sec-client-questionnaire">client-questionnaire</a></li>
-        <li><a href="#sec-one-by-one-triage" class="sub" data-toc="sec-one-by-one-triage">one-by-one-triage</a></li>
-        <li><a href="#sec-2-engineering-debugging-verification-9-skills" class="" data-toc="sec-2-engineering-debugging-verification-9-skills">2. Engineering, Debugging &amp; Verification (9 skills)</a></li>
-        <li><a href="#sec-audit" class="sub" data-toc="sec-audit">audit</a></li>
-        <li><a href="#sec-tdd" class="sub" data-toc="sec-tdd">tdd</a></li>
-        <li><a href="#sec-diagnose" class="sub" data-toc="sec-diagnose">diagnose</a></li>
-        <li><a href="#sec-blast-radius" class="sub" data-toc="sec-blast-radius">blast-radius</a></li>
-        <li><a href="#sec-review-change" class="sub" data-toc="sec-review-change">review-change</a></li>
-        <li><a href="#sec-create-verification" class="sub" data-toc="sec-create-verification">create-verification</a></li>
-        <li><a href="#sec-benchmark-checklist" class="sub" data-toc="sec-benchmark-checklist">benchmark-checklist</a></li>
-        <li><a href="#sec-local-model-run" class="sub" data-toc="sec-local-model-run">local-model-run</a></li>
-        <li><a href="#sec-principles" class="sub" data-toc="sec-principles">principles</a></li>
-        <li><a href="#sec-3-research-explanation-prose-quality-6-skills" class="" data-toc="sec-3-research-explanation-prose-quality-6-skills">3. Research, Explanation &amp; Prose Quality (6 skills)</a></li>
-        <li><a href="#sec-deep-research" class="sub" data-toc="sec-deep-research">deep-research</a></li>
-        <li><a href="#sec-how" class="sub" data-toc="sec-how">how</a></li>
-        <li><a href="#sec-why" class="sub" data-toc="sec-why">why</a></li>
-        <li><a href="#sec-explain-simply" class="sub" data-toc="sec-explain-simply">explain-simply</a></li>
-        <li><a href="#sec-unslop" class="sub" data-toc="sec-unslop">unslop</a></li>
-        <li><a href="#sec-claim-calibrate" class="sub" data-toc="sec-claim-calibrate">claim-calibrate</a></li>
-        <li><a href="#sec-4-continuity-handoffs-privacy-teams-8-skills" class="" data-toc="sec-4-continuity-handoffs-privacy-teams-8-skills">4. Continuity, Handoffs, Privacy &amp; Teams (8 skills)</a></li>
-        <li><a href="#sec-handoff" class="sub" data-toc="sec-handoff">handoff</a></li>
-        <li><a href="#sec-compact-capsule" class="sub" data-toc="sec-compact-capsule">compact-capsule</a></li>
-        <li><a href="#sec-unblock-handoff" class="sub" data-toc="sec-unblock-handoff">unblock-handoff</a></li>
-        <li><a href="#sec-objective" class="sub" data-toc="sec-objective">objective</a></li>
-        <li><a href="#sec-privacy-gate" class="sub" data-toc="sec-privacy-gate">privacy-gate</a></li>
-        <li><a href="#sec-cooperative-sync" class="sub" data-toc="sec-cooperative-sync">cooperative-sync</a></li>
-        <li><a href="#sec-workspace-hygiene" class="sub" data-toc="sec-workspace-hygiene">workspace-hygiene</a></li>
-        <li><a href="#sec-rollout-upgrade" class="sub" data-toc="sec-rollout-upgrade">rollout-upgrade</a></li>
-        <li><a href="#sec-5-self-learning-governance-orchestration-7-skills" class="" data-toc="sec-5-self-learning-governance-orchestration-7-skills">5. Self-Learning, Governance &amp; Orchestration (7 skills)</a></li>
-        <li><a href="#sec-learn" class="sub" data-toc="sec-learn">learn</a></li>
-        <li><a href="#sec-improve" class="sub" data-toc="sec-improve">improve</a></li>
-        <li><a href="#sec-skill-forge" class="sub" data-toc="sec-skill-forge">skill-forge</a></li>
-        <li><a href="#sec-promotion-review" class="sub" data-toc="sec-promotion-review">promotion-review</a></li>
-        <li><a href="#sec-epistemic-reconcile" class="sub" data-toc="sec-epistemic-reconcile">epistemic-reconcile</a></li>
-        <li><a href="#sec-agent-retro" class="sub" data-toc="sec-agent-retro">agent-retro</a></li>
-        <li><a href="#sec-providers" class="sub" data-toc="sec-providers">providers</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-which-skill-should-i-try-first" data-toc="sec-which-skill-should-i-try-first">Which skill should I try first?</a></li>
+          <li><a href="#sec-1-planning-design-requirements-6-skills" data-toc="sec-1-planning-design-requirements-6-skills">1. Planning, design &amp; requirements (6 skills)</a></li>
+          <li class="sub"><a href="#sec-plan-change" data-toc="sec-plan-change">plan-change</a></li>
+          <li class="sub"><a href="#sec-to-spec" data-toc="sec-to-spec">to-spec</a></li>
+          <li class="sub"><a href="#sec-grill" data-toc="sec-grill">grill</a></li>
+          <li class="sub"><a href="#sec-tune-prompt" data-toc="sec-tune-prompt">tune-prompt</a></li>
+          <li class="sub"><a href="#sec-client-questionnaire" data-toc="sec-client-questionnaire">client-questionnaire</a></li>
+          <li class="sub"><a href="#sec-one-by-one-triage" data-toc="sec-one-by-one-triage">one-by-one-triage</a></li>
+          <li><a href="#sec-2-engineering-debugging-verification-9-skills" data-toc="sec-2-engineering-debugging-verification-9-skills">2. Engineering, debugging &amp; verification (9 skills)</a></li>
+          <li class="sub"><a href="#sec-audit" data-toc="sec-audit">audit</a></li>
+          <li class="sub"><a href="#sec-tdd" data-toc="sec-tdd">tdd</a></li>
+          <li class="sub"><a href="#sec-diagnose" data-toc="sec-diagnose">diagnose</a></li>
+          <li class="sub"><a href="#sec-blast-radius" data-toc="sec-blast-radius">blast-radius</a></li>
+          <li class="sub"><a href="#sec-review-change" data-toc="sec-review-change">review-change</a></li>
+          <li class="sub"><a href="#sec-create-verification" data-toc="sec-create-verification">create-verification</a></li>
+          <li class="sub"><a href="#sec-benchmark-checklist" data-toc="sec-benchmark-checklist">benchmark-checklist</a></li>
+          <li class="sub"><a href="#sec-local-model-run" data-toc="sec-local-model-run">local-model-run</a></li>
+          <li class="sub"><a href="#sec-principles" data-toc="sec-principles">principles</a></li>
+          <li><a href="#sec-3-research-explanation-prose-quality-6-skills" data-toc="sec-3-research-explanation-prose-quality-6-skills">3. Research, explanation &amp; prose quality (6 skills)</a></li>
+          <li class="sub"><a href="#sec-deep-research" data-toc="sec-deep-research">deep-research</a></li>
+          <li class="sub"><a href="#sec-how" data-toc="sec-how">how</a></li>
+          <li class="sub"><a href="#sec-why" data-toc="sec-why">why</a></li>
+          <li class="sub"><a href="#sec-explain-simply" data-toc="sec-explain-simply">explain-simply</a></li>
+          <li class="sub"><a href="#sec-unslop" data-toc="sec-unslop">unslop</a></li>
+          <li class="sub"><a href="#sec-claim-calibrate" data-toc="sec-claim-calibrate">claim-calibrate</a></li>
+          <li><a href="#sec-4-continuity-handoffs-privacy-teams-8-skills" data-toc="sec-4-continuity-handoffs-privacy-teams-8-skills">4. Continuity, handoffs, privacy &amp; teams (8 skills)</a></li>
+          <li class="sub"><a href="#sec-handoff" data-toc="sec-handoff">handoff</a></li>
+          <li class="sub"><a href="#sec-compact-capsule" data-toc="sec-compact-capsule">compact-capsule</a></li>
+          <li class="sub"><a href="#sec-unblock-handoff" data-toc="sec-unblock-handoff">unblock-handoff</a></li>
+          <li class="sub"><a href="#sec-objective" data-toc="sec-objective">objective</a></li>
+          <li class="sub"><a href="#sec-privacy-gate" data-toc="sec-privacy-gate">privacy-gate</a></li>
+          <li class="sub"><a href="#sec-cooperative-sync" data-toc="sec-cooperative-sync">cooperative-sync</a></li>
+          <li class="sub"><a href="#sec-workspace-hygiene" data-toc="sec-workspace-hygiene">workspace-hygiene</a></li>
+          <li class="sub"><a href="#sec-rollout-upgrade" data-toc="sec-rollout-upgrade">rollout-upgrade</a></li>
+          <li><a href="#sec-5-self-learning-governance-orchestration-7-skills" data-toc="sec-5-self-learning-governance-orchestration-7-skills">5. Self-learning, governance &amp; orchestration (7 skills)</a></li>
+          <li class="sub"><a href="#sec-learn" data-toc="sec-learn">learn</a></li>
+          <li class="sub"><a href="#sec-improve" data-toc="sec-improve">improve</a></li>
+          <li class="sub"><a href="#sec-skill-forge" data-toc="sec-skill-forge">skill-forge</a></li>
+          <li class="sub"><a href="#sec-promotion-review" data-toc="sec-promotion-review">promotion-review</a></li>
+          <li class="sub"><a href="#sec-epistemic-reconcile" data-toc="sec-epistemic-reconcile">epistemic-reconcile</a></li>
+          <li class="sub"><a href="#sec-agent-retro" data-toc="sec-agent-retro">agent-retro</a></li>
+          <li class="sub"><a href="#sec-providers" data-toc="sec-providers">providers</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

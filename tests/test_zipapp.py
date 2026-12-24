@@ -60,6 +60,7 @@ class ZipappTests(unittest.TestCase):
             self.assertEqual(info["latest_version"], __version__)
 
             index = next(cache.glob("kit-*/SKILLS_INDEX.md"))
+            self.assertTrue((index.parent / "modules/skills-learning/catalog/README.md").is_file())
             index.unlink()
             invalid = base / "invalid"
             invalid.mkdir()

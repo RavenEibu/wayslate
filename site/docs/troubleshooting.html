@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/troubleshooting.html">
   <link rel="alternate" type="text/markdown" href="troubleshooting.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Troubleshooting: Wayslate Docs">
+  <meta property="og:description" content="Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/troubleshooting.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,238 +46,281 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-command-not-found-or-unrecognized-arguments" data-toc="sec-command-not-found-or-unrecognized-arguments">Command not found or unrecognized arguments</a></li>
+          <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
+          <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
+          <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
+          <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
+          <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
+          <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
+          <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
+          <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
+          <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
+          <li><a href="#sec-workspace-ambiguous" data-toc="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</a></li>
+          <li><a href="#sec-rules-add-says-there-is-no-terminal" data-toc="sec-rules-add-says-there-is-no-terminal">rules add says there is no terminal</a></li>
+          <li><a href="#sec-a-skill-is-missing-or-a-patch-failed" data-toc="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</a></li>
+          <li><a href="#sec-what-to-include-in-a-bug-report" data-toc="sec-what-to-include-in-a-bug-report">What to include in a bug report</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting" class="active" aria-current="page">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting" aria-current="page">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">Troubleshooting</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-start">Start here</a></li>
+          <li aria-current="page">Troubleshooting</li>
+        </ol>
+      </nav>
+      <h1>Troubleshooting</h1>
       <p class="doc-lead">Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="troubleshooting.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-command-not-found-or-unrecognized-arguments">Command not found or unrecognized arguments</h2>
-      <p>Run <code>command -v wayslate</code> in your shell and <code>wayslate --version</code>. From a checkout, compare <code>./tools/bin/wayslate --version</code>. If they differ, inspect the help for the executable you actually run, down to the subcommand, for example <code>wayslate thread start --help</code>. An IDE can inherit a different PATH. See <a href="mcp-integration.html">client setup</a>.</p>
-      <h2 id="sec-my-project-looks-empty">My project looks empty</h2>
-      <p>Find the “Project entry point” printed by <code>start</code>. For a code project the files may be in a sibling directory ending in <code>-context</code>. Open that folder, read <code>AI_BOOTSTRAP.md</code> and run the following checks before initializing a second workspace. They also work from the code repository, because Wayslate remembers which companion belongs to it.</p>
-      <div class="code-block">
-        <div class="code-head"><span>Inspect the selected context folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate check . --json
-wayslate doctor . --home
-wayslate route --root . --check</code></pre>
+      <dl class="page-facts"><div><dt>For</dt><dd>Anyone with an error, an empty result or an AI that ignores a rule.</dd></div><div><dt>You get</dt><dd>The likely cause and the next command to run.</dd></div></dl>
+      <p class="page-tools"><a href="troubleshooting.md">Read as Markdown (.md)</a><button type="button" data-copy-page="troubleshooting.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-command-not-found-or-unrecognized-arguments">Command not found or unrecognized arguments <a class="anchor" href="#sec-command-not-found-or-unrecognized-arguments" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Run <code>command <span class="nw">-v</span> wayslate</code> in your shell and <code>wayslate <span class="nw">--version</span></code>. From a checkout, compare <code>./tools/bin/wayslate <span class="nw">--version</span></code>. If they differ, inspect the help for the executable you actually run, down to the subcommand, for example <code>wayslate thread start <span class="nw">--help</span></code>. An IDE can inherit a different PATH. See <a href="mcp-integration.html">client setup</a>.</p>
+      <h2 id="sec-my-project-looks-empty">My project looks empty <a class="anchor" href="#sec-my-project-looks-empty" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Find the “Project entry point” printed by <code>start</code>. For a code project the files may be in a sibling directory ending in <code><span class="nw">-context</span></code>. Open that folder, read <code>AI_BOOTSTRAP.md</code> and run the following checks before initializing a second workspace. They also work from the code repository, because Wayslate remembers which companion belongs to it.</p>
+      <div class="code-block"><div class="code-head"><span>Inspect the selected context folder</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Inspect the selected context folder">Copy</button></div><pre tabindex="0" role="group" aria-label="Inspect the selected context folder" data-scroller><code>wayslate check . <span class="nw">--json</span>
+wayslate doctor . <span class="nw">--home</span>
+wayslate route <span class="nw">--root</span> . <span class="nw">--check</span></code></pre>
       </div>
-      <p>If routing returns exit 3 for your question, use the exact project ID from <a href="configuration.html">CONTEXT.toml</a> with <code>--project</code>. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.</p>
-      <h2 id="sec-no-chunks-or-missing-results">No chunks or missing results</h2>
+      <p>If routing returns exit 3 for your question, use the exact project ID from <a href="configuration.html">CONTEXT.toml</a> with <code><span class="nw">--project</span></code>. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.</p>
+      <h2 id="sec-no-chunks-or-missing-results">No chunks or missing results <a class="anchor" href="#sec-no-chunks-or-missing-results" aria-hidden="true" tabindex="-1">#</a></h2>
       <ol>
         <li>Look at the first lines of the answer. <code>Index: STALE</code> means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in <code>knowledge.toml</code> run <code>wayslate index update</code>.</li>
-        <li>Check that automatic updates are on: no <code>auto_update = false</code> in <code>config/knowledge.toml</code>, and no <code>--no-auto-update</code> or <code>--read-only</code> in the command or in your AI app's MCP entry.</li>
+        <li>Check that automatic updates are on: no <code>auto_update = false</code> in <code>config/knowledge.toml</code>, and no <code><span class="nw">--no-auto-update</span></code> or <code><span class="nw">--read-only</span></code> in the command or in your AI app's MCP entry.</li>
         <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
-        <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
+        <li>Try one distinctive word and <code><span class="nw">--budget</span> 8192 <span class="nw">--json</span></code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
       </ol>
-      <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</h2>
-      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
-      <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack</h2>
-      <p><code>wayslate ask --check</code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
+      <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false <a class="anchor" href="#sec-stale-or-citations-valid-is-false" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code><span class="nw">--shared</span></code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack <a class="anchor" href="#sec-no-saved-evidence-pack" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>wayslate ask <span class="nw">--check</span></code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>
         <li>Ask the question first, then check the answer.</li>
-        <li><code>ask --read-only</code> saves no pack. Ask again without it. Use <code>--no-auto-update</code> if you only want to leave the index alone.</li>
-        <li>Use <code>--shared</code> on both commands or on neither.</li>
+        <li><code>ask <span class="nw">--read-only</span></code> saves no pack. Ask again without it. Use <code><span class="nw">--no-auto-update</span></code> if you only want to leave the index alone.</li>
+        <li>Use <code><span class="nw">--shared</span></code> on both commands or on neither.</li>
       </ul>
-      <h2 id="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</h2>
+      <h2 id="sec-the-assistant-ignores-a-rule">The assistant ignores a rule <a class="anchor" href="#sec-the-assistant-ignores-a-rule" aria-hidden="true" tabindex="-1">#</a></h2>
       <ol>
         <li>In a chat, say &ldquo;Check RULES and try again.&rdquo; Long chats lose track of early instructions, so start a fresh one if it happens again.</li>
         <li>Confirm that the rule was saved: ask for the exact line, or run <code>wayslate rules list</code> (from either the workspace or its linked code repository).</li>
-        <li>If the client cannot read outside the open project, preview <code>wayslate sync --rules --dry-run</code>. See <a href="learning.html">copying rules into each client</a>.</li>
+        <li>If the client cannot read outside the open project, preview <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>. See <a href="learning.html">copying rules into each client</a>.</li>
       </ol>
-      <h2 id="sec-profile-too-large">PROFILE_TOO_LARGE</h2>
+      <h2 id="sec-profile-too-large">PROFILE_TOO_LARGE <a class="anchor" href="#sec-profile-too-large" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>You declared your model's window in <a href="configuration.html#sec-model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
       <ol>
-        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>.</li>
-        <li>If you use Full with a small model, start a Lite workspace in a <strong>new folder</strong> with <code>wayslate start DIR --profile lite</code> and copy over what you need. A Full folder cannot become Lite.</li>
+        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>. In Full, the core rules and your own rules in the Wayslate home count too.</li>
+        <li>If you use Full with a small model, start a Lite workspace in a <strong>new folder</strong> with <code>wayslate start DIR <span class="nw">--profile</span> lite</code> and copy over what you need. A Full folder cannot become Lite.</li>
         <li>Or use a model with a larger window and update the number.</li>
       </ol>
-      <h2 id="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</h2>
+      <h2 id="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE <a class="anchor" href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>CONTEXT.md</code> has two blocks between <code>---</code> lines, or the same <code>##</code> heading twice. This happens when a model adds a new copy instead of updating the old one, and the next assistant cannot tell which one is current. The warning gives both line numbers. Merge the two parts, keep the current values and run <code>wayslate check</code> again. These are warnings, so <code>check</code> can still pass.</p>
       <p>If it keeps happening, the <a href="client-hooks.html">starter rule cards</a> include one that tells the model to edit <code>CONTEXT.md</code> in place.</p>
-      <h2 id="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</h2>
+      <h2 id="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing <a class="anchor" href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>
-        <li><code>not-installed</code>: preview <code>wayslate hooks install --client CLIENT --dry-run</code> and then install.</li>
-        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install --client CLIENT --dry-run</code> with the right path and install again.</li>
+        <li><code>not-installed</code>: preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> and then install.</li>
+        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> with the right path and install again.</li>
         <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file, and draft review needs <code>deny_terms</code>.</li>
       </ul>
       <p>The pi extension never appears in this list. See <a href="client-hooks.html#sec-pi-unverified">Connect your AI client</a>.</p>
-      <h2 id="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</h2>
-      <p>Run <code>wayslate rules list</code>. Its last section shows which skills start on their own. Add the name to <code>disabled_triggers</code> in <code>config/autonomy.toml</code>, then refresh the copies your clients hold with <code>wayslate sync --rules</code>. See <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
-      <h2 id="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</h2>
+      <h2 id="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it <a class="anchor" href="#sec-a-skill-starts-when-i-do-not-want-it" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Run <code>wayslate rules list</code>. Its last section shows which skills start on their own. Add the name to <code>disabled_triggers</code> in <code>config/autonomy.toml</code>, then refresh the copies your clients hold with <code>wayslate sync <span class="nw">--rules</span></code>. See <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+      <h2 id="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version <a class="anchor" href="#sec-my-ai-app-still-behaves-like-the-old-version" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Restart the app after you upgrade Wayslate. A running MCP server keeps the code it started with.</p>
-      <h2 id="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</h2>
+      <h2 id="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS <a class="anchor" href="#sec-workspace-ambiguous" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>The folder has the same file under two spellings, such as <code>context.md</code> and <code>CONTEXT.md</code>. Wayslate stops because it cannot tell which one is current. Compare them, merge what you need into one, move the other out of the folder and run the command again. On Linux they are two different files, so an assistant can create the second one by mistake. Full uses <code>context.md</code>. Lite and chat workspaces use <code>CONTEXT.md</code>.</p>
-      <h2 id="sec-rules-add-says-there-is-no-terminal"><code>rules add</code> says there is no terminal</h2>
-      <p>An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with <code>--yes</code>, or run it yourself in a terminal and answer the question.</p>
-      <p><code>wayslate review decide</code> works the same way: it prints the exact decision, and <code>--yes</code> means that a person already agreed to it.</p>
-      <h2 id="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</h2>
-      <p>Check <code>wayslate skills list</code> before testing the provider. A catalog entry or pending proposal does not install a skill. If active, inspect <code>wayslate sync --dry-run</code> for conflicting paths. A local entry at the destination is preserved. Review it before making any changes.</p>
+      <h2 id="sec-rules-add-says-there-is-no-terminal"><code>rules add</code> says there is no terminal <a class="anchor" href="#sec-rules-add-says-there-is-no-terminal" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An agent or a script ran the command. Read the exact rule it printed. If you agree, run it again with <code><span class="nw">--yes</span></code>, or run it yourself in a terminal and answer the question.</p>
+      <p><code>wayslate review decide</code> works the same way: it prints the exact decision, and <code><span class="nw">--yes</span></code> means that a person already agreed to it.</p>
+      <h2 id="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed <a class="anchor" href="#sec-a-skill-is-missing-or-a-patch-failed" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Check <code>wayslate skills list</code> before testing the provider. A catalog entry or pending proposal does not install a skill. If active, inspect <code>wayslate sync <span class="nw">--dry-run</span></code> for conflicting paths. A local entry at the destination is preserved. Review it before making any changes.</p>
       <p>If <code>apply</code> exits 4, inspect tracked edits with <code>git status</code> in the Wayslate home. Finish that work independently. If the approved digest changed, review the new patch. If sync warned after a successful commit, repair the links instead of applying the patch again. See <a href="skills-overview.html">skill management</a>.</p>
-      <h2 id="sec-what-to-include-in-a-bug-report">What to include in a bug report</h2>
+      <h2 id="sec-what-to-include-in-a-bug-report">What to include in a bug report <a class="anchor" href="#sec-what-to-include-in-a-bug-report" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Include the version, OS, layout, smallest synthetic input, exact command, expected result, exit code and sanitized output. Remove credentials, machine paths, client config, private source excerpts and pack receipts. If possible, reproduce with <a href="first-answer.html">Atlas</a> first.</p>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="examples.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Example workspaces and templates</span></a>
-        <a class="pager-card next" href="about.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">About Wayslate</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/troubleshooting.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="examples.html"><span>Previous</span> Example workspaces and templates</a><a class="pager-next" rel="next" href="local-models.html"><span>Next</span> Local and small models</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-command-not-found-or-unrecognized-arguments" class="" data-toc="sec-command-not-found-or-unrecognized-arguments">Command not found or unrecognized arguments</a></li>
-        <li><a href="#sec-my-project-looks-empty" class="" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
-        <li><a href="#sec-no-chunks-or-missing-results" class="" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
-        <li><a href="#sec-stale-or-citations-valid-is-false" class="" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
-        <li><a href="#sec-no-saved-evidence-pack" class="" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
-        <li><a href="#sec-the-assistant-ignores-a-rule" class="" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
-        <li><a href="#sec-profile-too-large" class="" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
-        <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" class="" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
-        <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" class="" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
-        <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" class="" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
-        <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" class="" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
-        <li><a href="#sec-workspace-ambiguous" class="" data-toc="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</a></li>
-        <li><a href="#sec-rules-add-says-there-is-no-terminal" class="" data-toc="sec-rules-add-says-there-is-no-terminal">rules add says there is no terminal</a></li>
-        <li><a href="#sec-a-skill-is-missing-or-a-patch-failed" class="" data-toc="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</a></li>
-        <li><a href="#sec-what-to-include-in-a-bug-report" class="" data-toc="sec-what-to-include-in-a-bug-report">What to include in a bug report</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-command-not-found-or-unrecognized-arguments" data-toc="sec-command-not-found-or-unrecognized-arguments">Command not found or unrecognized arguments</a></li>
+          <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
+          <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
+          <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
+          <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
+          <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
+          <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
+          <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
+          <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
+          <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
+          <li><a href="#sec-workspace-ambiguous" data-toc="sec-workspace-ambiguous">WORKSPACE_AMBIGUOUS</a></li>
+          <li><a href="#sec-rules-add-says-there-is-no-terminal" data-toc="sec-rules-add-says-there-is-no-terminal">rules add says there is no terminal</a></li>
+          <li><a href="#sec-a-skill-is-missing-or-a-patch-failed" data-toc="sec-a-skill-is-missing-or-a-patch-failed">A skill is missing or a patch failed</a></li>
+          <li><a href="#sec-what-to-include-in-a-bug-report" data-toc="sec-what-to-include-in-a-bug-report">What to include in a bug report</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

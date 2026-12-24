@@ -1,277 +1,393 @@
 {
+  "setups": [
+    {
+      "title": "One AI in a web chat",
+      "text": "Nothing to install. Paste one prompt, choose a folder, and any other chat can continue from there.",
+      "page": "start-with-ai",
+      "parts": "The setup prompt and a folder"
+    },
+    {
+      "title": "One small model on my computer",
+      "text": "About 4B to 9B. Short files, short rules, and checks that do not depend on the model.",
+      "page": "local-models",
+      "parts": "Lite, rule cards and hooks"
+    },
+    {
+      "title": "One larger model on my computer",
+      "text": "About 27B to 35B. A full workspace with offline search and answers you can trace to a line.",
+      "page": "quickstart",
+      "parts": "Full, cited search and hooks"
+    },
+    {
+      "title": "A cloud AI for a private document",
+      "text": "Replace the names on your device, check the copy, send it after your yes, and put the names back yourself.",
+      "page": "private-documents",
+      "parts": "scrub-rehydrate, optional"
+    },
+    {
+      "title": "Several AI chats at the same time",
+      "text": "One writer per file, short messages that stand alone, and approvals that stay with you.",
+      "page": "parallel-chats",
+      "parts": "peer-threads, optional"
+    },
+    {
+      "title": "The cheapest model that does the job",
+      "text": "Start with scripts and small models. Move up only when a check fails, and only after your yes.",
+      "page": "choose-your-setup/cheap-first-stronger-when-needed",
+      "parts": "Core rule 9 and local-model-run"
+    }
+  ],
+  "team": {
+    "title": "A team or a company",
+    "text": "Shared rules, one branch per person, and a person who approves every change that affects everybody.",
+    "page": "team-mode",
+    "parts": "Team workspace and review"
+  },
+  "tasks": [
+    {"text": "Save a correction as a rule", "link": "learning/a-correction-becomes-a-rule"},
+    {"text": "Continue my work in another chat or AI", "link": "start-with-ai/step-4-continue-from-any-chat-or-ai-later"},
+    {"text": "Turn a repeated task into a skill", "link": "skills-overview/creating-your-own-skills-skill-forge-auto-skills"},
+    {"text": "Ask my files a question and see the source", "link": "knowledge/2-build-query-and-check-answers"},
+    {"text": "Turn off something the assistant does by itself", "link": "proactive-loop/choose-what-runs-on-its-own"},
+    {"text": "Keep AI notes out of my code repository", "link": "storage-git/companion-vs-inline-layout"},
+    {"text": "Stop an AI from changing a repository", "link": "gates/protected-repositories"},
+    {"text": "Check a commit or a letter before it leaves", "link": "gates/before-something-leaves-your-computer"},
+    {"text": "Know whether my model is large enough", "link": "local-models"},
+    {"text": "Fix an error or an empty result", "link": "troubleshooting"}
+  ],
   "groups": [
     {
-      "group": "Getting started",
+      "id": "start",
+      "group": "Start here",
+      "summary": "Understand the idea, pick a setup and get a first result.",
       "items": [
         {
           "id": "new-to-wayslate",
           "title": "New to AI? Start here",
           "pageTitle": "New to AI? How Wayslate grows with you",
-          "group": "Getting started",
-          "lead": "What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI."
+          "lead": "What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.",
+          "for": "Anyone new to AI tools or new to Wayslate. No technical knowledge needed.",
+          "get": "A clear picture of what Wayslate does, and phrases you can use today.",
+          "need": "About five minutes."
+        },
+        {
+          "id": "choose-your-setup",
+          "title": "Choose your setup",
+          "lead": "Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.",
+          "for": "People who already use AI, or are about to, and want to know which parts they need.",
+          "get": "One row that matches how you work, and where to begin."
         },
         {
           "id": "start-with-ai",
           "title": "Get started in a chat",
-          "pageTitle": "Get started in a chat",
-          "group": "Getting started",
-          "lead": "Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation."
-        },
-        {
-          "id": "first-answer",
-          "title": "Verify your first answer",
-          "pageTitle": "Verify your first answer",
-          "group": "Getting started",
-          "lead": "Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account."
+          "lead": "Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.",
+          "for": "People who use AI in a chat and do not want a terminal.",
+          "get": "A folder with five items that any AI can continue from.",
+          "need": "A chat that can open links, and a place to save files."
         },
         {
           "id": "quickstart",
           "title": "CLI quickstart",
-          "pageTitle": "CLI quickstart",
-          "group": "Getting started",
-          "lead": "Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder."
+          "lead": "Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.",
+          "for": "People comfortable with a terminal, and anyone adding tools to a chat folder.",
+          "get": "A checked workspace that your AI client can open.",
+          "need": "Python 3.11 or newer. Git is optional."
         },
         {
-          "id": "installation",
-          "title": "Installation and home layout",
-          "pageTitle": "Installation and home layout",
-          "group": "Getting started",
-          "lead": "Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches."
+          "id": "first-answer",
+          "title": "Verify your first answer",
+          "lead": "Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.",
+          "for": "Anyone who wants proof before trusting an AI's answer about their files.",
+          "get": "An answer tied to an exact line, and a check that fails when the line changes.",
+          "need": "Wayslate installed, Python 3.11 or newer, Git, and five minutes in a terminal."
         },
         {
           "id": "examples",
           "title": "Example workspaces and templates",
-          "pageTitle": "Example workspaces and templates",
-          "group": "Getting started",
-          "lead": "Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates."
+          "lead": "Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.",
+          "for": "People who learn faster from a finished example.",
+          "get": "Workspaces to read, question or run, and templates to copy."
         },
         {
           "id": "troubleshooting",
           "title": "Troubleshooting",
-          "pageTitle": "Troubleshooting",
-          "group": "Getting started",
-          "lead": "Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it."
-        },
-        {
-          "id": "about",
-          "title": "About Wayslate",
-          "pageTitle": "About Wayslate",
-          "group": "Getting started",
-          "lead": "What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version."
+          "lead": "Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.",
+          "for": "Anyone with an error, an empty result or an AI that ignores a rule.",
+          "get": "The likely cause and the next command to run."
         }
       ]
     },
     {
-      "group": "Core concepts",
+      "id": "ways",
+      "group": "Ways to use AI",
+      "summary": "Guides for local models, connected apps, private documents and several chats at once.",
       "items": [
         {
-          "id": "proactive-loop",
-          "title": "Context updates and auto-skills",
-          "pageTitle": "Context updates and auto-skills",
-          "group": "Core concepts",
-          "lead": "What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI."
-        },
-        {
-          "id": "execution-modes",
-          "title": "Execution modes and privacy",
-          "pageTitle": "Execution modes and privacy",
-          "group": "Core concepts",
-          "lead": "Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup."
-        },
-        {
-          "id": "core-rules",
-          "title": "Core rules vs. personal rules",
-          "pageTitle": "Core rules vs. personal rules",
-          "group": "Core concepts",
-          "lead": "Nine core rules come with Wayslate. Your own rules grow from the corrections you approve."
-        },
-        {
-          "id": "routing",
-          "title": "Project and task routing",
-          "pageTitle": "Project and task routing",
-          "group": "Core concepts",
-          "lead": "Resolve projects, storage mounts, and task files offline before an AI starts searching."
-        },
-        {
-          "id": "gates",
-          "title": "Evidence and safety checks",
-          "pageTitle": "Evidence and safety checks",
-          "group": "Core concepts",
-          "lead": "What Wayslate can check, which checks stop a change, and which ones only report when you run them."
-        },
-        {
-          "id": "learning",
-          "title": "Self-learning and review",
-          "pageTitle": "Self-learning and review",
-          "group": "Core concepts",
-          "lead": "How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review."
-        }
-      ]
-    },
-    {
-      "group": "Skills",
-      "items": [
-        {
-          "id": "skills-overview",
-          "title": "How skills work",
-          "pageTitle": "How skills work",
-          "group": "Skills",
-          "lead": "A skill is a saved recipe for a task you repeat. Any AI assistant can follow it."
-        },
-        {
-          "id": "skills-active",
-          "title": "Active skills ({{ACTIVE_SKILLS_COUNT}})",
-          "pageTitle": "Active skills ({{ACTIVE_SKILLS_COUNT}})",
-          "group": "Skills",
-          "lead": "Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill."
-        },
-        {
-          "id": "skills-catalog",
-          "title": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
-          "pageTitle": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
-          "group": "Skills",
-          "lead": "Find an optional procedure by the job you need to do. All {{CATALOG_SKILLS_COUNT}} optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one."
-        }
-      ]
-    },
-    {
-      "group": "Storage",
-      "items": [
-        {
-          "id": "storage-overview",
-          "title": "Storage overview",
-          "pageTitle": "Storage overview",
-          "group": "Storage",
-          "lead": "Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access."
-        },
-        {
-          "id": "storage-git",
-          "title": "Git repositories",
-          "pageTitle": "Git repositories",
-          "group": "Storage",
-          "lead": "Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges."
-        },
-        {
-          "id": "storage-gdrive",
-          "title": "Google Drive",
-          "pageTitle": "Google Drive",
-          "group": "Storage",
-          "lead": "Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git."
-        },
-        {
-          "id": "storage-local",
-          "title": "Local folders, NAS and S3",
-          "pageTitle": "Local folders, NAS and S3",
-          "group": "Storage",
-          "lead": "Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git."
-        }
-      ]
-    },
-    {
-      "group": "Team and advanced features",
-      "items": [
-        {
-          "id": "knowledge",
-          "title": "Local search and citations",
-          "pageTitle": "Local search and citations",
-          "group": "Team and advanced features",
-          "lead": "Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model."
-        },
-        {
-          "id": "gen11-compiler",
-          "title": "Context slicing for long files",
-          "pageTitle": "Context slicing for long files",
-          "group": "Team and advanced features",
-          "lead": "Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client."
-        },
-        {
-          "id": "team-mode",
-          "title": "Working with a team",
-          "pageTitle": "Working with a team",
-          "group": "Team and advanced features",
-          "lead": "Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges."
-        },
-        {
-          "id": "privacy",
-          "title": "Personal data and privacy",
-          "pageTitle": "Personal data and privacy",
-          "group": "Team and advanced features",
-          "lead": "Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes."
-        },
-        {
-          "id": "threads-handoffs",
-          "title": "Task threads, handoffs and replay",
-          "pageTitle": "Task threads, handoffs and replay",
-          "group": "Team and advanced features",
-          "lead": "Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks."
-        },
-        {
-          "id": "fleet-rollout",
-          "title": "Machines, fleets and upgrades",
-          "pageTitle": "Machines, fleets and upgrades",
-          "group": "Team and advanced features",
-          "lead": "Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely."
-        },
-        {
-          "id": "i18n",
-          "title": "Languages",
-          "pageTitle": "Languages",
-          "group": "Team and advanced features",
-          "lead": "Write in any language and get answers in it. Names work in any script, and your project files keep their own language."
-        }
-      ]
-    },
-    {
-      "group": "Reference",
-      "items": [
-        {
-          "id": "cli-reference",
-          "title": "CLI command reference ({{CLI_COUNT}})",
-          "pageTitle": "CLI command reference ({{CLI_COUNT}})",
-          "group": "Reference",
-          "lead": "All {{CLI_COUNT}} top-level CLI commands and the built-in MCP server."
+          "id": "local-models",
+          "title": "Local and small models",
+          "lead": "What we saw with models from about 1B to 35B, how much text Wayslate asks them to read, and how to help a small one.",
+          "for": "People who run a model on their own computer, or whose model has a small window.",
+          "get": "The smallest size we recommend, numbers to plan with, and seven ways to help a small model."
         },
         {
           "id": "client-hooks",
           "title": "Connect your AI client",
-          "pageTitle": "Connect your AI client",
-          "group": "Reference",
-          "lead": "Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it."
+          "lead": "Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.",
+          "for": "People who use Claude Code, Codex, Gemini CLI or pi.",
+          "get": "Rules that come back by themselves, and a way to check that they do.",
+          "need": "A terminal, and `wayslate` or `wayslate.pyz`."
         },
         {
           "id": "mcp-integration",
           "title": "MCP server and AI clients",
-          "pageTitle": "MCP server and AI clients",
-          "group": "Reference",
-          "lead": "Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client."
+          "lead": "Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.",
+          "for": "People whose AI app supports MCP, such as an editor or a desktop assistant.",
+          "get": "Your app connected to Wayslate, with the limits you choose.",
+          "need": "An MCP client, and `wayslate` or `wayslate.pyz`."
         },
         {
-          "id": "tools-reference",
-          "title": "Tools and safety guards",
-          "pageTitle": "Tools and safety guards",
-          "group": "Reference",
-          "lead": "Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/."
+          "id": "private-documents",
+          "title": "Private documents and a cloud AI",
+          "lead": "Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.",
+          "for": "People who work with legal, health, HR or financial documents.",
+          "get": "A cleaned copy that you checked and approved, and an answer with the real names restored on your device.",
+          "need": "Permission to share even a cleaned copy, and a terminal."
+        },
+        {
+          "id": "parallel-chats",
+          "title": "Several AI chats at once",
+          "lead": "Let several AI chats work on one project without overwriting each other, repeating a mistake or passing on an approval.",
+          "for": "People with two or more AI chats, apps or computers working at the same time.",
+          "get": "One writer per file, two short message formats, and approvals that stay with you."
+        },
+        {
+          "id": "threads-handoffs",
+          "title": "Task threads, handoffs and replay",
+          "lead": "Pause and resume tasks, hand blocked work to someone else, keep an agent working until a check passes, and test Wayslate's own safety rules.",
+          "for": "People with several tasks open, or with agents that run for a long time.",
+          "get": "Commands to track a task, check a handoff and verify a goal.",
+          "need": "The command line and an initialized home."
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "group": "Rules, skills and memory",
+      "summary": "How a correction becomes a rule, a repeated task becomes a skill, and what runs on its own.",
+      "items": [
+        {
+          "id": "proactive-loop",
+          "title": "Context updates and auto-skills",
+          "lead": "What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.",
+          "for": "Anyone who wants to know what happens without being asked.",
+          "get": "The line between automatic and approved, and an off switch for each automatic skill."
+        },
+        {
+          "id": "learning",
+          "title": "Self-learning and review",
+          "lead": "How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.",
+          "for": "Everyone. The first part is for chats, the rest for the command line and teams.",
+          "get": "A rule you save once and every connected client follows."
+        },
+        {
+          "id": "core-rules",
+          "title": "Core rules vs. personal rules",
+          "lead": "Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.",
+          "for": "Anyone who wants to know which rule wins and what has no off switch.",
+          "get": "The nine rules in full, and where yours live."
+        },
+        {
+          "id": "skills-overview",
+          "title": "How skills work",
+          "lead": "A skill is a saved recipe for a task you repeat. Any AI assistant can follow it.",
+          "for": "Anyone who repeats a task and is tired of explaining it.",
+          "get": "How to ask for a skill, add one, change one or retire one."
+        },
+        {
+          "id": "skills-active",
+          "title": "Active skills ({{ACTIVE_SKILLS_COUNT}})",
+          "lead": "Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.",
+          "for": "People who want a ready procedure, from planning a change to checking a release.",
+          "get": "For each skill, a prompt to copy and a result to check."
+        },
+        {
+          "id": "skills-catalog",
+          "title": "Optional skill catalog ({{CATALOG_SKILLS_COUNT}})",
+          "lead": "Find an optional procedure by the job you need to do. All {{CATALOG_SKILLS_COUNT}} optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.",
+          "for": "People who need a procedure that the active skills do not cover.",
+          "get": "A list you can search, and the steps to turn a skill on."
+        },
+        {
+          "id": "i18n",
+          "title": "Languages",
+          "lead": "Write in any language and get answers in it. Names work in any script, and your project files keep their own language.",
+          "for": "People who work in more than one language, or whose name has accents or another script.",
+          "get": "Replies in your language, and your name saved the way you write it."
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "group": "Files and search",
+      "summary": "Where your files can live, and how to find a passage you can cite.",
+      "items": [
+        {
+          "id": "storage-overview",
+          "title": "Storage overview",
+          "lead": "Keep your context, documents, spreadsheets and rules in any storage your assistant can reach.",
+          "for": "People deciding where their files should live.",
+          "get": "What works today, what needs your own connector, and how an edit gets approved."
+        },
+        {
+          "id": "storage-local",
+          "title": "Local folders, NAS and S3",
+          "lead": "Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.",
+          "for": "People who keep files on a computer, a home server or a bucket.",
+          "get": "A connector file that passes `wayslate doctor`."
+        },
+        {
+          "id": "storage-gdrive",
+          "title": "Google Drive",
+          "lead": "Use Google Drive for personal finance, spreadsheets, receipts and documents, without Git.",
+          "for": "People who keep budgets, receipts and documents in Google Drive.",
+          "get": "A Drive folder where the AI proposes changes and you accept them.",
+          "need": "An AI client that can reach your Drive."
+        },
+        {
+          "id": "storage-git",
+          "title": "Git repositories",
+          "lead": "Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.",
+          "for": "People with a code repository, infrastructure files or technical documents.",
+          "get": "AI notes that stay out of your code history, or inside it if you prefer."
+        },
+        {
+          "id": "knowledge",
+          "title": "Local search and citations",
+          "lead": "Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.",
+          "for": "Anyone who wants answers that point to a line in their own files.",
+          "get": "Search over the folders you choose, with private ones kept out of shared results.",
+          "need": "The command line. No model and no network."
+        },
+        {
+          "id": "gen11-compiler",
+          "title": "Context slicing for long files",
+          "lead": "Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.",
+          "for": "People with long files and a small window, and people who build AI clients.",
+          "get": "The exact section you need, without sending the whole file."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "group": "Safety and privacy",
+      "summary": "What is checked, what can be stopped, and what may leave your device.",
+      "items": [
+        {
+          "id": "gates",
+          "title": "Evidence and safety checks",
+          "lead": "What Wayslate can check, which checks stop a change, and which ones only report when you run them.",
+          "for": "Anyone who lets an AI edit files, commit or publish.",
+          "get": "What each check stops, what it misses, and how to run it."
+        },
+        {
+          "id": "privacy",
+          "title": "Personal data and privacy",
+          "lead": "Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.",
+          "for": "People who share a workspace, export evidence or want to know where data goes.",
+          "get": "Commands that hide private details and keep proof of the source."
+        },
+        {
+          "id": "execution-modes",
+          "title": "Execution modes and privacy",
+          "lead": "The same rules work in a web chat, with cloud models, with local tools and on a computer with no network. Choose the mode, and how much may leave your device.",
+          "for": "People who decide which models may see which files.",
+          "get": "Six modes, six privacy and cost presets, and five layers of work."
+        }
+      ]
+    },
+    {
+      "id": "teams",
+      "group": "Teams and operations",
+      "summary": "Shared projects, several computers and many repositories.",
+      "items": [
+        {
+          "id": "team-mode",
+          "title": "Working with a team",
+          "lead": "Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.",
+          "for": "Two or more people who share a project and use different AI tools.",
+          "get": "Shared rules, separate work areas and a review step.",
+          "need": "Git, Python 3.11 or newer, and someone who reviews."
+        },
+        {
+          "id": "routing",
+          "title": "Project and task routing",
+          "lead": "Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.",
+          "for": "People with several projects or tasks in one workspace.",
+          "get": "A small file that maps names to projects, and a command that stops instead of guessing."
+        },
+        {
+          "id": "fleet-rollout",
+          "title": "Machines, fleets and upgrades",
+          "lead": "See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.",
+          "for": "People who look after several computers or repositories.",
+          "get": "Reports that change nothing, and a preview before every upgrade.",
+          "need": "The command line. Git for more than one repository."
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "group": "Reference",
+      "summary": "Every command, setting, tool and data format.",
+      "items": [
+        {
+          "id": "cli-reference",
+          "title": "CLI command reference ({{CLI_COUNT}})",
+          "lead": "All {{CLI_COUNT}} top-level CLI commands and the built-in MCP server.",
+          "for": "People who know what they want and need the exact command.",
+          "get": "Each command with its purpose and an example that runs."
         },
         {
           "id": "configuration",
           "title": "Configuration files",
-          "pageTitle": "Configuration files",
-          "group": "Reference",
-          "lead": "Find the settings that control your workspace, search roots, provider connections and team checkout."
+          "lead": "Find the settings that control your workspace, search roots, provider connections and team checkout.",
+          "for": "People who want to change a default.",
+          "get": "Which file to edit, where it lives and what to write in it."
+        },
+        {
+          "id": "installation",
+          "title": "Installation and home layout",
+          "lead": "Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.",
+          "for": "People who installed the command line and want to know what it created.",
+          "get": "The layout of `~/.wayslate`, and how to move or upgrade it."
+        },
+        {
+          "id": "tools-reference",
+          "title": "Tools and safety guards",
+          "lead": "Every Python tool behind Wayslate (`tools/`) and the Git guards for teams (`modules/team/tools/`), with its source and how to run it.",
+          "for": "Developers who want to read, run or reuse the code behind a command.",
+          "get": "A link to each source file and its entry point."
         },
         {
           "id": "schemas",
           "title": "JSON schemas and contracts",
-          "pageTitle": "JSON schemas and contracts",
-          "group": "Reference",
-          "lead": "All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema."
+          "lead": "All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.",
+          "for": "Developers who write or validate Wayslate files with their own tools.",
+          "get": "What each data format is for, and how to validate it."
+        },
+        {
+          "id": "about",
+          "title": "About Wayslate",
+          "lead": "What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.",
+          "for": "Anyone who wants the reasons behind the design, or the news of this version.",
+          "get": "The background, the current status, and who to contact."
         },
         {
           "id": "brand",
           "title": "Brand and visual identity",
-          "pageTitle": "Brand and visual identity",
-          "group": "Reference",
-          "lead": "Pure monochrome marks pairing classical serif typography with sharp editorial geometry."
+          "lead": "The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.",
+          "for": "People who write about Wayslate or show its logo.",
+          "get": "Which mark to use, and where."
         }
       ]
     }

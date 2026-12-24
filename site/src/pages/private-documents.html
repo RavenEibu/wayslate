@@ -1,0 +1,98 @@
+<div class="callout callout-warn">
+        <div class="callout-title">What this does, and what it does not do</div>
+        <p>It lowers how much a cloud AI learns about the people in a document. It does not make the text anonymous. It is not legal advice, and it does not certify HIPAA, GDPR, professional secrecy or any other requirement. A clean check is not permission to send.</p>
+      </div>
+
+      <h2>Is it right for this document?</h2>
+      <p>Answer these first. If an answer is no, or you do not know, stop and keep the whole task on your device.</p>
+      <ul>
+        <li><strong>May even a cleaned copy leave?</strong> Look at the contract, your professional duty and the person's consent.</li>
+        <li><strong>Do you accept how the provider stores and uses what you send?</strong> Check its terms on retention and training.</li>
+        <li><strong>Can you remove every detail that would let someone recognize the case?</strong> A rare diagnosis, an exact date, a city and an amount can identify a person together.</li>
+      </ul>
+
+      <h2>Turn the skill on</h2>
+      <p>The procedure is an optional skill named <code>scrub-rehydrate</code>. It stays off, and takes no space in any chat, until you activate it.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Propose the activation</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>wayslate skills activate wayslate/scrub-rehydrate</code></pre>
+      </div>
+      <p>The command writes a patch for you to read and prints the exact <code>wayslate apply</code> command. Nothing changes before you run that one. You can also follow this page by hand.</p>
+
+      <h2>The five phases</h2>
+      <ol>
+        <li><strong>Decide, and make a case folder.</strong> Create it on your device, readable only by you, outside Git, synced folders and any folder that a cloud AI has open. Save the document there as plain text, <code>source.md</code>.</li>
+        <li><strong>Replace the names on your device.</strong> With the network off, a local model can <em>list</em> the exact words that identify a person, a place, an account or a case. You complete the list. Plain find and replace, longest value first, makes <code>scrubbed.md</code>. The model never rewrites the document.</li>
+        <li><strong>Check, read, say yes.</strong> Run the three checks below, read the whole copy and approve that exact file. If you edit it later, repeat this phase.</li>
+        <li><strong>Ask the cloud AI.</strong> Send only <code>scrubbed.md</code>, in a new chat, with the instruction below. New facts and later answers go through phases 2 and 3 first.</li>
+        <li><strong>Put the names back.</strong> Save the answer as <code>reply.md</code>. Stop if a label was reworded or is not in your list. Restore the values with find and replace, compare the claims with the source, and never paste the result back into the cloud. Then delete the list and the drafts, or lock them if you must keep records.</li>
+      </ol>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>What to tell the cloud AI</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>Keep every [LABEL_N] exactly as written. Do not guess who or what it is. Ask if a fact is missing.</code></pre>
+      </div>
+
+      <h2>The list of names</h2>
+      <p>One file, <code>case.toml</code>, holds the labels and the words to look for. Give each label one exact value, and list every form: the full name, the surname alone, an initial, a nickname.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML: case.toml</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>[placeholders]
+"[PARTY_1]" = "Jordan Rivera"
+"[PARTY_1_SHORT]" = "Rivera"
+
+[controls.audience.cloud]
+deny_terms = ["Jordan Rivera", "Rivera"]</code></pre>
+      </div>
+      <p>Keep this file in the case folder. Never put real names in <code>rules/controls.toml</code> or <code>CONTEXT.toml</code>, because those files live in Git. Use new labels for every case, so that nobody can link two of them.</p>
+
+      <h2>The three checks</h2>
+      <div class="code-block">
+        <div class="code-head"><span>Run these in the case folder</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>wayslate rules review-draft --file source.md --audience cloud --project case.toml
+wayslate rules review-draft --file scrubbed.md --audience cloud --project case.toml
+wayslate rules scan-output --identifiers --text scrubbed.md --audience cloud --project case.toml</code></pre>
+      </div>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>The exit code each check must give, and what it proves</caption>
+          <thead><tr><th>Check</th><th>Must end with</th><th>What it proves</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. The original</strong></td><td>Exit code 1 and a count of forbidden terms</td><td>Your list is loaded, because the check finds the names in the original. A card or password alone also gives exit code 1.</td></tr>
+            <tr><td><strong>2. The copy</strong></td><td>Exit code 0</td><td>None of the listed names, card numbers or secrets it knows is left.</td></tr>
+            <tr><td><strong>3. Other identifiers</strong></td><td>Exit code 0</td><td>Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Exit code 2 means that the check could not run,</strong> for example because a file name was wrong or no control defines that audience. It is never a clean result. In most shells, <code>echo $?</code> right after a command shows its exit code.</p>
+
+      <h2>What the checks cannot see</h2>
+      <ul>
+        <li>A name you did not list, a street address, or a date written in words.</li>
+        <li>A password in the middle of a sentence.</li>
+        <li>A name split across two lines. List each distinctive word alone as well.</li>
+        <li>Comments, tracked changes, metadata and images. Work from plain text.</li>
+      </ul>
+      <p>That is why a person reads the whole copy. A model that says &ldquo;all clear&rdquo; is not evidence: local models miss names, and they can repeat one while they explain what they removed.</p>
+
+      <h2>Who does what</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>The part of each one in the procedure</caption>
+          <thead><tr><th>Who</th><th>Does</th><th>Never does</th></tr></thead>
+          <tbody>
+            <tr><td><strong>You</strong></td><td>Decide, complete the list, read the copy and say yes.</td><td>Skip the reading because the checks passed.</td></tr>
+            <tr><td><strong>The local model</strong></td><td>Suggests words for the list.</td><td>Rewrites the document or decides that it is clean.</td></tr>
+            <tr><td><strong>Plain code</strong></td><td>Replaces, checks and restores.</td><td>Judges whether someone could recognize the case.</td></tr>
+            <tr><td><strong>The cloud AI</strong></td><td>Works on the cleaned copy.</td><td>Opens the case folder, the list or the original.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Before you share or commit anything else</h2>
+      <ul>
+        <li><strong>Commits.</strong> With <code>scan_output = true</code> in your <a href="#configuration/model-controls-and-commit-format">controls</a> and the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>, a commit stops when it adds one of your terms, a card number, a private key, a well-known token, or a password or key written next to its name.</li>
+        <li><strong>Replies.</strong> The <a href="#client-hooks/draft-review">draft review hook</a> holds a reply with the same kinds of data, at most once per turn.</li>
+        <li><strong>Reports.</strong> <code>scan-output</code> prints a fingerprint of each listed term, and a name can be guessed from it. Tell a cloud AI only &ldquo;passed&rdquo; or &ldquo;failed&rdquo;.</li>
+        <li><strong>Leftovers.</strong> Snapshots, backups and the logs of your local chat may hold copies of the original.</li>
+      </ul>
+      <p>These checks fail closed: if one cannot read its input, it says so and does not pass. <a href="#gates/before-something-leaves-your-computer">What each check finds and misses</a>. The complete text of the skill is <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md">in the repository</a>.</p>

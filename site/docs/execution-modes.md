@@ -1,39 +1,48 @@
 # Execution modes and privacy
 
-> Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
+> The same rules work in a web chat, with cloud models, with local tools and on a computer with no network. Choose the mode, and how much may leave your device.
+
+- **For:** People who decide which models may see which files.
+- **You get:** Six modes, six privacy and cost presets, and five layers of work.
 
 HTML page: `execution-modes.html`
 
 ## Supported execution modes
 
-Every person has a different hardware setup, technical background, and privacy boundary. Wayslate separates durable context from execution backends (`core/EXECUTION_TOPOLOGY.md`) so the same rules run across all six modes:
+A mode says where the model runs and which tools it has. Your files and rules stay the same in all six, so you can use one mode today and another tomorrow. The full description is in `core/EXECUTION_TOPOLOGY.md`.
 
 | Mode | How it runs | Best fit |
 | --- | --- | --- |
-| `CHAT_ONLY` | Web or app chat with connectors or file upload, zero terminal. | Everyday personal work, budgets, study notes, Google Docs, Notion. |
-| `CLOUD_ONLY` | Hosted cloud models or routers (OpenRouter, web chats, IDE agents). | Fast cloud reasoning with no local GPU required. |
-| `CLI_AND_IDE` | Local agent CLIs or IDE extensions (OpenCode, Copilot, custom CLIs). | Code, scripts, and local repository verification. |
-| `LOCAL_EXECUTOR` | Local deterministic scripts and sandboxes paired with local or cloud reasoning. | Verified tests, private network checks, and strict execution bounds. |
-| `LOCAL_ONLY` | Local runtimes (`llama.cpp`, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the [Lite profile](quickstart.md#lite-the-smallest-workspace), which keeps what the model reads small. | Offline, air-gapped, or zero-cloud-retention environments. |
-| `HYBRID` | Mix local scripts, small local triage, specialist cloud reasoning, and cross-review. | Cost-controlled engineering and multi-domain teams. |
+| `CHAT_ONLY` | A web or app chat that reads your storage or the files you upload. No terminal. | Everyday personal work, budgets, study notes, Google Docs, Notion. |
+| `CLOUD_ONLY` | Cloud models or services that route between them (OpenRouter, web chats, agents in an editor). | Strong models with no graphics card of your own. |
+| `CLI_AND_IDE` | An agent in your terminal or editor (OpenCode, Copilot, custom CLIs). | Code, scripts and checks on a local repository. |
+| `LOCAL_EXECUTOR` | Local scripts and sandboxes do the work, and a local or cloud model does the thinking. | Verified tests, private networks and strict limits on what may run. |
+| `LOCAL_ONLY` | A model on your own computer (`llama.cpp`, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the [Lite profile](quickstart.md#lite-the-smallest-workspace), which keeps what the model reads small. | No network, or nothing may be stored in a cloud. See [Local and small models](local-models.md). |
+| `HYBRID` | A mix: local scripts, a small local model to sort the work, a cloud model for the hard part and another one to review. | Teams that watch costs, and [private documents with a cloud AI](private-documents.md). |
+
+Not sure which one is yours? [Choose your setup](choose-your-setup.md) starts from how you work.
 
 ## Privacy and cost presets
 
-- `PRIVACY_FIRST`: Zero cloud exposure for sensitive scopes; forces local or air-gapped execution.
-- `LOCAL_FIRST`: Prefers local scripts and local models; cloud fallback requires explicit approval.
-- `COST_FIRST`: Maximizes deterministic code, local models, and flat-rate tools while capping metered API spend.
-- `BALANCED`: Fast/local models for classification and extraction (`L2`), larger models for complex synthesis (`L3`).
-- `QUALITY_FIRST`: Routes complex `L3` reasoning to top-tier models regardless of cost plane.
-- `CLOUD_FIRST`: Offloads inference completely when local compute is unavailable.
+A preset is a short way to say what matters most to you. It guides the assistant when it chooses a model. It is not a setting that blocks anything, so write the one you want in your project rules:
+
+- `PRIVACY_FIRST`: sensitive work never reaches a cloud. It runs on your own computers, or on one with no network.
+- `LOCAL_FIRST`: local scripts and models first. A cloud model only after your explicit yes.
+- `COST_FIRST`: plain code, local models and flat-rate tools first, with a limit on what you pay per use.
+- `BALANCED`: fast or local models to sort and extract (`L2`), larger ones for hard thinking (`L3`).
+- `QUALITY_FIRST`: the best model for complex work (`L3`), whatever it costs.
+- `CLOUD_FIRST`: everything in the cloud, when your own computer cannot run a model.
 
 ## Five execution layers
 
-Wayslate applies `LOWEST_SUFFICIENT_LAYER_WINS` so deterministic checks run before invoking larger models:
+Not every step needs a model. Wayslate uses the lowest layer that can do the job (`LOWEST_SUFFICIENT_LAYER_WINS`), so plain checks run before a larger model is asked:
 
-| Layer | Executor | Examples |
+| Layer | Who does it | Examples |
 | --- | --- | --- |
-| **L0** | Deterministic code | Schema checks, hashing, Git, linters, arithmetic, privacy projection. |
-| **L1** | Deterministic scaffold | Templates, `CONTEXT.toml` routing, structured generators. |
-| **L2** | Bounded semantics | Small/local models handling triage, extraction, or scoped edits. |
-| **L3** | Semantic specialist | Larger reasoning models handling design, synthesis, or hard debugging. |
-| **L4** | Human authority | `HUMAN_GATE` approvals, rule promotions, canonical merges, releases. |
+| **L0** | Plain code, with the same result every time | Schema checks, hashing, Git, linters, arithmetic, hiding private data. |
+| **L1** | Code with a template | Templates, the project map in `CONTEXT.toml`, structured generators. |
+| **L2** | A small or local model with a narrow task | Sorting, extracting, small edits. |
+| **L3** | A larger model | Design, writing from many sources, hard debugging. |
+| **L4** | A person | Approvals (`HUMAN_GATE`), new rules, final merges, releases. |
+
+To put this to work, see [cheap first, stronger when needed](choose-your-setup.md#cheap-first-stronger-when-needed).

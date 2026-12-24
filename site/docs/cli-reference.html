@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <link rel="alternate" type="text/markdown" href="cli-reference.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="CLI command reference (37): Wayslate Docs">
+  <meta property="og:description" content="All 37 top-level CLI commands and the built-in MCP server.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,367 +46,392 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-find-a-command-by-task" data-toc="sec-find-a-command-by-task">Find a command by task</a></li>
+          <li><a href="#sec-daily-mcp-commands" data-toc="sec-daily-mcp-commands">Daily &amp; MCP commands</a></li>
+          <li><a href="#sec-rules-actions" data-toc="sec-rules-actions">Actions of wayslate rules</a></li>
+          <li><a href="#sec-home-skills-and-rule-governance" data-toc="sec-home-skills-and-rule-governance">Home, skills, and rule governance</a></li>
+          <li><a href="#sec-diagnostics-routing-onboarding-and-lifecycle" data-toc="sec-diagnostics-routing-onboarding-and-lifecycle">Diagnostics, routing, onboarding, and lifecycle</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference" class="active" aria-current="page">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Reference</div>
-      <h1 tabindex="-1">CLI command reference (37)</h1>
-      <p class="doc-lead">All 37 top-level CLI commands and the built-in MCP server.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="cli-reference.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-find-a-command-by-task">Find a command by task</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>I want to...</th><th>Run</th></tr></thead>
-          <tbody>
-            <tr><td>Get help in plain words</td><td><code>wayslate help</code>, <code>wayslate help TOPIC</code> or <code>wayslate help COMMAND</code></td></tr>
-            <tr><td>Set up a project, or adopt a chat workspace</td><td><code>wayslate start DIR</code></td></tr>
-            <tr><td>Set up the smallest workspace, or upgrade it</td><td><code>wayslate start DIR --profile lite</code>, later <code>--profile full</code></td></tr>
-            <tr><td>See the rules in force and what runs on its own</td><td><code>wayslate rules list</code></td></tr>
-            <tr><td>Save a rule I approved</td><td><code>wayslate rules add "RULE" --workspace DIR</code> or <code>--global</code></td></tr>
-            <tr><td>Keep a lesson for later review</td><td><code>wayslate learn SLUG -m "TEXT"</code></td></tr>
-            <tr><td>Apply a reviewed patch, leaving client folders alone</td><td><code>wayslate apply PATCH --no-sync</code></td></tr>
-            <tr><td>Copy my rules into installed clients</td><td><code>wayslate start</code> offers it. Later: <code>wayslate sync --rules --dry-run</code>, then without <code>--dry-run</code></td></tr>
-            <tr><td>Ask my files and get citations</td><td><code>wayslate ask "QUESTION"</code></td></tr>
-            <tr><td>Check that a workspace is healthy</td><td><code>wayslate check DIR</code></td></tr>
-            <tr><td>Remind my AI client of the rules, or guard its tools</td><td><code>wayslate hooks install --client claude --dry-run</code>. <a href="client-hooks.html">Which clients work</a></td></tr>
-            <tr><td>See whether the hooks are connected</td><td><code>wayslate hooks status</code></td></tr>
-            <tr><td>Check a commit for card numbers, keys and terms I must not publish</td><td><code>wayslate rules scan-output --staged</code></td></tr>
-            <tr><td>Check that my copy of Wayslate works on this computer</td><td><code>wayslate selfcheck</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>The examples below are independent. Substitute your own paths, project IDs and configuration files. Run <code>wayslate help</code> for a short guide by task, or <code>wayslate help TOPIC</code> for one topic: <code>start</code>, <code>rules</code>, <code>skills</code>, <code>rag</code>, <code>lite</code>, <code>portable</code>, <code>mcp</code>, <code>autonomy</code> or <code>all</code>. Append <code>--help</code> at any level to see accepted options, for example <code>wayslate skills install --help</code>. In a code repository, <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find its companion <code>&lt;project&gt;-context</code> folder on their own. For working examples start with <a href="first-answer.html">retrieval</a>, <a href="threads-handoffs.html">task threads</a> or <a href="mcp-integration.html">client setup</a>.</p>
-      <h2 id="sec-daily-mcp-commands">Daily &amp; MCP commands</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
-          <tbody>
-            <tr id="sec-start" data-entry="start">
-              <td><code>wayslate start</code></td>
-              <td>Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code>--profile lite</code> writes only four short files, and <code>--profile full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code>--no-sync-rules</code> or <code>--no-sync</code> to skip).<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
-            </tr>
-            <tr id="sec-rules" data-entry="rules">
-              <td><code>wayslate rules</code></td>
-              <td>List the rules in force, save one you approved, and check drafts and commits against your own terms. Actions: <code>list</code>, <code>add</code>, <code>card</code>, <code>reload</code>, <code>controls</code>, <code>review-draft</code>, <code>scan-output</code>, <code>check</code> and <code>explain</code>. <a href="cli-reference.html#sec-rules-actions">What each one does</a>.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" --global</code></td>
-            </tr>
-            <tr id="sec-ask" data-entry="ask">
-              <td><code>wayslate ask</code></td>
-              <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>). It refreshes the index first, unless you pass <code>--no-auto-update</code> or <code>--read-only</code>. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
-            </tr>
-            <tr id="sec-learn" data-entry="learn">
-              <td><code>wayslate learn</code></td>
-              <td>Save a lesson for later review. It changes no rule. Pass one line with <code>-m</code>, or pipe longer or sensitive text on standard input to keep it out of shell history. Suspected secrets are refused.<br><code class="cli-example">wayslate learn schedule-check -m "Refresh the index after schedule edits."</code></td>
-            </tr>
-            <tr id="sec-check" data-entry="check">
-              <td><code>wayslate check</code></td>
-              <td>Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code.<br><code class="cli-example">wayslate check . --json</code></td>
-            </tr>
-            <tr id="sec-mcp" data-entry="mcp">
-              <td><code>wayslate mcp</code></td>
-              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="sec-rules-actions" data-slug="rules-actions">Actions of <code>wayslate rules</code></h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Action</th><th>What it does</th><th>Example</th></tr></thead>
-          <tbody>
-            <tr><td><code>list</code></td><td>Show the project, personal and core rules, and the skills that start on their own.</td><td><code>wayslate rules list</code></td></tr>
-            <tr><td><code>add</code></td><td>Save one rule you approved, for a workspace or for every project. It asks first, and needs <code>--yes</code> without a terminal. Team workspaces get a proposal.</td><td><code>wayslate rules add "Use metric units" --workspace .</code></td></tr>
-            <tr><td><code>card</code></td><td>Print the <a href="client-hooks.html">rule cards</a> whose topics appear in a request, from <code>rules/cards.toml</code>. Prints nothing when none apply.</td><td><code>wayslate rules card --query "ready to commit"</code></td></tr>
-            <tr><td><code>reload</code></td><td>Print the standing rules within a byte limit, for a session start or after compaction. The core rules are never cut. Then come the project's rules and yours, newest first.</td><td><code>wayslate rules reload --event compact --limit 4000</code></td></tr>
-            <tr><td><code>controls</code></td><td>Show the <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> in force, project and personal together, without printing your terms.</td><td><code>wayslate rules controls</code></td></tr>
-            <tr><td><code>review-draft</code></td><td>Check a draft for terms that you or an <code>--audience</code> must not see. Reports line numbers, never the terms. Exits 1 when it finds one.</td><td><code>wayslate rules review-draft --file draft.md</code></td></tr>
-            <tr><td><code>scan-output</code></td><td>Check staged changes, a range of commits or a message for the same terms, card numbers, private keys and well-known tokens. Never shows what it found. <a href="gates.html">Not a full secret scanner</a>.</td><td><code>wayslate rules scan-output --staged</code></td></tr>
-            <tr><td><code>check</code>, <code>explain</code></td><td>Compare <a href="about.html">private methods</a> with the project's policy. <code>check</code> reports what is rejected, and <code>explain</code> also shows what is accepted.</td><td><code>wayslate rules explain --project CONTEXT.toml --private personal.toml</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="sec-home-skills-and-rule-governance">Home, skills, and rule governance</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
-          <tbody>
-            <tr id="sec-init-home" data-entry="init-home">
-              <td><code>wayslate init-home</code></td>
-              <td>Create <code>$WAYSLATE_HOME</code> layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit.<br><code class="cli-example">wayslate init-home</code></td>
-            </tr>
-            <tr id="sec-init" data-entry="init">
-              <td><code>wayslate init</code></td>
-              <td>Attach <code>AI_BOOTSTRAP.md</code>, provider adapters, and <code>CONTEXT.toml</code> to a project. Adds project files without registering a search root.<br><code class="cli-example">wayslate init ./atlas --name Atlas --owner Sam</code></td>
-            </tr>
-            <tr id="sec-upgrade" data-entry="upgrade">
-              <td><code>wayslate upgrade</code></td>
-              <td>Always refreshes <code>rules/core.md</code>; never touches <code>rules/user.md</code>; keeps other locally modified kit files unless <code>--force</code> is passed. Preview changes with <code>--dry-run</code> and review changes to your home before updating.<br><code class="cli-example">wayslate upgrade --dry-run</code></td>
-            </tr>
-            <tr id="sec-rollout" data-entry="rollout">
-              <td><code>wayslate rollout</code></td>
-              <td>Propagate a Wayslate release across allowlisted consumer repositories (<code>--registry</code>, <code>--dry-run</code>, <code>--update-registry</code>). A real run needs a <a href="fleet-rollout.html">published release</a> on record. <a href="fleet-rollout.html#sec-what-each-status-means">What each status means</a>. <code>--audit-release DIR</code> checks offline that a Wayslate checkout declares one version everywhere. The example inspects one workspace and changes nothing.<br><code class="cli-example">wayslate rollout --check-update .</code></td>
-            </tr>
-            <tr id="sec-gov" data-entry="gov">
-              <td><code>wayslate gov</code></td>
-              <td>Grouped entry point for the 10 governance and advanced deterministic checks (<code>plan</code>, <code>thread</code>, <code>handoff-check</code>, <code>preflight</code>, <code>onboard</code>, <code>privacy-check</code>, <code>discover</code>, <code>clean</code>, <code>replay</code>, <code>route-log</code>). The grouped and direct forms run identically.<br><code class="cli-example">wayslate gov replay --json</code></td>
-            </tr>
-            <tr id="sec-sync" data-entry="sync">
-              <td><code>wayslate sync</code></td>
-              <td>Link active skills into installed AI clients. <code>--rules</code> also copies the core rules, the automatic triggers and your personal rules into each client&rsquo;s global rules file. A symbolic link is shown with the real file it leads to and skipped, unless you add <code>--follow-links</code> (or confirm at a terminal) to write into that file; the link stays. It keeps the newest rules when space runs out. <code>--unsync</code> disconnects a client. Preview with <code>--dry-run</code>.<br><code class="cli-example">wayslate sync --only codex --dry-run</code></td>
-            </tr>
-            <tr id="sec-gate" data-entry="gate"><td><code>wayslate gate</code></td><td>Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>. <code>gate guard --protect-repo PATH</code> also holds a repository to receipts for writes, commits, pushes and merge requests (<code>gh pr</code>, <code>glab mr</code>).<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
-            <tr id="sec-hooks" data-entry="hooks"><td><code>wayslate hooks</code></td><td><a href="client-hooks.html">Connect Wayslate's hooks</a> to an AI client without hand-editing its settings. Claude Code and Codex are verified. Gemini CLI is not, and needs <code>--accept-unverified</code>. <code>status</code> says whether a client is connected. Preview first with <code>--dry-run</code>; <code>remove</code> takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point <code>--portable</code> at <code>wayslate.pyz</code> and nothing needs to be installed.<br><code class="cli-example">wayslate hooks install --client claude --portable ./wayslate.pyz --root ./product --state ~/gate-state --dry-run</code></td></tr>
-            <tr id="sec-selfcheck" data-entry="selfcheck"><td><code>wayslate selfcheck</code></td><td>Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code>--suite</code>, inside a checkout, also runs the unit tests.<br><code class="cli-example">wayslate selfcheck --json</code></td></tr>
-            <tr id="sec-apply" data-entry="apply">
-              <td><code>wayslate apply</code></td>
-              <td>Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require <code>--yes</code>. <code>--no-sync</code> leaves client folders alone.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
-            </tr>
-            <tr id="sec-skills" data-entry="skills">
-              <td><code>wayslate skills</code></td>
-              <td><code>list</code>, <code>usage</code>, <code>activate</code>, <code>install</code> from a local folder and <code>retire</code>. <code>usage</code> counts real invocations and lists mere mentions apart. <a href="skills-overview.html">Review proposals</a> before applying them. Compare active names with optional paths.<br><code class="cli-example">wayslate skills list --catalog</code></td>
-            </tr>
-            <tr id="sec-lang" data-entry="lang">
-              <td><code>wayslate lang</code></td>
-              <td>Show who is working and their language, from <code>config/humans.toml</code>. <code>WAYSLATE_HUMAN</code> selects the person and accepts names in any script.<br><code class="cli-example">wayslate lang --human sam --json</code></td>
-            </tr>
-            <tr id="sec-goal" data-entry="goal">
-              <td><code>wayslate goal</code></td>
-              <td><code>set</code>, <code>check</code>, <code>status</code>, <code>clear</code>, and <code>stop-hook</code> for verified task completion. Inspect the last result without executing the check.<br><code class="cli-example">wayslate goal status</code></td>
-            </tr>
-            <tr id="sec-route-log" data-entry="route-log">
-              <td><code>wayslate route-log</code></td>
-              <td><code>log</code> and <code>summary</code> to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br><code class="cli-example">wayslate route-log summary --days 14</code></td>
-            </tr>
-            <tr id="sec-index" data-entry="index">
-              <td><code>wayslate index</code></td>
-              <td>Rarely needed, because <code>ask</code> updates the index by itself. <code>build</code> recreates it, <code>update</code> accepts changed source roots and <code>stats</code> reports the backend and visible chunk and file counts. <br><code class="cli-example">wayslate index stats</code></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="sec-diagnostics-routing-onboarding-and-lifecycle">Diagnostics, routing, onboarding, and lifecycle</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
-          <tbody>
-            <tr id="sec-onboard" data-entry="onboard">
-              <td><code>wayslate onboard</code></td>
-              <td>Resumable multi-stage onboarding emitting <code>deployment-v2</code> and L0&ndash;L4 blueprints. Writes onboarding state. Resume in the same folder.<br><code class="cli-example">wayslate onboard ./atlas --stop-at WORK_PROFILE_PENDING</code></td>
-            </tr>
-            <tr id="sec-preflight" data-entry="preflight">
-              <td><code>wayslate preflight</code></td>
-              <td>Topology-aware readiness check (<code>INDIVIDUAL_WORK</code> / <code>GIT_REVIEWED_TEAM</code>). Use a deployment file from the target project.<br><code class="cli-example">wayslate preflight deployment.json</code></td>
-            </tr>
-            <tr id="sec-route" data-entry="route">
-              <td><code>wayslate route</code></td>
-              <td>Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). When nothing matches, it also prints the documented command for the need (<code>Try: wayslate check</code>); with <code>--json</code> they are in <code>commands</code>. Validate the registry before routing a question.<br><code class="cli-example">wayslate route --root . --check</code></td>
-            </tr>
-            <tr id="sec-where" data-entry="where">
-              <td><code>wayslate where</code></td>
-              <td>Read-only host/environment awareness using optional user-configured <code>hosts.toml</code> probes (no hardcoded hosts or shell commands). Skip peer probes and inspect the local observations.<br><code class="cli-example">wayslate where --no-network --json</code></td>
-            </tr>
-            <tr id="sec-fleet" data-entry="fleet">
-              <td><code>wayslate fleet</code></td>
-              <td>Read-only multi-repo dashboard, disk coverage <code>--check</code>, and drift status (<code>FETCH != PULL</code>). Look for repositories missing from your inventory.<br><code class="cli-example">wayslate fleet --registry projects.toml --check</code></td>
-            </tr>
-            <tr id="sec-team-status" data-entry="team-status">
-              <td><code>wayslate team-status</code></td>
-              <td>Compare local (and optionally remote-tracking) <code>user/*</code> branches against <code>main</code>, detect divergent namesakes, and read or write schema-validated monotonic per-user receipts (<code>--receipt</code>, <code>--write-receipt</code>, <code>--epoch</code>; supports <code>{user}</code> placeholder).<br><code class="cli-example">wayslate team-status --include-remote --remote origin</code></td>
-            </tr>
-            <tr id="sec-slice" data-entry="slice">
-              <td><code>wayslate slice</code></td>
-              <td>Deterministic Markdown outline and exact literal section/line extraction with fail-closed <code>--max-bytes</code>. Use --outline first if the section name is unknown. <code>--source ID [--commit REV]</code> proves the file belongs to the repository the workspace declares and matches that commit.<br><code class="cli-example">wayslate slice context.md --section NEXT</code></td>
-            </tr>
-            <tr id="sec-doctor" data-entry="doctor">
-              <td><code>wayslate doctor</code></td>
-              <td>Read-only semantic doctor (links, duplicates, storage connectors, team state, <code>--home</code> health, UTF-8/LF). Says whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code>--home</code>, whether client hooks are connected. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . --home</code></td>
-            </tr>
-            <tr id="sec-discover" data-entry="discover">
-              <td><code>wayslate discover</code></td>
-              <td>Bounded approved-root discovery emitting enrollment candidates only. Run only in a folder you intend to scan.<br><code class="cli-example">wayslate discover --root . --max-depth 2 --max-files 100</code></td>
-            </tr>
-            <tr id="sec-privacy-check" data-entry="privacy-check">
-              <td><code>wayslate privacy-check</code></td>
-              <td>Provenance-preserving privacy projection and redaction check. Review the projected JSON before sharing.<br><code class="cli-example">wayslate privacy-check evidence.json --registry protected.json --salt-file private-salt.txt --scope atlas</code></td>
-            </tr>
-            <tr id="sec-plan" data-entry="plan">
-              <td><code>wayslate plan</code></td>
-              <td>Lowest-sufficient execution plan and worker provenance without mandatory SeatContext. Check the selected execution layer and any errors.<br><code class="cli-example">wayslate plan --policy policy.json --env env.json --task task.json --json</code></td>
-            </tr>
-            <tr id="sec-handoff-check" data-entry="handoff-check">
-              <td><code>wayslate handoff-check</code></td>
-              <td>Four-part active blocker handoff preflight verification. Review missing inputs before transferring the task.<br><code class="cli-example">wayslate handoff-check handoff.json --json</code></td>
-            </tr>
-            <tr id="sec-review" data-entry="review">
-              <td><code>wayslate review</code></td>
-              <td>Steward review triage (<code>list</code>, <code>nominate</code>, <code>decide</code>, <code>history</code>). <code>decide</code> asks before it records, or takes <code>--yes</code> in a script after a person agreed. Raw notes stay in the inbox.<br><code class="cli-example">wayslate review list</code></td>
-            </tr>
-            <tr id="sec-thread" data-entry="thread">
-              <td><code>wayslate thread</code></td>
-              <td>Project-bound task thread lifecycle (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). Use the exact pair from thread creation.<br><code class="cli-example">wayslate thread list --project atlas --work-context rehearsal</code></td>
-            </tr>
-            <tr id="sec-clean" data-entry="clean">
-              <td><code>wayslate clean</code></td>
-              <td>Explicit exact-file ephemeral workspace cleanup (<code>--plan</code> / <code>--apply</code>). Inspect the proposed file list before considering deletion.<br><code class="cli-example">wayslate clean --plan</code></td>
-            </tr>
-            <tr id="sec-replay" data-entry="replay">
-              <td><code>wayslate replay</code></td>
-              <td>Behavioral replay harness across all 8 canonical safety invariants. Inspect failed cases and their observed results.<br><code class="cli-example">wayslate replay --json</code></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="i18n.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Languages</span></a>
-        <a class="pager-card next" href="client-hooks.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Connect your AI client</span></a>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-reference">Reference</a></li>
+          <li aria-current="page">CLI command reference (37)</li>
+        </ol>
       </nav>
+      <h1>CLI command reference (37)</h1>
+      <p class="doc-lead">All 37 top-level CLI commands and the built-in MCP server.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who know what they want and need the exact command.</dd></div><div><dt>You get</dt><dd>Each command with its purpose and an example that runs.</dd></div></dl>
+      <p class="page-tools"><a href="cli-reference.md">Read as Markdown (.md)</a><button type="button" data-copy-page="cli-reference.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-find-a-command-by-task">Find a command by task <a class="anchor" href="#sec-find-a-command-by-task" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Commands by task</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">I want to...</th><th scope="col" role="columnheader">Run</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader">Get help in plain words</th><td role="cell"><code>wayslate help</code>, <code>wayslate help TOPIC</code> or <code>wayslate help COMMAND</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Set up a project, or adopt a chat workspace</th><td role="cell"><code>wayslate start DIR</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Set up the smallest workspace, or upgrade it</th><td role="cell"><code>wayslate start DIR <span class="nw">--profile</span> lite</code>, later <code><span class="nw">--profile</span> full</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">See the rules in force and what runs on its own</th><td role="cell"><code>wayslate rules list</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Save a rule I approved</th><td role="cell"><code>wayslate rules add "RULE" <span class="nw">--workspace</span> DIR</code> or <code><span class="nw">--global</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Keep a lesson for later review</th><td role="cell"><code>wayslate learn SLUG <span class="nw">-m</span> "TEXT"</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Apply a reviewed patch, leaving client folders alone</th><td role="cell"><code>wayslate apply PATCH <span class="nw">--no-sync</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Copy my rules into installed clients</th><td role="cell"><code>wayslate start</code> offers it. Later: <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>, then without <code><span class="nw">--dry-run</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Ask my files and get citations</th><td role="cell"><code>wayslate ask "QUESTION"</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Check that a workspace is healthy</th><td role="cell"><code>wayslate check DIR</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Remind my AI client of the rules, or guard its tools</th><td role="cell"><code>wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--dry-run</span></code>. <a href="client-hooks.html">Which clients work</a></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">See whether the hooks are connected</th><td role="cell"><code>wayslate hooks status</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Check a commit for card numbers, keys and terms I must not publish</th><td role="cell"><code>wayslate rules scan-output <span class="nw">--staged</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Check that my copy of Wayslate works on this computer</th><td role="cell"><code>wayslate selfcheck</code></td></tr>
+          </tbody>
+        </table></div>
+      <p>The examples below are independent. Substitute your own paths, project IDs and configuration files. Run <code>wayslate help</code> for a short guide by task, or <code>wayslate help TOPIC</code> for one topic: <code>start</code>, <code>rules</code>, <code>skills</code>, <code>rag</code>, <code>lite</code>, <code>portable</code>, <code>mcp</code>, <code>autonomy</code> or <code>all</code>. Append <code><span class="nw">--help</span></code> at any level to see accepted options, for example <code>wayslate skills install <span class="nw">--help</span></code>. In a code repository, <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find its companion <code>&lt;project&gt;-context</code> folder on their own. For working examples start with <a href="first-answer.html">retrieval</a>, <a href="threads-handoffs.html">task threads</a> or <a href="mcp-integration.html">client setup</a>.</p>
+      <h2 id="sec-daily-mcp-commands">Daily &amp; MCP commands <a class="anchor" href="#sec-daily-mcp-commands" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Everyday commands and the MCP server</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-start" data-entry="start">
+              <th scope="row" role="rowheader"><code>wayslate start</code></th>
+              <td role="cell">Guided setup for a new project. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code><span class="nw">--profile</span> lite</code> writes only four short files, and <code><span class="nw">--profile</span> full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> to skip).<br><code class="cli-example">wayslate start ./atlas <span class="nw">--no-sync</span> <span class="nw">--minimal</span></code></td>
+            </tr>
+            <tr role="row" id="sec-rules" data-entry="rules">
+              <th scope="row" role="rowheader"><code>wayslate rules</code></th>
+              <td role="cell">List the rules in force, save one you approved, and check drafts and commits against your own terms. Actions: <code>list</code>, <code>add</code>, <code>card</code>, <code>reload</code>, <code>controls</code>, <code>review-draft</code>, <code>scan-output</code>, <code>check</code> and <code>explain</code>. <a href="cli-reference.html#sec-rules-actions">What each one does</a>.<br><code class="cli-example">wayslate rules add "Cite the source of every figure" <span class="nw">--global</span></code></td>
+            </tr>
+            <tr role="row" id="sec-ask" data-entry="ask">
+              <th scope="row" role="rowheader"><code>wayslate ask</code></th>
+              <td role="cell">Assemble a cited context pack from indexed sources (or <code><span class="nw">--check</span> FILE</code>). It refreshes the index first, unless you pass <code><span class="nw">--no-auto-update</span></code> or <code><span class="nw">--read-only</span></code>. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" <span class="nw">--shared</span> <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-learn" data-entry="learn">
+              <th scope="row" role="rowheader"><code>wayslate learn</code></th>
+              <td role="cell">Save a lesson for later review. It changes no rule. Pass one line with <code><span class="nw">-m</span></code>, or pipe longer or sensitive text on standard input to keep it out of shell history. Suspected secrets are refused.<br><code class="cli-example">wayslate learn schedule-check <span class="nw">-m</span> "Refresh the index after schedule edits."</code></td>
+            </tr>
+            <tr role="row" id="sec-check" data-entry="check">
+              <th scope="row" role="rowheader"><code>wayslate check</code></th>
+              <td role="cell">Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code.<br><code class="cli-example">wayslate check . <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-mcp" data-entry="mcp">
+              <th scope="row" role="rowheader"><code>wayslate mcp</code></th>
+              <td role="cell">Stdlib MCP server (stdio or Streamable HTTP with <code><span class="nw">--token-env</span></code>) exposing deterministic tools and canonical resources to any MCP client. Review the private preview before writing.<br><code class="cli-example">wayslate mcp <span class="nw">--install</span> vscode <span class="nw">--dry-run</span></code></td>
+            </tr>
+          </tbody>
+        </table></div>
+
+      <h2 id="sec-rules-actions" data-slug="rules-actions">Actions of <code>wayslate rules</code> <a class="anchor" href="#sec-rules-actions" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">Actions of wayslate rules, with an example of each</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Action</th><th scope="col" role="columnheader">What it does</th><th scope="col" role="columnheader">Example</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>list</code></th><td role="cell" data-label="What it does">Show the project, personal and core rules, and the skills that start on their own.</td><td role="cell" data-label="Example"><code>wayslate rules list</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>add</code></th><td role="cell" data-label="What it does">Save one rule you approved, for a workspace or for every project. It asks first, and needs <code><span class="nw">--yes</span></code> without a terminal. Team workspaces get a proposal.</td><td role="cell" data-label="Example"><code>wayslate rules add "Use metric units" <span class="nw">--workspace</span> .</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>card</code></th><td role="cell" data-label="What it does">Print the <a href="client-hooks.html">rule cards</a> whose topics appear in a request, from <code>rules/cards.toml</code>. Prints nothing when none apply.</td><td role="cell" data-label="Example"><code>wayslate rules card <span class="nw">--query</span> "ready to commit"</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>reload</code></th><td role="cell" data-label="What it does">Print the standing rules within a byte limit, for a session start or after compaction. The core rules are never cut. Then come the project's rules and yours, newest first.</td><td role="cell" data-label="Example"><code>wayslate rules reload <span class="nw">--event</span> compact <span class="nw">--limit</span> 4000</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>controls</code></th><td role="cell" data-label="What it does">Show the <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> in force, project and personal together, without printing your terms.</td><td role="cell" data-label="Example"><code>wayslate rules controls</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>review-draft</code></th><td role="cell" data-label="What it does">Check a draft for terms that you or an <code><span class="nw">--audience</span></code> must not see, card numbers and secrets. Reports line numbers, never the values. Exits 1 when it finds one and 2 when it could not check.</td><td role="cell" data-label="Example"><code>wayslate rules review-draft <span class="nw">--file</span> draft.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>scan-output</code></th><td role="cell" data-label="What it does">Check staged changes, a range of commits or a message for the same terms, card numbers, private keys, well-known tokens and literal passwords. <code><span class="nw">--identifiers</span></code> adds emails, IP addresses, dates and long numbers. Never shows what it found. <a href="gates.html">Not a full secret scanner</a>.</td><td role="cell" data-label="Example"><code>wayslate rules scan-output <span class="nw">--staged</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>check</code>, <code>explain</code></th><td role="cell" data-label="What it does">Compare <a href="about.html">private methods</a> with the project's policy. <code>check</code> reports what is rejected, and <code>explain</code> also shows what is accepted.</td><td role="cell" data-label="Example"><code>wayslate rules explain <span class="nw">--project</span> CONTEXT.toml <span class="nw">--private</span> personal.toml</code></td></tr>
+          </tbody>
+        </table></div>
+
+      <h2 id="sec-home-skills-and-rule-governance">Home, skills, and rule governance <a class="anchor" href="#sec-home-skills-and-rule-governance" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-4" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-4">Commands for the home, skills and rules</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-init-home" data-entry="init-home">
+              <th scope="row" role="rowheader"><code>wayslate init-home</code></th>
+              <td role="cell">Create <code>$WAYSLATE_HOME</code> layout and seed core rules, user rules, skills, and catalog. Creates missing files and attempts a baseline Git commit.<br><code class="cli-example">wayslate init-home</code></td>
+            </tr>
+            <tr role="row" id="sec-init" data-entry="init">
+              <th scope="row" role="rowheader"><code>wayslate init</code></th>
+              <td role="cell">Attach <code>AI_BOOTSTRAP.md</code>, provider adapters, and <code>CONTEXT.toml</code> to a project. Adds project files without registering a search root.<br><code class="cli-example">wayslate init ./atlas <span class="nw">--name</span> Atlas <span class="nw">--owner</span> Sam</code></td>
+            </tr>
+            <tr role="row" id="sec-upgrade" data-entry="upgrade">
+              <th scope="row" role="rowheader"><code>wayslate upgrade</code></th>
+              <td role="cell">Always refreshes <code>rules/core.md</code>; never touches <code>rules/user.md</code>; keeps other locally modified kit files unless <code><span class="nw">--force</span></code> is passed. Preview changes with <code><span class="nw">--dry-run</span></code> and review changes to your home before updating.<br><code class="cli-example">wayslate upgrade <span class="nw">--dry-run</span></code></td>
+            </tr>
+            <tr role="row" id="sec-rollout" data-entry="rollout">
+              <th scope="row" role="rowheader"><code>wayslate rollout</code></th>
+              <td role="cell">Propagate a Wayslate release across allowlisted consumer repositories (<code><span class="nw">--registry</span></code>, <code><span class="nw">--dry-run</span></code>, <code><span class="nw">--update-registry</span></code>). A real run needs a <a href="fleet-rollout.html">published release</a> on record. <a href="fleet-rollout.html#sec-what-each-status-means">What each status means</a>. <code><span class="nw">--audit-release</span> DIR</code> checks offline that a Wayslate checkout declares one version everywhere. The example inspects one workspace and changes nothing.<br><code class="cli-example">wayslate rollout <span class="nw">--check-update</span> .</code></td>
+            </tr>
+            <tr role="row" id="sec-gov" data-entry="gov">
+              <th scope="row" role="rowheader"><code>wayslate gov</code></th>
+              <td role="cell">Grouped entry point for the 10 governance and advanced deterministic checks (<code>plan</code>, <code>thread</code>, <code>handoff-check</code>, <code>preflight</code>, <code>onboard</code>, <code>privacy-check</code>, <code>discover</code>, <code>clean</code>, <code>replay</code>, <code>route-log</code>). The grouped and direct forms run identically.<br><code class="cli-example">wayslate gov replay <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-sync" data-entry="sync">
+              <th scope="row" role="rowheader"><code>wayslate sync</code></th>
+              <td role="cell">Link active skills into installed AI clients. <code><span class="nw">--rules</span></code> also copies the core rules, the automatic triggers and your personal rules into each client&rsquo;s global rules file. A symbolic link is shown with the real file it leads to and skipped, unless you add <code><span class="nw">--follow-links</span></code> (or confirm at a terminal) to write into that file; the link stays. It keeps the newest rules when space runs out. <code><span class="nw">--unsync</span></code> disconnects a client. Preview with <code><span class="nw">--dry-run</span></code>.<br><code class="cli-example">wayslate sync <span class="nw">--only</span> codex <span class="nw">--dry-run</span></code></td>
+            </tr>
+            <tr role="row" id="sec-gate" data-entry="gate"><th scope="row" role="rowheader"><code>wayslate gate</code></th><td role="cell">Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>. <code>gate guard <span class="nw">--protect-repo</span> PATH</code> also holds a repository to receipts for writes, commits, pushes and merge requests (<code>gh pr</code>, <code>glab mr</code>).<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
+            <tr role="row" id="sec-hooks" data-entry="hooks"><th scope="row" role="rowheader"><code>wayslate hooks</code></th><td role="cell"><a href="client-hooks.html">Connect Wayslate's hooks</a> to an AI client without hand-editing its settings. Claude Code and Codex are verified. Gemini CLI is not, and needs <code><span class="nw">--accept-unverified</span></code>. <code>status</code> says whether a client is connected. Preview first with <code><span class="nw">--dry-run</span></code>; <code>remove</code> takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point <code><span class="nw">--portable</span></code> at <code>wayslate.pyz</code> and nothing needs to be installed.<br><code class="cli-example">wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> ./wayslate.pyz <span class="nw">--root</span> ./product <span class="nw">--state</span> ~/gate-state <span class="nw">--dry-run</span></code></td></tr>
+            <tr role="row" id="sec-selfcheck" data-entry="selfcheck"><th scope="row" role="rowheader"><code>wayslate selfcheck</code></th><td role="cell">Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code><span class="nw">--suite</span></code>, inside a checkout, also runs the unit tests.<br><code class="cli-example">wayslate selfcheck <span class="nw">--json</span></code></td></tr>
+            <tr role="row" id="sec-apply" data-entry="apply">
+              <th scope="row" role="rowheader"><code>wayslate apply</code></th>
+              <td role="cell">Apply a reviewed proposal and its linked lessons in one commit, or restore everything if the commit fails. Non-interactive runs require <code><span class="nw">--yes</span></code>. <code><span class="nw">--no-sync</span></code> leaves client folders alone.<br><code class="cli-example">wayslate apply reviewed.patch</code></td>
+            </tr>
+            <tr role="row" id="sec-skills" data-entry="skills">
+              <th scope="row" role="rowheader"><code>wayslate skills</code></th>
+              <td role="cell"><code>list</code>, <code>usage</code>, <code>activate</code>, <code>install</code> from a local folder and <code>retire</code>. <code>usage</code> counts real invocations and lists mere mentions apart. <a href="skills-overview.html">Review proposals</a> before applying them. Compare active names with optional paths.<br><code class="cli-example">wayslate skills list <span class="nw">--catalog</span></code></td>
+            </tr>
+            <tr role="row" id="sec-lang" data-entry="lang">
+              <th scope="row" role="rowheader"><code>wayslate lang</code></th>
+              <td role="cell">Show who is working and their language, from <code>config/humans.toml</code>. <code>WAYSLATE_HUMAN</code> selects the person and accepts names in any script.<br><code class="cli-example">wayslate lang <span class="nw">--human</span> sam <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-goal" data-entry="goal">
+              <th scope="row" role="rowheader"><code>wayslate goal</code></th>
+              <td role="cell"><code>set</code>, <code>check</code>, <code>status</code>, <code>clear</code>, and <code>stop-hook</code> for verified task completion. Inspect the last result without executing the check.<br><code class="cli-example">wayslate goal status</code></td>
+            </tr>
+            <tr role="row" id="sec-route-log" data-entry="route-log">
+              <th scope="row" role="rowheader"><code>wayslate route-log</code></th>
+              <td role="cell"><code>log</code> and <code>summary</code> to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br><code class="cli-example">wayslate route-log summary <span class="nw">--days</span> 14</code></td>
+            </tr>
+            <tr role="row" id="sec-index" data-entry="index">
+              <th scope="row" role="rowheader"><code>wayslate index</code></th>
+              <td role="cell">Rarely needed, because <code>ask</code> updates the index by itself. <code>build</code> recreates it, <code>update</code> accepts changed source roots and <code>stats</code> reports the backend and visible chunk and file counts. <br><code class="cli-example">wayslate index stats</code></td>
+            </tr>
+          </tbody>
+        </table></div>
+
+      <h2 id="sec-diagnostics-routing-onboarding-and-lifecycle">Diagnostics, routing, onboarding, and lifecycle <a class="anchor" href="#sec-diagnostics-routing-onboarding-and-lifecycle" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-5" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-5">Commands for diagnostics, routing, onboarding and lifecycle</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" id="sec-onboard" data-entry="onboard">
+              <th scope="row" role="rowheader"><code>wayslate onboard</code></th>
+              <td role="cell">Resumable multi-stage onboarding emitting <code>deployment-v2</code> and L0&ndash;L4 blueprints. Writes onboarding state. Resume in the same folder.<br><code class="cli-example">wayslate onboard ./atlas <span class="nw">--stop-at</span> WORK_PROFILE_PENDING</code></td>
+            </tr>
+            <tr role="row" id="sec-preflight" data-entry="preflight">
+              <th scope="row" role="rowheader"><code>wayslate preflight</code></th>
+              <td role="cell">Topology-aware readiness check (<code>INDIVIDUAL_WORK</code> / <code>GIT_REVIEWED_TEAM</code>). Use a deployment file from the target project.<br><code class="cli-example">wayslate preflight deployment.json</code></td>
+            </tr>
+            <tr role="row" id="sec-route" data-entry="route">
+              <th scope="row" role="rowheader"><code>wayslate route</code></th>
+              <td role="cell">Deterministic <code>CONTEXT.toml</code> project, <code>[[topics]]</code>, <code>[[specialists]]</code>, and task routing (exit 3 on unknown or ambiguous). When nothing matches, it also prints the documented command for the need (<code>Try: wayslate check</code>); with <code><span class="nw">--json</span></code> they are in <code>commands</code>. Validate the registry before routing a question.<br><code class="cli-example">wayslate route <span class="nw">--root</span> . <span class="nw">--check</span></code></td>
+            </tr>
+            <tr role="row" id="sec-where" data-entry="where">
+              <th scope="row" role="rowheader"><code>wayslate where</code></th>
+              <td role="cell">Read-only host/environment awareness using optional user-configured <code>hosts.toml</code> probes (no hardcoded hosts or shell commands). Skip peer probes and inspect the local observations.<br><code class="cli-example">wayslate where <span class="nw">--no-network</span> <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-fleet" data-entry="fleet">
+              <th scope="row" role="rowheader"><code>wayslate fleet</code></th>
+              <td role="cell">Read-only multi-repo dashboard, disk coverage <code><span class="nw">--check</span></code>, and drift status (<code>FETCH != PULL</code>). Look for repositories missing from your inventory.<br><code class="cli-example">wayslate fleet <span class="nw">--registry</span> projects.toml <span class="nw">--check</span></code></td>
+            </tr>
+            <tr role="row" id="sec-team-status" data-entry="team-status">
+              <th scope="row" role="rowheader"><code>wayslate team-status</code></th>
+              <td role="cell">Compare local (and optionally remote-tracking) <code>user/*</code> branches against <code>main</code>, detect divergent namesakes, and read or write schema-validated monotonic per-user receipts (<code><span class="nw">--receipt</span></code>, <code><span class="nw">--write-receipt</span></code>, <code><span class="nw">--epoch</span></code>; supports <code>{user}</code> placeholder).<br><code class="cli-example">wayslate team-status <span class="nw">--include-remote</span> <span class="nw">--remote</span> origin</code></td>
+            </tr>
+            <tr role="row" id="sec-slice" data-entry="slice">
+              <th scope="row" role="rowheader"><code>wayslate slice</code></th>
+              <td role="cell">Deterministic Markdown outline and exact literal section/line extraction with fail-closed <code><span class="nw">--max-bytes</span></code>. Use --outline first if the section name is unknown. <code><span class="nw">--source</span> ID [<span class="nw">--commit</span> REV]</code> proves the file belongs to the repository the workspace declares and matches that commit.<br><code class="cli-example">wayslate slice context.md <span class="nw">--section</span> NEXT</code></td>
+            </tr>
+            <tr role="row" id="sec-doctor" data-entry="doctor">
+              <th scope="row" role="rowheader"><code>wayslate doctor</code></th>
+              <td role="cell">Read-only semantic doctor (links, duplicates, storage connectors, team state, <code><span class="nw">--home</span></code> health, UTF-8/LF). Says whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code><span class="nw">--home</span></code>, whether client hooks are connected. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . <span class="nw">--home</span></code></td>
+            </tr>
+            <tr role="row" id="sec-discover" data-entry="discover">
+              <th scope="row" role="rowheader"><code>wayslate discover</code></th>
+              <td role="cell">Bounded approved-root discovery emitting enrollment candidates only. Run only in a folder you intend to scan.<br><code class="cli-example">wayslate discover <span class="nw">--root</span> . <span class="nw">--max-depth</span> 2 <span class="nw">--max-files</span> 100</code></td>
+            </tr>
+            <tr role="row" id="sec-privacy-check" data-entry="privacy-check">
+              <th scope="row" role="rowheader"><code>wayslate privacy-check</code></th>
+              <td role="cell">Provenance-preserving privacy projection and redaction check. Review the projected JSON before sharing.<br><code class="cli-example">wayslate privacy-check evidence.json <span class="nw">--registry</span> protected.json <span class="nw">--salt-file</span> private-salt.txt <span class="nw">--scope</span> atlas</code></td>
+            </tr>
+            <tr role="row" id="sec-plan" data-entry="plan">
+              <th scope="row" role="rowheader"><code>wayslate plan</code></th>
+              <td role="cell">Lowest-sufficient execution plan and worker provenance without mandatory SeatContext. Check the selected execution layer and any errors.<br><code class="cli-example">wayslate plan <span class="nw">--policy</span> policy.json <span class="nw">--env</span> env.json <span class="nw">--task</span> task.json <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-handoff-check" data-entry="handoff-check">
+              <th scope="row" role="rowheader"><code>wayslate handoff-check</code></th>
+              <td role="cell">Four-part active blocker handoff preflight verification. Review missing inputs before transferring the task.<br><code class="cli-example">wayslate handoff-check handoff.json <span class="nw">--json</span></code></td>
+            </tr>
+            <tr role="row" id="sec-review" data-entry="review">
+              <th scope="row" role="rowheader"><code>wayslate review</code></th>
+              <td role="cell">Steward review triage (<code>list</code>, <code>nominate</code>, <code>decide</code>, <code>history</code>). <code>decide</code> asks before it records, or takes <code><span class="nw">--yes</span></code> in a script after a person agreed. Raw notes stay in the inbox.<br><code class="cli-example">wayslate review list</code></td>
+            </tr>
+            <tr role="row" id="sec-thread" data-entry="thread">
+              <th scope="row" role="rowheader"><code>wayslate thread</code></th>
+              <td role="cell">Project-bound task thread lifecycle (<code>start</code>, <code>pause</code>, <code>resume</code>, <code>fork</code>, <code>join</code>, <code>block</code>, <code>supersede</code>, <code>list</code>). Use the exact pair from thread creation.<br><code class="cli-example">wayslate thread list <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal</code></td>
+            </tr>
+            <tr role="row" id="sec-clean" data-entry="clean">
+              <th scope="row" role="rowheader"><code>wayslate clean</code></th>
+              <td role="cell">Explicit exact-file ephemeral workspace cleanup (<code><span class="nw">--plan</span></code> / <code><span class="nw">--apply</span></code>). Inspect the proposed file list before considering deletion.<br><code class="cli-example">wayslate clean <span class="nw">--plan</span></code></td>
+            </tr>
+            <tr role="row" id="sec-replay" data-entry="replay">
+              <th scope="row" role="rowheader"><code>wayslate replay</code></th>
+              <td role="cell">Behavioral replay harness across all 8 canonical safety invariants. Inspect failed cases and their observed results.<br><code class="cli-example">wayslate replay <span class="nw">--json</span></code></td>
+            </tr>
+          </tbody>
+        </table></div>
+
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/cli-reference.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="fleet-rollout.html"><span>Previous</span> Machines, fleets and upgrades</a><a class="pager-next" rel="next" href="configuration.html"><span>Next</span> Configuration files</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-find-a-command-by-task" class="" data-toc="sec-find-a-command-by-task">Find a command by task</a></li>
-        <li><a href="#sec-daily-mcp-commands" class="" data-toc="sec-daily-mcp-commands">Daily &amp; MCP commands</a></li>
-        <li><a href="#sec-rules-actions" class="" data-toc="sec-rules-actions">Actions of wayslate rules</a></li>
-        <li><a href="#sec-home-skills-and-rule-governance" class="" data-toc="sec-home-skills-and-rule-governance">Home, skills, and rule governance</a></li>
-        <li><a href="#sec-diagnostics-routing-onboarding-and-lifecycle" class="" data-toc="sec-diagnostics-routing-onboarding-and-lifecycle">Diagnostics, routing, onboarding, and lifecycle</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-find-a-command-by-task" data-toc="sec-find-a-command-by-task">Find a command by task</a></li>
+          <li><a href="#sec-daily-mcp-commands" data-toc="sec-daily-mcp-commands">Daily &amp; MCP commands</a></li>
+          <li><a href="#sec-rules-actions" data-toc="sec-rules-actions">Actions of wayslate rules</a></li>
+          <li><a href="#sec-home-skills-and-rule-governance" data-toc="sec-home-skills-and-rule-governance">Home, skills, and rule governance</a></li>
+          <li><a href="#sec-diagnostics-routing-onboarding-and-lifecycle" data-toc="sec-diagnostics-routing-onboarding-and-lifecycle">Diagnostics, routing, onboarding, and lifecycle</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

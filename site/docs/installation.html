@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/installation.html">
   <link rel="alternate" type="text/markdown" href="installation.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Installation and home layout: Wayslate Docs">
+  <meta property="og:description" content="Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/installation.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,215 +46,243 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-setting-wayslate-home" data-toc="sec-setting-wayslate-home">Setting WAYSLATE_HOME</a></li>
+          <li><a href="#sec-home-directory-structure" data-toc="sec-home-directory-structure">Home directory structure</a></li>
+          <li><a href="#sec-upgrade-to-a-newer-version" data-toc="sec-upgrade-to-a-newer-version">Upgrade to a newer version</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation" class="active" aria-current="page">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation" aria-current="page">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">Installation and home layout</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-reference">Reference</a></li>
+          <li aria-current="page">Installation and home layout</li>
+        </ol>
+      </nav>
+      <h1>Installation and home layout</h1>
       <p class="doc-lead">Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="installation.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-setting-wayslate-home">Setting WAYSLATE_HOME</h2>
-      <p>Install the stdlib-only package directly from PyPI with <code>pipx install wayslate</code> or <code>uv tool install wayslate</code> (bundles core rules, contracts, templates, skills, and replay fixtures), or run <code>pip install -e .</code> inside a local clone for development. Your personal hub defaults to <code>~/.wayslate</code>; point <code>WAYSLATE_HOME</code> to any directory (Git repo, NAS mount, or cloud-synced folder).</p>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>export WAYSLATE_HOME="$HOME/.wayslate"
+      <dl class="page-facts"><div><dt>For</dt><dd>People who installed the command line and want to know what it created.</dd></div><div><dt>You get</dt><dd>The layout of <code>~/.wayslate</code>, and how to move or upgrade it.</dd></div></dl>
+      <p class="page-tools"><a href="installation.md">Read as Markdown (.md)</a><button type="button" data-copy-page="installation.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-setting-wayslate-home">Setting WAYSLATE_HOME <a class="anchor" href="#sec-setting-wayslate-home" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Install the package from PyPI with <code>pipx install wayslate</code> or <code>uv tool install wayslate</code>. It needs nothing besides Python, and it brings the core rules, contracts, templates, skills and replay cases. To work on Wayslate itself, run <code>pip install <span class="nw">-e</span> .</code> in a local clone.</p>
+      <p>Your own rules, skills and lessons live in your <strong>Wayslate home</strong>, the folder <code>~/.wayslate</code>. To keep them somewhere else, set <code>WAYSLATE_HOME</code> to another folder: a Git repository, a NAS or a folder that syncs to the cloud.</p>
+      <div class="code-block"><div class="code-head"><span>Create a home and check it</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Create a home and check it">Copy</button></div><pre tabindex="0" role="group" aria-label="Create a home and check it" data-scroller><code>export WAYSLATE_HOME="$HOME/.wayslate"
 wayslate init-home
-wayslate sync --dry-run
-wayslate doctor . --home</code></pre>
+wayslate sync <span class="nw">--dry-run</span>
+wayslate doctor . <span class="nw">--home</span></code></pre>
       </div>
 
       <p>When Git is available, initialization attempts to commit newly created home files. If you see a warning, inspect the home with <code>git status</code> before using <code>apply</code>. Use a dedicated private directory. A synced folder can expose indexed text and receipts even when Git ignores them.</p>
-      <h2 id="sec-home-directory-structure">Home directory structure</h2>
-      <div class="code-block">
-        <div class="code-head"><span>LAYOUT</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>~/.wayslate/
+      <h2 id="sec-home-directory-structure">Home directory structure <a class="anchor" href="#sec-home-directory-structure" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block tree"><div class="code-head"><span>Layout of ~/.wayslate</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Layout of ~/.wayslate">Copy</button></div><pre tabindex="0" role="group" aria-label="Layout of ~/.wayslate" data-scroller><code>~/.wayslate/
 ├── config/
-│   ├── autonomy.toml        # Skills that should not start on their own
-│   ├── humans.toml          # Optional language override (default: auto)
-│   ├── model.toml           # Optional: your model's window in tokens
-│   ├── providers.toml       # Skill directories and session log paths
-│   └── knowledge.toml       # Registered source roots / storage caches
+│   ├── autonomy.toml        <span class="note"># Skills that should not start on their own</span>
+│   ├── humans.toml          <span class="note"># Optional language override (default: auto)</span>
+│   ├── model.toml           <span class="note"># Optional: your model's window in tokens</span>
+│   ├── providers.toml       <span class="note"># Skill directories and session log paths</span>
+│   └── knowledge.toml       <span class="note"># Registered source roots / storage caches</span>
 ├── rules/
-│   ├── core.md              # Universal baseline (portable across updates)
-│   ├── user.md              # Your rules (wayslate rules add ... --global)
-│   ├── cards.toml           # Optional: short rules shown by topic
-│   ├── controls.toml        # Optional: terms to refuse, repositories to protect
-│   └── AGENTS.md            # Entry adapter referencing core.md + user.md
-├── skills/                  # 36 active skills linked into AI providers
-├── catalog/                 # 100 inactive catalog skills (activate on demand)
-├── library.md               # Notes about your tools and models
+│   ├── core.md              <span class="note"># Universal baseline (portable across updates)</span>
+│   ├── user.md              <span class="note"># Your rules (wayslate rules add ... <span class="nw">--global</span>)</span>
+│   ├── cards.toml           <span class="note"># Optional: short rules shown by topic</span>
+│   ├── controls.toml        <span class="note"># Optional: terms to refuse, repositories to protect</span>
+│   └── AGENTS.md            <span class="note"># Entry adapter referencing core.md + user.md</span>
+├── skills/                  <span class="note"># 36 active skills linked into AI providers</span>
+├── catalog/                 <span class="note"># 102 inactive catalog skills (activate on demand)</span>
+├── library.md               <span class="note"># Notes about your tools and models</span>
 ├── learning/
-│   ├── inbox/               # Unreviewed lessons from wayslate learn
-│   ├── proposals/           # Patches waiting for human approval
-│   ├── decisions/           # Review history
-│   ├── applied/             # Approved and applied history
-│   └── routing.jsonl        # Model routing audit log
-└── .wayslate-state/         # Index, receipts, locks, goals and companions.toml
-                             # (which code repo uses which -context folder)</code></pre>
+│   ├── inbox/               <span class="note"># Unreviewed lessons from wayslate learn</span>
+│   ├── proposals/           <span class="note"># Patches waiting for human approval</span>
+│   ├── decisions/           <span class="note"># Review history</span>
+│   ├── applied/             <span class="note"># Approved and applied history</span>
+│   └── routing.jsonl        <span class="note"># Model routing audit log</span>
+└── .wayslate-state/         <span class="note"># Index, receipts, locks, goals and companions.toml</span>
+                             <span class="note"># (which code repo uses which <span class="nw">-context</span> folder)</span></code></pre>
       </div>
 
       <p>You create the files marked optional. <a href="configuration.html#sec-model-controls-and-commit-format">Configuration files</a> shows what goes in <code>model.toml</code> and <code>controls.toml</code>, and <a href="examples.html">the starter templates</a> include a <code>cards.toml</code> to copy.</p>
 
-      <div class="callout tip">
-        <div class="callout-title">IDEMPOTENT RE-RUNS</div>
+      <div class="callout">
+        <div class="callout-title">Safe to run again</div>
         <p>Re-running <code>wayslate init-home</code> preserves your customized <code>rules/user.md</code> and custom skills. It creates only missing files.</p>
       </div>
 
-      <h2 id="sec-upgrade-to-a-newer-version">Upgrade to a newer version</h2>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>pipx upgrade wayslate          # or: uv tool upgrade wayslate
-wayslate upgrade --dry-run
+      <h2 id="sec-upgrade-to-a-newer-version">Upgrade to a newer version <a class="anchor" href="#sec-upgrade-to-a-newer-version" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block" data-shell><div class="code-head"><span>Preview, then upgrade</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview, then upgrade">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview, then upgrade" data-scroller><code>pipx upgrade wayslate          <span class="note"># or: uv tool upgrade wayslate</span>
+wayslate upgrade <span class="nw">--dry-run</span>
 wayslate upgrade</code></pre>
       </div>
       <p><strong>Then restart your AI apps.</strong> A running <a href="mcp-integration.html">MCP server</a> notices edited files on its own, but it keeps the old Wayslate code until it starts again. The search index needs nothing: the next question rebuilds it if the new version requires it.</p>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="quickstart.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">CLI quickstart</span></a>
-        <a class="pager-card next" href="examples.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Example workspaces and templates</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/installation.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="configuration.html"><span>Previous</span> Configuration files</a><a class="pager-next" rel="next" href="tools-reference.html"><span>Next</span> Tools and safety guards</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-setting-wayslate-home" class="" data-toc="sec-setting-wayslate-home">Setting WAYSLATE_HOME</a></li>
-        <li><a href="#sec-home-directory-structure" class="" data-toc="sec-home-directory-structure">Home directory structure</a></li>
-        <li><a href="#sec-upgrade-to-a-newer-version" class="" data-toc="sec-upgrade-to-a-newer-version">Upgrade to a newer version</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-setting-wayslate-home" data-toc="sec-setting-wayslate-home">Setting WAYSLATE_HOME</a></li>
+          <li><a href="#sec-home-directory-structure" data-toc="sec-home-directory-structure">Home directory structure</a></li>
+          <li><a href="#sec-upgrade-to-a-newer-version" data-toc="sec-upgrade-to-a-newer-version">Upgrade to a newer version</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

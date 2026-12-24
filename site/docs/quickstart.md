@@ -2,11 +2,15 @@
 
 > Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
 
+- **For:** People comfortable with a terminal, and anyone adding tools to a chat folder.
+- **You get:** A checked workspace that your AI client can open.
+- **You need:** Python 3.11 or newer. Git is optional.
+
 HTML page: `quickstart.html`
 
 **Is this page for you?**
 
-This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later.
+This page uses a terminal. If you would rather stay in a chat, use [Get started in a chat](start-with-ai.md). You can add these tools to the same folder later. Not sure what fits you? [Choose your setup](choose-your-setup.md).
 
 ## Choose a size and a way to run it
 
@@ -17,8 +21,8 @@ Two choices that do not depend on each other, on one file format. Starting small
 
 | Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
 | --- | --- | --- | --- |
-| **Lite** Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
-| **Full** Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
+| **Lite**<br>Small personal projects and small local models | Paste the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite` |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts | [Paste one prompt](start-with-ai.md) that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR` |
 
 What you get with each one:
 
@@ -62,7 +66,7 @@ wayslate start ~/my-project
 
 The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:
 
-1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 100-skill optional catalog.
+1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 102-skill optional catalog.
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
 1. Writes the workspace: `AI_BOOTSTRAP.md`, `RULES.md`, `context.md`, `CONTEXT.toml`, `README.md` and short adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Existing files are kept. Add `--full` or `--mode team` for `deployment.json` and starter templates.
 1. Builds the local search index and runs `wayslate check`.

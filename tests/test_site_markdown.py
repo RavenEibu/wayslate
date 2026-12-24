@@ -161,11 +161,11 @@ class TestProfileMatrix(unittest.TestCase):
     def test_the_start_page_and_the_quickstart_show_one_table_of_size_by_way_to_run(self):
         for name in ("site/index.html", "site/src/pages/quickstart.html"):
             page = (ROOT / name).read_text(encoding="utf-8")
-            tables = [table for table in re.findall(r"<table>.*?</table>", page, re.S) if "<strong>Lite</strong>" in table]
+            tables = [table for table in re.findall(r"<table[^>]*>.*?</table>", page, re.S) if "<strong>Lite</strong>" in table]
             with self.subTest(name):
                 self.assertEqual(len(tables), 1)
-                head, *rows = [[re.sub(r"<[^>]+>", "", cell) for cell in re.findall(r"<t[hd]>(.*?)</t[hd]>", row, re.S)]
-                               for row in re.findall(r"<tr>(.*?)</tr>", tables[0], re.S)]
+                head, *rows = [[re.sub(r"<[^>]+>", "", cell) for cell in re.findall(r"<t[hd](?: [^>]*)?>(.*?)</t[hd]>", row, re.S)]
+                               for row in re.findall(r"<tr[^>]*>(.*?)</tr>", tables[0], re.S)]
                 self.assertEqual(head, ["Size", "In a chat (no terminal)", "Portable (wayslate.pyz)", "Installed (wayslate)"])
                 self.assertEqual([len(row) for row in rows], [4, 4])
                 for (size, chat, portable, installed), label in zip(rows, ("Lite", "Full")):

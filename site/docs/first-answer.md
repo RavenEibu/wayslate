@@ -2,6 +2,10 @@
 
 > Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
 
+- **For:** Anyone who wants proof before trusting an AI's answer about their files.
+- **You get:** An answer tied to an exact line, and a check that fails when the line changes.
+- **You need:** Wayslate installed, Python 3.11 or newer, Git, and five minutes in a terminal.
+
 HTML page: `first-answer.html`
 
 **What this exercise proves**

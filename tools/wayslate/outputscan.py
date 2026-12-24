@@ -1,12 +1,13 @@
 """Scan what is about to leave (a diff, file names, a commit message) for what you must not publish.
 
 Two lists apply. Your personal and project deny terms, and a short built-in one that needs no setup: payment card
-numbers, whole or masked, private key headers and well-known token prefixes. A hit is reported by kind, line and
-fingerprint, never by its text, and a file name that holds one is not printed either. Nothing here uses a model or
-the network.
+numbers, whole or masked, private key headers, well-known token prefixes and passwords or keys written next to their
+name. A hit is reported by kind, line and fingerprint, never by its text, and a file name that holds one is not printed
+either. Nothing here uses a model or the network.
 """
 import hashlib
 import hmac
+import ipaddress
 import os
 import re
 import subprocess
@@ -55,7 +56,37 @@ _SECRETS = (
         rf"|[sr]k_live_{_BODY}[A-Za-z0-9]{{16,}}|xox[abeprs]-{_BODY}[A-Za-z0-9-]{{10,}}|hf_{_BODY}[A-Za-z0-9]{{30,}}"
         rf"|AIza{_BODY}[A-Za-z0-9_-]{{35}}(?![A-Za-z0-9_-])"
         rf"|(?:AKIA|ASIA)(?!X{{16}}|[0-9A-Z]{{9}}EXAMPLE)[0-9A-Z]{{16}}(?![A-Za-z0-9]))")),
+    # A literal value next to its name. It needs a letter and a digit, and must not go on like code or a file name, so
+    # `password = read_password()` and `password: ask the owner` pass. Quoted values and dot-digit parts count too.
+    ("secret-value", re.compile(
+        r"""(?<![A-Za-z0-9])(?:password|passwd|pwd|passphrase|contrase(?:ñ|n)a|api[_-]?key|access[_-]?key"""
+        r"""|client[_-]?secret|secret[_-]?key)[*_"'`]{0,3}[ \t]*[=:][*_ \t]*"""
+        r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
+        r"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=[A-Za-z0-9.!@#%^&+/=_~-]{8,})"""
+        r"""([A-Za-z0-9!@#%^&+/=_~-]+(?:\.[0-9][A-Za-z0-9!@#%^&+/=_~-]*)*)(?![\w.(\[{]))""", re.I)),
 )
+
+
+# Opt-in shapes for a document that must not identify anyone. They find a shape, not a name, and flag harmless numbers.
+_IDENTIFIERS = re.compile(
+    r"(?P<email>(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+)"
+    r"|(?<![\w.:])(?P<ip_address>[0-9]{1,3}(?:\.[0-9]{1,3}){3}(?![\w.])(?!:[A-Za-z])|[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:]))"
+    r"|(?<![\w.])(?P<numeric_date>[0-9]{4}[-/.][0-9]{1,2}[-/.][0-9]{1,2}(?:[Tt][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?(?:[Zz]|[+-][0-9]{2}:?[0-9]{2})?)?|[0-9]{1,2}[-/.][0-9]{1,2}[-/.](?:[0-9]{4}|[0-9]{2}))(?!\w)"
+    r"|(?<![\w.])(?P<long_number>\+?[0-9](?:[ ().-]{0,2}[0-9]){6,})(?!\w)")
+
+
+def _is_ip(value):
+    try:
+        return bool(ipaddress.ip_address(value))
+    except ValueError:
+        return False
+
+
+def identifier_hits(text):
+    """Return [(fingerprint, line number)] for each email, IP address, numeric date or long number."""
+    return [(f"{m.lastgroup.replace('_', '-')}:{hmac.new(_KEY, m[0].encode('utf-8'), hashlib.sha256).hexdigest()[:8]}", number)
+            for number, line in enumerate(text.splitlines(), 1) for m in _IDENTIFIERS.finditer(line)
+            if m.lastgroup != "ip_address" or _is_ip(m[0])]
 
 
 def _is_card(digits):
@@ -87,7 +118,7 @@ def builtin_hits(text):
     for number, line in enumerate(text.splitlines(), 1):
         values = [("payment-card", digits) for digits in _cards(line)]
         values += [("masked-card", m[0]) for m in _MASKED.finditer(line)]
-        values += [(kind, m[0]) for kind, pattern in _SECRETS for m in pattern.finditer(line)]
+        values += [(kind, m[m.lastindex or 0]) for kind, pattern in _SECRETS for m in pattern.finditer(line)]
         found += [(f"{kind}:{hmac.new(_KEY, value.encode('utf-8'), hashlib.sha256).hexdigest()[:8]}", number)
                   for kind, value in values]
     return found
@@ -151,6 +182,11 @@ def run(args):
         merged = controls.effective(project)
         if args.if_enabled and not merged["scan_output"]:
             return 0
+        drafts.require_layer(args.project, args.audience)
+        if not (args.staged or args.range or args.message or args.text):
+            raise ValueError("Nothing to scan: use --staged, --range, --message or --text")
+        if args.identifiers and not (args.message or args.text):
+            raise ValueError("--identifiers reads only --text or --message")
         terms = drafts.terms_for(project, args.audience)
         names, diff, message = [], b"", ""
         root = Path(args.repo or ".").resolve()
@@ -163,8 +199,13 @@ def run(args):
         if args.message:
             message = args.message.read_text(encoding="utf-8", errors="replace")
         if args.text:
-            message += args.text.read_text(encoding="utf-8", errors="replace") if str(args.text) != "-" else sys.stdin.read()
+            text = args.text.read_text(encoding="utf-8") if str(args.text) != "-" else sys.stdin.read()
+            if "\0" in text:
+                raise ValueError("Not plain text. Convert it to UTF-8 text first")
+            message += text
         found = scan(terms, names=[n for n in names if n], diff=diff, message=message)
+        if args.identifiers:
+            found += [("message", f"line {n}", fp) for fp, n in identifier_hits(message)]
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -185,4 +226,6 @@ def add_arguments(parser):
     parser.add_argument("--repo", type=Path, help="repository to read (default: the current directory)")
     parser.add_argument("--audience", help="also refuse the terms listed for this audience")
     parser.add_argument("--project", type=Path, help="CONTEXT.toml with [controls] (default: the workspace's)")
+    parser.add_argument("--identifiers", action="store_true",
+                        help="with --text or --message, also report emails, IP addresses, numeric dates and long numbers")
     parser.add_argument("--if-enabled", action="store_true", help="do nothing unless scan_output is on in your controls")

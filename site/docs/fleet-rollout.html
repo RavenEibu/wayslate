@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Machines, fleets and upgrades: Wayslate Docs</title>
-  <meta name="description" content="Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.">
+  <meta name="description" content="See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/fleet-rollout.html">
   <link rel="alternate" type="text/markdown" href="fleet-rollout.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Machines, fleets and upgrades: Wayslate Docs">
+  <meta property="og:description" content="See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/fleet-rollout.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,242 +46,278 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-1-host-environment-awareness-wayslate-where" data-toc="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; environment awareness (wayslate where)</a></li>
+          <li><a href="#sec-2-full-environment-diagnostics-wayslate-doctor-check" data-toc="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-environment diagnostics (wayslate doctor &amp; check)</a></li>
+          <li><a href="#sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status" data-toc="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-repo fleet &amp; team status (wayslate fleet, team-status)</a></li>
+          <li><a href="#sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade" data-toc="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release rollouts &amp; upgrades (wayslate rollout, upgrade)</a></li>
+          <li class="sub"><a href="#sec-only-published-releases-reach-your-repositories" data-toc="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</a></li>
+          <li class="sub"><a href="#sec-what-each-status-means" data-toc="sec-what-each-status-means">What each status means</a></li>
+          <li><a href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" data-toc="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; ephemeral cleanup (onboard, preflight, clean)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout" class="active" aria-current="page">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout" aria-current="page">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Team and advanced features</div>
-      <h1 tabindex="-1">Machines, fleets and upgrades</h1>
-      <p class="doc-lead">Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="fleet-rollout.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; Environment Awareness (<code>wayslate where</code>)</h2>
-      <p>When working across laptops, dev servers, GPU boxes, or remote containers, never assume which machine an agent is running on. Configure <code>$WAYSLATE_HOME/config/hosts.toml</code> (validated by <code>contracts/hosts.schema.json</code>) and run <code>wayslate where</code> to inspect local probes, OS identity, capabilities, and peer reachability:</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Check current host and peer capabilities</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate where --no-network
-# Include configured peer probes only when appropriate
-wayslate where --json</code></pre>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-teams">Teams and operations</a></li>
+          <li aria-current="page">Machines, fleets and upgrades</li>
+        </ol>
+      </nav>
+      <h1>Machines, fleets and upgrades</h1>
+      <p class="doc-lead">See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.</p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who look after several computers or repositories.</dd></div><div><dt>You get</dt><dd>Reports that change nothing, and a preview before every upgrade.</dd></div><div><dt>You need</dt><dd>The command line. Git for more than one repository.</dd></div></dl>
+      <p class="page-tools"><a href="fleet-rollout.md">Read as Markdown (.md)</a><button type="button" data-copy-page="fleet-rollout.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; environment awareness (<code>wayslate where</code>) <a class="anchor" href="#sec-1-host-environment-awareness-wayslate-where" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An agent can run on your laptop, on a server or in a remote container, and it may not know which. Describe your computers in <code>$WAYSLATE_HOME/config/hosts.toml</code> (the format is in <code>contracts/hosts.schema.json</code>). <code>wayslate where</code> then tells which one this is, what it can do and which of the others answer:</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Check current host and peer capabilities</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Check current host and peer capabilities">Copy</button></div><pre tabindex="0" role="group" aria-label="Check current host and peer capabilities" data-scroller><code>wayslate where <span class="nw">--no-network</span>
+<span class="note"># Include configured peer probes only when appropriate</span>
+wayslate where <span class="nw">--json</span></code></pre>
       </div>
 
-      <h2 id="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-Environment Diagnostics (<code>wayslate doctor</code> &amp; <code>check</code>)</h2>
-      <p><code>wayslate doctor</code> is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code>), whether <a href="client-hooks.html">client hooks</a> are connected (with <code>--home</code>), BYO-Storage connector manifests (and inline secrets), multi-user <code>.git/wayslate-team.toml</code> hooks/branches/worktrees, and UTF-8/LF hygiene.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Run project and home diagnostics</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Diagnose the current repository
+      <h2 id="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-environment diagnostics (<code>wayslate doctor</code> &amp; <code>check</code>) <a class="anchor" href="#sec-2-full-environment-diagnostics-wayslate-doctor-check" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>wayslate doctor</code> looks for problems before they break a session. It only reads. It checks:</p>
+      <ul>
+        <li>links that lead nowhere (except inside third-party catalogs), repeated IDs and outdated indexes;</li>
+        <li>the size of your context files, and whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code>);</li>
+        <li>the Wayslate version that a repository is locked to;</li>
+        <li>storage connectors, and secrets written inside them;</li>
+        <li>team hooks, branches and worktrees, when there is a <code>.git/wayslate-team.toml</code>;</li>
+        <li>text encoding and line endings (UTF-8 and LF);</li>
+        <li>with <code><span class="nw">--home</span></code>, whether <a href="client-hooks.html">client hooks</a> are connected.</li>
+      </ul>
+      <div class="code-block" data-shell><div class="code-head"><span>Run project and home diagnostics</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Run project and home diagnostics">Copy</button></div><pre tabindex="0" role="group" aria-label="Run project and home diagnostics" data-scroller><code><span class="note"># Diagnose the current repository</span>
 wayslate doctor .
 
-# Diagnose both the repository AND $WAYSLATE_HOME (rules, humans.toml, provider symlinks)
-wayslate doctor . --home
+<span class="note"># Diagnose both the repository AND $WAYSLATE_HOME (rules, humans.toml, provider symlinks)</span>
+wayslate doctor . <span class="nw">--home</span>
 
-# Unified read-only gate (manifest + routing + lint + doctor)
-wayslate check . --json</code></pre>
+<span class="note"># Unified read-only gate (manifest + routing + lint + doctor)</span>
+wayslate check . <span class="nw">--json</span></code></pre>
       </div>
 
-      <h2 id="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-Repo Fleet &amp; Team Status (<code>wayslate fleet</code>, <code>team-status</code>)</h2>
+      <h2 id="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-repo fleet &amp; team status (<code>wayslate fleet</code>, <code>team-status</code>) <a class="anchor" href="#sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><code>wayslate fleet</code>: Generates a read-only local Git inventory across every repository registered in <code>projects.toml</code> (branch, dirty state, ahead/behind counts).</li>
-        <li><code>wayslate team-status --include-remote --remote origin</code>: Compares local and remote-tracking user branches, flags divergent namesakes, and verifies per-user continuity receipts.</li>
+        <li><code>wayslate fleet</code>: lists every repository in <code>projects.toml</code> with its branch, its uncommitted changes and how far it is ahead or behind. It changes nothing.</li>
+        <li><code>wayslate team-status <span class="nw">--include-remote</span> <span class="nw">--remote</span> origin</code>: compares the branches of each person with the last known remote ones, reports two branches with the same name and different content, and checks each person's activity receipt.</li>
       </ul>
 
-      <h2 id="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release Rollouts &amp; Upgrades (<code>wayslate rollout</code>, <code>upgrade</code>)</h2>
-      <p>When maintaining multiple consumer repositories on Wayslate, use an <code>adoption-registry.schema.json</code> allowlist to propagate new Wayslate releases safely without overwriting consumer-owned files:</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Preview changes before choosing what to update</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Inspect a workspace and preview a home upgrade
-wayslate rollout --check-update .
-wayslate upgrade --dry-run
+      <h2 id="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release rollouts &amp; upgrades (<code>wayslate rollout</code>, <code>upgrade</code>) <a class="anchor" href="#sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>If several repositories use Wayslate, list them in a registry (<code>adoption-registry.schema.json</code>). A rollout then brings a new release to each one and leaves the files that belong to that repository alone:</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Preview changes before choosing what to update</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview changes before choosing what to update">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview changes before choosing what to update" data-scroller><code><span class="note"># Inspect a workspace and preview a home upgrade</span>
+wayslate rollout <span class="nw">--check-update</span> .
+wayslate upgrade <span class="nw">--dry-run</span>
 
-# Preview a fleet rollout with your registry and local checkouts
-wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></pre>
+<span class="note"># Preview a fleet rollout with your registry and local checkouts</span>
+wayslate rollout <span class="nw">--registry</span> adoption-registry.json <span class="nw">--dry-run</span> <span class="nw">--no-clone</span></code></pre>
       </div>
-      <p><code>wayslate upgrade</code> refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use <code>--no-sync</code> to defer provider changes. Avoid <code>--force</code> if you need to keep local changes to managed skills.</p>
-      <p>For a fleet, review each planned branch and merge policy. The preview reads a disposable copy of the default branch and never touches your checkout. A real run switches branches there, and stops instead of replacing a local file that Git ignores. Removing <code>--dry-run</code> can commit, push and open pull requests. Use <code>--no-push</code> for local commits only, and <code>--update-registry</code> only when you intend to write the registry.</p>
-      <h3 id="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</h3>
-      <p>The preview works with any registry. A real run, even with <code>--no-push</code>, stops unless the registry records a published release that matches the Wayslate you are running: <code>published_tag</code>, <code>published_at</code>, <code>latest_version</code> and the full <code>latest_commit</code>. Fill them in after you verify the GitHub Release. A branch, a draft or a prerelease is not enough.</p>
+      <p><code>wayslate upgrade</code> refreshes kit-managed files in your personal home. Restart your AI apps afterward, because a running MCP server keeps the old code. Use <code><span class="nw">--no-sync</span></code> to defer provider changes. Avoid <code><span class="nw">--force</span></code> if you need to keep local changes to managed skills.</p>
+      <p>For a fleet, review each planned branch and merge policy. The preview reads a disposable copy of the default branch and never touches your checkout. A real run switches branches there, and stops instead of replacing a local file that Git ignores. Removing <code><span class="nw">--dry-run</span></code> can commit, push and open pull requests. Use <code><span class="nw">--no-push</span></code> for local commits only, and <code><span class="nw">--update-registry</span></code> only when you intend to write the registry.</p>
+      <h3 id="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories <a class="anchor" href="#sec-only-published-releases-reach-your-repositories" aria-hidden="true" tabindex="-1">#</a></h3>
+      <p>The preview works with any registry. A real run, even with <code><span class="nw">--no-push</span></code>, stops unless the registry records a published release that matches the Wayslate you are running: <code>published_tag</code>, <code>published_at</code>, <code>latest_version</code> and the full <code>latest_commit</code>. Fill them in after you verify the GitHub Release. A branch, a draft or a prerelease is not enough.</p>
       <p>If you maintain Wayslate itself, check that a checkout declares the same version everywhere, and that its changelog matches the version step. It works offline:</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>From a Wayslate checkout</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>wayslate rollout --audit-release .</code></pre>
+      <div class="code-block" data-shell><div class="code-head"><span>From a Wayslate checkout</span><button type="button" class="copy-mini" data-copy aria-label="Copy: From a Wayslate checkout">Copy</button></div><pre tabindex="0" role="group" aria-label="From a Wayslate checkout" data-scroller><code>wayslate rollout <span class="nw">--audit-release</span> .</code></pre>
       </div>
       <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">release policy (in Spanish)</a> explains how each version number is chosen and who approves a release.</p>
       <p><code>wayslate rollout</code> collects intermediate <code>CHANGELOG.md</code> upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo <code>merge_policy</code>, and falls back to temporary clones when a local checkout is missing.</p>
-      <h3 id="sec-what-each-status-means" data-slug="what-each-status-means">What each status means</h3>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead>
-          <tbody>
-            <tr><td><code>WOULD_OPEN_PR</code>, <code>WOULD_AUTO_MERGE</code></td><td>Dry run: what a real run would do.</td><td>Review the plan.</td></tr>
-            <tr><td><code>UP_TO_DATE</code>, <code>MERGED</code></td><td>The default branch has the target version.</td><td>Nothing.</td></tr>
-            <tr><td><code>PR_OPEN</code></td><td>A pull request is waiting, from this run or an earlier one.</td><td>Review and merge it.</td></tr>
-            <tr><td><code>COMMITTED_LOCAL</code></td><td>Committed on a local branch with <code>--no-push</code>.</td><td>Push it when ready.</td></tr>
-            <tr><td><code>BRANCH_PUSHED_NO_PR_CLI</code></td><td>The branch is on origin, but <code>gh</code> cannot open the pull request.</td><td>Open it yourself.</td></tr>
-            <tr><td><code>SKIPPED_*</code></td><td>Inactive, excluded or with uncommitted changes.</td><td>Commit your work if the repository should be included.</td></tr>
-            <tr><td><code>PENDING_BASE_BEHIND</code></td><td>Your local default branch lacks commits from origin.</td><td>Pull it and run again.</td></tr>
-            <tr><td><code>PENDING_DOWNGRADE</code></td><td>The repository already has a newer version.</td><td>Run the rollout from a newer Wayslate.</td></tr>
-            <tr><td><code>PENDING_UNSUPPORTED_METADATA</code></td><td>The version is written in a form the tool cannot edit.</td><td>Update it by hand.</td></tr>
-            <tr><td><code>PENDING_CONFLICT</code></td><td>A managed file has local edits, or a kit file is missing.</td><td>Resolve it by hand.</td></tr>
-            <tr><td>Other <code>PENDING_*</code></td><td>The lockfile, Git, a clone, a push or a pull request failed.</td><td>Read the reason in the report, fix it and run again.</td></tr>
+      <h3 id="sec-what-each-status-means" data-slug="what-each-status-means">What each status means <a class="anchor" href="#sec-what-each-status-means" aria-hidden="true" tabindex="-1">#</a></h3>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Rollout statuses and what to do about each</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Meaning</th><th scope="col" role="columnheader">What to do</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>WOULD_OPEN_PR</code>, <code>WOULD_AUTO_MERGE</code></th><td role="cell" data-label="Meaning">Dry run: what a real run would do.</td><td role="cell" data-label="What to do">Review the plan.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>UP_TO_DATE</code>, <code>MERGED</code></th><td role="cell" data-label="Meaning">The default branch has the target version.</td><td role="cell" data-label="What to do">Nothing.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>PR_OPEN</code></th><td role="cell" data-label="Meaning">A pull request is waiting, from this run or an earlier one.</td><td role="cell" data-label="What to do">Review and merge it.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>COMMITTED_LOCAL</code></th><td role="cell" data-label="Meaning">Committed on a local branch with <code><span class="nw">--no-push</span></code>.</td><td role="cell" data-label="What to do">Push it when ready.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>BRANCH_PUSHED_NO_PR_CLI</code></th><td role="cell" data-label="Meaning">The branch is on origin, but <code>gh</code> cannot open the pull request.</td><td role="cell" data-label="What to do">Open it yourself.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>SKIPPED_*</code></th><td role="cell" data-label="Meaning">Inactive, excluded or with uncommitted changes.</td><td role="cell" data-label="What to do">Commit your work if the repository should be included.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>PENDING_BASE_BEHIND</code></th><td role="cell" data-label="Meaning">Your local default branch lacks commits from origin.</td><td role="cell" data-label="What to do">Pull it and run again.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>PENDING_DOWNGRADE</code></th><td role="cell" data-label="Meaning">The repository already has a newer version.</td><td role="cell" data-label="What to do">Run the rollout from a newer Wayslate.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>PENDING_UNSUPPORTED_METADATA</code></th><td role="cell" data-label="Meaning">The version is written in a form the tool cannot edit.</td><td role="cell" data-label="What to do">Update it by hand.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>PENDING_CONFLICT</code></th><td role="cell" data-label="Meaning">A managed file has local edits, or a kit file is missing.</td><td role="cell" data-label="What to do">Resolve it by hand.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Other <code>PENDING_*</code></th><td role="cell" data-label="Meaning">The lockfile, Git, a clone, a push or a pull request failed.</td><td role="cell" data-label="What to do">Read the reason in the report, fix it and run again.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>Any <code>PENDING_*</code> status makes the command exit 1, and the other repositories continue. The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/rollout.md#what-each-status-means">rollout guide</a> lists every status.</p>
 
-      <h2 id="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; Ephemeral Cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>)</h2>
+      <h2 id="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; ephemeral cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>) <a class="anchor" href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><code>wayslate onboard</code>: Resumable multi-stage project onboarding emitting <code>deployment-v2</code> and deterministic <code>L0-L4</code> blueprints.</li>
-        <li><code>wayslate preflight</code>: Topology-aware readiness check for <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code>.</li>
-        <li><code>wayslate clean --plan</code> / <code>--apply</code>: Explicit exact-file cleanup of ephemeral workspaces with promote-readback verification (never runs blind <code>rm -rf</code> on directory trees).</li>
+        <li><code>wayslate onboard</code>: sets up a project in stages that you can stop and resume. It writes a <code>deployment-v2</code> file and a plan for the layers <code>L0-L4</code>.</li>
+        <li><code>wayslate preflight</code>: checks that a setup is ready, for one person (<code>INDIVIDUAL_WORK</code>) or for a team (<code>GIT_REVIEWED_TEAM</code>).</li>
+        <li><code>wayslate clean <span class="nw">--plan</span></code> / <code><span class="nw">--apply</span></code>: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind <code>rm <span class="nw">-rf</span></code> on a folder.</li>
       </ul>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="threads-handoffs.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Task threads, handoffs and replay</span></a>
-        <a class="pager-card next" href="i18n.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Languages</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/fleet-rollout.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="routing.html"><span>Previous</span> Project and task routing</a><a class="pager-next" rel="next" href="cli-reference.html"><span>Next</span> CLI command reference (37)</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-1-host-environment-awareness-wayslate-where" class="" data-toc="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; Environment Awareness (wayslate where)</a></li>
-        <li><a href="#sec-2-full-environment-diagnostics-wayslate-doctor-check" class="" data-toc="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-Environment Diagnostics (wayslate doctor &amp; check)</a></li>
-        <li><a href="#sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status" class="" data-toc="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-Repo Fleet &amp; Team Status (wayslate fleet, team-status)</a></li>
-        <li><a href="#sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade" class="" data-toc="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release Rollouts &amp; Upgrades (wayslate rollout, upgrade)</a></li>
-        <li><a href="#sec-only-published-releases-reach-your-repositories" class="sub" data-toc="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</a></li>
-        <li><a href="#sec-what-each-status-means" class="sub" data-toc="sec-what-each-status-means">What each status means</a></li>
-        <li><a href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" class="" data-toc="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; Ephemeral Cleanup (onboard, preflight, clean)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-1-host-environment-awareness-wayslate-where" data-toc="sec-1-host-environment-awareness-wayslate-where">1. Host &amp; environment awareness (wayslate where)</a></li>
+          <li><a href="#sec-2-full-environment-diagnostics-wayslate-doctor-check" data-toc="sec-2-full-environment-diagnostics-wayslate-doctor-check">2. Full-environment diagnostics (wayslate doctor &amp; check)</a></li>
+          <li><a href="#sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status" data-toc="sec-3-multi-repo-fleet-team-status-wayslate-fleet-team-status">3. Multi-repo fleet &amp; team status (wayslate fleet, team-status)</a></li>
+          <li><a href="#sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade" data-toc="sec-4-release-rollouts-upgrades-wayslate-rollout-upgrade">4. Release rollouts &amp; upgrades (wayslate rollout, upgrade)</a></li>
+          <li class="sub"><a href="#sec-only-published-releases-reach-your-repositories" data-toc="sec-only-published-releases-reach-your-repositories">Only published releases reach your repositories</a></li>
+          <li class="sub"><a href="#sec-what-each-status-means" data-toc="sec-what-each-status-means">What each status means</a></li>
+          <li><a href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" data-toc="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; ephemeral cleanup (onboard, preflight, clean)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

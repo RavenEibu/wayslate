@@ -1,21 +1,24 @@
 # Git repositories
 
-> Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
+> Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.
+
+- **For:** People with a code repository, infrastructure files or technical documents.
+- **You get:** AI notes that stay out of your code history, or inside it if you prefer.
 
 HTML page: `storage-git.html`
 
 ## When to use Git
 
-Use the `git` backend for software repositories, infrastructure-as-code, technical specs, and multi-user team documentation where line-by-line diffs, branches, hooks, and pull requests fit naturally.
+Use Git for software, infrastructure files, technical documents and team documentation: work where you want to see each changed line, use branches and review changes in a pull request. In a connector, this is the `git` backend.
 
-## Companion vs. Inline layout
+## Companion vs. inline layout
 
-When you run `wayslate start ~/my-repo` on a code repository (detected via `src/`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, etc.), Wayslate offers two layouts:
+When you run `wayslate start ~/my-repo` on a code repository (detected via `src/`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, etc.), Wayslate offers two layouts. In short: keep the AI's notes next to your code, or inside the same repository.
 
 | Layout | Structure | Best for |
 | --- | --- | --- |
-| **Companion (default for code)** | Separate `<project>-context` repository linked via `[[sources]]` in `CONTEXT.toml`. | Keeping application Git history clean while evolving decisions, tasks, and notes freely. |
-| **Inline (default for non-code)** | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `RULES.md`, `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repos, docs-only repos, or teams that want context versioned atomically with code. |
+| **Companion (default for code)** | Separate `<project>-context` repository linked via `[[sources]]` in `CONTEXT.toml`. | A clean code history, while decisions, tasks and notes change as often as they need. |
+| **Inline (default for non-code)** | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `RULES.md`, `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repositories, repositories with only documents, or teams that want notes and code in the same commit. |
 
 With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so `check`, `doctor`, `route`, `ask`, and `rules` work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:
 
@@ -46,6 +49,6 @@ With the companion layout your code repository gets no new files. The link betwe
 
 ## Git safety & team workflow
 
-- **Thin provider adapters:** `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` each contain one line pointing to `AI_BOOTSTRAP.md` so rules never duplicate or drift across providers.
-- **Revision-bound citations:** Committed files cite `repo:path:L4-L6@<commit>`; dirty or untracked files cite `@worktree-<sha256>` so stale reads fail closed.
-- **Cooperative branches:** In team mode, each contributor works on `user/<login>` guarded by `modules/team/tools/cooperative_branch_guard.py` and clone-local hooks. See [Team Cooperative Mode](team-mode.md).
+- **Thin provider adapters:** `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` each contain one line that points to `AI_BOOTSTRAP.md`. The rules exist once, so they cannot differ between AI clients.
+- **Revision-bound citations:** a committed file is cited as `repo:path:L4-L6@<commit>`, and one with unsaved changes as `@worktree-<sha256>`. If the text changes, the old citation stops passing the check.
+- **Cooperative branches:** in team mode, each contributor works on `user/<login>` guarded by `modules/team/tools/cooperative_branch_guard.py` and clone-local hooks. See [Team Cooperative Mode](team-mode.md).

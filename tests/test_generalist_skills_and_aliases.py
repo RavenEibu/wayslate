@@ -40,8 +40,9 @@ class TestGeneralistSkillsAndAliases(unittest.TestCase):
         ops_skill = ROOT / "modules" / "skills-learning" / "catalog" / "wayslate" / "linux-ops-safety" / "SKILL.md"
         self.assertTrue(ops_skill.is_file(), "missing first-party wayslate/linux-ops-safety catalog skill")
         self.assertIn("license: Apache-2.0", ops_skill.read_text(encoding="utf-8"))
-        self.assertIn("Apache-2.0 (Wayslate first-party)", skills_index)
-        self.assertNotIn("Inactive MIT Catalog", skills_index)
+        catalog = (ROOT / "modules/skills-learning/catalog/README.md").read_text(encoding="utf-8")
+        self.assertIn("| Apache-2.0 (Wayslate first-party) |", catalog)
+        self.assertIn("| `wayslate/linux-ops-safety` |", catalog)
 
     def test_plain_language_default_in_core_rules_and_proactive_loop(self):
         core_rules = (ROOT / "core" / "CORE_RULES.md").read_text(encoding="utf-8")

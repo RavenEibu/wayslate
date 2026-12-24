@@ -2,6 +2,9 @@
 
 > Find the settings that control your workspace, search roots, provider connections and team checkout.
 
+- **For:** People who want to change a default.
+- **You get:** Which file to edit, where it lives and what to write in it.
+
 HTML page: `configuration.html`
 
 ## Where configuration lives
@@ -104,7 +107,7 @@ Three optional tables for `CONTEXT.toml`. Without them, nothing changes.
 
 ### Your model's window
 
-Write the window in tokens. `wayslate doctor` then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in `config/model.toml` in your Wayslate home.
+Write the window in tokens. `wayslate doctor` then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in `config/model.toml` in your Wayslate home.
 
 ```text
 [model]
@@ -129,7 +132,7 @@ deny_terms = ["internal-budget"]
 - `deny_terms`: words to refuse in drafts and commits, from 3 to 64 characters each.
 - `protect_repos`: absolute paths of [repositories that need your approval](gates.md#protected-repositories).
 - `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do.
-- `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard).
+- `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. [What it finds and misses](gates.md).
 
 `wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md).
 

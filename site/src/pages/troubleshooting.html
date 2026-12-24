@@ -3,7 +3,7 @@
       <h2>My project looks empty</h2>
       <p>Find the “Project entry point” printed by <code>start</code>. For a code project the files may be in a sibling directory ending in <code>-context</code>. Open that folder, read <code>AI_BOOTSTRAP.md</code> and run the following checks before initializing a second workspace. They also work from the code repository, because Wayslate remembers which companion belongs to it.</p>
       <div class="code-block">
-        <div class="code-head"><span>Inspect the selected context folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Inspect the selected context folder</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate check . --json
 wayslate doctor . --home
 wayslate route --root . --check</code></pre>
@@ -18,7 +18,7 @@ wayslate route --root . --check</code></pre>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
       </ol>
       <h2>STALE or citations_valid is false</h2>
-      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
+      <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
       <h2 data-slug="no-saved-evidence-pack">No saved evidence pack</h2>
       <p><code>wayslate ask --check</code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>
@@ -35,7 +35,7 @@ wayslate route --root . --check</code></pre>
       <h2>PROFILE_TOO_LARGE</h2>
       <p>You declared your model's window in <a href="#configuration/model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
       <ol>
-        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>.</li>
+        <li>Shorten <code>RULES.md</code> and <code>CONTEXT.md</code>. Move finished work out of <code>CONTEXT.md</code>. In Full, the core rules and your own rules in the Wayslate home count too.</li>
         <li>If you use Full with a small model, start a Lite workspace in a <strong>new folder</strong> with <code>wayslate start DIR --profile lite</code> and copy over what you need. A Full folder cannot become Lite.</li>
         <li>Or use a model with a larger window and update the number.</li>
       </ol>

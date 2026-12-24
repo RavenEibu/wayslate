@@ -1,0 +1,77 @@
+<p>Every setup uses the same files. You can start with one, add another later and keep everything you saved.</p>
+
+      <h2>Find your row</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>Six ways to use AI, the parts of Wayslate that fit each one and the first step</caption>
+          <thead><tr><th>How you use AI</th><th>Good for</th><th>Parts of Wayslate</th><th>First step</th></tr></thead>
+          <tbody>
+            <tr><td><strong>One AI in a web chat</strong></td><td>The quickest start, with nothing to install and no special computer.</td><td>The setup prompt and a folder.</td><td><a href="#start-with-ai">Paste one prompt</a></td></tr>
+            <tr><td><strong>One small local model</strong><br>About 4B to 9B</td><td>Notes, questions about your files and guided tasks, with nothing sent to a cloud.</td><td>The Lite size, rule cards, hooks, and checks that run outside the model.</td><td><code>wayslate start DIR --profile lite</code></td></tr>
+            <tr><td><strong>One larger local model</strong><br>About 27B to 35B</td><td>Everyday offline work on bigger projects.</td><td>The Full size, cited search, hooks and your own controls.</td><td><code>wayslate start DIR</code></td></tr>
+            <tr><td><strong>A local model and a cloud AI</strong></td><td>Private documents: legal, health, HR, finance.</td><td>The optional skill <code>scrub-rehydrate</code>, the outgoing checks and your own review.</td><td><a href="#private-documents">Read the five phases</a></td></tr>
+            <tr><td><strong>Several AI chats at the same time</strong></td><td>Two or more chats, apps or computers on one project.</td><td>The optional skill <code>peer-threads</code>.</td><td><a href="#parallel-chats">Name one writer per file</a></td></tr>
+            <tr><td><strong>Cheap first, stronger when needed</strong></td><td>Saving money, quota, memory or energy.</td><td>Core rule 9, and the skills <code>local-model-run</code> and <code>providers</code>.</td><td><a href="#choose-your-setup/cheap-first-stronger-when-needed">Sort your tasks</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="#choose-your-setup/a-team-or-a-company">a team or a company</a>.</p>
+
+      <h2>One AI in a web chat</h2>
+      <p>You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. A chat has no commands, so no check runs by itself. The rules guide the assistant, and you look at the result.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#start-with-ai">Get started in a chat</a>.</li>
+        <li><strong>The chat cannot open links, or its window is small?</strong> Use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a>, one short text with the same nine rules.</li>
+        <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="#client-hooks">connect your client</a>.</li>
+      </ul>
+
+      <h2>One small local model</h2>
+      <p>Small models lose track of long instructions and fill gaps with guesses. The Lite size keeps the first read to about 1,500 bytes. Then let code do the checking, because it does not depend on what the model remembers.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#local-models">Local and small models</a>. It has the results of our tests and seven ways to help.</li>
+        <li><strong>The smallest size we recommend is about 4B.</strong> A model of about 1B failed most of our cases.</li>
+      </ul>
+
+      <h2>One larger local model</h2>
+      <p>The larger models we tested followed the written rules without extra help. Use the Full size: it adds several projects, cited search with more evidence per question, and team files when you ask for them.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#quickstart">CLI quickstart</a>.</li>
+        <li><strong>Check that it fits.</strong> The first read of a new Full workspace needs a window of about 18,400 tokens or more. <a href="#configuration/model-controls-and-commit-format">Declare your window</a>, and <code>wayslate doctor</code> tells you.</li>
+        <li><strong>For long files,</strong> <a href="#gen11-compiler/2-deterministic-markdown-slicing-wayslate-slice">read one section at a time</a>.</li>
+      </ul>
+
+      <h2>A local model and a cloud AI</h2>
+      <p>The local model helps you list the names in a document. Plain code replaces them with labels such as <code>[PARTY_1]</code>, three checks look for what was left, and you say yes before anything leaves. The cloud AI works on the cleaned copy, and you put the real names back on your device.</p>
+      <p>This lowers exposure. It does not make a text anonymous, and it does not certify HIPAA, GDPR or any other requirement.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#private-documents">Private documents and a cloud AI</a>.</li>
+      </ul>
+
+      <h2>Several AI chats at the same time</h2>
+      <p>Two chats that edit the same file overwrite each other, and a mistake in one becomes a fact in the other. Give each file one writer, send short messages that stand alone, and keep approvals to yourself.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#parallel-chats">Several AI chats at once</a>.</li>
+        <li><strong>One chat stops and another continues?</strong> That is a handoff. Ask for the <a href="#skills-active/handoff">handoff</a> skill instead.</li>
+      </ul>
+
+      <h2 data-slug="cheap-first-stronger-when-needed">Cheap first, stronger when needed</h2>
+      <p>Core rule 9 says it in one line: use the lowest layer and model that can do the job, and ask before you move to a more expensive one.</p>
+      <ol>
+        <li><strong>Let code do what code can do.</strong> Counting, comparing, searching and checking formats need no model. <code>wayslate check</code>, <code>wayslate ask</code> and your own tests are free to repeat.</li>
+        <li><strong>Give a small model short, clear tasks.</strong> Sorting, extracting and small edits with a test at the end work best.</li>
+        <li><strong>Move up when a check fails,</strong> not when an answer only sounds weak. Allow one repair attempt, go back to the best version, and then use a stronger model.</li>
+        <li><strong>You decide about the cost.</strong> The assistant asks before it uses a more expensive model.</li>
+        <li><strong>Write down what worked.</strong> <code>wayslate route-log summary --days 14</code> compares the results you logged, so the next choice rests on them.</li>
+      </ol>
+      <p>The skill <a href="#skills-active/providers">providers</a> matches kinds of task to model tiers, <a href="#skills-active/local-model-run">local-model-run</a> covers small models, and <a href="#execution-modes/five-execution-layers">the five layers of work</a> explain the idea. For scripts, <a href="#cli-reference/plan"><code>wayslate plan</code></a> picks the layer from files that describe your policy and your task.</p>
+
+      <h2 data-slug="a-team-or-a-company">A team or a company</h2>
+      <p>Everyone keeps the AI they like. The team shares one set of rules and one record per task, each person works on their own branch, and a person approves what changes for everybody.</p>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#team-mode">Working with a team</a>.</li>
+        <li><strong>Deciding for an organization?</strong> <a href="enterprise.html">Wayslate for companies</a> covers data, licensing and what to check before a pilot.</li>
+      </ul>
+
+      <h2>Two choices that fit any setup</h2>
+      <p>Whatever your row, you also choose a <strong>size</strong> (Lite or Full) and a <strong>way to run it</strong> (in a chat, portable or installed). <a href="#quickstart/choose-a-profile">One table compares them</a>, and you can change your mind later.</p>
+      <p><strong>Still not sure?</strong> Start with one AI in a web chat. It takes a few minutes, and the same folder works with everything else on this page.</p>

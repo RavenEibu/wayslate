@@ -1,6 +1,10 @@
 # Google Drive
 
-> Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.
+> Use Google Drive for personal finance, spreadsheets, receipts and documents, without Git.
+
+- **For:** People who keep budgets, receipts and documents in Google Drive.
+- **You get:** A Drive folder where the AI proposes changes and you accept them.
+- **You need:** An AI client that can reach your Drive.
 
 HTML page: `storage-gdrive.html`
 
@@ -50,9 +54,9 @@ Monthly budgets, expense sheets, bank CSV exports, tax PDFs, and spending rules 
 
 ## Safety without Git branches
 
-- OAuth tokens stay inside the external Drive MCP runtime or OS keyring (`oauth_external_connector`). Inline tokens fail schema validation and `wayslate doctor`.
+- Your Google sign-in stays in the Drive connector or in your computer's keyring (`oauth_external_connector`). A token written in the file fails the check of `wayslate doctor`.
 - Before citing or staging an update, ask the connector for the current revision. Treat an unavailable revision as unverified.
-- Agents write suggested budget changes, category rules, or lessons into `proposals/` (or `PROPOSALS.md`) instead of mutating live spreadsheets directly.
+- The assistant writes suggested budget changes, category rules and lessons in `proposals/` (or `PROPOSALS.md`). It does not edit your live spreadsheets.
 - For local search, keep reviewed exports in a separate folder and [register it as a root](knowledge.md). Include `*.csv` explicitly for plain text CSV files. Local citations identify the exported bytes. Check the live revision in Drive before acting.
 
 ## Runnable synthetic example

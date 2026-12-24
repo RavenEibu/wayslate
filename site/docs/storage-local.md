@@ -1,20 +1,25 @@
 # Local folders, NAS and S3
 
-> Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git.
+> Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.
+
+- **For:** People who keep files on a computer, a home server or a bucket.
+- **You get:** A connector file that passes `wayslate doctor`.
 
 HTML page: `storage-local.html`
 
 ## Choosing a non-Git storage backend
 
-| Backend Type | Freshness Token | Approval Mode | Best For |
+The three kinds differ in how Wayslate notices that a file changed and how you approve an edit:
+
+| Backend type | Freshness token | Approval mode | Best for |
 | --- | --- | --- | --- |
 | `local_fs` / `obsidian_vault` | `mtime_and_sha256` | `human_diff_review` | Local writing folders, Obsidian vaults, CAD/architecture studios, air-gapped hosts. |
 | `nextcloud_webdav` | `http_etag` | `versioned_snapshot` | Self-hosted NAS or family/team Nextcloud servers. |
 | `s3_compatible` | `s3_version_id` | `proposal_folder` | AWS S3, MinIO, or Cloudflare R2 buckets with object versioning enabled. |
 
-## Example: Local folder or Obsidian vault
+## Example: local folder or Obsidian vault
 
-Single-user folders and Obsidian vaults need zero authentication (`auth.mode: "none"`). Wayslate hashes file bytes with SHA-256 so stale reads are still detected without Git:
+A folder of your own or an Obsidian vault needs no sign-in (`auth.mode: "none"`). Wayslate compares a fingerprint of each file (SHA-256), so it notices an outdated copy even without Git:
 
 ```text
 {

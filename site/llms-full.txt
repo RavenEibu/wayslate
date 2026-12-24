@@ -1,197 +1,254 @@
-# Wayslate 0.23.1 Manual Overview
+# Wayslate 0.24.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
-Inventory: 37 CLI commands, 36 active skills, 100 inactive catalog skills.
+Inventory: 37 CLI commands, 36 active skills, 102 inactive catalog skills.
 Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
-## Getting started
+## Start here
 
 ### New to AI? How Wayslate grows with you (`docs/new-to-wayslate.md`)
 What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
+For: Anyone new to AI tools or new to Wayslate. No technical knowledge needed. You get: A clear picture of what Wayslate does, and phrases you can use today.
 Sections: The idea in one minute; What to expect: Day 1 is the foundation, not the finished assistant; Three pieces and a waiting room; What runs on its own vs. what always waits for you; How to talk to your assistant (everyday phrases); When it forgets or gets it wrong; Fast learning without tedium; When you want more
+
+### Choose your setup (`docs/choose-your-setup.md`)
+Six common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
+For: People who already use AI, or are about to, and want to know which parts they need. You get: One row that matches how you work, and where to begin.
+Sections: Find your row; One AI in a web chat; One small local model; One larger local model; A local model and a cloud AI; Several AI chats at the same time; Cheap first, stronger when needed; A team or a company; Two choices that fit any setup
 
 ### Get started in a chat (`docs/start-with-ai.md`)
 Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
+For: People who use AI in a chat and do not want a terminal. You get: A folder with five items that any AI can continue from.
 Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check your workspace; Teach it your first rule; 4. Resume in a new chat; Test a handoff without sharing your chat; Growing to multiple tasks and teammates; Optional tools
-
-### Verify your first answer (`docs/first-answer.md`)
-Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
-Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### CLI quickstart (`docs/quickstart.md`)
 Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.
+For: People comfortable with a terminal, and anyone adding tools to a chat folder. You get: A checked workspace that your AI client can open.
 Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
-### Installation and home layout (`docs/installation.md`)
-Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
-Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer version
+### Verify your first answer (`docs/first-answer.md`)
+Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
+For: Anyone who wants proof before trusting an AI's answer about their files. You get: An answer tied to an exact line, and a check that fails when the line changes.
+Sections: 1. Create an isolated workspace; 2. Find one decision; 3. Check the answer; 4. Invalidate the evidence; Finish the exercise
 
 ### Example workspaces and templates (`docs/examples.md`)
 Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.
+For: People who learn faster from a finished example. You get: Workspaces to read, question or run, and templates to copy.
 Sections: Why start from an example; The 6 reference workspaces; Try a question in each workspace; Try an example locally; Turn a chat workspace into a local one; Starter templates (templates/)
 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
+For: Anyone with an error, an empty result or an AI that ignores a rule. You get: The likely cause and the next command to run.
 Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; No saved evidence pack; The assistant ignores a rule; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE; I copied Wayslate, but the hooks do nothing; A skill starts when I do not want it
 
-### About Wayslate (`docs/about.md`)
-What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
-Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
+## Ways to use AI
 
-## Core concepts
+### Local and small models (`docs/local-models.md`)
+What we saw with models from about 1B to 35B, how much text Wayslate asks them to read, and how to help a small one.
+For: People who run a model on their own computer, or whose model has a small window. You get: The smallest size we recommend, numbers to plan with, and seven ways to help a small model.
+Sections: What we saw; How much it reads first; Seven ways to help a small model; What not to leave to a small model; With no network at all
+
+### Connect your AI client (`docs/client-hooks.md`)
+Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
+For: People who use Claude Code, Codex, Gemini CLI or pi. You get: Rules that come back by themselves, and a way to check that they do.
+Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi (unverified); Without hooks
+
+### MCP server and AI clients (`docs/mcp-integration.md`)
+Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
+For: People whose AI app supports MCP, such as an editor or a desktop assistant. You get: Your app connected to Wayslate, with the limits you choose.
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
+
+### Private documents and a cloud AI (`docs/private-documents.md`)
+Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.
+For: People who work with legal, health, HR or financial documents. You get: A cleaned copy that you checked and approved, and an answer with the real names restored on your device.
+Sections: Is it right for this document?; Turn the skill on; The five phases; The list of names; The three checks; What the checks cannot see; Who does what; Before you share or commit anything else
+
+### Several AI chats at once (`docs/parallel-chats.md`)
+Let several AI chats work on one project without overwriting each other, repeating a mistake or passing on an approval.
+For: People with two or more AI chats, apps or computers working at the same time. You get: One writer per file, two short message formats, and approvals that stay with you.
+Sections: Is this what you need?; Turn the skill on; One writer for each file; Messages that stand alone; Take back a wrong fact; Your yes stays with you; Finish together; What usually goes wrong
+
+### Task threads, handoffs and replay (`docs/threads-handoffs.md`)
+Pause and resume tasks, hand blocked work to someone else, keep an agent working until a check passes, and test Wayslate's own safety rules.
+For: People with several tasks open, or with agents that run for a long time. You get: Commands to track a task, check a handoff and verify a goal.
+Sections: 1. Task threads (wayslate thread); 2. Active blocker protocol & handoff preflight (wayslate handoff-check); 3. Verifiable goals & stop hooks (wayslate goal); 4. Behavioral replay harness (wayslate replay)
+
+## Rules, skills and memory
 
 ### Context updates and auto-skills (`docs/proactive-loop.md`)
 What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
+For: Anyone who wants to know what happens without being asked. You get: The line between automatic and approved, and an off switch for each automatic skill.
 Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; Proactive auto-skills
-
-### Execution modes and privacy (`docs/execution-modes.md`)
-Wayslate adapts to chat-only users, cloud API routers, local executors, and air-gapped local models under one consistent setup.
-Sections: Supported execution modes; Privacy and cost presets; Five execution layers
-
-### Core rules vs. personal rules (`docs/core-rules.md`)
-Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
-Sections: Three-tier rule precedence; The 9 universal core rules; Read-only mode and the audit skill
-
-### Project and task routing (`docs/routing.md`)
-Resolve projects, storage mounts, and task files offline before an AI starts searching.
-Sections: CONTEXT.toml as an offline router; Fail-closed exit codes; Multiple tasks inside one project; Bounded discovery; The 5-level discovery ladder
-
-### Evidence and safety checks (`docs/gates.md`)
-What Wayslate can check, which checks stop a change, and which ones only report when you run them.
-Sections: Principles the checks are built on; What stops a change, and what only reports; Protected repositories; Commit and branch formats; Before something leaves your computer; Freshness checker and freshness classes; Evidence claim checker; Behavioral replay harness
 
 ### Self-learning and review (`docs/learning.md`)
 How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
-Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (Advanced); Capture and review a lesson (CLI / Team mode); Secret scanning on lesson capture
+For: Everyone. The first part is for chats, the rest for the command line and teams. You get: A rule you save once and every connected client follows.
+Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (advanced); Capture and review a lesson (CLI / team mode); Secret scanning on lesson capture
 
-## Skills
+### Core rules vs. personal rules (`docs/core-rules.md`)
+Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
+For: Anyone who wants to know which rule wins and what has no off switch. You get: The nine rules in full, and where yours live.
+Sections: Three-tier rule precedence; The 9 universal core rules; Read-only mode and the audit skill
 
 ### How skills work (`docs/skills-overview.md`)
 A skill is a saved recipe for a task you repeat. Any AI assistant can follow it.
-Sections: Skills you can ask for today; What is a Wayslate skill?; How skills load across environments; Managing skills from the CLI; Import, disconnect or retire?; Creating your own skills (skill-forge & Auto-Skills)
+For: Anyone who repeats a task and is tired of explaining it. You get: How to ask for a skill, add one, change one or retire one.
+Sections: Skills you can ask for today; What is a Wayslate skill?; How skills load across environments; Managing skills from the CLI; Import, disconnect or retire?; Creating your own skills (skill-forge & auto-skills)
 
 ### Active skills (36) (`docs/skills-active.md`)
 Choose a task, try the example with your own material and check what comes back. Use Ctrl+K to jump directly to a skill.
-Sections: Which skill should I try first?; 1. Planning, Design & Requirements (6 skills); 2. Engineering, Debugging & Verification (9 skills); 3. Research, Explanation & Prose Quality (6 skills); 4. Continuity, Handoffs, Privacy & Teams (8 skills); 5. Self-Learning, Governance & Orchestration (7 skills)
+For: People who want a ready procedure, from planning a change to checking a release. You get: For each skill, a prompt to copy and a result to check.
+Sections: Which skill should I try first?; 1. Planning, design & requirements (6 skills); 2. Engineering, debugging & verification (9 skills); 3. Research, explanation & prose quality (6 skills); 4. Continuity, handoffs, privacy & teams (8 skills); 5. Self-learning, governance & orchestration (7 skills)
 
-### Optional skill catalog (100) (`docs/skills-catalog.md`)
-Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+### Optional skill catalog (102) (`docs/skills-catalog.md`)
+Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+For: People who need a procedure that the active skills do not cover. You get: A list you can search, and the steps to turn a skill on.
 Sections: How the catalog works; Catalog sources; How to activate or retire a catalog skill; Wayslate (first-party Apache-2.0); Matt Pocock; Pstack
 
-## Storage
+### Languages (`docs/i18n.md`)
+Write in any language and get answers in it. Names work in any script, and your project files keep their own language.
+For: People who work in more than one language, or whose name has accents or another script. You get: Replies in your language, and your name saved the way you write it.
+Sections: 1. Three-layer language separation; 2. Configuring per-user preferences (humans.toml); Names in any script (WAYSLATE_HUMAN); 3. CLI resolution precedence (wayslate lang)
+
+## Files and search
 
 ### Storage overview (`docs/storage-overview.md`)
-Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access.
+Keep your context, documents, spreadsheets and rules in any storage your assistant can reach.
+For: People deciding where their files should live. You get: What works today, what needs your own connector, and how an edit gets approved.
 Sections: What works with the included drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
 
-### Git repositories (`docs/storage-git.md`)
-Git storage with commit provenance, companion vs. inline layouts, patch proposals, cooperative user branches, and human PR merges.
-Sections: When to use Git; Companion vs. Inline layout; Example connector manifest; Git safety & team workflow
+### Local folders, NAS and S3 (`docs/storage-local.md`)
+Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.
+For: People who keep files on a computer, a home server or a bucket. You get: A connector file that passes `wayslate doctor`.
+Sections: Choosing a non-Git storage backend; Example: local folder or Obsidian vault; Validating any connector manifest
 
 ### Google Drive (`docs/storage-gdrive.md`)
-Attach Wayslate to Google Drive for personal finance, spreadsheets, receipts, and documents without Git.
+Use Google Drive for personal finance, spreadsheets, receipts and documents, without Git.
+For: People who keep budgets, receipts and documents in Google Drive. You get: A Drive folder where the AI proposes changes and you accept them.
 Sections: Personal finance on Google Drive; Example finance connector manifest; Safety without Git branches; Runnable synthetic example
 
-### Local folders, NAS and S3 (`docs/storage-local.md`)
-Run Wayslate over plain local directories, Obsidian vaults, CAD studios, Nextcloud/WebDAV, or versioned S3 buckets without Git.
-Sections: Choosing a non-Git storage backend; Example: Local folder or Obsidian vault; Validating any connector manifest
-
-## Team and advanced features
+### Git repositories (`docs/storage-git.md`)
+Keep context in Git, in a folder next to your code or inside the repository, with the commit behind every citation and a person who merges.
+For: People with a code repository, infrastructure files or technical documents. You get: AI notes that stay out of your code history, or inside it if you prefer.
+Sections: When to use Git; Companion vs. inline layout; Example connector manifest; Git safety & team workflow
 
 ### Local search and citations (`docs/knowledge.md`)
 Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.
+For: Anyone who wants answers that point to a line in their own files. You get: Search over the folders you choose, with private ones kept out of shared results.
 Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; Search that keeps itself up to date; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
 
 ### Context slicing for long files (`docs/gen11-compiler.md`)
 Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.
-Sections: 1. Context compiler, a Python library (tools/context_compiler.py); 2. Deterministic Markdown Slicing (wayslate slice); 3. Context epochs, a Python library (tools/context_epoch.py)
+For: People with long files and a small window, and people who build AI clients. You get: The exact section you need, without sending the whole file.
+Sections: 1. Context compiler, a Python library (tools/context_compiler.py); 2. Deterministic Markdown slicing (wayslate slice); 3. Context epochs, a Python library (tools/context_epoch.py)
 
-### Working with a team (`docs/team-mode.md`)
-Multi-user, multi-task coordination without central servers: separated authority surfaces, one persistent branch per person, self-contained task capsules, and human-approved merges.
-Sections: Four separated authority surfaces; Prepare a team checkout; Cooperative workflow; Hand off a draft for review; Verify real cross-user isolation; Steward review, diagnostics, and handoffs
+## Safety and privacy
+
+### Evidence and safety checks (`docs/gates.md`)
+What Wayslate can check, which checks stop a change, and which ones only report when you run them.
+For: Anyone who lets an AI edit files, commit or publish. You get: What each check stops, what it misses, and how to run it.
+Sections: Principles the checks are built on; What stops a change, and what only reports; Protected repositories; Commit and branch formats; Before something leaves your computer; Freshness checker and freshness classes; Evidence claim checker; Behavioral replay harness
 
 ### Personal data and privacy (`docs/privacy.md`)
-Keep personal state isolated from shared roots, enforce OS-login permissions, record receipts, and redact sensitive locators while preserving hashes.
+Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.
+For: People who share a workspace, export evidence or want to know where data goes. You get: Commands that hide private details and keep proof of the source.
 Sections: 1. Optional private-state adapter (modules/private-state/); 2. Provenance-preserving privacy projection (wayslate privacy-check); 3. Shared retrieval and secret scanning; 4. Files outside your workspace
 
-### Task threads, handoffs and replay (`docs/threads-handoffs.md`)
-Project-bound task thread lifecycles, four-part executable blocker handoffs, verifiable stop-hook goals, and 8 behavioral replay checks.
-Sections: 1. Task Threads (wayslate thread); 2. Active Blocker Protocol & Handoff Preflight (wayslate handoff-check); 3. Verifiable Goals & Stop Hooks (wayslate goal); 4. Behavioral Replay Harness (wayslate replay)
+### Execution modes and privacy (`docs/execution-modes.md`)
+The same rules work in a web chat, with cloud models, with local tools and on a computer with no network. Choose the mode, and how much may leave your device.
+For: People who decide which models may see which files. You get: Six modes, six privacy and cost presets, and five layers of work.
+Sections: Supported execution modes; Privacy and cost presets; Five execution layers
+
+## Teams and operations
+
+### Working with a team (`docs/team-mode.md`)
+Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.
+For: Two or more people who share a project and use different AI tools. You get: Shared rules, separate work areas and a review step.
+Sections: Four separated authority surfaces; Prepare a team checkout; Cooperative workflow; Hand off a draft for review; Verify real cross-user isolation; Steward review, diagnostics, and handoffs
+
+### Project and task routing (`docs/routing.md`)
+Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.
+For: People with several projects or tasks in one workspace. You get: A small file that maps names to projects, and a command that stops instead of guessing.
+Sections: CONTEXT.toml as an offline router; Fail-closed exit codes; Multiple tasks inside one project; Bounded discovery; The 5-level discovery ladder
 
 ### Machines, fleets and upgrades (`docs/fleet-rollout.md`)
-Inspect which machine you are running on, diagnose full environments, inventory multi-repo fleets, and roll out Wayslate upgrades safely.
-Sections: 1. Host & Environment Awareness (wayslate where); 2. Full-Environment Diagnostics (wayslate doctor & check); 3. Multi-Repo Fleet & Team Status (wayslate fleet, team-status); 4. Release Rollouts & Upgrades (wayslate rollout, upgrade); 5. Onboarding & Ephemeral Cleanup (onboard, preflight, clean)
-
-### Languages (`docs/i18n.md`)
-Write in any language and get answers in it. Names work in any script, and your project files keep their own language.
-Sections: 1. Three-layer language separation; 2. Configuring per-user preferences (humans.toml); Names in any script (WAYSLATE_HUMAN); 3. CLI resolution precedence (wayslate lang)
+See which computer you are on, find problems in a setup, list many repositories at once and upgrade them safely.
+For: People who look after several computers or repositories. You get: Reports that change nothing, and a preview before every upgrade.
+Sections: 1. Host & environment awareness (wayslate where); 2. Full-environment diagnostics (wayslate doctor & check); 3. Multi-repo fleet & team status (wayslate fleet, team-status); 4. Release rollouts & upgrades (wayslate rollout, upgrade); 5. Onboarding & ephemeral cleanup (onboard, preflight, clean)
 
 ## Reference
 
 ### CLI command reference (37) (`docs/cli-reference.md`)
 All 37 top-level CLI commands and the built-in MCP server.
+For: People who know what they want and need the exact command. You get: Each command with its purpose and an example that runs.
 Sections: Find a command by task; Daily & MCP commands; Actions of wayslate rules; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
-
-### Connect your AI client (`docs/client-hooks.md`)
-Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
-Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi (unverified); Without hooks
-
-### MCP server and AI clients (`docs/mcp-integration.md`)
-Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional Terminal Client: GenX (clients/genx/)
-
-### Tools and safety guards (`docs/tools-reference.md`)
-Complete catalog of Python engines in tools/ and cooperative Git guards in modules/team/tools/.
-Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, Discovery & Context Compilation (tools/); 2. Authority, Evidence, Freshness & Privacy Gates (tools/); 3. Diagnostics, Hygiene, Packaging & Lifecycle (tools/); 4. Cooperative Team Guards (modules/team/tools/)
 
 ### Configuration files (`docs/configuration.md`)
 Find the settings that control your workspace, search roots, provider connections and team checkout.
+For: People who want to change a default. You get: Which file to edit, where it lives and what to write in it.
 Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml; 4. [model], [controls] and [commit_format]
 
+### Installation and home layout (`docs/installation.md`)
+Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
+For: People who installed the command line and want to know what it created. You get: The layout of `~/.wayslate`, and how to move or upgrade it.
+Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer version
+
+### Tools and safety guards (`docs/tools-reference.md`)
+Every Python tool behind Wayslate (`tools/`) and the Git guards for teams (`modules/team/tools/`), with its source and how to run it.
+For: Developers who want to read, run or reuse the code behind a command. You get: A link to each source file and its entry point.
+Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/)
+
 ### JSON schemas and contracts (`docs/schemas.md`)
-All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
-Sections: Validating contracts locally; 1. Core Workspace, Storage & Deployment (8 schemas); 2. Execution, Handoffs, Evaluation & Replay (6 schemas); 3. Governance, Learning, Evolution & Profiles (9 + 1 optional)
+All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.
+For: Developers who write or validate Wayslate files with their own tools. You get: What each data format is for, and how to validate it.
+Sections: Validating contracts locally; 1. Core workspace, storage & deployment (8 schemas); 2. Execution, handoffs, evaluation & replay (6 schemas); 3. Governance, learning, evolution & profiles (9 + 1 optional)
+
+### About Wayslate (`docs/about.md`)
+What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
+For: Anyone who wants the reasons behind the design, or the news of this version. You get: The background, the current status, and who to contact.
+Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
 
 ### Brand and visual identity (`docs/brand.md`)
-Pure monochrome marks pairing classical serif typography with sharp editorial geometry.
+The name, the motto and the two marks: pure monochrome, with classical serif type and sharp editorial geometry.
+For: People who write about Wayslate or show its logo. You get: Which mark to use, and where.
 Sections: Name and motto; Two-mark system; Usage
 
 ## Active Skills Summary (36)
 
 - `agent-retro`: Audit agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md, skills and briefs) to remove duplicates, rules with no effect and ru...
-- `audit`: Run a strictly read-only (MODE = READ_ONLY) adversarial audit of any system, codebase, document set, budget/financial record, c...
+- `audit`: Check, strictly read-only, whether a whole system, codebase, document, budget, contract or AI workspace keeps its explicit and...
 - `benchmark-checklist`: Review a performance measurement or a model comparison before reporting it or acting on it (bottleneck, tuning, limits, errors,...
 - `blast-radius`: Assess what a change can break outside its diff (beyond grep) and prove with executed code the key fact that makes it safe. Use...
 - `claim-calibrate`: Audit technical drafts, design docs, summaries, and knowledge candidates so every material claim stays at or below its supporti...
 - `client-questionnaire`: Turn unresolved project questions that only a client, partner, or external stakeholder can answer into a concise, prioritized,...
-- `compact-capsule`: Compact overgrown task or project state capsules under semantic compactness laws without losing decision atoms, provenance, or...
-- `cooperative-sync`: Run read-only peer drift checks across user branches with wayslate team-status, verify unified wayslate-user-receipt/v1 receipt...
-- `create-verification`: Generate a local E2E verification skill for a project or service that has no automated real-behavior tests (startup, health che...
-- `deep-research`: Run rigorous, multi-source deep research on any topic: across the web, inside a repository or multi-repo codebase, or combining...
+- `compact-capsule`: Shrink an overgrown task or project state file without losing decisions, sources or limits, and check that a new reader can res...
+- `cooperative-sync`: Coordinate a shared team repository. Compare the user branches of teammates read-only with wayslate team-status, check their re...
+- `create-verification`: Generate a local end-to-end verification skill for a project or service that has no automated real-behavior tests (startup, hea...
+- `deep-research`: Answer a question with verified research from several sources, on the web, in a codebase or both, with primary citations, count...
 - `diagnose`: Diagnose bugs or performance regressions by first building a reproducible command that fails with the exact symptom, before the...
 - `epistemic-reconcile`: Classify human corrections, propagate invalidated premises across plans and claims, replay the next action, and detect recurren...
-- `explain-simply`: Default communication baseline: explain plans, findings, and changes in plain everyday language without programming or tooling...
-- `grill`: Interview the user relentlessly about a plan, decision, or idea until there is shared understanding, working open design branch...
-- `handoff`: Compact the current thread into a handoff document stored in a clear out-of-repo location so another agent or a new session can...
+- `explain-simply`: Explain plans, findings and changes in plain everyday words, keep the user's own professional vocabulary, and give technical de...
+- `grill`: Interview the user relentlessly about one plan, design or idea, in rounds of numbered questions with a recommended answer each,...
+- `handoff`: Write a handoff document for the current thread, in a clear place outside the repository, so another agent or a new session can...
 - `how`: Explain how a subsystem or flow works by reading the real implementation (architecture, data flow, boundaries and the recommend...
-- `improve`: Distill the lessons in $WAYSLATE_HOME/learning/inbox into reviewable proposals for rules/user.md, skills, and library.md withou...
-- `learn`: Record reusable lessons from daily work so every configured AI assistant improves. Use when closing a task, after fixing your o...
-- `local-model-run`: Execute coding and reasoning tasks on small local models (<=27B) using compact P0 prompts, deterministic early exit, 1-retry an...
+- `improve`: Turn the pending lessons in the Wayslate learning inbox into draft proposals for rules, skills and library.md. Fire automatical...
+- `learn`: Record a reusable lesson so every AI assistant you use improves. Use when the user says to remember something for next time or...
+- `local-model-run`: Run coding or reasoning tasks on small local models, about 4B to 35B, with short prompts, an early stop when tests pass, one re...
 - `objective`: Work toward a verifiable objective without stopping before it holds, across any AI client, using `wayslate goal` as the shared...
-- `one-by-one-triage`: Resolve everything deterministic first, then triage remaining ambiguous items strictly one per turn using human-readable refere...
+- `one-by-one-triage`: Go through a list of unclear items with the user, one per turn, with 2 or 3 options, the recommended one first, and a shortcut...
 - `plan-change`: Plan, dry-run, and review a non-trivial change before executing it. Use before modifying multiple files, configs, permissions,...
 - `principles`: A compact catalog of engineering principles (prove it works, subtract before adding, fix root causes, encode lessons in structu...
-- `privacy-gate`: Run pre-persistence privacy checks with wayslate privacy-check: typed privacy projection preserving provenance, multi-source pr...
-- `promotion-review`: Triage reusable learning and knowledge candidates with separate proposer and maintainer/steward views, check novelty and scope...
+- `privacy-gate`: Check for secrets and private data before anything leaves this machine. Scan diffs, commit messages and drafts, and project str...
+- `promotion-review`: Review lessons nominated for shared rules, skills or the upstream framework, as proposer or as steward, and record each human d...
 - `providers`: Provider-neutral delegation and model-tier triage using your own measured setup in $WAYSLATE_HOME/library.md and wayslate route...
 - `review-change`: Review a diff, PR or branch read-only along two separate axes (Specification and Standards), reporting only verified findings w...
-- `rollout-upgrade`: Roll out a new Wayslate release across registered consumer repositories using an adoption registry. Enforces allowlist plus sco...
-- `skill-forge`: Proactively learn, forge, improve, and manage reusable skills across any domain (finance, personal life, architecture, writing,...
+- `rollout-upgrade`: Roll out a new Wayslate release to the repositories listed in an adoption registry, changing only framework-owned files and res...
+- `skill-forge`: Create, improve, activate and retire reusable skills in any domain, from finance to software. Fire automatically when a multi-s...
 - `tdd`: Test-driven development (red-green-refactor) in vertical slices against public interfaces. Use when implementing features, fixi...
-- `to-spec`: Turn the current conversation and what you know of the codebase into a written spec (problem, solution, user stories, implement...
-- `tune-prompt`: Deepen and sharpen a request or prompt before executing it (real technical terms, the right raw material, a professional method...
-- `unblock-handoff`: Treat BLOCKED as an active investigation state: exhaust cheap authorized routes, separate query-shape timeouts from capability...
+- `to-spec`: Turn the current conversation into a written spec (problem, solution, user stories, implementation and testing decisions, out o...
+- `tune-prompt`: Rewrite a prompt or request so that it is deeper and more precise before anyone runs it (real technical terms, raw material, me...
+- `unblock-handoff`: Get past a blocker. Try the cheap authorized routes first, tell a too-broad query from missing access, and prepare a package th...
 - `unslop`: Clean up technical prose, READMEs, notes and PR descriptions by removing typical AI filler and tics, preserving code, paths, nu...
 - `why`: Explain why a piece of code, configuration or threshold is the way it is, reconstructing the decision from commit history, PRs...
-- `workspace-hygiene`: Classify dirty checkouts and temporary scratch before cleanup, promote durable outputs with readback, inspect and apply exact-f...
+- `workspace-hygiene`: Clean up after a task without losing work. Classify dirty checkouts, worktrees and scratch files, save what must survive, read...

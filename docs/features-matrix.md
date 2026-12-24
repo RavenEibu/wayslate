@@ -82,7 +82,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Deterministic capsule slicing | Read-only `--outline`, `--section`, `--lines`, `--shallow`, and fail-closed `--max-bytes` literal extraction for 27B/bounded models | `tools/context_slice.py`, `tools/wayslate/slice_cmd.py`, `wayslate slice` | `tests/framework/test_context_slice.py` |
 | One-command install & CI | Pure-stdlib wheel packaging (`pipx` / `uv tool` / `pip install -e .`) with bundled kit assets and GitHub Actions CI | `pyproject.toml`, `setup.py`, `.github/workflows/ci.yml` | Isolated venv wheel smoke test in CI, `tests/test_cli.py` |
 | Non-Git & multi-task examples | Complete Google Drive starter workspace + multi-contributor `tasks/<id>/current.md` and `candidates/` layout | `examples/personal-gdrive/`, `examples/team/tasks/`, `examples/README.md` | `wayslate doctor examples/personal-gdrive`, `wayslate route --root examples/team --check` |
-| Documentation site | Static GitHub Pages landing and searchable docs site (NERV OLED dark + Paper Dossier light themes). It deploys only when the release tag it links to exists | `site/`, `.github/workflows/pages.yml` | `node --check site/js/docs-data.js`, `node --check site/js/app.js`, `tests/test_examples_and_release_audit.py` |
+| Documentation site | Static GitHub Pages landing and searchable docs site (light and dark themes, readable without JavaScript). It deploys only when the release tag it links to exists | `site/`, `.github/workflows/pages.yml` | `node --check site/js/docs-data.js`, `node --check site/js/app.js`, `tests/test_examples_and_release_audit.py` |
 
 ## Added in `0.20.0`
 
@@ -141,3 +141,19 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Hints that work | `PROFILE_TOO_LARGE` suggests a new Lite folder, and `HOOKS_NOT_CONNECTED` names the client | `tools/profile_fit.py`, `tools/context_doctor.py` | `tests/test_profile_fit.py`, `tests/test_hooks.py` |
 | One context file | The starter card names both spellings and edits the one that exists | `templates/cards.toml` | `tests/test_starter_cards.py` |
 | Chat starter text | A test pins the text that `start --profile lite` recognizes, whatever release its links name | `START_WITH_AI.md`, `tools/wayslate/init_project.py` | `tests/test_021_release_workspace.py` |
+
+## Added in `0.24.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Audited active skills | Every command, option, field and example a skill shows is checked against the CLI, descriptions stay within 320 bytes, and skills say what to do in a chat with no tools | `modules/skills-learning/skills/`, `modules/team/skills/` | `tests/test_skill_commands.py` |
+| Catalog outside the first read | `SKILLS_INDEX.md` links to a generated catalog page, also offered as an MCP resource and version-checked | `tools/build_skills_index.py`, `modules/skills-learning/catalog/README.md`, `tools/wayslate/mcp_server.py`, `tools/wayslate/release_policy.py` | `tests/test_0201_floor_and_autonomy.py`, `tests/test_examples_and_release_audit.py`, `tests/test_mcp_server.py` |
+| Optional skills `peer-threads` and `scrub-rehydrate` | Coordination of AI chats that work at the same time, and a reversible round trip of a private document. Inactive until activated | `modules/skills-learning/catalog/wayslate/` | `tests/test_peer_threads.py`, `tests/test_scrub_rehydrate.py` |
+| Literal passwords and identifiers | `secret-value` in `scan-output` and `review-draft`, and opt-in `--identifiers` | `tools/wayslate/outputscan.py`, `tools/wayslate/drafts.py` | `tests/test_output_scan.py`, `tests/test_draft_review.py` |
+| Checks that fail closed | Exit 2 when nothing was scanned or a named file or audience does not exist | `tools/wayslate/outputscan.py`, `tools/wayslate/drafts.py` | `tests/test_output_scan.py`, `tests/test_draft_review.py`, `tests/test_scrub_rehydrate.py` |
+| Refused calls are reported | The refusal asks the model to say that the call did not run, and pi shows the person a notice | `tools/wayslate/agent_guard.py`, `clients/pi/wayslate.js` | `tests/test_agent_guard.py`, `tests/test_pi_extension.py` |
+| Answer check that explains itself | `problem` with line, reason and tag, the question of the pack except with `--shared`, `UNKNOWN.`, and the short tag in text packs | `modules/knowledge/query.py`, `tools/wayslate/ask.py` | `tests/test_021_release_retrieval.py` |
+| Complete entry size | `PROFILE_FIT` counts `CONTEXT.toml` and, in Full, the rules of the home | `tools/profile_fit.py` | `tests/test_profile_fit.py` |
+| Guides by setup | Six ways to use AI and a team path, model results and first-read sizes, private documents, several chats at once | `site/src/nav.json`, `site/src/pages/choose-your-setup.html`, `local-models.html`, `private-documents.html`, `parallel-chats.html` | `tests/test_site_guides.py` |
+| Accessible site | Landmarks, names, table captions, keyboard scrolling, contrast of both themes, and pages that work without JavaScript | `tools/site/build.py`, `site/css/style.css`, `site/js/app.js` | `tests/test_site_accessibility.py` |
+| Bookmarks that last | A frozen list of page ids, section anchors, Markdown anchors and old links | `tests/fixtures/site_bookmarks.json` | `tests/test_site_accessibility.py` |

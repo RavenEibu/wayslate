@@ -1,6 +1,6 @@
 ---
 name: rollout-upgrade
-description: Roll out a new Wayslate release across registered consumer repositories using an adoption registry. Enforces allowlist plus scope/pattern exclusions, collects intermediate CHANGELOG upgrade notes, updates only framework-owned surfaces without overwriting consumer memory or decisions, respects each repo's AI_BOOTSTRAP.md and merge policy, and produces a status report. Use whenever the user asks in natural language to update, propagate, or sync consumer repositories to a new Wayslate version (for example, "new Wayslate version is out, update my repos", "roll out Wayslate 0.15 to adopters", or "sync context repos to the latest framework").
+description: Roll out a new Wayslate release to the repositories listed in an adoption registry, changing only framework-owned files and respecting each repo's merge policy. Use when the user asks to update, propagate or sync their registered repositories to a new Wayslate version.
 ---
 
 # Rollout Upgrade
@@ -10,14 +10,14 @@ Propagate a Wayslate release to registered consumer repositories without touchin
 Core invariants:
 - `RELEASE_TRIGGERED != SCHEDULED` (run only when a new Wayslate release exists, never on a calendar).
 - `ALLOWLIST_ACTIVE_ONLY` (only repositories listed in the adoption registry with `status: "active"` and `excluded: false` are eligible; unregistered repositories are never opened).
-- `FRAMEWORK_SURFACE_ONLY` (never overwrite `context.md`, `decisions.md`, memory, seat profiles, topics, or stricter local rules).
+- `FRAMEWORK_SURFACE_ONLY` (never overwrite `context.md` or `CONTEXT.md`, `RULES.md`, `decisions.md`, memory, seat profiles, topics, or stricter local rules).
 - `CONFLICTS_REPORTED_NEVER_GUESSED` (preserve local edits in managed files and fail closed with `PENDING_CONFLICT` without committing or opening a PR).
 
 ## Steps (CLI or manual)
 
 1. **Locate the adoption registry and target release**:
    - Read the user's adoption registry JSON (validated against `contracts/adoption-registry.schema.json`) and Wayslate's `pyproject.toml` + `CHANGELOG.md`.
-   - Confirm the target version and commit SHA.
+   - Confirm the target version and commit SHA. A real run refuses unless the registry's `upstream` records the published release (`published_tag`, `published_at`, `latest_version` and the full `latest_commit`). A person adds them after checking that release.
 2. **Preview with a dry-run first**:
    - With CLI/Python:
      ```sh
@@ -38,7 +38,7 @@ Core invariants:
      - `framework/upstream.lock.json` (or existing legacy `upstream.lock.json` / `upstream.lock` with version, ref, commit, license, `updated_on`, verified hashes).
      - Version/ref/commit/license keys inside `[framework]` in `CONTEXT.toml`.
      - Unmodified kit-managed files whose SHA-256 matches the lockfile. If a non-editable managed file has local edits or a missing kit source, fail closed (`PENDING_CONFLICT`), leave local files and lock untouched, and do not commit or open a PR.
-   - Never rewrite consumer-owned prose (`AI_BOOTSTRAP.md`, `README.md`, `context.md`, `decisions.md`, `seat/`, `topics/`) automatically; flag stale version mentions in `AI_BOOTSTRAP.md`/`README.md` for human review.
+   - Never rewrite consumer-owned prose (`AI_BOOTSTRAP.md`, `README.md`, `RULES.md`, `context.md` or `CONTEXT.md`, `decisions.md`, `seat/`, `topics/`) automatically; flag stale version mentions in `AI_BOOTSTRAP.md`/`README.md` for human review.
    - Run `wayslate check <repo>` (and any repo-local check) before committing.
 6. **Respect per-repo merge policy**:
    - Push the branch and open a pull request with no AI attribution footers.

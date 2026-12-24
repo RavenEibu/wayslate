@@ -1,6 +1,6 @@
 ---
 name: deep-research
-description: "Run rigorous, multi-source deep research on any topic: across the web, inside a repository or multi-repo codebase, or combining both (architecture, code flows, libraries, specs, science, market/competitors, post-cutoff facts, or naming/namespaces) with primary citations, adversarial steel-manning, quantitative checks, coverage manifests, and explicit gap reporting. Use whenever a question needs thorough verified investigation instead of a quick single-pass answer."
+description: Answer a question with verified research from several sources, on the web, in a codebase or both, with primary citations, counter-evidence and explicit gaps. Use to compare options, check recent facts, markets, specs or names, or investigate a large codebase, not for a quick lookup.
 ---
 
 # Deep research
@@ -17,7 +17,7 @@ State in 4 lines before calling tools:
 
 ## 2. Multi-channel primary retrieval
 
-Use whatever real tools the active provider offers (web search, HTTP fetch, shell/git/grep, PDF/image readers, or parallel read-only subagents for broad fan-out):
+Use whatever real tools the active provider offers (web search, HTTP fetch, shell/git/grep, PDF/image readers, or parallel read-only subagents for broad fan-out). With no search or fetch tool, say so first, answer only from the files and links the user gave you, and list the exact URLs or queries they can open or paste:
 
 1. **2+ independent channels & primary sources first:**
    - **Web:** never rely only on one search engine summary. Cross-check search with direct primary sources (official docs, RFCs/specs, upstream code, release tags, live APIs: GitHub, arXiv, HN, RDAP, package registries). If a fetch returns an empty JS shell or 403/paywall, escalate to rendered/PDF reading or mark `UNCHECKED (JS/paywall)`: never guess.

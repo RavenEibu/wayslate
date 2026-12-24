@@ -2,6 +2,10 @@
 
 > What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.
 
+- **For:** Anyone new to AI tools or new to Wayslate. No technical knowledge needed.
+- **You get:** A clear picture of what Wayslate does, and phrases you can use today.
+- **You need:** About five minutes.
+
 HTML page: `new-to-wayslate.html`
 
 **Pick your starting point**
@@ -24,7 +28,7 @@ Wayslate is **not** a magic app that already knows how you work. On Day 1 you ge
 
 The difference is what happens to each correction:
 
-|  | Ordinary chat | With Wayslate |
+| Moment | Ordinary chat | With Wayslate |
 | --- | --- | --- |
 | **You say** | “Give me a hint before the answer.” | “Give me a hint before the answer.” |
 | **Right now** | It gives you a hint. | It gives you a hint, then asks: “Save this as a rule: always give one hint before the full answer? Save, tweak or skip?” |

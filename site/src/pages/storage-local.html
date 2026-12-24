@@ -1,7 +1,9 @@
 <h2>Choosing a non-Git storage backend</h2>
+      <p>The three kinds differ in how Wayslate notices that a file changed and how you approve an edit:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Backend Type</th><th>Freshness Token</th><th>Approval Mode</th><th>Best For</th></tr></thead>
+          <caption>Storage backends that do not need Git</caption>
+          <thead><tr><th>Backend type</th><th>Freshness token</th><th>Approval mode</th><th>Best for</th></tr></thead>
           <tbody>
             <tr><td><code>local_fs</code> / <code>obsidian_vault</code></td><td><code>mtime_and_sha256</code></td><td><code>human_diff_review</code></td><td>Local writing folders, Obsidian vaults, CAD/architecture studios, air-gapped hosts.</td></tr>
             <tr><td><code>nextcloud_webdav</code></td><td><code>http_etag</code></td><td><code>versioned_snapshot</code></td><td>Self-hosted NAS or family/team Nextcloud servers.</td></tr>
@@ -10,10 +12,10 @@
         </table>
       </div>
 
-      <h2>Example: Local folder or Obsidian vault</h2>
-      <p>Single-user folders and Obsidian vaults need zero authentication (<code>auth.mode: "none"</code>). Wayslate hashes file bytes with SHA-256 so stale reads are still detected without Git:</p>
+      <h2>Example: local folder or Obsidian vault</h2>
+      <p>A folder of your own or an Obsidian vault needs no sign-in (<code>auth.mode: "none"</code>). Wayslate compares a fingerprint of each file (SHA-256), so it notices an outdated copy even without Git:</p>
       <div class="code-block">
-        <div class="code-head"><span>JSON // studio-local.connector.json</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>JSON: studio-local.connector.json</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>{
   "schema_version": "wayslate-storage-connector/v1",
   "connector_id": "studio-local",
@@ -36,7 +38,7 @@
 
       <h2>Validating any connector manifest</h2>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Check the connector</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Save the JSON above as storage-connector.json in the studio-context folder
 wayslate doctor ~/Documents/studio-context</code></pre>
       </div>

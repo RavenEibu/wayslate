@@ -312,6 +312,22 @@ class Citations(unittest.TestCase):
                        "In 1999. Prune [a]."):
             self.assertFalse(query.cited(answer, {"a", "b"}), answer)
 
+    def test_a_problem_names_the_first_line_the_reason_and_the_tag(self):
+        for answer, line, reason, ref in (
+                ("# Title\n\nPrune in March [a].\nWater daily.\nFeed it.", 4, "MISSING_CITATION", None),
+                ("Prune in March [a]. Water daily [zz].", 1, "CITATION_NOT_VALID", "zz"),
+                ("Prune in March [a].\n\n[b] says water daily.", 3, "CITATION_NOT_AT_END_OF_CLAIM", "b"),
+                ("Prune in March [a].\n```\ncode", 2, "UNCLOSED_CODE_BLOCK", None),
+                ("# Title\n", None, "NO_CLAIMS", None), ("", None, "NO_CLAIMS", None)):
+            self.assertEqual(query.citation_problem(answer, {"a", "b"}), {"line": line, "reason": reason, "ref": ref}, answer)
+            self.assertFalse(query.cited(answer, {"a", "b"}))
+
+    def test_unknown_passes_alone_with_or_without_a_period(self):
+        for answer in ("UNKNOWN", "UNKNOWN.", " UNKNOWN.\n"):
+            self.assertTrue(query.cited(answer, set()), answer)
+        for answer in ("UNKNOWN..", "Unknown.", "UNKNOWN. Water daily.", "The date is UNKNOWN."):
+            self.assertFalse(query.cited(answer, set()), answer)
+
 
 class Screening(Fixture):
     # Assembled so that no scanner mistakes this file for a leak.
@@ -364,6 +380,39 @@ class SavedPack(Fixture):
         self.assertEqual(self.ask("needle")["chunks"][0]["citation"], citation)
         shown = self.cli("ask", "--check", "-", input=f"The garden has a needle [{citation}].")
         self.assertTrue(json.loads(shown.stdout)["citations_valid"])
+
+    def test_a_failed_check_says_where_and_why_and_names_the_question(self):
+        citation = self.ask("needle")["chunks"][0]["citation"]
+        good = f"The garden has a needle [{citation}]."
+        passed = json.loads(self.cli("ask", "--check", "-", input=good).stdout)
+        self.assertEqual(passed, {"citations_valid": True, "semantic_support": "NOT_EVALUATED", "question": "needle"})
+        failed = json.loads(self.cli("ask", "--check", "-", code=1, input=f"{good}\nIt is made of steel.").stdout)
+        self.assertEqual(failed["problem"], {"line": 2, "reason": "MISSING_CITATION", "ref": None})
+        self.assertEqual((failed["citations_valid"], failed["question"]), (False, "needle"))
+        self.write({"garden/a.md": "Another needle.\n"})
+        stale = json.loads(self.cli("ask", "--check", "-", code=1, input=good).stdout)
+        self.assertEqual(stale["problem"], {"line": 1, "reason": "CITATION_NOT_VALID", "ref": citation})
+
+    def test_a_shared_check_never_repeats_the_question(self):
+        self.ask("needle in the lanternfish garden", "--shared")
+        for answer, code in (("UNKNOWN.", 0), ("It is made of steel.", 1)):
+            shown = self.cli("ask", "--check", "-", "--shared", code=code, input=answer)
+            self.assertNotIn("question", json.loads(shown.stdout))
+            self.assertNotIn("lanternfish", shown.stdout + shown.stderr)
+        mcp_server.set_policy(shared_only=True)
+        reply = mcp_server.call_tool("wayslate_ask_check", {"draft_text": "It is made of steel."})["content"][0]["text"]
+        self.assertIn("MISSING_CITATION", reply)
+        self.assertNotIn("lanternfish", reply)
+
+    def test_the_text_pack_offers_a_short_tag_that_the_check_accepts(self):
+        shown = self.cli("ask", "needle").stdout
+        chunk = self.ask("needle")["chunks"][0]
+        self.assertIn(f"[{chunk['citation']}] CURRENT | {chunk['evidence_class']} | or [{chunk['short_ref']}]\n", shown)
+        self.cli("ask", "--check", "-", input=f"The garden has a needle [{chunk['short_ref']}].")
+        self.write({"garden/a.md": "Edited needle.\n"})
+        old = self.cli("ask", "needle", "--no-auto-update").stdout
+        self.assertIn("] STALE | ", old)
+        self.assertNotIn(" | or [", old)
 
     def test_each_audience_has_its_own_pack(self):
         self.ask("needle", "--shared")

@@ -10,13 +10,14 @@ Choose the path that matches how you use it. Every level builds on the same file
 
 ### Choose a profile
 
-| Profile | Best for | Guide |
-|---|---|---|
-| **Wayslate Portable** | Web chats. A starter of three files (at most 32,000 bytes) or one self-contained Lite Web prompt (at most 10,000 bytes) | [`START_WITH_AI.md`](../START_WITH_AI.md) |
-| **Wayslate Lite** | Small personal projects and small local models (tested from 4B up, not recommended at 1B). Four files, six automatic skills, 2,048 bytes of evidence per question | [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
-| **Wayslate Full** | Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | [Start in one command](cli.md#start-in-one-command-wayslate-start) |
+Two choices on one file format: a size, and a way to run it.
 
-One file format serves all three. `wayslate start DIR` adopts a Portable folder, and `--profile full` upgrades a Lite one.
+| Size | In a chat (no terminal) | Portable (`wayslate.pyz`) | Installed (`wayslate`) |
+|---|---|---|---|
+| **Lite**<br>Small personal projects and small local models (tested from 4B up, not recommended at 1B). Four files, six automatic skills, 2,048 bytes of evidence per question | The [Lite Web prompt](../START_WITH_AI.md#lite-portable), one text of at most 10,000 bytes | `python3 wayslate.pyz start DIR --profile lite` | `wayslate start DIR --profile lite`. See [Lite profile](cli.md#lite-profile) and [`examples/personal-lite/`](../examples/personal-lite/CONTEXT.md) |
+| **Full**<br>Several projects, teams, MCP, storage connectors and rollouts. Twelve automatic skills | [`START_WITH_AI.md`](../START_WITH_AI.md), a prompt that opens three files, at most 32,000 bytes | `python3 wayslate.pyz start DIR` | `wayslate start DIR`. See [Start in one command](cli.md#start-in-one-command-wayslate-start) |
+
+`wayslate start DIR` adopts a folder that began in a chat, and `--profile full` upgrades a Lite one. To start from how you use AI (one chat, a local model, a private document, several chats, a team), read [Choose your setup](../site/docs/choose-your-setup.md).
 
 ### By experience level
 
@@ -38,6 +39,9 @@ One file format serves all three. `wayslate start DIR` adopts a Portable folder,
 | Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |
 | Remind my AI client of the rules, or guard its tools | [Connect your AI client](../site/docs/client-hooks.md) |
 | Turn an automatic skill off | [Choose what runs on its own](cli.md#choose-what-runs-on-its-own) |
+| Know whether my local model is enough | [Local and small models](../site/docs/local-models.md) |
+| Ask a cloud AI about a private document | [Private documents and a cloud AI](../site/docs/private-documents.md) |
+| Run several AI chats on one project | [Several AI chats at once](../site/docs/parallel-chats.md) |
 | Understand a rollout status | [What each status means](rollout.md#what-each-status-means) |
 | Search my files offline and cite the source | [`docs/knowledge.md`](knowledge.md) |
 | Set my name or language | [`docs/i18n.md`](i18n.md) |
@@ -68,7 +72,7 @@ One file format serves all three. `wayslate start DIR` adopts a Portable folder,
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 37 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, and `0.23.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, and `0.24.0` additions and the `0.23.1` fixes to code and tests.
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 
@@ -79,13 +83,13 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 | If you change | Check the source | Update the manual |
 |---|---|---|
 | Commands or retrieval | [CLI](cli.md), [knowledge](knowledge.md), command help and tests | Quickstart, worked examples, troubleshooting and CLI reference |
-| Skills | [Skill index](../SKILLS_INDEX.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
+| Skills | [Skill index](../SKILLS_INDEX.md), [optional catalog](../modules/skills-learning/catalog/README.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
 | MCP and tools | [Tool definitions](../tools/wayslate/mcp_server.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
 | Workspace and storage | [Core](../core/README.md), [contracts](../contracts/README.md) and [examples](../examples/README.md) | Connector availability, example manifest and validation steps |
 
-Keep [the site corpus](../site/js/docs-data.js) in sync with the source. Preserve existing page IDs and heading slugs for bookmarks. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`.
+Edit the pages in `site/src/pages/` and the groups, leads and page facts in `site/src/nav.json`, then run `python3 tools/site/build.py`. It writes [the site corpus](../site/js/docs-data.js) and every other generated file. Preserve existing page IDs and heading slugs for bookmarks: `tests/fixtures/site_bookmarks.json` lists them, and a test fails when one disappears. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`. Every table needs a `<caption>`, and every page says who it is for and what the reader gets.
 
-Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. Before a release, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` from a checkout to check version parity, packaging, examples, schemas, the generated site and the size limits of the first text a model reads.
+Run `python3 -m unittest tests.test_site_guides` with Node and Bash available. The tests compare inventories and MCP arguments, validate example manifests and run the tutorial against a temporary home. `python3 -m unittest tests.test_site_accessibility` checks landmarks, headings, names, tables and the contrast of both themes. Before a release, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema` from a checkout to check version parity, packaging, examples, schemas, the generated site and the size limits of the first text a model reads.
 
 The site links to raw files under the release tag. `.github/workflows/pages.yml` therefore publishes only when the tag `v<version>` from `pyproject.toml` exists on origin. Until then a push to `main` skips the deployment with a warning, and pushing the tag publishes the site from `main`. Open the site locally to verify Ctrl+K, keyboard navigation and direct section links.
 

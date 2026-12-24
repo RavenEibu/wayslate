@@ -2,6 +2,9 @@
 
 > Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
 
+- **For:** Anyone with an error, an empty result or an AI that ignores a rule.
+- **You get:** The likely cause and the next command to run.
+
 HTML page: `troubleshooting.html`
 
 ## Command not found or unrecognized arguments
@@ -30,7 +33,7 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 ## STALE or citations_valid is false
 
-Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
+Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. `problem` in the result names the line, the reason and the citation that failed. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
 
 ## No saved evidence pack
 
@@ -50,7 +53,7 @@ Confirm the original login, home and audience. Each new question replaces the la
 
 You declared your model's window in [`[model] context_tokens`](configuration.md#4-model-controls-and-commit_format), and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.
 
-1. Shorten `RULES.md` and `CONTEXT.md`. Move finished work out of `CONTEXT.md`.
+1. Shorten `RULES.md` and `CONTEXT.md`. Move finished work out of `CONTEXT.md`. In Full, the core rules and your own rules in the Wayslate home count too.
 1. If you use Full with a small model, start a Lite workspace in a **new folder** with `wayslate start DIR --profile lite` and copy over what you need. A Full folder cannot become Lite.
 1. Or use a model with a larger window and update the number.
 

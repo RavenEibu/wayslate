@@ -1,16 +1,25 @@
-<h2>1. Host &amp; Environment Awareness (<code>wayslate where</code>)</h2>
-      <p>When working across laptops, dev servers, GPU boxes, or remote containers, never assume which machine an agent is running on. Configure <code>$WAYSLATE_HOME/config/hosts.toml</code> (validated by <code>contracts/hosts.schema.json</code>) and run <code>wayslate where</code> to inspect local probes, OS identity, capabilities, and peer reachability:</p>
+<h2>1. Host &amp; environment awareness (<code>wayslate where</code>)</h2>
+      <p>An agent can run on your laptop, on a server or in a remote container, and it may not know which. Describe your computers in <code>$WAYSLATE_HOME/config/hosts.toml</code> (the format is in <code>contracts/hosts.schema.json</code>). <code>wayslate where</code> then tells which one this is, what it can do and which of the others answer:</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>Check current host and peer capabilities</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Check current host and peer capabilities</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate where --no-network
 # Include configured peer probes only when appropriate
 wayslate where --json</code></pre>
       </div>
 
-      <h2>2. Full-Environment Diagnostics (<code>wayslate doctor</code> &amp; <code>check</code>)</h2>
-      <p><code>wayslate doctor</code> is a read-only semantic analyzer that catches drift before it breaks a session. It checks dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule byte budgets, upstream locks, whether the first read fits the <a href="#configuration/model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code>), whether <a href="#client-hooks">client hooks</a> are connected (with <code>--home</code>), BYO-Storage connector manifests (and inline secrets), multi-user <code>.git/wayslate-team.toml</code> hooks/branches/worktrees, and UTF-8/LF hygiene.</p>
+      <h2>2. Full-environment diagnostics (<code>wayslate doctor</code> &amp; <code>check</code>)</h2>
+      <p><code>wayslate doctor</code> looks for problems before they break a session. It only reads. It checks:</p>
+      <ul>
+        <li>links that lead nowhere (except inside third-party catalogs), repeated IDs and outdated indexes;</li>
+        <li>the size of your context files, and whether the first read fits the <a href="#configuration/model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code>);</li>
+        <li>the Wayslate version that a repository is locked to;</li>
+        <li>storage connectors, and secrets written inside them;</li>
+        <li>team hooks, branches and worktrees, when there is a <code>.git/wayslate-team.toml</code>;</li>
+        <li>text encoding and line endings (UTF-8 and LF);</li>
+        <li>with <code>--home</code>, whether <a href="#client-hooks">client hooks</a> are connected.</li>
+      </ul>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>Run project and home diagnostics</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Run project and home diagnostics</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Diagnose the current repository
 wayslate doctor .
 
@@ -21,16 +30,16 @@ wayslate doctor . --home
 wayslate check . --json</code></pre>
       </div>
 
-      <h2>3. Multi-Repo Fleet &amp; Team Status (<code>wayslate fleet</code>, <code>team-status</code>)</h2>
+      <h2>3. Multi-repo fleet &amp; team status (<code>wayslate fleet</code>, <code>team-status</code>)</h2>
       <ul>
-        <li><code>wayslate fleet</code>: Generates a read-only local Git inventory across every repository registered in <code>projects.toml</code> (branch, dirty state, ahead/behind counts).</li>
-        <li><code>wayslate team-status --include-remote --remote origin</code>: Compares local and remote-tracking user branches, flags divergent namesakes, and verifies per-user continuity receipts.</li>
+        <li><code>wayslate fleet</code>: lists every repository in <code>projects.toml</code> with its branch, its uncommitted changes and how far it is ahead or behind. It changes nothing.</li>
+        <li><code>wayslate team-status --include-remote --remote origin</code>: compares the branches of each person with the last known remote ones, reports two branches with the same name and different content, and checks each person's activity receipt.</li>
       </ul>
 
-      <h2>4. Release Rollouts &amp; Upgrades (<code>wayslate rollout</code>, <code>upgrade</code>)</h2>
-      <p>When maintaining multiple consumer repositories on Wayslate, use an <code>adoption-registry.schema.json</code> allowlist to propagate new Wayslate releases safely without overwriting consumer-owned files:</p>
+      <h2>4. Release rollouts &amp; upgrades (<code>wayslate rollout</code>, <code>upgrade</code>)</h2>
+      <p>If several repositories use Wayslate, list them in a registry (<code>adoption-registry.schema.json</code>). A rollout then brings a new release to each one and leaves the files that belong to that repository alone:</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>Preview changes before choosing what to update</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Preview changes before choosing what to update</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Inspect a workspace and preview a home upgrade
 wayslate rollout --check-update .
 wayslate upgrade --dry-run
@@ -44,7 +53,7 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></
       <p>The preview works with any registry. A real run, even with <code>--no-push</code>, stops unless the registry records a published release that matches the Wayslate you are running: <code>published_tag</code>, <code>published_at</code>, <code>latest_version</code> and the full <code>latest_commit</code>. Fill them in after you verify the GitHub Release. A branch, a draft or a prerelease is not enough.</p>
       <p>If you maintain Wayslate itself, check that a checkout declares the same version everywhere, and that its changelog matches the version step. It works offline:</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>From a Wayslate checkout</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>From a Wayslate checkout</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate rollout --audit-release .</code></pre>
       </div>
       <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">release policy (in Spanish)</a> explains how each version number is chosen and who approves a release.</p>
@@ -52,6 +61,7 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></
       <h3 data-slug="what-each-status-means">What each status means</h3>
       <div class="doc-table-wrap">
         <table>
+          <caption>Rollout statuses and what to do about each</caption>
           <thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead>
           <tbody>
             <tr><td><code>WOULD_OPEN_PR</code>, <code>WOULD_AUTO_MERGE</code></td><td>Dry run: what a real run would do.</td><td>Review the plan.</td></tr>
@@ -70,9 +80,9 @@ wayslate rollout --registry adoption-registry.json --dry-run --no-clone</code></
       </div>
       <p>Any <code>PENDING_*</code> status makes the command exit 1, and the other repositories continue. The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/rollout.md#what-each-status-means">rollout guide</a> lists every status.</p>
 
-      <h2>5. Onboarding &amp; Ephemeral Cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>)</h2>
+      <h2>5. Onboarding &amp; ephemeral cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>)</h2>
       <ul>
-        <li><code>wayslate onboard</code>: Resumable multi-stage project onboarding emitting <code>deployment-v2</code> and deterministic <code>L0-L4</code> blueprints.</li>
-        <li><code>wayslate preflight</code>: Topology-aware readiness check for <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code>.</li>
-        <li><code>wayslate clean --plan</code> / <code>--apply</code>: Explicit exact-file cleanup of ephemeral workspaces with promote-readback verification (never runs blind <code>rm -rf</code> on directory trees).</li>
+        <li><code>wayslate onboard</code>: sets up a project in stages that you can stop and resume. It writes a <code>deployment-v2</code> file and a plan for the layers <code>L0-L4</code>.</li>
+        <li><code>wayslate preflight</code>: checks that a setup is ready, for one person (<code>INDIVIDUAL_WORK</code>) or for a team (<code>GIT_REVIEWED_TEAM</code>).</li>
+        <li><code>wayslate clean --plan</code> / <code>--apply</code>: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind <code>rm -rf</code> on a folder.</li>
       </ul>

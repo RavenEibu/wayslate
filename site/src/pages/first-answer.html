@@ -1,18 +1,18 @@
 <div class="callout">
         <div class="callout-title">What this exercise proves</div>
         <p>An assistant can sound sure and be wrong. Here you save one fact, get an answer that points to the exact line, and then change the fact. The old answer stops passing the check. It takes about five minutes in a terminal and touches none of your own files.</p>
-        <p>Prefer a chat? Try the <a class="inline-link" href="#start-with-ai">handoff test without a terminal</a>.</p>
+        <p>Prefer a chat? Try the <a href="#start-with-ai">handoff test without a terminal</a>.</p>
       </div>
 
       <h2>1. Create an isolated workspace</h2>
       <p>Use a fresh Bash or Zsh terminal with <a href="#quickstart">Wayslate installed</a>, Python 3.11+ and Git. Run all steps in that terminal. This example uses temporary files, leaves your AI clients alone and turns off optional requests to outside search models in this terminal.</p>
       <div class="code-block" data-example="demo">
-        <div class="code-head"><span>Create the demo folder</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Create the demo folder</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>demo=$(mktemp -d) &amp;&amp; printf '%s\n' "$demo"</code></pre>
       </div>
       <p>Continue only if you see a new directory path. Keep it for cleanup. The next command puts your personal settings in <code>home</code> and the project files in <code>atlas</code>.</p>
       <div class="code-block" data-example="setup">
-        <div class="code-head"><span>Set up Atlas</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Set up Atlas</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>export WAYSLATE_HOME="$demo/home"
 unset WAYSLATE_EMBED_URL
 wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal</code></pre>
@@ -20,7 +20,7 @@ wayslate start "$demo/atlas" --name Atlas --owner Sam --yes --no-sync --minimal<
       <p>Look for <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>atlas/AI_BOOTSTRAP.md</code>. Solo projects are private to your computer login: your own questions can use Atlas, and exports made with <code>--shared</code> leave it out. Use only the sample data here.</p>
       <h2>2. Find one decision</h2>
       <div class="code-block" data-example="query">
-        <div class="code-head"><span>Write a source and retrieve it</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Write a source and retrieve it</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Friday.' &gt; "$demo/atlas/schedule.md"
 wayslate ask lanternfish --json</code></pre>
       </div>
@@ -28,20 +28,20 @@ wayslate ask lanternfish --json</code></pre>
       <h2>3. Check the answer</h2>
       <p>Each claim ends with a bracketed citation before the period. The example uses the unique <code>short_ref</code> for the exact line above, including its final newline. If yours differs, use the full <code>citation</code> from your result. Keep <code>answer.md</code> outside the indexed folder so it cannot become its own evidence.</p>
       <div class="code-block" data-example="check">
-        <div class="code-head"><span>Validate against the last result</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Validate against the last result</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>printf '%s\n' 'The rehearsal is on Friday [atlas:schedule.md:L1-L1@wt-c8acaf31].' &gt; "$demo/answer.md"
 wayslate ask --check "$demo/answer.md"</code></pre>
       </div>
       <p>Expect <code>"citations_valid": true</code> and <code>"semantic_support": "NOT_EVALUATED"</code>. The check proves that the source exists and has not changed. It does not judge the meaning: write “Sunday” in the answer, keep the reference, and it still passes. Compare each claim with the passage before you rely on it.</p>
       <h2>4. Invalidate the evidence</h2>
       <div class="code-block" data-example="stale">
-        <div class="code-head"><span>Expected failure after an edit</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Expected failure after an edit</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>printf '%s\n' 'The lanternfish rehearsal is on Monday.' &gt; "$demo/atlas/schedule.md"
 wayslate ask --check "$demo/answer.md"</code></pre>
       </div>
       <p>Expect <code>citations_valid</code> to be false and exit code 1. The checker reads the source again, so the old answer fails right away. Ask again to get the new passage.</p>
       <div class="code-block" data-example="recover">
-        <div class="code-head"><span>Recover the new evidence</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Recover the new evidence</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate ask lanternfish --json</code></pre>
       </div>
       <p>Replace Friday with Monday and replace the bracketed value with the new citation. Run <code>wayslate ask --check "$demo/answer.md"</code> again. Both the new date and a passing check matter.</p>

@@ -5,18 +5,18 @@
       </div>
 
       <h2 data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>)</h2>
-      <p>Specified in <code>core/CONTEXT_COMPILER.md</code>, the Adaptive Context Compiler is a deterministic Python module: a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and compiles an immutable <code>ContextPlan</code>:</p>
+      <p>Your client has many possible texts to send to a model, and a limited window. The context compiler decides which ones fit. You give it a list of sources (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and a budget, and it returns a fixed plan, a <code>ContextPlan</code>. The same input always gives the same plan. It reads no files, uses no network and starts no other program. The full rules are in <code>core/CONTEXT_COMPILER.md</code>.</p>
       <ul>
-        <li><strong>Mandatory closure:</strong> Closes <code>registry.kernel</code>, <code>intent.required</code>, and <code>explicit</code> modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with <code>status="BLOCKED"</code>.</li>
-        <li><strong>Atomic optional selection:</strong> Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.</li>
-        <li><strong>Budget envelope:</strong> Supports exact UTF-8 framed byte mode (<code>utf8-framed-v1</code>) or host-supplied token counters, bounded by local safety caps (<code>MAX_BYTES = 2,000,000</code>, <code>MAX_CONTEXT_BYTES = 8,000,000</code>).</li>
-        <li><strong>Contextual Rule Cards &amp; Rules-Only Recovery:</strong> Declarative <code>RuleCard</code> constraints are filtered by intent and ordered by <code>(priority, id)</code>. If mandatory context overflows the budget, the compiler still returns <code>BLOCKED</code> (<code>BUDGET_INSUFFICIENT</code>) and can render <code>recovery_rule_cards</code> via <code>materialize_recovery()</code> to guide narrowing without ever advancing a blocked operation.</li>
+        <li><strong>What must be there:</strong> it takes the modules in <code>registry.kernel</code>, <code>intent.required</code> and <code>explicit</code>, with everything they depend on, always in the same order. If a required source is missing, old, changed or out of scope, it stops with <code>status="BLOCKED"</code>.</li>
+        <li><strong>What can wait:</strong> optional modules come in groups. A group goes in whole or not at all, and the plan says why it was left out.</li>
+        <li><strong>The budget:</strong> counted in exact UTF-8 bytes (<code>utf8-framed-v1</code>) or with your own token counter, under two safety limits (<code>MAX_BYTES = 2,000,000</code>, <code>MAX_CONTEXT_BYTES = 8,000,000</code>).</li>
+        <li><strong>Rules when nothing fits:</strong> each <code>RuleCard</code> applies to certain intents, in the order <code>(priority, id)</code>. If the required text is larger than the budget, the answer is still <code>BLOCKED</code> (<code>BUDGET_INSUFFICIENT</code>). <code>materialize_recovery()</code> can then show the <code>recovery_rule_cards</code>, which help to narrow the request. They never let a blocked operation go on.</li>
       </ul>
 
-      <h2 data-slug="2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown Slicing (<code>wayslate slice</code>)</h2>
-      <p>When working with long specs or on a 27B local model with a tight context window, never dump an entire file into the prompt. <code>wayslate slice</code> gives you a read-only outline first, then extracts exact literal sections or line ranges with SHA-256 digests. If <code>--max-bytes</code> is exceeded, it fails closed (exit code <code>3</code>) with a sub-outline instead of silently truncating:</p>
+      <h2 data-slug="2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (<code>wayslate slice</code>)</h2>
+      <p>A long document can fill the window of a local model, even one of 27B, and bury the part that matters. Do not paste the whole file. <code>wayslate slice</code> first shows its outline and then gives you the exact text of a section or a range of lines, with a SHA-256 fingerprint. It never changes the file. If the text is larger than <code>--max-bytes</code>, it stops with exit code <code>3</code> and an outline of that part. It never cuts the text without telling you.</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>SHELL // Outline and slice a long document</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Outline and slice a long document</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># 1. Inspect headings, line ranges, and byte sizes
 wayslate slice START_WITH_AI.md --outline
 
@@ -30,4 +30,4 @@ wayslate slice docs/cli.md --section "Installation" --shallow --json</code></pre
       </div>
 
       <h2 data-slug="3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (<code>tools/context_epoch.py</code>)</h2>
-      <p><code>tools/context_epoch.py</code> stamps active <code>WorkContext</code> snapshots with a monotonic <code>uint64</code> semantic epoch. Subagent outputs or stale chat summaries generated against an earlier epoch are flagged before they can overwrite newer decisions.</p>
+      <p>When several agents work on one task, one can come back with an answer that rests on an old decision. <code>tools/context_epoch.py</code> gives each version of the shared state (<code>WorkContext</code>) a number that only grows, a <code>uint64</code> epoch. A result made from an earlier number is marked, so it cannot overwrite a newer decision.</p>

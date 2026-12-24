@@ -4,20 +4,22 @@
       </div>
 
       <h2>Four separated authority surfaces</h2>
+      <p>A team keeps four kinds of text in four places. That way a draft, a fact and a rule never look the same.</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Surface</th><th>Layout</th><th>Rule</th></tr></thead>
+          <caption>The four places where a team keeps things</caption>
+          <thead><tr><th>What</th><th>Where</th><th>How it is used</th></tr></thead>
           <tbody>
-            <tr><td><strong>Shared accepted truth</strong></td><td><code>system/</code> + <code>general/</code> (or shared <code>RULES</code> + <code>CONTEXT</code>)</td><td>Team rules and accepted reusable knowledge; updated only via human review (PR/MR or steward gate).</td></tr>
-            <tr><td><strong>Shared task continuity</strong></td><td><code>tasks/&lt;id&gt;/</code> (<code>current.md</code>, <code>evidence/</code>, <code>history/</code>, <code>candidates/</code>)</td><td>Self-contained per-task capsule with one named owner. Generated indexes are navigation only, never authority.</td></tr>
-            <tr><td><strong>Bounded shared evidence</strong></td><td><code>reference/</code></td><td>Catalogs, snapshots, and backlogs. Never overrides live source or deployed runtime.</td></tr>
-            <tr><td><strong>Owner-private state</strong></td><td>Separate private repo or folder (<code>modules/private-state/</code>)</td><td>Personal agenda, device setup, and private receipts. Never required to read shared context and never a competing technical authority.</td></tr>
+            <tr><td><strong>Shared accepted truth</strong></td><td><code>system/</code> + <code>general/</code> (or shared <code>RULES</code> + <code>CONTEXT</code>)</td><td>Team rules, and knowledge that everybody accepted. It changes only after a person reviews it, in a PR or MR or through the steward, the person who looks after the rules.</td></tr>
+            <tr><td><strong>Shared task continuity</strong></td><td><code>tasks/&lt;id&gt;/</code> (<code>current.md</code>, <code>evidence/</code>, <code>history/</code>, <code>candidates/</code>)</td><td>One folder per task, with everything about it and one named owner. A generated index helps you find a task. It decides nothing.</td></tr>
+            <tr><td><strong>Bounded shared evidence</strong></td><td><code>reference/</code></td><td>Catalogs, snapshots and backlogs. They never win over the live source or over what is really running.</td></tr>
+            <tr><td><strong>Owner-private state</strong></td><td>Separate private repo or folder (<code>modules/private-state/</code>)</td><td>Your agenda, your devices and private receipts. Nobody needs them to read the shared context, and they never count as a technical source.</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="code-block">
-        <div class="code-head"><span>MULTI-USER INVARIANTS</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Rules of a shared workspace</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>TASK FINDING != GENERAL KNOWLEDGE
 PRIVATE NOTE != SHARED TECHNICAL AUTHORITY
 REFERENCE != CANONICAL TRUTH
@@ -32,13 +34,13 @@ GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION</code></pre>
         <li>From the root, check identity and preview the hooks. The guard contacts the provider. If it reports another account or an unexpected remote, resolve that mismatch first.</li>
       </ol>
       <div class="code-block">
-        <div class="code-head"><span>Check identity and preview hooks</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Check identity and preview hooks</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>python3 modules/team/tools/cooperative_branch_guard.py --action startup
 python3 modules/team/tools/install_cooperative_hooks.py --dry-run</code></pre>
       </div>
       <p>Review any existing hooks or custom hooks path with the maintainer. After approval, run <code>python3 modules/team/tools/install_cooperative_hooks.py --install</code>. The hooks use a snapshot of committed tools. Run <code>wayslate doctor .</code> and check the provider rules separately.</p>
       <h2>Cooperative workflow</h2>
-      <p><code>modules/team/</code> coordinates shared work using native Git or connector identities (no central seat server required):</p>
+      <p>The tools in <code>modules/team/</code> use the accounts that your Git provider or connector already knows. There is no central server.</p>
       <ul>
         <li>Each contributor works on their persistent <code>user/&lt;login&gt;</code> branch, enforced by <code>cooperative_branch_guard.py</code>. Their agents act inside that contributor&rsquo;s branch and task scope.</li>
         <li><code>single_checkout.py</code> checks for one registered primary checkout. Coordinate concurrent edits separately.</li>
@@ -53,15 +55,19 @@ python3 modules/team/tools/install_cooperative_hooks.py --dry-run</code></pre>
       <p>The designated reviewer checks the diff and CI, then posts the generated approval text as a top-level comment. For request 42 and comment 81, run <code>python3 modules/team/tools/cooperative_mr.py review 42 --comment 81</code>. Verify the current head and base immediately before human integration. See the <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/README.md">team setup and review procedure</a>.</p>
       <h2>Verify real cross-user isolation</h2>
       <div class="callout invariant">
-        <div class="callout-title">SECURITY REALITY CHECK</div>
-        <p>A protected branch or green CI alone does not prove cross-user isolation. Verify provider ACLs and branch permissions using a second non-owner identity before enabling shared multi-user writes, and keep runtime/production credentials independent of context storage permissions.</p>
+        <div class="callout-title">Test the isolation with a second account</div>
+        <p>A protected branch or green CI alone does not prove cross-user isolation. Before several people write in the same place, sign in with a second account that is not the owner and try what it should not be able to do. Keep the credentials of your running systems apart from the access to these files.</p>
       </div>
 
       <h2>Steward review, diagnostics, and handoffs</h2>
-      <p><code>wayslate doctor .</code> automatically detects <code>.git/wayslate-team.toml</code> and verifies installed cooperative hooks, contributor branch prefix, and stray extra Git worktrees. <code>wayslate review</code> triages nominated learning candidates with recorded steward decisions, and <code>wayslate handoff-check</code> verifies four-part blocker handoff manifests (<code>F-036</code>) before delegating work to another machine or contributor.</p>
+      <ul>
+        <li><code>wayslate doctor .</code> finds <code>.git/wayslate-team.toml</code> by itself. It checks that the hooks are installed, that your branch has the right prefix and that no extra Git worktree was left behind.</li>
+        <li><code>wayslate review</code> goes through the lessons that people nominated and records each decision of the steward.</li>
+        <li><code>wayslate handoff-check</code> verifies the four parts of a handoff (<code>F-036</code>) before blocked work moves to another computer or person.</li>
+      </ul>
       <p>Try the runnable multi-task example under <code>examples/team/</code> (<code>tasks/invoice-idempotency/</code> and <code>tasks/webhook-backoff/</code>):</p>
       <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>Try the team example</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate route --root examples/team --query "invoice-idempotency"
 wayslate doctor examples/team</code></pre>
       </div>

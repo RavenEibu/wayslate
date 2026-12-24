@@ -37,8 +37,8 @@ class SiteGuides(unittest.TestCase):
             for target in re.findall(r'href="#([^"]+)"', body):
                 name, _, slug = target.partition("/")
                 self.assertIn(name, self.pages, page)
-                if slug:
-                    self.assertIn(f'data-slug="{slug}"', self.pages[name], page)
+                if slug:  # a heading that pins its slug, or a row with its own bookmark
+                    self.assertRegex(self.pages[name], rf'data-(?:slug|entry)="{re.escape(slug)}"', page)
         for page, patterns in {
             "skills-active": ["modules/*/skills/*/SKILL.md"],
             "skills-catalog": ["modules/skills-learning/catalog/**/SKILL.md"],

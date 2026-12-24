@@ -1,12 +1,13 @@
 <div class="callout">
         <div class="callout-title">In plain words: what is a skill?</div>
-        <p>Think of a <strong>skill</strong> as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft). <strong>Rules</strong> apply to every conversation. A skill stays out of the way until its job comes up. To make one, tell your assistant, &ldquo;We do this every month. Turn this into a skill.&rdquo; New here? See <a class="inline-link" href="#new-to-wayslate">New to AI? Start here</a>.</p>
+        <p>Think of a <strong>skill</strong> as a saved recipe or checklist for a job you repeat (reconciling monthly statements, scaling a recipe, reviewing a draft). <strong>Rules</strong> apply to every conversation. A skill stays out of the way until its job comes up. To make one, tell your assistant, &ldquo;We do this every month. Turn this into a skill.&rdquo; New here? See <a href="#new-to-wayslate">New to AI? Start here</a>.</p>
       </div>
 
       <h2>Skills you can ask for today</h2>
       <p>You do not need to know their names. Ask for the result, or name the skill if you prefer:</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>What to say, which skill answers and what you get</caption>
           <thead><tr><th>You say</th><th>Skill</th><th>What you get</th></tr></thead>
           <tbody>
             <tr><td>&ldquo;Audit this before we ship.&rdquo;</td><td><a href="#skills-active/audit">audit</a></td><td>Each promise tested, with evidence. Works for software, documents, finances and agent instructions. Changes nothing.</td></tr>
@@ -22,29 +23,30 @@
       <p>Twelve skills also <a href="#proactive-loop/choose-what-runs-on-its-own">start on their own</a> when their moment comes, such as <code>diagnose</code> for a bug. You can turn off each one.</p>
 
       <h2>What is a Wayslate skill?</h2>
-      <p>A skill is a directory containing a <code>SKILL.md</code> file (plus optional helper scripts or checklists). Unlike ad-hoc prompts buried in chat history, a Wayslate skill is versioned, provider-neutral, and loaded on demand only when the task calls for it.</p>
+      <p>A skill is a folder with a file named <code>SKILL.md</code>, plus scripts or checklists if it needs them. A prompt gets buried in a chat. A skill stays in your files, has a history, works with any AI and is read only when its task comes up.</p>
       <p>Wayslate ships with two tiers:</p>
       <ul>
-        <li><strong>Active Skills ({{ACTIVE_SKILLS_COUNT}}):</strong> Core portable skills under <code>modules/skills-learning/skills/</code> and <code>modules/team/skills/</code>. Linked into your AI providers via <code>wayslate sync</code>. See the <a class="inline-link" href="#skills-active">Active Skills Guide ({{ACTIVE_SKILLS_COUNT}})</a>.</li>
-        <li><strong>Inactive Catalog ({{CATALOG_SKILLS_COUNT}}):</strong> Optional skills under <code>modules/skills-learning/catalog/</code> (first-party Apache-2.0 <code>wayslate/</code> plus vendored third-party MIT packs <code>mattpocock/</code> and <code>pstack/</code>). They consume <strong>zero context tokens</strong> until you explicitly activate one. See the <a class="inline-link" href="#skills-catalog">Inactive Catalog ({{CATALOG_SKILLS_COUNT}})</a>.</li>
+        <li><strong>Active Skills ({{ACTIVE_SKILLS_COUNT}}):</strong> Core portable skills under <code>modules/skills-learning/skills/</code> and <code>modules/team/skills/</code>. Linked into your AI providers via <code>wayslate sync</code>. See the <a href="#skills-active">Active Skills Guide ({{ACTIVE_SKILLS_COUNT}})</a>.</li>
+        <li><strong>Inactive Catalog ({{CATALOG_SKILLS_COUNT}}):</strong> Optional skills under <code>modules/skills-learning/catalog/</code> (first-party Apache-2.0 <code>wayslate/</code> plus vendored third-party MIT packs <code>mattpocock/</code> and <code>pstack/</code>). They consume <strong>zero context tokens</strong> until you explicitly activate one, because their list is kept out of the first read of a chat. See the <a href="#skills-catalog">Inactive Catalog ({{CATALOG_SKILLS_COUNT}})</a>.</li>
       </ul>
 
       <h2>How skills load across environments</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>How skills load in each environment</caption>
           <thead><tr><th>Mode</th><th>How skills are discovered &amp; loaded</th></tr></thead>
           <tbody>
             <tr><td><strong>CLI (<code>pipx</code> / <code>uv</code>)</strong></td><td><code>wayslate init-home</code> seeds skills into <code>$WAYSLATE_HOME/skills/</code>. <code>wayslate sync</code> links them into every AI client installed on your computer (Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf) or listed in <a href="#configuration">providers.toml</a>.</td></tr>
             <tr><td><strong>MCP Server (<code>wayslate mcp</code>)</strong></td><td>Any MCP client calls <code>wayslate_skills_list</code> to discover skills and <code>wayslate_skill_read</code> to load the exact <code>SKILL.md</code> on demand.</td></tr>
             <tr><td><strong>Portable Zipapp (<code>wayslate.pyz</code>)</strong></td><td>Initialize a home with <code>python3 wayslate.pyz init-home</code>, then run <code>python3 wayslate.pyz skills list</code>.</td></tr>
-            <tr><td><strong>Web Chat (No CLI)</strong></td><td>Paste the setup prompt (which includes <code>SKILLS_INDEX.md</code>). When a task needs a specific skill, paste its direct <code>raw.githubusercontent.com</code> URL from <code>SKILLS_INDEX.md</code>.</td></tr>
+            <tr><td><strong>Web Chat (No CLI)</strong></td><td>Paste the setup prompt (which includes <code>SKILLS_INDEX.md</code>). When a task needs a specific skill, paste its direct <code>raw.githubusercontent.com</code> URL from <code>SKILLS_INDEX.md</code>. For an optional one, open it in <a href="#skills-catalog">the catalog</a> and paste its text.</td></tr>
           </tbody>
         </table>
       </div>
 
       <h2>Managing skills from the CLI</h2>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>List, measure and propose an activation</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>List, measure and propose an activation</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># List all active skills (add --catalog to include the {{CATALOG_SKILLS_COUNT}} inactive skills)
 wayslate skills list
 wayslate skills list --catalog
@@ -64,8 +66,8 @@ wayslate skills activate mattpocock/engineering/code-review --name review-checkl
         <li><code>wayslate skills retire review-checklist</code> proposes moving the active skill to <code>catalog/retired/</code>. Apply the reviewed patch to finish. To bring it back, propose <code>wayslate skills activate retired/review-checklist</code> and review again.</li>
       </ul>
 
-      <h2>Creating your own skills (<code>skill-forge</code> &amp; Auto-Skills)</h2>
-      <p>You do not have to write skills from scratch. Under the <a class="inline-link" href="#proactive-loop">Proactive Loop</a>, whenever your AI notices a repeatable workflow (such as reconciling monthly invoices, auditing CAD layers, or running a release checklist), it proposes forging a new skill using <code>skill-forge</code>:</p>
+      <h2 data-slug="creating-your-own-skills-skill-forge-auto-skills">Creating your own skills (<code>skill-forge</code> &amp; auto-skills)</h2>
+      <p>You do not have to write skills from scratch. Under the <a href="#proactive-loop">Proactive Loop</a>, whenever your AI notices a repeatable workflow (such as reconciling monthly invoices, auditing CAD layers, or running a release checklist), it proposes forging a new skill using <code>skill-forge</code>:</p>
       <ul>
         <li><strong>Solo mode:</strong> Approve the proposed procedure and verify its contents in <code>SKILLS</code>. Save the text yourself if the chat lacks write access.</li>
         <li><strong>Team mode:</strong> Ask the AI to stage the skill in <code>PROPOSALS</code> / <code>learning/proposals/</code> for human review before promotion.</li>

@@ -7,9 +7,11 @@ description: Audit agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md, skills a
 
 You improve the agent's **environment**, not the project's code. Rules are the last resort: first an automatic check, then a pointer, and only then a rule.
 
+**No tools in this chat?** Say so in one line, work from what the user pasted, and give the exact command for anything that must be run or looked up. Report a result only after you saw its output.
+
 ## Steps
 
-1. **Sources.** Read the rules files each agent loads (the project's and the global client directories, such as `~/.claude`, `~/.codex`, `~/.gemini`, or IDE rule folders) and, if a specific session is named, its log. Measure the size of what gets loaded in every thread.
+1. **Sources.** Read the rules files each agent loads (the project's, and each client's global file: `wayslate sync --rules --dry-run` lists them and writes nothing) and, if a specific session is named, its log. Measure the size of what gets loaded in every thread.
 2. **Classify each rule** and propose the fix at the highest possible level:
    | Kind | Resolved with |
    |---|---|
@@ -24,7 +26,7 @@ You improve the agent's **environment**, not the project's code. Rules are the l
    - Mentions of retired tools or environments.
    - Rules with SHAs, dates or numbers that age with nobody updating them.
    - Large rules files loaded every turn that could be a pointer.
-   - Generic rules not written in English (they must be; the human's language is set per user with `wayslate lang`).
+   - Generic rules not written in English (they must be; each person's language is set in `config/humans.toml`).
 4. **Verify that every tool, path and command** a rule cites exists before keeping it.
 5. **Present** the candidates by severity: what to change, in which file, what enforces it and what is lost if removed. Do not apply without the user's agreement; back up before editing.
 

@@ -5,9 +5,10 @@
         <p><strong>Using a chat?</strong> That is all you need. The rest of this page is for people who use the command line or work in a team.</p>
       </div>
 
-      <h2>A correction becomes a rule</h2>
+      <h2 data-slug="a-correction-becomes-a-rule">A correction becomes a rule</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>From a correction to a rule, in a chat and in a terminal</caption>
           <thead><tr><th>Step</th><th>In a chat</th><th>In a terminal</th></tr></thead>
           <tbody>
             <tr><td><strong>1. Something is off</strong></td><td>&ldquo;That figure has no source.&rdquo;</td><td>Same.</td></tr>
@@ -22,6 +23,7 @@
       <h2>Easy default vs. advanced promotion</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>The easy way and the team way to learn</caption>
           <thead><tr><th>Mode</th><th>How learning applies</th><th>Who uses it</th></tr></thead>
           <tbody>
             <tr><td><strong>Default (Easy / Solo)</strong></td><td>Proactive in natural conversation (<code>SHADOW != HIDDEN</code>). The agent spots a lesson, preference, or repeated task and asks in plain language; saying &ldquo;yes&rdquo; saves it to <code>RULES</code> or <code>SKILLS</code>.</td><td>Everyday users, chat-only setups, solo workspaces.</td></tr>
@@ -33,7 +35,7 @@
       <h2>Save an approved rule (<code>wayslate rules</code>)</h2>
       <p>Use this for one short rule you already agree with:</p>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>List and add rules</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>List and add rules</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># See the project, personal and core rules
 wayslate rules list
 
@@ -55,7 +57,7 @@ wayslate rules add "Cite the source of every figure" --global</code></pre>
       <p>Some clients cannot read files outside the open project, and a long chat can lose the rules when it is compacted. A copy in each client&rsquo;s global rules file fixes both. It holds the core rules, the automatic triggers and your approved personal rules.</p>
       <p><code>wayslate start</code> shows a preview and asks, with yes as the default. Say no, or pass <code>--no-sync-rules</code> (<code>--no-sync</code> leaves client folders alone entirely). You can also do it at any time:</p>
       <div class="code-block">
-        <div class="code-head"><span>Preview, copy, disconnect one client</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Preview, copy, disconnect one client</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate sync --rules --dry-run
 wayslate sync --rules
 wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
@@ -68,10 +70,10 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
         <li>Later global rules refresh the copies you already have. See <a href="#configuration">which file each client uses</a>.</li>
       </ul>
 
-      <h2>The CLI promotion lifecycle (Advanced)</h2>
+      <h2>The CLI promotion lifecycle (advanced)</h2>
       <p>Use this path for lessons that need thought, changes with several lines, or new skills. Nothing becomes a rule until a person approves it.</p>
       <div class="code-block">
-        <div class="code-head"><span>FLOW</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>From a lesson to a rule</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Work &rarr; wayslate learn &rarr; learning/inbox/
      &rarr; review / distill &rarr; learning/proposals/*.patch
      &rarr; human approval &rarr; wayslate apply &rarr; rules/user.md or skills/
@@ -80,15 +82,15 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
      &rarr; wayslate skills usage &rarr; retire unused skills to catalog/retired/</code></pre>
       </div>
 
-      <h2>Capture and review a lesson (CLI / Team mode)</h2>
+      <h2>Capture and review a lesson (CLI / team mode)</h2>
       <p>A schedule change belongs in the project. A repeatable check for stale schedules may deserve a lesson. Run this in an initialized home. It saves the note and attempts a local Git commit. For a short non-sensitive one-liner you can also pass <code>wayslate learn schedule-check -m &quot;Refresh the index and verify citations after schedule edits.&quot;</code> (use stdin or a heredoc for multi-line or sensitive prose so it stays out of shell history), and run <code>wayslate review list --inbox</code> to see both nominated candidates and pending inbox lessons.</p>
       <div class="code-block">
-        <div class="code-head"><span>Capture a reusable check</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Capture a reusable check</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>printf '%s\n' 'After a schedule edit, refresh the index and verify the new citation.' | wayslate learn schedule-check</code></pre>
       </div>
       <p>Copy just the filename from the printed inbox path, including <code>.md</code>. Identical content returns <code>NOOP</code>. The inbox holds raw lessons, while <code>review list</code> shows nominated candidates.</p>
       <div class="code-block">
-        <div class="code-head"><span>Nominate for project review</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-head"><span>Nominate for project review</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>lesson="REPLACE_WITH_INBOX_FILENAME.md"
 wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PROJECT --severity LOW
 wayslate review list</code></pre>

@@ -1,8 +1,13 @@
 # JSON schemas and contracts
 
-> All 23 JSON Schema (Draft 2020-12) contracts in contracts/ plus the optional private-state seat schema.
+> All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.
+
+- **For:** Developers who write or validate Wayslate files with their own tools.
+- **You get:** What each data format is for, and how to validate it.
 
 HTML page: `schemas.html`
+
+A contract is a file that says what another file must look like: which fields it has and which values they accept. You need these only to write or check Wayslate files with your own tools. They live in the [`contracts/` folder](https://github.com/RavenEibu/wayslate/tree/main/contracts).
 
 ## Validating contracts locally
 
@@ -13,7 +18,7 @@ python3 -m json.tool contracts/storage-connector.schema.json > /dev/null
 wayslate replay --json
 ```
 
-## 1. Core Workspace, Storage & Deployment (8 schemas)
+## 1. Core workspace, storage & deployment (8 schemas)
 
 | Schema | Validates |
 | --- | --- |
@@ -26,7 +31,7 @@ wayslate replay --json
 | `task-thread.schema.json` | Project-bound task thread ledger state (`start`, `pause`, `resume`, `fork`, `join`, `block`, `supersede`). |
 | `ephemeral-workspace.schema.json` | Explicit ownership ledger for temporary scratch files cleaned by `wayslate clean`. |
 
-## 2. Execution, Handoffs, Evaluation & Replay (6 schemas)
+## 2. Execution, handoffs, evaluation & replay (6 schemas)
 
 | Schema | Validates |
 | --- | --- |
@@ -37,7 +42,7 @@ wayslate replay --json
 | `benchmark-evaluation.schema.json` | Controller-side benchmark evaluation bundle checked against an independent holdout pin. |
 | `user-receipt.schema.json` | Deterministic per-user team continuity receipt (monotonic `epoch`, content digest, optional learning pointers). |
 
-## 3. Governance, Learning, Evolution & Profiles (9 + 1 optional)
+## 3. Governance, learning, evolution & profiles (9 + 1 optional)
 
 | Schema | Validates |
 | --- | --- |

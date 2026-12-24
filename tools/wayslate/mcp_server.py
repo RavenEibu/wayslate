@@ -878,6 +878,7 @@ def list_resources() -> list[dict[str, Any]]:
     for rel, title in (
         ("START_WITH_AI.md", "Start with Any AI (No Terminal)"),
         ("SKILLS_INDEX.md", "Wayslate Skills & Raw URL Index"),
+        ("modules/skills-learning/catalog/README.md", "Wayslate Optional Skill Catalog"),
         ("core/CORE_RULES.md", "Wayslate Universal Core Rules"),
         ("core/PROACTIVE_LOOP.md", "Wayslate Proactive Per-Turn Loop & Auto-Skills"),
         ("core/STORAGE_CONNECTORS.md", "Wayslate BYO-Storage Connectors"),
@@ -925,6 +926,7 @@ def read_resource(uri: str) -> dict[str, Any]:
     allowed = {
         "START_WITH_AI.md",
         "SKILLS_INDEX.md",
+        "modules/skills-learning/catalog/README.md",
         "core/CORE_RULES.md",
         "core/PROACTIVE_LOOP.md",
         "core/STORAGE_CONNECTORS.md",

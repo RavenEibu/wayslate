@@ -97,10 +97,9 @@ def check_release(root: Path) -> dict[str, Any]:
             if parsed != expected:
                 errors.append(f"tools/wayslate/_version.py has __version__={parsed!r}, expected {expected!r}")
 
-    # SKILLS_INDEX.md, START_WITH_AI.md, README.md raw URL pins + README release line
-    _check_raw_url_versions(root / "SKILLS_INDEX.md", expected, "SKILLS_INDEX.md", errors, checked)
-    _check_raw_url_versions(root / "START_WITH_AI.md", expected, "START_WITH_AI.md", errors, checked)
-    _check_raw_url_versions(root / "README.md", expected, "README.md", errors, checked)
+    # Raw URL pins of the pages a web chat reads, and the README release line
+    for name in ("SKILLS_INDEX.md", "modules/skills-learning/catalog/README.md", "START_WITH_AI.md", "README.md"):
+        _check_raw_url_versions(root / name, expected, name, errors, checked)
     readme_path = root / "README.md"
     if readme_path.is_file():
         readme_text = readme_path.read_text(encoding="utf-8")

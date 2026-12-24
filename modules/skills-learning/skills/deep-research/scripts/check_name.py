@@ -176,6 +176,9 @@ def _check_domain(name: str, domain: str) -> CheckResult:
         infos = socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)
         ips = sorted({info[4][0] for info in infos})
     except socket.gaierror as exc:
+        if exc.errno not in (socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME)):
+            # No network or a failing resolver says nothing about the name.
+            return CheckResult(name, "domain", domain, "UNCHECKED", f"DNS error: {exc.strerror or exc.errno}", url)
         # NXDOMAIN or no A/AAAA records; verify via RDAP/WHOIS before buying
         return CheckResult(name, "domain", domain, "FREE", f"no DNS record ({exc.strerror or exc.errno}; verify registrar/RDAP)", url)
     except Exception as exc:

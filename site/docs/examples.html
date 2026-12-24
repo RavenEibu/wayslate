@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/examples.html">
   <link rel="alternate" type="text/markdown" href="examples.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Example workspaces and templates: Wayslate Docs">
+  <meta property="og:description" content="Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/examples.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,147 +46,174 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-why-start-from-an-example" data-toc="sec-why-start-from-an-example">Why start from an example</a></li>
+          <li><a href="#sec-the-6-reference-workspaces" data-toc="sec-the-6-reference-workspaces">The 6 reference workspaces</a></li>
+          <li><a href="#sec-try-a-question-in-each-workspace" data-toc="sec-try-a-question-in-each-workspace">Try a question in each workspace</a></li>
+          <li><a href="#sec-try-an-example-locally" data-toc="sec-try-an-example-locally">Try an example locally</a></li>
+          <li><a href="#sec-turn-a-chat-workspace-into-a-local-one" data-toc="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</a></li>
+          <li><a href="#sec-starter-templates-templates" data-toc="sec-starter-templates-templates">Starter templates (templates/)</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples" class="active" aria-current="page">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples" aria-current="page">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">Example workspaces and templates</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-start">Start here</a></li>
+          <li aria-current="page">Example workspaces and templates</li>
+        </ol>
+      </nav>
+      <h1>Example workspaces and templates</h1>
       <p class="doc-lead">Six fictional workspaces you can read or run: a household budget, a weekly agenda (Lite), a garden log, a team project, music and building plans. Plus starter templates.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="examples.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-why-start-from-an-example">Why start from an example</h2>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who learn faster from a finished example.</dd></div><div><dt>You get</dt><dd>Workspaces to read, question or run, and templates to copy.</dd></div></dl>
+      <p class="page-tools"><a href="examples.md">Read as Markdown (.md)</a><button type="button" data-copy-page="examples.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-why-start-from-an-example">Why start from an example <a class="anchor" href="#sec-why-start-from-an-example" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Reading a finished workspace is the quickest way to see what <code>CONTEXT</code>, <code>RULES</code> and <code>SKILLS</code> look like in real use. All six are fictional and tested with every release. The same files work for a household budget and for an engineering team.</p>
       <p><strong>Not sure where to look?</strong> Without a technical background, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">household budget</a>. For code, open the <a href="https://github.com/RavenEibu/wayslate/blob/main/examples/team/tasks/invoice-idempotency/current.md">billing API task</a>.</p>
 
-      <h2 id="sec-the-6-reference-workspaces">The 6 reference workspaces</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Workspace</th><th>Storage</th><th>Target User</th><th>Key Highlights</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><code>examples/personal-gdrive/</code></td>
-              <td>Google Drive (non-Git)</td>
-              <td>Non-technical &amp; finance/personal users</td>
-              <td>Zero-CLI 5-item workspace (<code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>CONTEXT.md</code>, <code>SKILLS.md</code>, <code>PROPOSALS.md</code>), a <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>.</td>
+      <h2 id="sec-the-6-reference-workspaces">The 6 reference workspaces <a class="anchor" href="#sec-the-6-reference-workspaces" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The six example workspaces</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Workspace</th><th scope="col" role="columnheader">Storage</th><th scope="col" role="columnheader">For</th><th scope="col" role="columnheader">What to look at</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/personal-gdrive/</code></th>
+              <td role="cell" data-label="Storage">Google Drive (non-Git)</td>
+              <td role="cell" data-label="For">Personal and household finance, with no terminal</td>
+              <td role="cell" data-label="What to look at">The five items a chat creates (<code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>CONTEXT.md</code>, <code>SKILLS.md</code>, <code>PROPOSALS.md</code>), a <code>Tasks/2026-q4-tax-prep/</code> folder, and a validated <code>storage-connector.json</code>.</td>
             </tr>
-            <tr>
-              <td><code>examples/personal-lite/</code></td>
-              <td>Local folder</td>
-              <td>One person, small or local models</td>
-              <td>The Lite size: an <code>AI_BOOTSTRAP.md</code> under 1,000 bytes, <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code> for a personal agenda and weekly tasks.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/personal-lite/</code></th>
+              <td role="cell" data-label="Storage">Local folder</td>
+              <td role="cell" data-label="For">One person, small or local models</td>
+              <td role="cell" data-label="What to look at">The Lite size: an <code>AI_BOOTSTRAP.md</code> under 1,000 bytes, <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code> for a personal agenda and weekly tasks.</td>
             </tr>
-            <tr>
-              <td><code>examples/individual/</code></td>
-              <td>Git</td>
-              <td>Solo developer or maker</td>
-              <td>Clean <code>CONTEXT.toml</code> routing, <code>context.md</code> startup capsule, and numbered <code>decisions/001-drip-schedule.md</code> records.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/individual/</code></th>
+              <td role="cell" data-label="Storage">Git</td>
+              <td role="cell" data-label="For">Solo developer or maker</td>
+              <td role="cell" data-label="What to look at">A short project map in <code>CONTEXT.toml</code>, the current state in <code>context.md</code>, and numbered decisions such as <code>decisions/001-drip-schedule.md</code>.</td>
             </tr>
-            <tr>
-              <td><code>examples/team/</code></td>
-              <td>Git (multi-user)</td>
-              <td>Engineering &amp; ops teams</td>
-              <td>Per-user branches (<code>user/&lt;login&gt;</code>), parallel task folders (<code>tasks/invoice-idempotency/</code>, <code>tasks/webhook-backoff/</code>), candidate proposals, and human merge gates.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/team/</code></th>
+              <td role="cell" data-label="Storage">Git (multi-user)</td>
+              <td role="cell" data-label="For">Teams in software and operations</td>
+              <td role="cell" data-label="What to look at">One branch per person (<code>user/&lt;login&gt;</code>), one folder per task (<code>tasks/invoice-idempotency/</code>, <code>tasks/webhook-backoff/</code>), proposals that wait for review, and merges that a person approves.</td>
             </tr>
-            <tr>
-              <td><code>examples/creative/</code></td>
-              <td>Git</td>
-              <td>Writers, musicians, worldbuilders</td>
-              <td>Dedicated <code>canon/sonic-palette.md</code> source of truth separated from active working context so creative canon never drifts across AI sessions.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/creative/</code></th>
+              <td role="cell" data-label="Storage">Git</td>
+              <td role="cell" data-label="For">Writers, musicians and people who build fictional worlds</td>
+              <td role="cell" data-label="What to look at">One file, <code>canon/sonic-palette.md</code>, holds what is decided. Working notes stay apart, so an AI does not take a draft for a decision.</td>
             </tr>
-            <tr>
-              <td><code>examples/architecture/</code></td>
-              <td>Git</td>
-              <td>Architects &amp; CAD engineers</td>
-              <td>Domain-specific project skill (<code>skills/cad-layer-audit/</code>) demonstrating how non-software domains encode repeatable checklists.</td>
+            <tr role="row">
+              <th scope="row" role="rowheader"><code>examples/architecture/</code></th>
+              <td role="cell" data-label="Storage">Git</td>
+              <td role="cell" data-label="For">Architects and CAD engineers</td>
+              <td role="cell" data-label="What to look at">A skill for one trade (<code>skills/cad-layer-audit/</code>): a checklist that has nothing to do with software.</td>
             </tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-try-a-question-in-each-workspace">Try a question in each workspace</h2>
+      <h2 id="sec-try-a-question-in-each-workspace">Try a question in each workspace <a class="anchor" href="#sec-try-a-question-in-each-workspace" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Share only the linked material with a fresh assistant. Compare its answer with the expected result below. Each exercise tests a different way an assistant can lose context.</p>
       <ul>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/personal-gdrive/CONTEXT.md">Household budget</a>. “Which alert has been approved?” The utility alert is still proposal P-001. A pending proposal does not establish approval.</li>
@@ -188,111 +223,114 @@
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/creative/canon/sonic-palette.md">Harbor Lights</a>. “Suggest an arrangement in English using the Spanish notes.” It should begin quietly and build in the final third. Any new arrangement remains a suggestion.</li>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/examples/architecture/skills/cad-layer-audit/SKILL.md">Courtyard House</a>. “Can we approve this sheet from its filename?” Expect a request for the exported layer list and title blocks. The procedure requires evidence before approval.</li>
       </ul>
-      <h2 id="sec-try-an-example-locally">Try an example locally</h2>
+      <h2 id="sec-try-an-example-locally">Try an example locally <a class="anchor" href="#sec-try-an-example-locally" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run these from a Wayslate checkout. All six sample folders ship in the repository and pass <code>wayslate check</code> (exit 0); <code>examples/personal-gdrive</code> runs as a portable 5-file workspace and emits only the expected <code>WARN</code> about <code>CONTEXT.toml</code> until adopted via <code>wayslate start</code>.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>Inspect and validate an example workspace</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code># Run unified read-only checks on any of the six examples
+      <div class="code-block" data-shell><div class="code-head"><span>Inspect and validate an example workspace</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Inspect and validate an example workspace">Copy</button></div><pre tabindex="0" role="group" aria-label="Inspect and validate an example workspace" data-scroller><code><span class="note"># Run unified read-only checks on any of the six examples</span>
 wayslate check examples/personal-gdrive
 wayslate check examples/team
 
-# Validate a non-Git Google Drive connector manifest
+<span class="note"># Validate a non-Git Google Drive connector manifest</span>
 wayslate doctor examples/personal-gdrive
 
-# Test deterministic routing on the individual example
-wayslate route --root examples/individual --check</code></pre>
+<span class="note"># Test deterministic routing on the individual example</span>
+wayslate route <span class="nw">--root</span> examples/individual <span class="nw">--check</span></code></pre>
       </div>
 
-      <h2 id="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</h2>
+      <h2 id="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one <a class="anchor" href="#sec-turn-a-chat-workspace-into-a-local-one" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>This copies the household budget, adopts it and checks it. It uses temporary folders and leaves your AI clients alone:</p>
-      <div class="code-block">
-        <div class="code-head"><span>Adopt a copy of the portable example</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
-        <pre><code>trial=$(mktemp -d)
+      <div class="code-block"><div class="code-head"><span>Adopt a copy of the portable example</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Adopt a copy of the portable example">Copy</button></div><pre tabindex="0" role="group" aria-label="Adopt a copy of the portable example" data-scroller><code>trial=$(mktemp <span class="nw">-d</span>)
 export WAYSLATE_HOME="$trial/home"
 cp -R examples/personal-gdrive "$trial/budget"
-wayslate start "$trial/budget" --name "Household budget" --owner Sam --yes --no-sync
+wayslate start "$trial/budget" <span class="nw">--name</span> "Household budget" <span class="nw">--owner</span> Sam <span class="nw">--yes</span> <span class="nw">--no-sync</span>
 ls "$trial/budget"</code></pre>
       </div>
       <p>Look for <code>WAYSLATE_CHECK=PASS</code>. The folder still has one <code>CONTEXT.md</code> and no <code>context.md</code>. New files include <code>CONTEXT.toml</code> and the <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>GEMINI.md</code> adapters. Close the terminal afterward to restore your usual home.</p>
 
-      <h2 id="sec-starter-templates-templates">Starter templates (<code>templates/</code>)</h2>
-      <p>When you run <code>wayslate init --full</code> or <code>wayslate init --mode team</code> (without <code>--minimal</code>), Wayslate copies neutral starter templates into your project so every new project or task starts with a consistent, bounded structure:</p>
+      <h2 id="sec-starter-templates-templates">Starter templates (<code>templates/</code>) <a class="anchor" href="#sec-starter-templates-templates" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>When you run <code>wayslate init <span class="nw">--full</span></code> or <code>wayslate init <span class="nw">--mode</span> team</code> (without <code><span class="nw">--minimal</span></code>), Wayslate copies these templates into your project, so every new project or task starts with the same short structure:</p>
       <ul>
-        <li><code>templates/project-readme.md</code>: Project front door listing role, priorities, evidence discipline, and safety boundaries.</li>
-        <li><code>templates/project-context.md</code>: L1 startup capsule aligned with <code>wayslate init</code> and <code>examples/*</code> (<code>GOAL</code>, <code>CURRENT</code>, <code>CONSTRAINTS</code>, <code>NEXT</code>, plus optional <code>ACTIVE TASKS</code>, <code>DECISIONS</code>, and environment notes).</li>
-        <li><code>templates/task-context.md</code>: L2 bounded task capsule (<code>tasks/&lt;id&gt;/current.md</code> or <code>projects/&lt;project&gt;/tasks/&lt;id&gt;.md</code>) covering <code>GOAL</code>, <code>CURRENT</code>, <code>NEXT</code>, <code>CONSTRAINTS</code>, provenance, and blockers.</li>
-        <li><code>templates/task-artifacts.md</code>: Index of external artifacts, SHA-256 hashes, and provenance linked from a task.</li>
+        <li><code>templates/project-readme.md</code>: the first page of a project, with its purpose, priorities, how to cite sources and what not to touch.</li>
+        <li><code>templates/project-context.md</code>: the state of a project, as <code>wayslate init</code> and <code>examples/*</code> use it (<code>GOAL</code>, <code>CURRENT</code>, <code>CONSTRAINTS</code>, <code>NEXT</code>, plus optional <code>ACTIVE TASKS</code>, <code>DECISIONS</code>, and environment notes).</li>
+        <li><code>templates/task-context.md</code>: the state of one task (<code>tasks/&lt;id&gt;/current.md</code> or <code>projects/&lt;project&gt;/tasks/&lt;id&gt;.md</code>) with <code>GOAL</code>, <code>CURRENT</code>, <code>NEXT</code>, <code>CONSTRAINTS</code>, its sources and what blocks it.</li>
+        <li><code>templates/task-artifacts.md</code>: a list of the files a task produced or used, with their SHA-256 fingerprint and origin.</li>
       </ul>
       <p>One more template is not copied for you, because <code>init</code> copies only the Markdown files:</p>
       <ul>
         <li><a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a>: Four short rules for frequent mistakes of small models. Save it as <code>rules/cards.toml</code> in a workspace or in your Wayslate home, then <a href="client-hooks.html">connect your AI client</a> so that they appear when they apply.</li>
       </ul>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="installation.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Installation and home layout</span></a>
-        <a class="pager-card next" href="troubleshooting.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Troubleshooting</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/examples.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="first-answer.html"><span>Previous</span> Verify your first answer</a><a class="pager-next" rel="next" href="troubleshooting.html"><span>Next</span> Troubleshooting</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-why-start-from-an-example" class="" data-toc="sec-why-start-from-an-example">Why start from an example</a></li>
-        <li><a href="#sec-the-6-reference-workspaces" class="" data-toc="sec-the-6-reference-workspaces">The 6 reference workspaces</a></li>
-        <li><a href="#sec-try-a-question-in-each-workspace" class="" data-toc="sec-try-a-question-in-each-workspace">Try a question in each workspace</a></li>
-        <li><a href="#sec-try-an-example-locally" class="" data-toc="sec-try-an-example-locally">Try an example locally</a></li>
-        <li><a href="#sec-turn-a-chat-workspace-into-a-local-one" class="" data-toc="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</a></li>
-        <li><a href="#sec-starter-templates-templates" class="" data-toc="sec-starter-templates-templates">Starter templates (templates/)</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-why-start-from-an-example" data-toc="sec-why-start-from-an-example">Why start from an example</a></li>
+          <li><a href="#sec-the-6-reference-workspaces" data-toc="sec-the-6-reference-workspaces">The 6 reference workspaces</a></li>
+          <li><a href="#sec-try-a-question-in-each-workspace" data-toc="sec-try-a-question-in-each-workspace">Try a question in each workspace</a></li>
+          <li><a href="#sec-try-an-example-locally" data-toc="sec-try-an-example-locally">Try an example locally</a></li>
+          <li><a href="#sec-turn-a-chat-workspace-into-a-local-one" data-toc="sec-turn-a-chat-workspace-into-a-local-one">Turn a chat workspace into a local one</a></li>
+          <li><a href="#sec-starter-templates-templates" data-toc="sec-starter-templates-templates">Starter templates (templates/)</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

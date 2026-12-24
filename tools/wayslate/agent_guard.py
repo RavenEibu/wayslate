@@ -723,7 +723,8 @@ def run(args):
         # A hook that crashes lets the call through, so an unreadable event is a denial.
         reason = "Unrecognized tool call"
     if reason:
-        print(reason + (": the gate surface is read-only for agents." if reason in PROTECTED else ""), file=sys.stderr)
+        reason += ": the gate surface is read-only for agents." if reason in PROTECTED else ""
+        print(f"{reason}\nThe call did not run. Say so in your reply.", file=sys.stderr)
         return 2
     return 0
 

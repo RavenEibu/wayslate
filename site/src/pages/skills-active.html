@@ -1,5 +1,5 @@
-<div class="callout tip">
-        <div class="callout-title">HOW TO INVOKE ANY SKILL</div>
+<div class="callout">
+        <div class="callout-title">How to start any skill</div>
         <p>In any synced AI client after <code>wayslate sync</code>, invoke a skill by name or ask your assistant to follow it (for example: "use <code>plan-change</code> before editing"). In MCP clients, call <code>wayslate_skill_read</code>. In web chats, paste its raw URL from <code>SKILLS_INDEX.md</code>.</p>
       </div>
 
@@ -11,12 +11,12 @@
         <li>When work pauses, <a href="#skills-active/handoff">prepare a handoff</a>. When a missing capability prevents progress, use <a href="#skills-active/unblock-handoff">unblock-handoff</a>.</li>
         <li>For repeated work, <a href="#skills-active/learn">capture a lesson</a>. <a href="#skills-active/improve">Improve an existing procedure</a> or <a href="#skills-active/skill-forge">draft a new one</a>.</li>
       </ul>
-      <h2>1. Planning, Design &amp; Requirements (6 skills)</h2>
+      <h2>1. Planning, design &amp; requirements (6 skills)</h2>
       <section data-entry="plan-change">
         <h3 data-slug="plan-change">plan-change</h3>
         <p>Builds a written implementation plan with verified facts, dry-run steps, and a second-look check before modifying files, configs, permissions, or services. Use it before any non-trivial edit, migration, or configuration change.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use plan-change. Plan moving our decision files into docs/. Show what would break before editing.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A preview lists affected links, a rollback step and a check that resolves each new path. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/plan-change/SKILL.md">Read the plan-change procedure</a>.</p>
@@ -24,8 +24,8 @@
       <section data-entry="to-spec">
         <h3 data-slug="to-spec">to-spec</h3>
         <p>Converts a conversation and codebase findings into a structured written specification (problem statement, solution, user stories, acceptance criteria, implementation plan). Use it before building a new feature or handing work to another engineer or agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use to-spec. Turn our rehearsal notes into a room booking spec. Preserve unresolved questions.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Two overlapping bookings for one room have a testable expected outcome. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/to-spec/SKILL.md">Read the to-spec procedure</a>.</p>
@@ -33,8 +33,8 @@
       <section data-entry="grill">
         <h3 data-slug="grill">grill</h3>
         <p>Interviews you about a plan, decision, or idea, working open design branches in batched frontier rounds until there is shared understanding. Use it when requirements feel vague or you want your design stress-tested before coding.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use grill. Challenge our booking policy one decision at a time. Start with cancellations.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each answer narrows the next decision. The assistant flags conflicting requirements. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/grill/SKILL.md">Read the grill procedure</a>.</p>
@@ -42,8 +42,8 @@
       <section data-entry="tune-prompt">
         <h3 data-slug="tune-prompt">tune-prompt</h3>
         <p>Deepens and sharpens a rough request using precise technical terminology, the right raw material, and a clear execution method. Use it before sending a complex prompt to an expensive model or subagent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use tune-prompt. Rewrite “make search better” using this empty-result example and our latency target.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The prompt specifies the query, expected passage, timing method and acceptance threshold. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/tune-prompt/SKILL.md">Read the tune-prompt procedure</a>.</p>
@@ -51,8 +51,8 @@
       <section data-entry="client-questionnaire">
         <h3 data-slug="client-questionnaire">client-questionnaire</h3>
         <p>Turns unresolved project questions that only a client, partner, or external stakeholder can answer into a concise, prioritized questionnaire. Use it when technical work is blocked on external business or stakeholder decisions.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use client-questionnaire. Use the contract and issue list to draft the few questions our venue must answer.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Questions already answered by the contract are gone. Each remaining answer unlocks a decision. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/client-questionnaire/SKILL.md">Read the client-questionnaire procedure</a>.</p>
@@ -60,19 +60,19 @@
       <section data-entry="one-by-one-triage">
         <h3 data-slug="one-by-one-triage">one-by-one-triage</h3>
         <p>Resolves everything deterministic first, then triages remaining ambiguous items strictly one per turn with human-readable references. Use it when clearing a backlog of mixed issues, alerts, or ambiguous review items.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use one-by-one-triage. Sort these ten reports. Resolve exact duplicates first, then bring me one ambiguous pair.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The first question names the reports and the consequence of combining them. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/one-by-one-triage/SKILL.md">Read the one-by-one-triage procedure</a>.</p>
       </section>
 
-      <h2>2. Engineering, Debugging &amp; Verification (9 skills)</h2>
+      <h2>2. Engineering, debugging &amp; verification (9 skills)</h2>
       <section data-entry="audit">
         <h3 data-slug="audit">audit</h3>
         <p>Tries to prove that something does <em>not</em> keep its promises, and reports what survives. It works on software, documents, contracts, financial records, processes and AI instructions. It is strictly read-only (<code>MODE = READ_ONLY</code>) and tests on isolated copies, starting from scratch like a new user would. Use it before a release or a sign-off. For a single diff use <a href="#skills-active/review-change">review-change</a>. For a known bug use <a href="#skills-active/diagnose">diagnose</a>.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use audit. Test every promise in this onboarding guide from a fresh folder and grade each one with evidence.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Every promise receives a calibrated verdict (KEPT, PARTIAL, BROKEN, CONTRADICTED, or UNTESTED) backed by file lines or reproduced command output. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/audit/SKILL.md">Read the audit procedure</a>.</p>
@@ -80,8 +80,8 @@
       <section data-entry="tdd">
         <h3 data-slug="tdd">tdd</h3>
         <p>Enforces red-green-refactor test-driven development in vertical slices against public interfaces. Use it when implementing features or fixing bugs where behavioral regression matters.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use tdd. Make a regression test for booking the same room twice. Show the failure before the fix.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The same public booking call fails for the expected reason and passes after the change. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/tdd/SKILL.md">Read the tdd procedure</a>.</p>
@@ -89,8 +89,8 @@
       <section data-entry="diagnose">
         <h3 data-slug="diagnose">diagnose</h3>
         <p>Diagnoses bugs or performance regressions by first constructing a reproducible command that fails with the exact symptom before proposing fixes. Use it whenever a bug, flaky test, or latency spike is reported.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use diagnose. Reproduce why this shared query returns no chunks. Keep the source unchanged.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A minimal failing query, a control and a single changed variable isolate the cause. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/diagnose/SKILL.md">Read the diagnose procedure</a>.</p>
@@ -98,8 +98,8 @@
       <section data-entry="blast-radius">
         <h3 data-slug="blast-radius">blast-radius</h3>
         <p>Assesses what a change can break outside its diff (beyond simple grep) and proves with executed code the key invariant that makes it safe. Use it before refactoring shared libraries, schemas, APIs, or core configs.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use blast-radius. Trace who reads the old room ID before we rename it. Test one saved booking.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The review covers stored records and exports as well as direct callers. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/blast-radius/SKILL.md">Read the blast-radius procedure</a>.</p>
@@ -107,8 +107,8 @@
       <section data-entry="review-change">
         <h3 data-slug="review-change">review-change</h3>
         <p>Reviews a diff, PR, or branch read-only along two separate axes (Specification compliance and Engineering standards), reporting only verified findings. Use it before merging a pull request or accepting work from another agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use review-change. Review this change against the double-booking requirement. Leave the branch untouched.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each finding names a location, a reproducible impact and the requirement or standard at stake. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md">Read the review-change procedure</a>.</p>
@@ -116,8 +116,8 @@
       <section data-entry="create-verification">
         <h3 data-slug="create-verification">create-verification</h3>
         <p>Generates a local end-to-end verification skill for a project or service that lacks automated real-behavior tests (startup, health checks, real requests). Use it when adopting a legacy service or building a new app without E2E coverage.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use create-verification. Design a repeatable check that creates a booking and reads it back after restart.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A fresh session can run the check, observe persistence and clean up its test data. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/create-verification/SKILL.md">Read the create-verification procedure</a>.</p>
@@ -125,17 +125,17 @@
       <section data-entry="benchmark-checklist">
         <h3 data-slug="benchmark-checklist">benchmark-checklist</h3>
         <p>Audits a performance measurement or model comparison before reporting or acting on it (bottlenecks, tuning, limits, error bars, holdouts). Use it before publishing benchmark results or switching models/hardware based on speed.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use benchmark-checklist. Check the claim that search is twice as fast. Compare the two run logs.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report distinguishes cold and warm caches, sample variation and differences in results. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/benchmark-checklist/SKILL.md">Read the benchmark-checklist procedure</a>.</p>
       </section>
       <section data-entry="local-model-run">
         <h3 data-slug="local-model-run">local-model-run</h3>
-        <p>Runs coding and reasoning tasks on small local models (&lt;=27B) using compact P0 prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <p>Runs coding and reasoning tasks on small local models (about 4B to 35B) using short prompts, deterministic early exit, and bounded retries. Use it when executing on local GPUs (Ollama, llama.cpp, vLLM) with tight context windows.</p>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use local-model-run. Fit the routing question into a small local model run. Keep exact project IDs.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The input has a size limit, a single task, a checkable output and a retry limit. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/local-model-run/SKILL.md">Read the local-model-run procedure</a>.</p>
@@ -143,19 +143,19 @@
       <section data-entry="principles">
         <h3 data-slug="principles">principles</h3>
         <p>Provides a compact catalog of core engineering principles (prove it works, subtract before adding, fix root causes, encode lessons in structure). Use it during architecture reviews, refactors, or design tie-breakers.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use principles. Review the two proposed booking abstractions. Which one could we remove?</code></pre>
         </div>
         <p><strong>Check the result.</strong> A named principle explains the tradeoff and the behavior that must survive. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/principles/SKILL.md">Read the principles procedure</a>.</p>
       </section>
 
-      <h2>3. Research, Explanation &amp; Prose Quality (6 skills)</h2>
+      <h2>3. Research, explanation &amp; prose quality (6 skills)</h2>
       <section data-entry="deep-research">
         <h3 data-slug="deep-research">deep-research</h3>
         <p>Runs rigorous, multi-source research across the web, inside a repository or multi-repo codebase, or both, with cited evidence. Use it when evaluating technologies, auditing unfamiliar codebases, or writing RFCs.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use deep-research. Compare the retention claims in these two manuals against their release notes.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each conclusion links to evidence, with conflicting versions and gaps called out. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/deep-research/SKILL.md">Read the deep-research procedure</a>.</p>
@@ -163,8 +163,8 @@
       <section data-entry="how">
         <h3 data-slug="how">how</h3>
         <p>Explains how a subsystem or flow works by reading the real implementation (architecture, data flow, boundaries, and entry points). Use it when onboarding to a new module or documenting existing behavior.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use how. Trace a search from the CLI argument to the citation printed on screen.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The walkthrough names the entry point, visibility filter and formatter in execution order. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/how/SKILL.md">Read the how procedure</a>.</p>
@@ -172,8 +172,8 @@
       <section data-entry="why">
         <h3 data-slug="why">why</h3>
         <p>Reconstructs why a piece of code, configuration, or threshold exists using Git history, commit messages, PRs, and decision records. Use it before deleting or changing mysterious legacy logic or magic numbers.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use why. Find the origin of the search budget. Separate recorded reasons from guesses.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A commit or decision supports the reason, or the assistant explicitly reports it as unknown. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/why/SKILL.md">Read the why procedure</a>.</p>
@@ -181,8 +181,8 @@
       <section data-entry="explain-simply">
         <h3 data-slug="explain-simply">explain-simply</h3>
         <p>Explains plans, findings and changes in everyday language. Use it when communicating with non-technical users or summarizing complex changes clearly.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use explain-simply. Explain the stale citation to the rehearsal organizer in two sentences.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The organizer knows which detail changed and which source to check next. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/explain-simply/SKILL.md">Read the explain-simply procedure</a>.</p>
@@ -190,8 +190,8 @@
       <section data-entry="unslop">
         <h3 data-slug="unslop">unslop</h3>
         <p>Cleans up technical prose, READMEs, notes, and PR descriptions by removing AI filler, hedging, and tics while preserving code, paths, and facts. Use it before publishing documentation, READMEs, or pull request descriptions.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use unslop. Edit this announcement for clarity. Preserve every command and version number.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Compare the before and after for changed facts, options and caveats. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/unslop/SKILL.md">Read the unslop procedure</a>.</p>
@@ -199,19 +199,19 @@
       <section data-entry="claim-calibrate">
         <h3 data-slug="claim-calibrate">claim-calibrate</h3>
         <p>Audits technical drafts, design docs, and summaries so every material claim stays at or below its supporting evidence layer. Use it before publishing incident reports, deployment claims, or architecture summaries.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use claim-calibrate. Check our release notes against the attached build log and deployment receipt.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The rewrite distinguishes a passing build from evidence of a running service. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/claim-calibrate/SKILL.md">Read the claim-calibrate procedure</a>.</p>
       </section>
 
-      <h2>4. Continuity, Handoffs, Privacy &amp; Teams (8 skills)</h2>
+      <h2>4. Continuity, handoffs, privacy &amp; teams (8 skills)</h2>
       <section data-entry="handoff">
         <h3 data-slug="handoff">handoff</h3>
         <p>Compacts the current thread into a structured handoff document so another AI provider or a new session can continue with the decisions and outstanding work in view. Use it when switching models (e.g., Claude to Codex), hitting context limits, or pausing for the day.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use handoff. Write a handoff for tomorrow’s session using the current branch and test output.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A new assistant can identify the last verified step, blocker and next command. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/handoff/SKILL.md">Read the handoff procedure</a>.</p>
@@ -219,8 +219,8 @@
       <section data-entry="compact-capsule">
         <h3 data-slug="compact-capsule">compact-capsule</h3>
         <p>Shortens a project record while preserving decisions, sources and unresolved blockers. Use it when <code>context.md</code> or a task capsule grows past its byte budget.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use compact-capsule. Shorten this task record to 2 KB. Preserve the decision, owner and source revision.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Measure the final bytes and compare all unresolved items with the original. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/compact-capsule/SKILL.md">Read the compact-capsule procedure</a>.</p>
@@ -228,8 +228,8 @@
       <section data-entry="unblock-handoff">
         <h3 data-slug="unblock-handoff">unblock-handoff</h3>
         <p>Tests permitted alternatives and records what another person or environment needs to continue a blocked task. Use it whenever an agent hits an environment, network, or permission blocker.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use unblock-handoff. The runner cannot access the test fixture. Check authorized alternatives and draft a handoff.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The packet lists attempts, the missing capability, bounded inputs and the expected return. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/unblock-handoff/SKILL.md">Read the unblock-handoff procedure</a>.</p>
@@ -237,8 +237,8 @@
       <section data-entry="objective">
         <h3 data-slug="objective">objective</h3>
         <p>Works toward a verifiable objective using a bounded command check (<code>wayslate goal</code>) with optional client stop-hook integration across any AI client. Use it for long-running tasks with an automated pass/fail verification command.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use objective. Use the existing booking test as the completion check. Stop after three failed attempts.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report includes the actual command result and distinguishes exhaustion from success. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/objective/SKILL.md">Read the objective procedure</a>.</p>
@@ -246,8 +246,8 @@
       <section data-entry="privacy-gate">
         <h3 data-slug="privacy-gate">privacy-gate</h3>
         <p>Runs pre-persistence privacy checks: typed privacy projection preserving provenance, multi-source protected-registry union, and secret scanning. Use it before publishing summaries, exporting shared packs, or committing to public repos.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use privacy-gate. Review this draft for sharing outside the team. Keep evidence IDs intact.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Protected paths are replaced, evidence remains traceable and uncertain fields are held back. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/privacy-gate/SKILL.md">Read the privacy-gate procedure</a>.</p>
@@ -255,8 +255,8 @@
       <section data-entry="cooperative-sync">
         <h3 data-slug="cooperative-sync">cooperative-sync</h3>
         <p>Runs read-only peer drift checks across user branches, verifies single-checkout and branch-ownership guards, and prepares exact-head handoffs. In multi-user Git team mode before branching, pushing, or requesting review.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use cooperative-sync. Check my branch for peer changes before review. Report conflicts without merging.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The comparison identifies branch owners, base revision and any unresolved drift. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/team/skills/cooperative-sync/SKILL.md">Read the cooperative-sync procedure</a>.</p>
@@ -264,8 +264,8 @@
       <section data-entry="workspace-hygiene">
         <h3 data-slug="workspace-hygiene">workspace-hygiene</h3>
         <p>Classifies dirty checkouts and temporary scratch before cleanup, promotes durable outputs with readback verification, and removes ephemeral worktrees safely. Use it at the end of a sprint or before cleaning up scratch directories and worktrees.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use workspace-hygiene. Inventory these temporary outputs. Identify which ones must survive cleanup. Do not delete anything.</code></pre>
         </div>
         <p><strong>Check the result.</strong> Each proposed removal has an owner and a verified destination for any durable result. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/workspace-hygiene/SKILL.md">Read the workspace-hygiene procedure</a>.</p>
@@ -273,19 +273,19 @@
       <section data-entry="rollout-upgrade">
         <h3 data-slug="rollout-upgrade">rollout-upgrade</h3>
         <p>Rolls out a new Wayslate release across registered consumer repositories using an adoption registry with allowlist, conflict detection, and per-repo merge policies. Use it when maintaining multiple repositories that consume Wayslate.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use rollout-upgrade. Preview this release against our registry. Flag repositories with local changes.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report separates exclusions, conflicts and eligible updates without pushing branches. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/rollout-upgrade/SKILL.md">Read the rollout-upgrade procedure</a>.</p>
       </section>
 
-      <h2>5. Self-Learning, Governance &amp; Orchestration (7 skills)</h2>
+      <h2>5. Self-learning, governance &amp; orchestration (7 skills)</h2>
       <section data-entry="learn">
         <h3 data-slug="learn">learn</h3>
         <p>Records reusable lessons from daily work into the secret-scanned inbox so future reviewers can decide which procedures need updating. Use it when closing a task, after fixing your own mistake, or after a user correction.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use learn. Capture why we checked the current schedule after a stale citation. Remove private details.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The inbox candidate records the observation, its cause and a reusable check. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/learn/SKILL.md">Read the learn procedure</a>.</p>
@@ -293,8 +293,8 @@
       <section data-entry="improve">
         <h3 data-slug="improve">improve</h3>
         <p>Distills lessons from <code>$WAYSLATE_HOME/learning/inbox/</code> into proposed patches for active skills and per-provider strength tables. Use it during a regular review to turn raw lessons into permanent skill upgrades.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use improve. Compare the last three schedule lessons and propose one change to the review skill.</code></pre>
         </div>
         <p><strong>Check the result.</strong> A reviewable patch addresses the repeated cause and explains how to test it. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/improve/SKILL.md">Read the improve procedure</a>.</p>
@@ -302,8 +302,8 @@
       <section data-entry="skill-forge">
         <h3 data-slug="skill-forge">skill-forge</h3>
         <p>Proactively learns, forges, improves, and manages reusable skills across any domain (software, finance, architecture, writing, personal workflows). Use it after the second successful run of a procedure and want to codify it.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use skill-forge. Turn these two successful monthly reconciliations into a reusable procedure.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The draft defines inputs, stopping conditions and how to verify that totals match. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/skill-forge/SKILL.md">Read the skill-forge procedure</a>.</p>
@@ -311,8 +311,8 @@
       <section data-entry="promotion-review">
         <h3 data-slug="promotion-review">promotion-review</h3>
         <p>Triages reusable learning and knowledge candidates with separate proposer and maintainer/steward views, checking novelty and scope before promotion. Use it in team mode when reviewing candidates in <code>learning/proposals/</code>.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use promotion-review. Review whether this naming convention belongs to one project or every team.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The recommendation names the intended scope, existing overlap and evidence for promotion. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/promotion-review/SKILL.md">Read the promotion-review procedure</a>.</p>
@@ -320,8 +320,8 @@
       <section data-entry="epistemic-reconcile">
         <h3 data-slug="epistemic-reconcile">epistemic-reconcile</h3>
         <p>Classifies human corrections, propagates invalidated premises across plans and claims, replays the next action, and detects recurring failure patterns. Use it when a user corrects a fundamental assumption mid-task.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use epistemic-reconcile. Correction: the client approved only the date. Revisit every task that assumed a venue.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The revised plan withdraws the venue claim and updates dependent actions. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/epistemic-reconcile/SKILL.md">Read the epistemic-reconcile procedure</a>.</p>
@@ -329,8 +329,8 @@
       <section data-entry="agent-retro">
         <h3 data-slug="agent-retro">agent-retro</h3>
         <p>Audits agent instructions (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, skills, and briefs) to remove duplicates, dead rules, and contradictions. Use it periodically to keep instruction files lean and conflict-free.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use agent-retro. Compare the project bootstrap and provider adapters for contradictory instructions.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The report identifies the conflicting lines, their owners and one place for each rule. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/agent-retro/SKILL.md">Read the agent-retro procedure</a>.</p>
@@ -338,8 +338,8 @@
       <section data-entry="providers">
         <h3 data-slug="providers">providers</h3>
         <p>Provides provider-neutral delegation and model-tier triage using your own measured setup in <code>$WAYSLATE_HOME/library.md</code> and <code>wayslate route-log</code> so tasks go to the right tier at the right cost. Use it before starting a non-trivial task or delegating work to another agent.</p>
-        <div class="code-block">
-          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy aria-live="polite">Copy</button></div>
+        <div class="code-block prompt-block">
+          <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use providers. Choose a provider for a read-only review given these data restrictions and budget.</code></pre>
         </div>
         <p><strong>Check the result.</strong> The choice accounts for data access, task risk, available tools and cost. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/providers/SKILL.md">Read the providers procedure</a>.</p>

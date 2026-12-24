@@ -2,6 +2,9 @@
 
 > Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.
 
+- **For:** People with long files and a small window, and people who build AI clients.
+- **You get:** The exact section you need, without sending the whole file.
+
 HTML page: `gen11-compiler.html`
 
 **Which part of this page do you need?**
@@ -12,16 +15,16 @@ HTML page: `gen11-compiler.html`
 
 ## 1. Context compiler, a Python library (`tools/context_compiler.py`)
 
-Specified in `core/CONTEXT_COMPILER.md`, the Adaptive Context Compiler is a deterministic Python module: a pure, side-effect-free context planner over host-bound snapshots (zero filesystem I/O, network calls, or subprocesses). It takes logical source handles (`scope`, `key`, `revision`, `sha256`) and compiles an immutable `ContextPlan`:
+Your client has many possible texts to send to a model, and a limited window. The context compiler decides which ones fit. You give it a list of sources (`scope`, `key`, `revision`, `sha256`) and a budget, and it returns a fixed plan, a `ContextPlan`. The same input always gives the same plan. It reads no files, uses no network and starts no other program. The full rules are in `core/CONTEXT_COMPILER.md`.
 
-- **Mandatory closure:** Closes `registry.kernel`, `intent.required`, and `explicit` modules in deterministic topological order. Any missing, stale, digest-mismatched, or out-of-scope required source fails closed with `status="BLOCKED"`.
-- **Atomic optional selection:** Optional dependency groups are evaluated atomically; if a group exceeds the budget or fails scope checks, the entire group is deferred with a diagnostic reason.
-- **Budget envelope:** Supports exact UTF-8 framed byte mode (`utf8-framed-v1`) or host-supplied token counters, bounded by local safety caps (`MAX_BYTES = 2,000,000`, `MAX_CONTEXT_BYTES = 8,000,000`).
-- **Contextual Rule Cards & Rules-Only Recovery:** Declarative `RuleCard` constraints are filtered by intent and ordered by `(priority, id)`. If mandatory context overflows the budget, the compiler still returns `BLOCKED` (`BUDGET_INSUFFICIENT`) and can render `recovery_rule_cards` via `materialize_recovery()` to guide narrowing without ever advancing a blocked operation.
+- **What must be there:** it takes the modules in `registry.kernel`, `intent.required` and `explicit`, with everything they depend on, always in the same order. If a required source is missing, old, changed or out of scope, it stops with `status="BLOCKED"`.
+- **What can wait:** optional modules come in groups. A group goes in whole or not at all, and the plan says why it was left out.
+- **The budget:** counted in exact UTF-8 bytes (`utf8-framed-v1`) or with your own token counter, under two safety limits (`MAX_BYTES = 2,000,000`, `MAX_CONTEXT_BYTES = 8,000,000`).
+- **Rules when nothing fits:** each `RuleCard` applies to certain intents, in the order `(priority, id)`. If the required text is larger than the budget, the answer is still `BLOCKED` (`BUDGET_INSUFFICIENT`). `materialize_recovery()` can then show the `recovery_rule_cards`, which help to narrow the request. They never let a blocked operation go on.
 
-## 2. Deterministic Markdown Slicing (`wayslate slice`)
+## 2. Deterministic Markdown slicing (`wayslate slice`)
 
-When working with long specs or on a 27B local model with a tight context window, never dump an entire file into the prompt. `wayslate slice` gives you a read-only outline first, then extracts exact literal sections or line ranges with SHA-256 digests. If `--max-bytes` is exceeded, it fails closed (exit code `3`) with a sub-outline instead of silently truncating:
+A long document can fill the window of a local model, even one of 27B, and bury the part that matters. Do not paste the whole file. `wayslate slice` first shows its outline and then gives you the exact text of a section or a range of lines, with a SHA-256 fingerprint. It never changes the file. If the text is larger than `--max-bytes`, it stops with exit code `3` and an outline of that part. It never cuts the text without telling you.
 
 ```text
 # 1. Inspect headings, line ranges, and byte sizes
@@ -38,4 +41,4 @@ wayslate slice docs/cli.md --section "Installation" --shallow --json
 
 ## 3. Context epochs, a Python library (`tools/context_epoch.py`)
 
-`tools/context_epoch.py` stamps active `WorkContext` snapshots with a monotonic `uint64` semantic epoch. Subagent outputs or stale chat summaries generated against an earlier epoch are flagged before they can overwrite newer decisions.
+When several agents work on one task, one can come back with an answer that rests on an old decision. `tools/context_epoch.py` gives each version of the shared state (`WorkContext`) a number that only grows, a `uint64` epoch. A result made from an earlier number is marked, so it cannot overwrite a newer decision.

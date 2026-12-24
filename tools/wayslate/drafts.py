@@ -1,7 +1,8 @@
 """Review a draft for terms a person or an audience must not see, without ever printing a term.
 
 Terms come from the merged hardening controls (personal and project). Matching folds case and accents and needs
-whole words. A hook may block a draft, but at most once per turn, so a reply is never held in a loop.
+whole words. Card numbers, private keys, tokens and literal passwords are found without any setup. A hook may block a
+draft, but at most once per turn, so a reply is never held in a loop.
 """
 import hashlib
 import json
@@ -48,9 +49,21 @@ def terms_for(project, audience, home=None):
     return sorted({*merged["deny_terms"], *merged["audience"].get(audience, [])}) if audience else merged["deny_terms"]
 
 
+def require_layer(project, audience):
+    """A file or audience a person named must exist: a typing mistake must not pass for a clean draft."""
+    if project is None:
+        return
+    if not Path(project).is_file():
+        raise ValueError("The --project file does not exist")
+    if audience and audience not in controls.effective(project)["audience"]:
+        raise ValueError("No controls define this --audience")
+
+
 def _read(args):
-    """Return (draft text, hook event or {})."""
-    raw = args.file.read_text(encoding="utf-8") if args.file else sys.stdin.read()
+    """Return (draft text, hook event or {}). Only standard input can carry an event; a file is always the draft."""
+    if args.file:
+        return args.file.read_text(encoding="utf-8"), {}
+    raw = sys.stdin.read()
     event = {}
     if raw.lstrip().startswith("{"):
         try:
@@ -110,23 +123,29 @@ def _already_blocked(event, text, home):
 
 def run(args):
     from .common import home
+    from .outputscan import builtin_hits  # that module imports this one
     from .standing_rules import nearest_workspace
     project = args.project
     if project is None:
         workspace = nearest_workspace(Path.cwd())
         project = workspace / "CONTEXT.toml" if workspace else None
     try:
+        require_layer(args.project, args.audience)
         terms = terms_for(project, args.audience)
         text, event = _read(args)
-        found = hits(text, terms) if terms else []
+        listed = hits(text, terms) if terms else []
+        secret = builtin_hits(text)
     except (ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
-    if not found:
+    if not listed and not secret:
         return 0
-    lines = sorted({n for _, n in found})
+    lines = sorted({n for _, n in listed + secret})
     shown = ", ".join(map(str, lines[:10])) + (" and more" if len(lines) > 10 else "")
-    reason = (f"{len(found)} forbidden term(s) found on line(s) {shown}"
+    parts = [f"{len(listed)} forbidden term(s)"] if listed else []
+    if secret:
+        parts.append(f"{len(secret)} secret or card value(s) ({', '.join(sorted({fp.split(':')[0] for fp, _ in secret}))})")
+    reason = (f"{' and '.join(parts)} found on line(s) {shown}"
               + (f" for audience {args.audience}" if args.audience else "")
               + ". Rephrase without them; do not repeat them.")
     if args.mode == "warn":

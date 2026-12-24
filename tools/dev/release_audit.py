@@ -10,7 +10,7 @@ Verifies deterministically from a repository checkout:
   5. All contracts/*.schema.json pass JSON Schema checks and README listing.
   6. Static site build check (`tools/site/build.py --check`) and `tools/manifest_check.py`.
   7. Ceilings on what a model reads first: the rules floor, the Lite bootstrap, the Portable starter, the Lite Web
-     prompt, and whole descriptions in SKILLS_INDEX.md.
+     prompt, and whole descriptions in SKILLS_INDEX.md and in the catalog's README.md.
 """
 from __future__ import annotations
 
@@ -49,6 +49,7 @@ PORTABLE_TURN_1_MAX_BYTES = 32_000
 LITE_WEB_PROMPT_MAX_BYTES = 10_000
 PORTABLE_STARTER_FILES = ["START_WITH_AI.md", "core/CORE_RULES.md", "SKILLS_INDEX.md"]
 RAW_FILE_RE = re.compile(r"https://raw\.githubusercontent\.com/RavenEibu/wayslate/v[^/\s]+/([\w./-]+)")
+CATALOG_README = "modules/skills-learning/catalog/README.md"
 SKILL_ROW_RE = re.compile(r"^\| `([^`]+)` \| (.*) \|$")
 
 
@@ -937,18 +938,19 @@ def _measure_floor(root: Path) -> dict[str, int]:
     return json.loads(res.stdout)
 
 
-def _skill_descriptions(root: Path) -> dict[str, str]:
-    """Map every name used in SKILLS_INDEX.md to the whole description in its SKILL.md."""
+def _skill_descriptions(root: Path) -> dict[str, dict[str, str]]:
+    """Map each generated list to the names it must hold, with the whole description from each SKILL.md."""
     tools_dir = str(ROOT / "tools")
     if tools_dir not in sys.path:
         sys.path.insert(0, tools_dir)
     from build_skills_index import _extract_meta  # noqa: PLC0415
 
-    found = dict(_extract_meta(path) for path in sorted(root.glob("modules/*/skills/*/SKILL.md")))
-    catalog = root / "modules" / "skills-learning" / "catalog"
-    for path in sorted((catalog / "wayslate").rglob("SKILL.md")):
-        found[path.parent.relative_to(catalog).as_posix()] = _extract_meta(path)[1]
-    return found
+    catalog = (root / CATALOG_README).parent
+    return {
+        "SKILLS_INDEX.md": dict(_extract_meta(path) for path in sorted(root.glob("modules/*/skills/*/SKILL.md"))),
+        CATALOG_README: {path.parent.relative_to(catalog).as_posix(): _extract_meta(path)[1]
+                         for path in sorted((catalog / "wayslate").rglob("SKILL.md"))},
+    }
 
 
 def check_ceilings(root: Path) -> dict[str, Any]:
@@ -985,21 +987,22 @@ def check_ceilings(root: Path) -> dict[str, Any]:
     except (OSError, UnicodeDecodeError) as exc:
         errors.append(f"could not measure the Portable starter: {exc}")
 
-    try:
-        index = (root / "SKILLS_INDEX.md").read_text(encoding="utf-8")
-        whole = _skill_descriptions(root)
-        rows = dict(match.groups() for match in map(SKILL_ROW_RE.match, index.splitlines()) if match)
-        described = {name: text for name, text in rows.items() if not name.endswith("/")}  # `pack/` rows hold counts
-        measured["SKILLS_INDEX.md descriptions"] = len(described)
+    for page, whole in _skill_descriptions(root).items():
+        try:
+            text = (root / page).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(f"could not check {page}: {exc}")
+            continue
+        rows = dict(match.groups() for match in map(SKILL_ROW_RE.match, text.splitlines()) if match)
+        described = {name: row for name, row in rows.items() if not name.endswith("/")}  # `pack/` rows hold counts
+        measured[f"{page} descriptions"] = len(described)
         for name in sorted(whole.keys() - described.keys()):
-            errors.append(f"SKILLS_INDEX.md does not list {name}")
-        for name, text in described.items():
+            errors.append(f"{page} does not list {name}")
+        for name, row in described.items():
             # A description may quote an ellipsis ("keep going until..."), so compare with the source, not only the end.
-            if text.endswith(("...", "\u2026")) or text != whole.get(name):
-                errors.append(f"SKILLS_INDEX.md has a truncated or outdated description for {name}; "
+            if row.endswith(("...", "\u2026")) or row != whole.get(name):
+                errors.append(f"{page} has a truncated or outdated description for {name}; "
                               "run tools/build_skills_index.py")
-    except (OSError, UnicodeDecodeError) as exc:
-        errors.append(f"could not check SKILLS_INDEX.md: {exc}")
 
     return {"name": "ceilings", "ok": not errors, "measured": measured, "errors": errors}
 

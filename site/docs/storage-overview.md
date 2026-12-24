@@ -1,12 +1,15 @@
 # Storage overview
 
-> Store Wayslate context, documents, spreadsheets, and rules in any storage backend your assistant can access.
+> Keep your context, documents, spreadsheets and rules in any storage your assistant can reach.
+
+- **For:** People deciding where their files should live.
+- **You get:** What works today, what needs your own connector, and how an edit gets approved.
 
 HTML page: `storage-overview.html`
 
-**ARCHITECTURAL PRINCIPLE // BYO-STORAGE**
+**Bring your own storage**
 
-Git is Wayslate’s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets plug into the same Wayslate core.
+Your files can stay where they are. Git is Wayslate’s reference backend for code and pull requests. Personal finance on Google Drive, CAD folders on a local NAS, Obsidian vaults, Dropbox, SharePoint, Notion, Confluence, Airtable, and S3 buckets work with the same files and rules.
 
 **Do you need this page?** With **Wayslate Portable**, your chat uses the storage tools it already has. **Wayslate Lite** works in a plain local folder. Connectors and their checks belong to **Wayslate Full**. The files are the same in all three.
 
@@ -14,7 +17,7 @@ Git is Wayslate’s reference backend for code and pull requests. Personal finan
 
 The Python `open_connector` function handles `local_fs`, `obsidian_vault` and checked-out `git` folders as local files. It also supports `nextcloud_webdav`. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.
 
-A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.
+A connector starts as a manifest, `storage-connector.json`: a small file that says where the files are, how changes get approved and how to notice that a file changed. A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.
 
 These drivers are hardened Python reference code, not a background sync service. No `wayslate` command writes through them. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
 
@@ -26,28 +29,28 @@ The receipt covers those exact proposal bytes, that target and its current revis
 
 ## Six connector primitives
 
-Every storage backend is declared with `contracts/storage-connector.schema.json` (`wayslate-storage-connector/v1`) and maps six deterministic operations:
+This part is for people who build a connector. Every manifest follows `contracts/storage-connector.schema.json` (`wayslate-storage-connector/v1`), and every connector provides the same six operations:
 
-| Primitive | Responsibility | Guarantee |
+| Operation | What it does | What it guarantees |
 | --- | --- | --- |
-| `list(root, filter)` | Enumerate declared surfaces within explicit bounds. | No unbounded whole-drive scans. |
-| `read(locator)` | Read Markdown or structured exports (CSV/Sheet view) with exact locator. | Citations include locator and revision token. |
-| `stat_revision(locator)` | Return backend revision token (`SHA`, `revisionId`, `ETag`, `sha256`). | Freshness gate blocks stale writes. |
-| `stage_proposal(proposal)` | Write candidate edits or lessons into a staging surface. | Live files stay untouched until approved. |
-| `commit_approved(id, rev)` | Apply a human-approved change with expected revision check and readback. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
-| `sync_cache(dir)` | Mirror read-only exports into `.wayslate-state/` for local FTS5 search. Needs `capabilities.offline_cache: true`. | Removes only unedited copies it made itself. |
+| `list(root, filter)` | Lists the places you declared, within limits you set. | It never scans a whole drive. |
+| `read(locator)` | Reads Markdown or an export (CSV or a view of a sheet) at an exact place. | A citation names the place and the revision. |
+| `stat_revision(locator)` | Tells which revision is current (`SHA`, `revisionId`, `ETag`, `sha256`). | A write based on an old revision is refused. |
+| `stage_proposal(proposal)` | Saves a suggested edit or lesson in a place for drafts. | Live files stay as they are until you approve. |
+| `commit_approved(id, rev)` | Applies a change that a person approved, after checking the revision, and reads it back. | It reports only what it could verify (`CLAIM_STRENGTH <= EVIDENCE_STRENGTH`). |
+| `sync_cache(dir)` | Copies read-only exports into `.wayslate-state/` for local FTS5 search. Needs `capabilities.offline_cache: true`. | It removes only the copies it made itself and nobody edited. |
 
 ## MCP convergence and storage analogues
 
-Many modern AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) support the **Model Context Protocol (MCP)** alongside local filesystem tools (exact transport and authentication depend on the client and connector). Wayslate uses those existing connectors instead of bundling custom cloud SDKs. Any storage works as long as it maps these workspace roles:
+Many AI clients (OpenCode, GitHub Copilot, OpenRouter agents, web/desktop chats, IDE assistants, and local MCP hosts) can already reach your storage through the **Model Context Protocol (MCP)** or through local file tools. The details depend on the client and the connector. Wayslate uses those connectors and adds none of its own for each cloud. Any storage works if it can play these five roles:
 
-| Wayslate Surface | Git (Reference) | Cloud Drives (Drive / Dropbox / SharePoint) | Wikis (Notion / Confluence) | Tables (Airtable) |
+| Role | Git (reference) | Cloud drives (Drive / Dropbox / SharePoint) | Wikis (Notion / Confluence) | Tables (Airtable) |
 | --- | --- | --- | --- | --- |
-| **Entry** | `AI_BOOTSTRAP.md` | `AI_BOOTSTRAP.md` / pinned Doc | Pinned root page | `meta` table |
-| **Router** | `CONTEXT.toml` | Folder index / `CONTEXT.toml` | Root database / page tree | Registry table |
-| **Freshness** | `git_commit_sha` | `drive_revision_id` / `ETag` | `wiki_page_version` | `record_modified_time` |
-| **Staging** | Branch + PR / `proposals/` | `proposals/` folder or draft copy | Draft page (`Candidate`) | `proposals` table |
-| **Human apply** | Merge PR / `wayslate apply` | Accept or move into live file | Flip `Candidate → Canonical` | Approve row to live table |
+| **Entry**<br>What an AI reads first | `AI_BOOTSTRAP.md` | `AI_BOOTSTRAP.md` / pinned Doc | Pinned root page | `meta` table |
+| **Router**<br>The map of projects | `CONTEXT.toml` | Folder index / `CONTEXT.toml` | Root database / page tree | Registry table |
+| **Freshness**<br>How to notice a change | `git_commit_sha` | `drive_revision_id` / `ETag` | `wiki_page_version` | `record_modified_time` |
+| **Staging**<br>Where drafts wait | Branch + PR / `proposals/` | `proposals/` folder or draft copy | Draft page (`Candidate`) | `proposals` table |
+| **Human apply**<br>How you accept one | Merge PR / `wayslate apply` | Accept or move into live file | Flip `Candidate → Canonical` | Approve row to live table |
 
 ## Standard connector bindings
 

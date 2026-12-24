@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html">
   <link rel="alternate" type="text/markdown" href="new-to-wayslate.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="New to AI? How Wayslate grows with you: Wayslate Docs">
+  <meta property="og:description" content="What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,230 +46,233 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-the-idea-in-one-minute" data-toc="sec-the-idea-in-one-minute">The idea in one minute</a></li>
+          <li><a href="#sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant" data-toc="sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant">What to expect: Day 1 is the foundation, not the finished assistant</a></li>
+          <li><a href="#sec-the-four-building-blocks-in-plain-language" data-toc="sec-the-four-building-blocks-in-plain-language">Three pieces and a waiting room</a></li>
+          <li><a href="#sec-what-runs-on-its-own-vs-what-always-waits-for-you" data-toc="sec-what-runs-on-its-own-vs-what-always-waits-for-you">What runs on its own vs. what always waits for you</a></li>
+          <li><a href="#sec-how-to-talk-to-your-assistant-everyday-phrases" data-toc="sec-how-to-talk-to-your-assistant-everyday-phrases">How to talk to your assistant (everyday phrases)</a></li>
+          <li><a href="#sec-when-it-forgets-or-gets-it-wrong" data-toc="sec-when-it-forgets-or-gets-it-wrong">When it forgets or gets it wrong</a></li>
+          <li><a href="#sec-fast-learning-without-tedium" data-toc="sec-fast-learning-without-tedium">Fast learning without tedium</a></li>
+          <li><a href="#sec-when-you-want-more" data-toc="sec-when-you-want-more">When you want more</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate" class="active" aria-current="page">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate" aria-current="page">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">New to AI? How Wayslate grows with you</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-start">Start here</a></li>
+          <li aria-current="page">New to AI? Start here</li>
+        </ol>
+      </nav>
+      <h1>New to AI? How Wayslate grows with you</h1>
       <p class="doc-lead">What to expect on Day 1 and later, the three pieces to remember, what always waits for your yes, and everyday phrases for any AI.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="new-to-wayslate.md">Read as Markdown (.md)</a></p>
+      <dl class="page-facts"><div><dt>For</dt><dd>Anyone new to AI tools or new to Wayslate. No technical knowledge needed.</dd></div><div><dt>You get</dt><dd>A clear picture of what Wayslate does, and phrases you can use today.</dd></div><div><dt>You need</dt><dd>About five minutes.</dd></div></dl>
+      <p class="page-tools"><a href="new-to-wayslate.md">Read as Markdown (.md)</a><button type="button" data-copy-page="new-to-wayslate.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
 <div class="callout">
         <div class="callout-title">Pick your starting point</div>
         <ul>
           <li><strong>Never used AI tools before?</strong> Read this page first. It takes about five minutes and needs no technical knowledge.</li>
-          <li><strong>Ready to try it in a chat, with nothing to install?</strong> Go to <a class="inline-link" href="start-with-ai.html">Get started in a chat</a>.</li>
-          <li><strong>Using a terminal, a code editor or a shared team repository?</strong> Go to <a class="inline-link" href="quickstart.html">CLI quickstart</a> or <a class="inline-link" href="team-mode.html">Working with a team</a>.</li>
+          <li><strong>Ready to try it in a chat, with nothing to install?</strong> Go to <a href="start-with-ai.html">Get started in a chat</a>.</li>
+          <li><strong>Using a terminal, a code editor or a shared team repository?</strong> Go to <a href="quickstart.html">CLI quickstart</a> or <a href="team-mode.html">Working with a team</a>.</li>
         </ul>
       </div>
 
-      <h2 id="sec-the-idea-in-one-minute">The idea in one minute</h2>
+      <h2 id="sec-the-idea-in-one-minute">The idea in one minute <a class="anchor" href="#sec-the-idea-in-one-minute" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>A new AI chat usually starts from zero. It does not know what you decided yesterday or how you like things done, and what one app remembers stays inside that app.</p>
       <p>Wayslate keeps that knowledge in a few files in <strong>your own folder</strong>. Any assistant you give access to that folder can read them before it starts. You can change chats, apps or AI companies and carry on from the same place.</p>
       <p>When we say that Wayslate <strong>learns</strong>, we mean that it saves short lines of text you approved. It does not train an AI model, and you can delete any line.</p>
 
-      <h2 id="sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant">What to expect: Day 1 is the foundation, not the finished assistant</h2>
+      <h2 id="sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant">What to expect: Day 1 is the foundation, not the finished assistant <a class="anchor" href="#sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Wayslate is <strong>not</strong> a magic app that already knows how you work. On Day 1 you get a tidy folder, safety rules and a place to record where you left off. The assistant does not know your style or your routines yet, so you will still correct it, like in any chat.</p>
       <p>The difference is what happens to each correction:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th></th><th>Ordinary chat</th><th>With Wayslate</th></tr></thead>
-          <tbody>
-            <tr><td><strong>You say</strong></td><td>&ldquo;Give me a hint before the answer.&rdquo;</td><td>&ldquo;Give me a hint before the answer.&rdquo;</td></tr>
-            <tr><td><strong>Right now</strong></td><td>It gives you a hint.</td><td>It gives you a hint, then asks: &ldquo;Save this as a rule: always give one hint before the full answer? Save, tweak or skip?&rdquo;</td></tr>
-            <tr><td><strong>Next week, in a new chat</strong></td><td>You explain it again.</td><td>It reads your rule and starts with a hint.</td></tr>
-            <tr><td><strong>In a different AI app</strong></td><td>You explain it again.</td><td>Same folder, same rule, same behavior.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The same correction in an ordinary chat and with Wayslate</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Moment</th><th scope="col" role="columnheader">Ordinary chat</th><th scope="col" role="columnheader">With Wayslate</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>You say</strong></th><td role="cell" data-label="Ordinary chat">&ldquo;Give me a hint before the answer.&rdquo;</td><td role="cell" data-label="With Wayslate">&ldquo;Give me a hint before the answer.&rdquo;</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Right now</strong></th><td role="cell" data-label="Ordinary chat">It gives you a hint.</td><td role="cell" data-label="With Wayslate">It gives you a hint, then asks: &ldquo;Save this as a rule: always give one hint before the full answer? Save, tweak or skip?&rdquo;</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Next week, in a new chat</strong></th><td role="cell" data-label="Ordinary chat">You explain it again.</td><td role="cell" data-label="With Wayslate">It reads your rule and starts with a hint.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>In a different AI app</strong></th><td role="cell" data-label="Ordinary chat">You explain it again.</td><td role="cell" data-label="With Wayslate">Same folder, same rule, same behavior.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>One saved correction is a small win. The payoff comes from adding them up:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Stage</th><th>What it feels like</th><th>What changed in your folder</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Day 1</strong></td><td>You explain what you want and correct mistakes, like in any chat.</td><td>Safety rules are in place and today&rsquo;s decisions are in <code>CONTEXT</code>. You can answer three optional questions for a head start.</td></tr>
-            <tr><td><strong>Week 1</strong></td><td>New chats pick up where you left off. No pasting old conversations.</td><td>Your first approved preferences are in <code>RULES</code>, ready for any assistant.</td></tr>
-            <tr><td><strong>Month 1</strong></td><td>You ask for a result (&ldquo;close March expenses&rdquo;) and the assistant follows your checklist.</td><td>Tasks you repeat have become <code>SKILLS</code> you approved. You decide, it does the steps.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">What to expect on Day 1, Week 1 and Month 1</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Stage</th><th scope="col" role="columnheader">What it feels like</th><th scope="col" role="columnheader">What changed in your folder</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Day 1</strong></th><td role="cell" data-label="What it feels like">You explain what you want and correct mistakes, like in any chat.</td><td role="cell" data-label="What changed in your folder">Safety rules are in place and today&rsquo;s decisions are in <code>CONTEXT</code>. You can answer three optional questions for a head start.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Week 1</strong></th><td role="cell" data-label="What it feels like">New chats pick up where you left off. No pasting old conversations.</td><td role="cell" data-label="What changed in your folder">Your first approved preferences are in <code>RULES</code>, ready for any assistant.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Month 1</strong></th><td role="cell" data-label="What it feels like">You ask for a result (&ldquo;close March expenses&rdquo;) and the assistant follows your checklist.</td><td role="cell" data-label="What changed in your folder">Tasks you repeat have become <code>SKILLS</code> you approved. You decide, it does the steps.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-the-four-building-blocks-in-plain-language" data-slug="the-four-building-blocks-in-plain-language">Three pieces and a waiting room</h2>
+      <h2 id="sec-the-four-building-blocks-in-plain-language" data-slug="the-four-building-blocks-in-plain-language">Three pieces and a waiting room <a class="anchor" href="#sec-the-four-building-blocks-in-plain-language" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>It works the same in Google Drive, Notion, a folder on your computer or a code repository. There are three pieces to remember, plus a place where drafts wait for you:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Piece</th><th>In plain words</th><th>When it changes</th><th>Examples</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Context</strong> (<code>CONTEXT</code>)</td><td><em>&ldquo;Where we left off&rdquo;</em>: the goal, what was decided, what is open and the next step.</td><td>By itself after real progress. Simple questions leave it alone.</td><td>&ldquo;Hall booked for Friday. Next: choose a caterer.&rdquo;</td></tr>
-            <tr><td><strong>Rules</strong> (<code>RULES</code>)</td><td><em>&ldquo;How I always want you to work&rdquo;</em>: preferences and limits for every chat.</td><td>Only when you say yes.</td><td>&ldquo;Use metric units.&rdquo; &ldquo;Never edit the original spreadsheet.&rdquo;</td></tr>
-            <tr><td><strong>Skills</strong> (<code>SKILLS</code>)</td><td><em>&ldquo;How to repeat a task step by step&rdquo;</em>: recipes used only when that task comes up.</td><td>Only when you say yes. The assistant offers one when you repeat a task.</td><td>&ldquo;Monthly budget check&rdquo;, &ldquo;Scale a baking recipe&rdquo;.</td></tr>
-            <tr><td><strong>Proposals</strong> (<code>PROPOSALS</code>)</td><td><em>&ldquo;Drafts waiting for your yes or no&rdquo;</em>: suggested changes to files that matter.</td><td>Whenever something needs your decision.</td><td>&ldquo;Move 40 from travel to food?&rdquo;</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">The three pieces and the waiting room</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Piece</th><th scope="col" role="columnheader">In plain words</th><th scope="col" role="columnheader">When it changes</th><th scope="col" role="columnheader">Examples</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Context</strong> (<code>CONTEXT</code>)</th><td role="cell" data-label="In plain words"><em>&ldquo;Where we left off&rdquo;</em>: the goal, what was decided, what is open and the next step.</td><td role="cell" data-label="When it changes">By itself after real progress. Simple questions leave it alone.</td><td role="cell" data-label="Examples">&ldquo;Hall booked for Friday. Next: choose a caterer.&rdquo;</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Rules</strong> (<code>RULES</code>)</th><td role="cell" data-label="In plain words"><em>&ldquo;How I always want you to work&rdquo;</em>: preferences and limits for every chat.</td><td role="cell" data-label="When it changes">Only when you say yes.</td><td role="cell" data-label="Examples">&ldquo;Use metric units.&rdquo; &ldquo;Never edit the original spreadsheet.&rdquo;</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Skills</strong> (<code>SKILLS</code>)</th><td role="cell" data-label="In plain words"><em>&ldquo;How to repeat a task step by step&rdquo;</em>: recipes used only when that task comes up.</td><td role="cell" data-label="When it changes">Only when you say yes. The assistant offers one when you repeat a task.</td><td role="cell" data-label="Examples">&ldquo;Monthly budget check&rdquo;, &ldquo;Scale a baking recipe&rdquo;.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Proposals</strong> (<code>PROPOSALS</code>)</th><td role="cell" data-label="In plain words"><em>&ldquo;Drafts waiting for your yes or no&rdquo;</em>: suggested changes to files that matter.</td><td role="cell" data-label="When it changes">Whenever something needs your decision.</td><td role="cell" data-label="Examples">&ldquo;Move 40 from travel to food?&rdquo;</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p><strong>Rule or skill?</strong> If it applies to <em>every</em> conversation (&ldquo;keep replies short&rdquo;), it is a <strong>rule</strong>. If it is a recipe for <em>one kind of job</em> (&ldquo;how we check the monthly statement&rdquo;), it is a <strong>skill</strong>.</p>
       <p>You will also see a file called <code>AI_BOOTSTRAP</code>. It is the front door: it tells any assistant what to read first. You rarely need to open it.</p>
 
-      <h2 id="sec-what-runs-on-its-own-vs-what-always-waits-for-you">What runs on its own vs. what always waits for you</h2>
+      <h2 id="sec-what-runs-on-its-own-vs-what-always-waits-for-you">What runs on its own vs. what always waits for you <a class="anchor" href="#sec-what-runs-on-its-own-vs-what-always-waits-for-you" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>The assistant takes the initiative <strong>during your chats</strong>. Nothing runs in the background after you close them.</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Automatic, during your chat</th><th>Always waits for your &ldquo;yes&rdquo;</th></tr></thead>
-          <tbody>
-            <tr><td>Reading your rules and context when a chat starts.</td><td>Adding, changing or deleting a rule.</td></tr>
-            <tr><td>Replying in your language, in everyday words.</td><td>Creating, changing or retiring a skill.</td></tr>
-            <tr><td>Updating <code>CONTEXT</code> after a decision or a finished step.</td><td>Editing your live documents, spreadsheets or code.</td></tr>
-            <tr><td>Noticing a correction or a repeated task and drafting a short proposal.</td><td>Changing anything shared with other people.</td></tr>
+      <div class="doc-table-wrap" data-plain role="region" aria-labelledby="table-4" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-4">What is automatic and what waits for your yes</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Automatic, during your chat</th><th scope="col" role="columnheader">Always waits for your &ldquo;yes&rdquo;</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><td role="cell" data-label="Automatic, during your chat">Reading your rules and context when a chat starts.</td><td role="cell" data-label="Always waits for your “yes”">Adding, changing or deleting a rule.</td></tr>
+            <tr role="row"><td role="cell" data-label="Automatic, during your chat">Replying in your language, in everyday words.</td><td role="cell" data-label="Always waits for your “yes”">Creating, changing or retiring a skill.</td></tr>
+            <tr role="row"><td role="cell" data-label="Automatic, during your chat">Updating <code>CONTEXT</code> after a decision or a finished step.</td><td role="cell" data-label="Always waits for your “yes”">Editing your live documents, spreadsheets or code.</td></tr>
+            <tr role="row"><td role="cell" data-label="Automatic, during your chat">Noticing a correction or a repeated task and drafting a short proposal.</td><td role="cell" data-label="Always waits for your “yes”">Changing anything shared with other people.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>Some chats cannot write to your folder. In that case the assistant gives you the exact text to copy and save yourself.</p>
 
-      <h2 id="sec-how-to-talk-to-your-assistant-everyday-phrases">How to talk to your assistant (everyday phrases)</h2>
+      <h2 id="sec-how-to-talk-to-your-assistant-everyday-phrases">How to talk to your assistant (everyday phrases) <a class="anchor" href="#sec-how-to-talk-to-your-assistant-everyday-phrases" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>There are no commands to memorize. Short phrases in your own words are enough, in any language:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>You say</th><th>What should happen</th></tr></thead>
-          <tbody>
-            <tr><td>&ldquo;Check where we left off.&rdquo;</td><td>It reads <code>CONTEXT</code> and tells you the last decision and the next step.</td></tr>
-            <tr><td>&ldquo;Save this as a rule.&rdquo;</td><td>It shows you one short line, saves it after your yes and shows you the result.</td></tr>
-            <tr><td>&ldquo;Turn this into a skill.&rdquo;</td><td>It drafts the steps and the final check for you to approve.</td></tr>
-            <tr><td>&ldquo;Audit this before we ship.&rdquo;</td><td>It looks for broken promises and shows the evidence. It changes nothing.</td></tr>
-            <tr><td>&ldquo;Which rules and skills are active?&rdquo;</td><td>It lists them in plain language.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-5" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-5">Everyday phrases and what should happen</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">You say</th><th scope="col" role="columnheader">What should happen</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader">&ldquo;Check where we left off.&rdquo;</th><td role="cell">It reads <code>CONTEXT</code> and tells you the last decision and the next step.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">&ldquo;Save this as a rule.&rdquo;</th><td role="cell">It shows you one short line, saves it after your yes and shows you the result.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">&ldquo;Turn this into a skill.&rdquo;</th><td role="cell">It drafts the steps and the final check for you to approve.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">&ldquo;Audit this before we ship.&rdquo;</th><td role="cell">It looks for broken promises and shows the evidence. It changes nothing.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">&ldquo;Which rules and skills are active?&rdquo;</th><td role="cell">It lists them in plain language.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>For a more complete result, copy one of these and change the details:</p>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>1. Save a standing rule</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Save this as a rule in RULES: always give me one short hint before showing the full answer, and show me the exact line you saved.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>1. Save a standing rule</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 1. Save a standing rule">Copy</button></div><pre tabindex="0" role="group" aria-label="1. Save a standing rule" data-scroller><code>Save this as a rule in RULES: always give me one short hint before showing the full answer, and show me the exact line you saved.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>2. Turn a repeated routine into a skill</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>We do this monthly check the same way every time. Draft a short reusable skill for SKILLS with the steps and checks, and let me approve it before saving.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>2. Turn a repeated routine into a skill</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 2. Turn a repeated routine into a skill">Copy</button></div><pre tabindex="0" role="group" aria-label="2. Turn a repeated routine into a skill" data-scroller><code>We do this monthly check the same way every time. Draft a short reusable skill for SKILLS with the steps and checks, and let me approve it before saving.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>3. Correct a mistake so it sticks</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>That is wrong because we only use metric measurements here. Fix this answer and propose one short rule so it does not happen again.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>3. Correct a mistake so it sticks</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 3. Correct a mistake so it sticks">Copy</button></div><pre tabindex="0" role="group" aria-label="3. Correct a mistake so it sticks" data-scroller><code>That is wrong because we only use metric measurements here. Fix this answer and propose one short rule so it does not happen again.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>4. See what the assistant currently remembers</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Summarize the active rules in RULES, the saved skills in SKILLS, and the current next step in CONTEXT in plain language.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>4. See what the assistant currently remembers</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 4. See what the assistant currently remembers">Copy</button></div><pre tabindex="0" role="group" aria-label="4. See what the assistant currently remembers" data-scroller><code>Summarize the active rules in RULES, the saved skills in SKILLS, and the current next step in CONTEXT in plain language.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>5. Run a saved skill</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Run our monthly budget check skill on the March statement and list anything that needs my decision one item at a time.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>5. Run a saved skill</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 5. Run a saved skill">Copy</button></div><pre tabindex="0" role="group" aria-label="5. Run a saved skill" data-scroller><code>Run our monthly budget check skill on the March statement and list anything that needs my decision one item at a time.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>6. Check something important without changing it</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Audit this event plan before we send it. Do not change anything. List each promise it makes, whether it holds, and the evidence.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>6. Check something important without changing it</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 6. Check something important without changing it">Copy</button></div><pre tabindex="0" role="group" aria-label="6. Check something important without changing it" data-scroller><code>Audit this event plan before we send it. Do not change anything. List each promise it makes, whether it holds, and the evidence.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>7. Resume tomorrow in a fresh chat or another AI</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. Tell me where we left off and the next step.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>7. Resume tomorrow in a fresh chat or another AI</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 7. Resume tomorrow in a fresh chat or another AI">Copy</button></div><pre tabindex="0" role="group" aria-label="7. Resume tomorrow in a fresh chat or another AI" data-scroller><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. Tell me where we left off and the next step.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>8. Wrap up a session</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Update CONTEXT with what we decided today. If we hit any preference or repeated routine worth saving, show them in one short list so I can say save, tweak, or skip.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>8. Wrap up a session</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 8. Wrap up a session">Copy</button></div><pre tabindex="0" role="group" aria-label="8. Wrap up a session" data-scroller><code>Update CONTEXT with what we decided today. If we hit any preference or repeated routine worth saving, show them in one short list so I can say save, tweak, or skip.</code></pre>
       </div>
 
-      <div class="code-block prompt-block">
-        <div class="code-head"><span>9. Ask for simpler words</span><button class="copy-mini" data-copy aria-live="polite">Copy prompt</button></div>
-        <pre><code>Explain that in plain everyday words without technical jargon.</code></pre>
+      <div class="code-block prompt-block"><div class="code-head"><span>9. Ask for simpler words</span><button type="button" class="copy-mini" data-copy aria-label="Copy: 9. Ask for simpler words">Copy</button></div><pre tabindex="0" role="group" aria-label="9. Ask for simpler words" data-scroller><code>Explain that in plain everyday words without technical jargon.</code></pre>
       </div>
 
-      <h2 id="sec-when-it-forgets-or-gets-it-wrong">When it forgets or gets it wrong</h2>
+      <h2 id="sec-when-it-forgets-or-gets-it-wrong">When it forgets or gets it wrong <a class="anchor" href="#sec-when-it-forgets-or-gets-it-wrong" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Rules guide an assistant. They do not control it, and long chats can lose track of them. Three habits help:</p>
       <ul>
         <li>Say <em>&ldquo;Check RULES and try again.&rdquo;</em></li>
@@ -269,7 +280,7 @@
         <li>Start a fresh chat when the current one gets long. Your folder carries the memory, so you lose nothing that was saved.</li>
       </ul>
 
-      <h2 id="sec-fast-learning-without-tedium">Fast learning without tedium</h2>
+      <h2 id="sec-fast-learning-without-tedium">Fast learning without tedium <a class="anchor" href="#sec-fast-learning-without-tedium" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Teaching your workspace should take seconds:</p>
       <ul>
         <li><strong>An optional one-minute head start:</strong> after setup, tell the assistant how short or detailed you like answers, what it must never edit without asking, and one task you repeat often. In a shared team workspace, your personal style stays in your private space.</li>
@@ -277,82 +288,89 @@
         <li><strong>One list at the end:</strong> small lessons wait until the task is done and arrive together. Waiting delays the draft. It never skips your approval.</li>
       </ul>
 
-      <h2 id="sec-when-you-want-more">When you want more</h2>
+      <h2 id="sec-when-you-want-more">When you want more <a class="anchor" href="#sec-when-you-want-more" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>What this page describes needs only a chat and a folder. If you want more later, there are two separate choices. All of them use the same files, so you can change your mind:</p>
       <ul>
         <li><strong>Size:</strong> <strong>Lite</strong> is four short files for one person or a small model. <strong>Full</strong> is for several projects and teams.</li>
         <li><strong>How you run it:</strong> in a <strong>chat</strong>, as on this page; <strong>portable</strong>, with the single file <code>wayslate.pyz</code> and nothing to install; or <strong>installed</strong>, as a command in your terminal.</li>
       </ul>
-      <p><a class="inline-link" href="quickstart.html#sec-choose-a-profile">Compare the options</a>.</p>
-      <p>Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the <strong>same folder</strong>. Your <code>CONTEXT</code>, rules, skills and proposals stay where they are. See <a class="inline-link" href="quickstart.html">CLI quickstart</a>, or <a class="inline-link" href="learning.html">how lessons become rules</a> for the full picture.</p>
+      <p><a href="quickstart.html#sec-choose-a-profile">Compare the options</a>.</p>
+      <p>Chat and folder are enough for everyday use. If you later want offline search with citations or automatic checks, the optional command-line tools work on the <strong>same folder</strong>. Your <code>CONTEXT</code>, rules, skills and proposals stay where they are. See <a href="quickstart.html">CLI quickstart</a>, or <a href="learning.html">how lessons become rules</a> for the full picture.</p>
 
-      <nav class="pager" aria-label="Page navigation">
-        <div></div>
-        <a class="pager-card next" href="start-with-ai.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Get started in a chat</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/new-to-wayslate.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-next" rel="next" href="choose-your-setup.html"><span>Next</span> Choose your setup</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-the-idea-in-one-minute" class="" data-toc="sec-the-idea-in-one-minute">The idea in one minute</a></li>
-        <li><a href="#sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant" class="" data-toc="sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant">What to expect: Day 1 is the foundation, not the finished assistant</a></li>
-        <li><a href="#sec-the-four-building-blocks-in-plain-language" class="" data-toc="sec-the-four-building-blocks-in-plain-language">Three pieces and a waiting room</a></li>
-        <li><a href="#sec-what-runs-on-its-own-vs-what-always-waits-for-you" class="" data-toc="sec-what-runs-on-its-own-vs-what-always-waits-for-you">What runs on its own vs. what always waits for you</a></li>
-        <li><a href="#sec-how-to-talk-to-your-assistant-everyday-phrases" class="" data-toc="sec-how-to-talk-to-your-assistant-everyday-phrases">How to talk to your assistant (everyday phrases)</a></li>
-        <li><a href="#sec-when-it-forgets-or-gets-it-wrong" class="" data-toc="sec-when-it-forgets-or-gets-it-wrong">When it forgets or gets it wrong</a></li>
-        <li><a href="#sec-fast-learning-without-tedium" class="" data-toc="sec-fast-learning-without-tedium">Fast learning without tedium</a></li>
-        <li><a href="#sec-when-you-want-more" class="" data-toc="sec-when-you-want-more">When you want more</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-the-idea-in-one-minute" data-toc="sec-the-idea-in-one-minute">The idea in one minute</a></li>
+          <li><a href="#sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant" data-toc="sec-what-to-expect-day-1-is-the-foundation-not-the-finished-assistant">What to expect: Day 1 is the foundation, not the finished assistant</a></li>
+          <li><a href="#sec-the-four-building-blocks-in-plain-language" data-toc="sec-the-four-building-blocks-in-plain-language">Three pieces and a waiting room</a></li>
+          <li><a href="#sec-what-runs-on-its-own-vs-what-always-waits-for-you" data-toc="sec-what-runs-on-its-own-vs-what-always-waits-for-you">What runs on its own vs. what always waits for you</a></li>
+          <li><a href="#sec-how-to-talk-to-your-assistant-everyday-phrases" data-toc="sec-how-to-talk-to-your-assistant-everyday-phrases">How to talk to your assistant (everyday phrases)</a></li>
+          <li><a href="#sec-when-it-forgets-or-gets-it-wrong" data-toc="sec-when-it-forgets-or-gets-it-wrong">When it forgets or gets it wrong</a></li>
+          <li><a href="#sec-fast-learning-without-tedium" data-toc="sec-fast-learning-without-tedium">Fast learning without tedium</a></li>
+          <li><a href="#sec-when-you-want-more" data-toc="sec-when-you-want-more">When you want more</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

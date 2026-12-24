@@ -259,7 +259,7 @@ wayslate sync --rules --dry-run
 
 ## Manage skills
 
-- `wayslate skills list [--catalog]` lists active skills and optionally the catalog.
+- `wayslate skills list [--catalog]` lists active skills and optionally the [catalog](../modules/skills-learning/catalog/README.md).
 - `wayslate skills usage [--days N]` counts skill use in recent JSONL session logs from the active clients: skill calls, slash commands and tool calls that read a `SKILL.md`. A skill that is only named, for example in a listing, a diff or a search result, is a mention. Mentions are shown apart and not counted. It selects files by modification time, so it can count older entries from recently updated logs. The counts are approximate. The report names every active client without logs (`not instrumented for <provider>`). Do not retire a skill because of a zero in that case.
 - `wayslate skills activate CATALOG_PATH [--name NAME]` proposes copying a catalog skill to `skills/`. Reactivating from `catalog/retired/` proposes a move.
 - `wayslate skills install DIRECTORY [--name NAME]` proposes importing a local directory containing `SKILL.md`. Review the source and any bundled scripts.
@@ -298,7 +298,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. [Configuration, updates, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -342,7 +342,10 @@ wayslate doctor . --home-dir ~/custom-wayslate --json
 **Does the first read fit your model?** Declare the window once, in tokens, in the workspace's `CONTEXT.toml` or in
 `config/model.toml` of your Wayslate home, and `doctor` says whether the files an assistant reads on entry take at most
 a quarter of it (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`, with the next step: trim the files, or create a new Lite
-folder, because a Full one cannot become Lite). Wayslate never guesses the model: with no declaration, it says nothing.
+folder, because a Full one cannot become Lite). It counts `AI_BOOTSTRAP.md`, `CONTEXT.toml`, the rules and the context
+file and, in Full, also `rules/core.md` and `rules/user.md` of your home. This is a measure of size, not of how capable the
+model is, and what MCP tools or `ask` add comes on top. Wayslate never guesses the model: with no declaration, it says
+nothing.
 
 ```toml
 [model]
@@ -378,7 +381,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.23.1 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.24.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
@@ -410,7 +413,8 @@ deny_terms = ["internal-codename"]
 ```
 
 `wayslate rules review-draft [--audience NAME] [--file FILE]` reads a draft (or a client's stop-hook event on
-standard input) and reports how many forbidden terms it holds and on which lines, without printing them.
+standard input) and reports how many forbidden terms it holds and on which lines, without printing them. It also finds
+the built-in list below, with or without terms. `--file` is always read as the draft, even when it holds JSON.
 Matching ignores case and accents and needs whole words, so a term does not fire inside another word. In a hook,
 `--format claude|codex|gemini-cli|antigravity` prints that client's block decision, and a draft is blocked at
 most once per turn: the second time it only warns. `--mode warn` never blocks.
@@ -424,11 +428,23 @@ built-in list that applies even when you have no terms:
 - `private-key`: the first line of a private key.
 - `secret-token`: a token whose prefix names its issuer (GitHub, GitLab, AWS, OpenAI, Anthropic, Stripe, Slack, Google,
   Hugging Face). Ordinary code such as `token = read()` passes. This is not a full secret scanner.
+- `secret-value`: a literal value of 8 or more characters, with letters and digits, right after a name such as `password`,
+  `passphrase`, `contraseña`, `api_key`, `access_key` or `client_secret`. `password = read_password()`, a variable and a
+  password in the middle of a sentence pass.
+
+With `--text` or `--message`, `--identifiers` also reports each email, IP address, numeric date and long number. It is for
+a document that must not identify anyone. It finds shapes, not names, and flags harmless numbers too.
 
 It exits 1 and reports the kind, the line and a fingerprint, and never the term or the value (a file name that holds one
 is withheld too). A card number can be guessed back from a plain hash, so the fingerprints of the built-in list change on
 every run: use them to tell values apart inside one report. Published test card numbers are reported as well, and so can
-be a row of four-digit numbers with single spaces between them. Removed lines do not count. With `--if-enabled` it does nothing unless `scan_output` is on in your controls, which is how the
+be a row of four-digit numbers with single spaces between them. Removed lines do not count.
+
+It exits 2 when it could not check, which is not a clean result: nothing was given to scan, the `--text` file is not UTF-8
+text, `--identifiers` has no text or message to read, the `--project` file does not exist, or no control defines the
+`--audience` you gave with it. `review-draft` also exits 2 for a wrong file, project or audience.
+
+With `--if-enabled` it does nothing unless `scan_output` is on in your controls, which is how the
 `pre-commit` and `commit-msg` hooks in `modules/product-guard/hooks` use it. Those scripts read `WAYSLATE` to run the
 portable archive, for example `WAYSLATE="python3 /path/to/wayslate.pyz"`.
 
@@ -498,7 +514,7 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   `hooks install` wires five hooks: `tool-guard` (needs `--root` and `--state`; also applies your `protect_repos`,
   but not the project's commit format, which needs `gate guard --policy`), `prompt-cards` (the rule cards for each request), `reload-start` and
   `reload-compact` (the standing rules at session start and after compaction, within each client's byte limit), and
-  `draft-review` (holds a reply that contains a forbidden term, once per turn; `--audience NAME` adds that audience's
+  `draft-review` (holds a reply that contains a forbidden term, a card number or a literal secret, once per turn; `--audience NAME` adds that audience's
   terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event
   or, when the client only names its transcript, from the last assistant message there.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`

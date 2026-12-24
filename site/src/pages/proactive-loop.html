@@ -5,8 +5,9 @@
 
       <h2>Automatic vs. always-ask boundary</h2>
       <p>The rule is simple: the assistant keeps <em>where we left off</em> up to date by itself. Anything that changes <em>how it works</em> or <em>your real files</em> needs your yes.</p>
-      <div class="doc-table-wrap">
+      <div class="doc-table-wrap" data-plain>
         <table>
+          <caption>What runs automatically and what waits for approval</caption>
           <thead><tr><th>Runs automatically in your session</th><th>Always waits for your explicit approval</th></tr></thead>
           <tbody>
             <tr><td>Reads <code>AI_BOOTSTRAP</code>, <code>RULES</code>, and active <code>CONTEXT</code> on startup.</td><td>Adding, editing, or removing standing <code>RULES</code>.</td></tr>
@@ -21,6 +22,7 @@
       <p>Twelve skills start without being asked when their moment comes. They draft and check. They never change a rule, a skill or a shared file without your yes.</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>The moment that starts each automatic skill</caption>
           <thead><tr><th>When</th><th>Skill</th></tr></thead>
           <tbody>
             <tr><td>You correct something</td><td><a href="#skills-active/epistemic-reconcile">epistemic-reconcile</a>, <a href="#skills-active/learn">learn</a></td></tr>
@@ -39,7 +41,7 @@
       </div>
       <p><strong>In a chat,</strong> tell your assistant which one to stop using and ask it to update <code>AI_BOOTSTRAP</code>. <strong>With the command line,</strong> list the names in <code>config/autonomy.toml</code> in your Wayslate home, or in one workspace&rsquo;s <code>CONTEXT.toml</code>:</p>
       <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/config/autonomy.toml</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>TOML: ~/.wayslate/config/autonomy.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[autonomy]
 disabled_triggers = ["agent-retro", "audit"]</code></pre>
       </div>
@@ -54,7 +56,7 @@ disabled_triggers = ["agent-retro", "audit"]</code></pre>
       <h2>How every turn works</h2>
       <p>This is the instruction assistants follow. You do not need to learn it:</p>
       <div class="code-block">
-        <div class="code-head"><span>LOOP // PER-TURN CONTINUITY</span><button class="copy-mini" data-copy>COPY</button></div>
+        <div class="code-head"><span>What the assistant does on each turn</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>1. ENTRY       Read AI_BOOTSTRAP + RULES + CONTEXT (only the active scope)
 2. LANGUAGE    Detect your language automatically (default: auto); global rules stay in English
 3. WORK        Answer or execute using live storage with citations.
@@ -71,6 +73,7 @@ disabled_triggers = ["agent-retro", "audit"]</code></pre>
       <h2>Real user cases</h2>
       <div class="doc-table-wrap">
         <table>
+          <caption>Five real situations and how Wayslate behaves</caption>
           <thead><tr><th>Case</th><th>Setup</th><th>How Wayslate behaves</th></tr></thead>
           <tbody>
             <tr><td><strong>Single provider</strong></td><td>One web chat, one IDE assistant, or one local Ollama model</td><td>When a thread hits its limit or you return tomorrow, a new chat reads yesterday&rsquo;s last turn delta from <code>CONTEXT</code> and continues immediately.</td></tr>

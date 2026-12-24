@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/quickstart.html">
   <link rel="alternate" type="text/markdown" href="quickstart.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="CLI quickstart: Wayslate Docs">
+  <meta property="og:description" content="Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/quickstart.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,167 +46,189 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-choose-a-profile" data-toc="sec-choose-a-profile">Choose a size and a way to run it</a></li>
+          <li><a href="#sec-prerequisites" data-toc="sec-prerequisites">Prerequisites</a></li>
+          <li><a href="#sec-1-install-the-cli" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
+          <li><a href="#sec-2-run-the-guided-wizard" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
+          <li><a href="#sec-already-have-a-chat-workspace" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
+          <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
+          <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
+          <li><a href="#sec-non-interactive-setup" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
+          <li><a href="#sec-the-four-daily-commands" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart" class="active" aria-current="page">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart" aria-current="page">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Getting started</div>
-      <h1 tabindex="-1">CLI quickstart</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-start">Start here</a></li>
+          <li aria-current="page">CLI quickstart</li>
+        </ol>
+      </nav>
+      <h1>CLI quickstart</h1>
       <p class="doc-lead">Choose a size (Lite or Full) and a way to run it (in a chat, portable or installed). One command sets up a project or adopts a chat folder.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="quickstart.md">Read as Markdown (.md)</a></p>
+      <dl class="page-facts"><div><dt>For</dt><dd>People comfortable with a terminal, and anyone adding tools to a chat folder.</dd></div><div><dt>You get</dt><dd>A checked workspace that your AI client can open.</dd></div><div><dt>You need</dt><dd>Python 3.11 or newer. Git is optional.</dd></div></dl>
+      <p class="page-tools"><a href="quickstart.md">Read as Markdown (.md)</a><button type="button" data-copy-page="quickstart.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
 <div class="callout">
         <div class="callout-title">Is this page for you?</div>
-        <p>This page uses a terminal. If you would rather stay in a chat, use <a class="inline-link" href="start-with-ai.html">Get started in a chat</a>. You can add these tools to the same folder later.</p>
+        <p>This page uses a terminal. If you would rather stay in a chat, use <a href="start-with-ai.html">Get started in a chat</a>. You can add these tools to the same folder later. Not sure what fits you? <a href="choose-your-setup.html">Choose your setup</a>.</p>
       </div>
 
-      <h2 id="sec-choose-a-profile" data-slug="choose-a-profile">Choose a size and a way to run it</h2>
+      <h2 id="sec-choose-a-profile" data-slug="choose-a-profile">Choose a size and a way to run it <a class="anchor" href="#sec-choose-a-profile" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Two choices that do not depend on each other, on one file format. Starting small costs nothing later.</p>
       <ul>
         <li><strong>Size: Lite or Full.</strong> It follows the project and the model. Lite is four short files for one person and for small local models (tested from 4B up, not recommended at 1B). Full is for several projects, teams and larger windows. Declare your model's window in <code>[model] context_tokens</code> and <code>wayslate doctor</code> says whether the first read fits.</li>
         <li><strong>How to run it: in a chat, portable or installed.</strong> A chat needs only a prompt, and it has no commands, only the rules and the files. Portable is the single file <code>wayslate.pyz</code>, with every command and no installation, network or local AI. Installed means the <code>wayslate</code> command.</li>
       </ul>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Size</th><th>In a chat (no terminal)</th><th>Portable (<code>wayslate.pyz</code>)</th><th>Installed (<code>wayslate</code>)</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Lite</strong><br>Small personal projects and small local models</td><td>Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a>, one text of at most 10,000 bytes</td><td><code>python3 wayslate.pyz start DIR --profile lite</code></td><td><code>wayslate start DIR --profile lite</code></td></tr>
-            <tr><td><strong>Full</strong><br>Several projects, teams, MCP, storage connectors and rollouts</td><td><a href="start-with-ai.html">Paste one prompt</a> that opens three files, at most 32,000 bytes</td><td><code>python3 wayslate.pyz start DIR</code></td><td><code>wayslate start DIR</code></td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">How to start each size, by way to run it</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">In a chat (no terminal)</th><th scope="col" role="columnheader">Portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">Installed (<code>wayslate</code>)</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="In a chat (no terminal)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-portable">Lite Web prompt</a>, one text of at most 10,000 bytes</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start DIR <span class="nw">--profile</span> lite</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams, MCP, storage connectors and rollouts</th><td role="cell" data-label="In a chat (no terminal)"><a href="start-with-ai.html">Paste one prompt</a> that opens three files, at most 32,000 bytes</td><td role="cell" data-label="Portable (wayslate.pyz)"><code>python3 wayslate.pyz start DIR</code></td><td role="cell" data-label="Installed (wayslate)"><code>wayslate start DIR</code></td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>What you get with each one:</p>
       <ul>
-        <li><strong>Lite</strong> creates four files. The AI first reads an <code>AI_BOOTSTRAP.md</code> of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run <code>start</code> again with <code>--profile full</code>.</li>
+        <li><strong>Lite</strong> creates four files. The AI first reads an <code>AI_BOOTSTRAP.md</code> of at most 1,000 bytes. Six skills start on their own, and each question gets 2,048 bytes of evidence by default. To grow, run <code>start</code> again with <code><span class="nw">--profile</span> full</code>.</li>
         <li><strong>Full</strong> creates the workspace and client adapters, and team files on request. The AI first reads <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code> and the active context. Twelve skills start on their own, and each question gets 4,096 bytes of evidence by default.</li>
         <li><strong>A chat</strong> creates the files in your storage, and twelve skills start on their own with either prompt. For cited search and checks, run <code>wayslate start</code> on the same folder later. The prompts are named Portable and Lite Portable in <code>START_WITH_AI.md</code>.</li>
       </ul>
-      <p><a href="client-hooks.html">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install --client claude --portable PATH --dry-run</code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.</p>
+      <p><a href="client-hooks.html">Hooks for your AI client</a> can point at <code>wayslate.pyz</code> too. Preview them with <code>wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> PATH <span class="nw">--dry-run</span></code>. <code>wayslate doctor</code> tells portable, installed and connected apart. A chat prompt cannot run commands, so hooks, guards and receipts need the archive or the installed command.</p>
       <p>The nine core rules and your approval step are the same in every cell. The rest of this page covers the commands.</p>
 
-      <h2 id="sec-prerequisites">Prerequisites</h2>
+      <h2 id="sec-prerequisites">Prerequisites <a class="anchor" href="#sec-prerequisites" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li><strong>Python 3.11+:</strong> The CLI, governance tools, and retrieval index use only the Python standard library.</li>
         <li><strong>Git:</strong> Optional for local-only or Google Drive workflows; required for applying patches and PR-reviewed team mode.</li>
       </ul>
 
-      <h2 id="sec-1-install-the-cli">1. Install the CLI</h2>
+      <h2 id="sec-1-install-the-cli">1. Install the CLI <a class="anchor" href="#sec-1-install-the-cli" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Install from PyPI. There are no other packages to install. If you cannot install software, download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz</a> and run the same commands as <code>python3 wayslate.pyz start ~/my-project</code>.</p>
-      <div class="code-block">
-        <div class="code-head"><span>PIPX (RECOMMENDED)</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>pipx install wayslate</code></pre>
+      <div class="code-block"><div class="code-head"><span>With pipx (recommended)</span><button type="button" class="copy-mini" data-copy aria-label="Copy: With pipx (recommended)">Copy</button></div><pre tabindex="0" role="group" aria-label="With pipx (recommended)" data-scroller><code>pipx install wayslate</code></pre>
       </div>
-      <div class="code-block">
-        <div class="code-head"><span>UV TOOL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>uv tool install wayslate</code></pre>
+      <div class="code-block"><div class="code-head"><span>With uv</span><button type="button" class="copy-mini" data-copy aria-label="Copy: With uv">Copy</button></div><pre tabindex="0" role="group" aria-label="With uv" data-scroller><code>uv tool install wayslate</code></pre>
       </div>
-      <div class="code-block">
-        <div class="code-head"><span>EDITABLE / DIRECT FROM CHECKOUT</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>pip install -e .
-./tools/bin/wayslate --help</code></pre>
+      <div class="code-block"><div class="code-head"><span>From a checkout</span><button type="button" class="copy-mini" data-copy aria-label="Copy: From a checkout">Copy</button></div><pre tabindex="0" role="group" aria-label="From a checkout" data-scroller><code>pip install <span class="nw">-e</span> .
+./tools/bin/wayslate <span class="nw">--help</span></code></pre>
       </div>
 
-      <h2 id="sec-2-run-the-guided-wizard">2. Run the guided wizard</h2>
-      <p>Point it at your project folder. To try it without touching your AI clients, use the <a href="first-answer.html">isolated exercise</a> or add <code>--no-sync</code>.</p>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate start ~/my-project</code></pre>
+      <h2 id="sec-2-run-the-guided-wizard">2. Run the guided wizard <a class="anchor" href="#sec-2-run-the-guided-wizard" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Point it at your project folder. To try it without touching your AI clients, use the <a href="first-answer.html">isolated exercise</a> or add <code><span class="nw">--no-sync</span></code>.</p>
+      <div class="code-block"><div class="code-head"><span>Set up a project</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Set up a project">Copy</button></div><pre tabindex="0" role="group" aria-label="Set up a project" data-scroller><code>wayslate start ~/my-project</code></pre>
       </div>
       <p>The wizard asks for your name, your language (<code>auto</code> replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:</p>
       <ol>
-        <li>Creates your personal home, <code>~/.wayslate</code>, with the universal <code>rules/core.md</code>, your own <code>rules/user.md</code>, 36 active skills, and a 100-skill optional catalog.</li>
+        <li>Creates your personal home, <code>~/.wayslate</code>, with the universal <code>rules/core.md</code>, your own <code>rules/user.md</code>, 36 active skills, and a 102-skill optional catalog.</li>
         <li>Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in <a href="configuration.html">providers.toml</a>.</li>
-        <li>Writes the workspace: <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>context.md</code>, <code>CONTEXT.toml</code>, <code>README.md</code> and short adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>). Existing files are kept. Add <code>--full</code> or <code>--mode team</code> for <code>deployment.json</code> and starter templates.</li>
+        <li>Writes the workspace: <code>AI_BOOTSTRAP.md</code>, <code>RULES.md</code>, <code>context.md</code>, <code>CONTEXT.toml</code>, <code>README.md</code> and short adapters (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>). Existing files are kept. Add <code><span class="nw">--full</span></code> or <code><span class="nw">--mode</span> team</code> for <code>deployment.json</code> and starter templates.</li>
         <li>Builds the local search index and runs <code>wayslate check</code>.</li>
-        <li>Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. <a href="learning.html">What it copies and how to undo it</a>. Skip it with <code>--no-sync-rules</code>, or leave client folders alone entirely with <code>--no-sync</code>.</li>
+        <li>Shows a preview of the rules it can copy into each AI client, and asks. The default is yes. <a href="learning.html">What it copies and how to undo it</a>. Skip it with <code><span class="nw">--no-sync-rules</span></code>, or leave client folders alone entirely with <code><span class="nw">--no-sync</span></code>.</li>
       </ol>
 
       <p>You are done when you see <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>AI_BOOTSTRAP.md</code>. Open that folder in the AI client you prefer and ask, &ldquo;Where did we leave off?&rdquo;</p>
-      <p>Solo projects are <strong>private</strong> to your computer login, so <code>--shared</code> exports leave them out. <code>--mode team</code> registers the project as <strong>shared</strong>. Review its contents before you export anything.</p>
+      <p>Solo projects are <strong>private</strong> to your computer login, so <code><span class="nw">--shared</span></code> exports leave them out. <code><span class="nw">--mode</span> team</code> registers the project as <strong>shared</strong>. Review its contents before you export anything.</p>
 
-      <h2 id="sec-already-have-a-chat-workspace">Already have a chat workspace?</h2>
+      <h2 id="sec-already-have-a-chat-workspace">Already have a chat workspace? <a class="anchor" href="#sec-already-have-a-chat-workspace" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run <code>wayslate start</code> on the same folder. It adopts your files:</p>
       <ul>
         <li><code>CONTEXT.md</code>, <code>RULES.md</code>, <code>SKILLS.md</code> and <code>PROPOSALS.md</code> stay as they are. <code>CONTEXT.md</code> remains the only state file, with no duplicate <code>context.md</code>.</li>
@@ -207,8 +237,8 @@
       </ul>
       <p>To see it on sample data, <a href="examples.html">adopt a copy of the example budget</a>.</p>
 
-      <h2 id="sec-lite-the-smallest-workspace" data-slug="lite-the-smallest-workspace">Lite: the smallest workspace</h2>
-      <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes --profile lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code>--budget</code>.</p>
+      <h2 id="sec-lite-the-smallest-workspace" data-slug="lite-the-smallest-workspace">Lite: the smallest workspace <a class="anchor" href="#sec-lite-the-smallest-workspace" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>For personal notes, small or local models and short tasks, <code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code> creates four files: <code>AI_BOOTSTRAP.md</code> (under 1,000 bytes), <code>RULES.md</code>, <code>CONTEXT.md</code> and <code>CONTEXT.toml</code>. All nine core rules stay. Six skills start on their own instead of twelve, and <code>wayslate ask</code> returns 2048 bytes of evidence unless you pass <code><span class="nw">--budget</span></code>.</p>
       <p>The start file is written for models that skip instructions or fill gaps:</p>
       <ul>
         <li><strong>The reading order comes first:</strong> <code>FIRST read RULES.md, then CONTEXT.md.</code> Small models often stop at the first file they open.</li>
@@ -216,106 +246,109 @@
         <li><strong>Repeated work gets noted:</strong> the assistant writes <code>Seen once:</code> only for procedures with several steps that will come back, not for a finished one-off task.</li>
       </ul>
       <p>For more help, copy the starter <a href="https://github.com/RavenEibu/wayslate/blob/main/templates/cards.toml"><code>templates/cards.toml</code></a> to <code>rules/cards.toml</code> in the workspace. Its four short rules cover secrets, invented values, <code>CONTEXT.md</code> edits and <code>Seen once:</code>. They appear when a request names their topic, if you <a href="client-hooks.html">connect your AI client</a>. To know whether the workspace fits your model, <a href="configuration.html#sec-model-controls-and-commit-format">declare its window</a> and run <code>wayslate doctor</code>.</p>
-      <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="examples.html">Lite example</a>.</p>
+      <p>Run <code>wayslate start ~/my-notes <span class="nw">--profile</span> full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="examples.html">Lite example</a>.</p>
 
-      <h2 id="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</h2>
+      <h2 id="sec-code-projects-keep-a-clean-history">Code projects keep a clean history <a class="anchor" href="#sec-code-projects-keep-a-clean-history" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
       <ul>
-        <li><code>--link-code-pointer</code> adds a local <code>AGENTS.md</code> that points to the context folder. Git ignores it.</li>
-        <li><code>--layout inline</code> keeps everything in one folder. <code>--context-repo PATH</code> chooses another location.</li>
+        <li><code><span class="nw">--link-code-pointer</span></code> adds a local <code>AGENTS.md</code> that points to the context folder. Git ignores it.</li>
+        <li><code><span class="nw">--layout</span> inline</code> keeps everything in one folder. <code><span class="nw">--context-repo</span> PATH</code> chooses another location.</li>
       </ul>
-      <h2 id="sec-non-interactive-setup">Non-interactive setup</h2>
-      <div class="code-block">
-        <div class="code-head"><span>SHELL</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo</code></pre>
+      <h2 id="sec-non-interactive-setup">Non-interactive setup <a class="anchor" href="#sec-non-interactive-setup" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block"><div class="code-head"><span>Set up without questions</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Set up without questions">Copy</button></div><pre tabindex="0" role="group" aria-label="Set up without questions" data-scroller><code>wayslate start ~/my-project <span class="nw">--yes</span> <span class="nw">--owner</span> "Sam" <span class="nw">--name</span> "My Project" <span class="nw">--language</span> auto <span class="nw">--mode</span> solo</code></pre>
       </div>
-      <p><code>--yes</code> accepts every default, including the copy of your rules into installed clients. Add <code>--no-sync-rules</code> or <code>--no-sync</code> if a script should not touch them.</p>
+      <p><code><span class="nw">--yes</span></code> accepts every default, including the copy of your rules into installed clients. Add <code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> if a script should not touch them.</p>
 
-      <h2 id="sec-the-four-daily-commands" data-slug="the-four-daily-commands">Starter commands for day-to-day work</h2>
+      <h2 id="sec-the-four-daily-commands" data-slug="the-four-daily-commands">Starter commands for day-to-day work <a class="anchor" href="#sec-the-four-daily-commands" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="cli-reference.html">37 CLI commands</a>):</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
-          <tbody>
-            <tr><td><code>wayslate help</code></td><td>Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
-            <tr><td><code>wayslate start [DIR]</code></td><td>Set up a project or adopt an existing folder.</td></tr>
-            <tr><td><code>wayslate ask "question"</code></td><td>Find the passages that answer a question, with citations you can check. It reads your latest edits first.</td></tr>
-            <tr><td><code>wayslate rules list</code></td><td>Show the project, personal and core rules in force, and which skills start on their own.</td></tr>
-            <tr><td><code>wayslate rules add "RULE" --global</code></td><td>Save a rule for every project after you confirm it. Use <code>--workspace DIR</code> for one project.</td></tr>
-            <tr><td><code>wayslate learn SLUG -m "NOTE"</code></td><td>Keep a lesson for later review. It does not change any rule.</td></tr>
-            <tr><td><code>wayslate check [DIR]</code></td><td>Check that the workspace is healthy. It changes nothing.</td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Commands for everyday work</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it does</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate help</code></th><td role="cell">Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate start [DIR]</code></th><td role="cell">Set up a project or adopt an existing folder.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate ask "question"</code></th><td role="cell">Find the passages that answer a question, with citations you can check. It reads your latest edits first.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate rules list</code></th><td role="cell">Show the project, personal and core rules in force, and which skills start on their own.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate rules add "RULE" <span class="nw">--global</span></code></th><td role="cell">Save a rule for every project after you confirm it. Use <code><span class="nw">--workspace</span> DIR</code> for one project.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate learn SLUG <span class="nw">-m</span> "NOTE"</code></th><td role="cell">Keep a lesson for later review. It does not change any rule.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate check [DIR]</code></th><td role="cell">Check that the workspace is healthy. It changes nothing.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="first-answer.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Verify your first answer</span></a>
-        <a class="pager-card next" href="installation.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">Installation and home layout</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/quickstart.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="start-with-ai.html"><span>Previous</span> Get started in a chat</a><a class="pager-next" rel="next" href="first-answer.html"><span>Next</span> Verify your first answer</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-choose-a-profile" class="" data-toc="sec-choose-a-profile">Choose a size and a way to run it</a></li>
-        <li><a href="#sec-prerequisites" class="" data-toc="sec-prerequisites">Prerequisites</a></li>
-        <li><a href="#sec-1-install-the-cli" class="" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
-        <li><a href="#sec-2-run-the-guided-wizard" class="" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
-        <li><a href="#sec-already-have-a-chat-workspace" class="" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
-        <li><a href="#sec-lite-the-smallest-workspace" class="" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
-        <li><a href="#sec-code-projects-keep-a-clean-history" class="" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
-        <li><a href="#sec-non-interactive-setup" class="" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
-        <li><a href="#sec-the-four-daily-commands" class="" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-choose-a-profile" data-toc="sec-choose-a-profile">Choose a size and a way to run it</a></li>
+          <li><a href="#sec-prerequisites" data-toc="sec-prerequisites">Prerequisites</a></li>
+          <li><a href="#sec-1-install-the-cli" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
+          <li><a href="#sec-2-run-the-guided-wizard" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
+          <li><a href="#sec-already-have-a-chat-workspace" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
+          <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
+          <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
+          <li><a href="#sec-non-interactive-setup" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
+          <li><a href="#sec-the-four-daily-commands" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

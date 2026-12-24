@@ -1,6 +1,6 @@
 ---
 name: tune-prompt
-description: Deepen and sharpen a request or prompt before executing it (real technical terms, the right raw material, a professional method and an external verification criterion). Run manually with /tune-prompt.
+description: Rewrite a prompt or request so that it is deeper and more precise before anyone runs it (real technical terms, raw material, method, outside check). Only when the user asks, for example "improve this prompt" or /tune-prompt.
 disable-model-invocation: true
 ---
 

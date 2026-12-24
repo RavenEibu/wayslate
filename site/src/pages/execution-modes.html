@@ -1,40 +1,45 @@
-<h2>Supported execution modes</h2>
-      <p>Every person has a different hardware setup, technical background, and privacy boundary. Wayslate separates durable context from execution backends (<code>core/EXECUTION_TOPOLOGY.md</code>) so the same rules run across all six modes:</p>
+<h2 data-slug="supported-execution-modes">Supported execution modes</h2>
+      <p>A mode says where the model runs and which tools it has. Your files and rules stay the same in all six, so you can use one mode today and another tomorrow. The full description is in <code>core/EXECUTION_TOPOLOGY.md</code>.</p>
       <div class="doc-table-wrap">
         <table>
+          <caption>Six execution modes and when to use each</caption>
           <thead><tr><th>Mode</th><th>How it runs</th><th>Best fit</th></tr></thead>
           <tbody>
-            <tr><td><code>CHAT_ONLY</code></td><td>Web or app chat with connectors or file upload, zero terminal.</td><td>Everyday personal work, budgets, study notes, Google Docs, Notion.</td></tr>
-            <tr><td><code>CLOUD_ONLY</code></td><td>Hosted cloud models or routers (OpenRouter, web chats, IDE agents).</td><td>Fast cloud reasoning with no local GPU required.</td></tr>
-            <tr><td><code>CLI_AND_IDE</code></td><td>Local agent CLIs or IDE extensions (OpenCode, Copilot, custom CLIs).</td><td>Code, scripts, and local repository verification.</td></tr>
-            <tr><td><code>LOCAL_EXECUTOR</code></td><td>Local deterministic scripts and sandboxes paired with local or cloud reasoning.</td><td>Verified tests, private network checks, and strict execution bounds.</td></tr>
-            <tr><td><code>LOCAL_ONLY</code></td><td>Local runtimes (<code>llama.cpp</code>, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the <a href="#quickstart/lite-the-smallest-workspace">Lite profile</a>, which keeps what the model reads small.</td><td>Offline, air-gapped, or zero-cloud-retention environments.</td></tr>
-            <tr><td><code>HYBRID</code></td><td>Mix local scripts, small local triage, specialist cloud reasoning, and cross-review.</td><td>Cost-controlled engineering and multi-domain teams.</td></tr>
+            <tr><td><code>CHAT_ONLY</code></td><td>A web or app chat that reads your storage or the files you upload. No terminal.</td><td>Everyday personal work, budgets, study notes, Google Docs, Notion.</td></tr>
+            <tr><td><code>CLOUD_ONLY</code></td><td>Cloud models or services that route between them (OpenRouter, web chats, agents in an editor).</td><td>Strong models with no graphics card of your own.</td></tr>
+            <tr><td><code>CLI_AND_IDE</code></td><td>An agent in your terminal or editor (OpenCode, Copilot, custom CLIs).</td><td>Code, scripts and checks on a local repository.</td></tr>
+            <tr><td><code>LOCAL_EXECUTOR</code></td><td>Local scripts and sandboxes do the work, and a local or cloud model does the thinking.</td><td>Verified tests, private networks and strict limits on what may run.</td></tr>
+            <tr><td><code>LOCAL_ONLY</code></td><td>A model on your own computer (<code>llama.cpp</code>, Ollama, vLLM) tested down to a 27B quantized floor. For short tasks on smaller models (tested from 4B up, not recommended at 1B), use the <a href="#quickstart/lite-the-smallest-workspace">Lite profile</a>, which keeps what the model reads small.</td><td>No network, or nothing may be stored in a cloud. See <a href="#local-models">Local and small models</a>.</td></tr>
+            <tr><td><code>HYBRID</code></td><td>A mix: local scripts, a small local model to sort the work, a cloud model for the hard part and another one to review.</td><td>Teams that watch costs, and <a href="#private-documents">private documents with a cloud AI</a>.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>Not sure which one is yours? <a href="#choose-your-setup">Choose your setup</a> starts from how you work.</p>
 
-      <h2>Privacy and cost presets</h2>
+      <h2 data-slug="privacy-and-cost-presets">Privacy and cost presets</h2>
+      <p>A preset is a short way to say what matters most to you. It guides the assistant when it chooses a model. It is not a setting that blocks anything, so write the one you want in your project rules:</p>
       <ul>
-        <li><code>PRIVACY_FIRST</code>: Zero cloud exposure for sensitive scopes; forces local or air-gapped execution.</li>
-        <li><code>LOCAL_FIRST</code>: Prefers local scripts and local models; cloud fallback requires explicit approval.</li>
-        <li><code>COST_FIRST</code>: Maximizes deterministic code, local models, and flat-rate tools while capping metered API spend.</li>
-        <li><code>BALANCED</code>: Fast/local models for classification and extraction (<code>L2</code>), larger models for complex synthesis (<code>L3</code>).</li>
-        <li><code>QUALITY_FIRST</code>: Routes complex <code>L3</code> reasoning to top-tier models regardless of cost plane.</li>
-        <li><code>CLOUD_FIRST</code>: Offloads inference completely when local compute is unavailable.</li>
+        <li><code>PRIVACY_FIRST</code>: sensitive work never reaches a cloud. It runs on your own computers, or on one with no network.</li>
+        <li><code>LOCAL_FIRST</code>: local scripts and models first. A cloud model only after your explicit yes.</li>
+        <li><code>COST_FIRST</code>: plain code, local models and flat-rate tools first, with a limit on what you pay per use.</li>
+        <li><code>BALANCED</code>: fast or local models to sort and extract (<code>L2</code>), larger ones for hard thinking (<code>L3</code>).</li>
+        <li><code>QUALITY_FIRST</code>: the best model for complex work (<code>L3</code>), whatever it costs.</li>
+        <li><code>CLOUD_FIRST</code>: everything in the cloud, when your own computer cannot run a model.</li>
       </ul>
 
-      <h2>Five execution layers</h2>
-      <p>Wayslate applies <code>LOWEST_SUFFICIENT_LAYER_WINS</code> so deterministic checks run before invoking larger models:</p>
+      <h2 data-slug="five-execution-layers">Five execution layers</h2>
+      <p>Not every step needs a model. Wayslate uses the lowest layer that can do the job (<code>LOWEST_SUFFICIENT_LAYER_WINS</code>), so plain checks run before a larger model is asked:</p>
       <div class="doc-table-wrap">
         <table>
-          <thead><tr><th>Layer</th><th>Executor</th><th>Examples</th></tr></thead>
+          <caption>Five layers of work, from plain code to a person</caption>
+          <thead><tr><th>Layer</th><th>Who does it</th><th>Examples</th></tr></thead>
           <tbody>
-            <tr><td><strong>L0</strong></td><td>Deterministic code</td><td>Schema checks, hashing, Git, linters, arithmetic, privacy projection.</td></tr>
-            <tr><td><strong>L1</strong></td><td>Deterministic scaffold</td><td>Templates, <code>CONTEXT.toml</code> routing, structured generators.</td></tr>
-            <tr><td><strong>L2</strong></td><td>Bounded semantics</td><td>Small/local models handling triage, extraction, or scoped edits.</td></tr>
-            <tr><td><strong>L3</strong></td><td>Semantic specialist</td><td>Larger reasoning models handling design, synthesis, or hard debugging.</td></tr>
-            <tr><td><strong>L4</strong></td><td>Human authority</td><td><code>HUMAN_GATE</code> approvals, rule promotions, canonical merges, releases.</td></tr>
+            <tr><td><strong>L0</strong></td><td>Plain code, with the same result every time</td><td>Schema checks, hashing, Git, linters, arithmetic, hiding private data.</td></tr>
+            <tr><td><strong>L1</strong></td><td>Code with a template</td><td>Templates, the project map in <code>CONTEXT.toml</code>, structured generators.</td></tr>
+            <tr><td><strong>L2</strong></td><td>A small or local model with a narrow task</td><td>Sorting, extracting, small edits.</td></tr>
+            <tr><td><strong>L3</strong></td><td>A larger model</td><td>Design, writing from many sources, hard debugging.</td></tr>
+            <tr><td><strong>L4</strong></td><td>A person</td><td>Approvals (<code>HUMAN_GATE</code>), new rules, final merges, releases.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>To put this to work, see <a href="#choose-your-setup/cheap-first-stronger-when-needed">cheap first, stronger when needed</a>.</p>

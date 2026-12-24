@@ -1,6 +1,6 @@
 ---
 name: unblock-handoff
-description: "Treat BLOCKED as an active investigation state: exhaust cheap authorized routes, separate query-shape timeouts from capability gaps, and build an executable handoff preflighted with wayslate handoff-check when another environment must run. Use when blocked on missing evidence or access, on broad-query timeouts, or for 'I am blocked', 'unblock this', or 'prepare an execution handoff'."
+description: Get past a blocker. Try the cheap authorized routes first, tell a too-broad query from missing access, and prepare a package that another environment can run. Use when blocked on missing evidence or access, after a query timeout, or for "I am blocked" or "unblock this".
 ---
 
 # Unblock and handoff
@@ -9,9 +9,11 @@ description: "Treat BLOCKED as an active investigation state: exhaust cheap auth
 
 Core invariants: `BLOCKED != STOP`; `PROVIDER_SESSION_GAP != EVIDENCE_GAP`; `QUERY_TIMEOUT != CAPABILITY_BLOCKED`; `SAFETY_STOP / DENIED_PERMISSION = FINAL`.
 
+**No tools in this chat?** Say so in one line, work from what the user pasted, and give the exact command for anything that must be run or looked up. Report a result only after you saw its output.
+
 ## Steps
 
-1. **Materialize the blocker packet**: name the exact `blocker`, `why_it_blocks`, `evidence_needed[]`, `discriminating_hypotheses[]`, `available_authorized_routes[]`, `attempted_routes[]`, and `remaining_gap`. Never write generic "need more info".
+1. **Name the blocker**: what is blocked, why, which evidence would settle it, which routes you tried and which are left. "Need more info" is not a blocker.
 2. **Walk the resolution ladder** (cheapest, narrowest authoritative route first):
    1. Reuse existing task, repository, or project evidence, and search the workspace documentation and capability map for documented alternative routes before concluding a route is unavailable (try each documented alternative once, without retry loops).
    2. Query using exact known identifiers before broad scans (`known strong ID -> narrow query first`).
@@ -24,12 +26,17 @@ Core invariants: `BLOCKED != STOP`; `PROVIDER_SESSION_GAP != EVIDENCE_GAP`; `QUE
    - **Trade-off with sufficient evidence**: `HUMAN_DESIGN_DECISION_REQUIRED`. Present options, blast radius, and recommendation without self-approving.
 4. **Build, store, and preflight an execution handoff** (for `EXECUTION_ENVIRONMENT_REQUIRED`):
    - Store the package in a durable, named handoff directory — by default `$WAYSLATE_HOME/handoffs/<project>/<handoff-id>/` (or the project's declared handoff folder, never `/tmp` or stray untracked files inside a shared repo).
-   - Require all four parts before declaring `HANDOFF_READY`: (a) structured `handoff.json` manifest (question, hypotheses, minimum fields, logical target environment, freshness, fallback), (b) exact payload artifacts, (c) a **copy-ready runner prompt**, and (d) passing preflight verification:
-     ```bash
-     wayslate handoff-check <handoff-dir-or-manifest.json> [--blocker <blocker.json>]
+   - Put the payload files and one `handoff.json` in that folder. Use exactly these fields, with your own values:
+     ```json
+     {"version": 1, "handoff_id": "row-check-1", "failure_class": "EXECUTION_ENVIRONMENT_REQUIRED",
+      "logical_environment_id": "staging-db", "payload_files": [{"filename": "query.sql"}],
+      "runner_prompt": "Run query.sql in staging-db and return JSON with the field count. Change nothing.",
+      "expected_return_contract": {"format": "json", "required_fields": ["count"]}}
      ```
+   - The question, the hypotheses and the fallback go inside `runner_prompt`, which must work when copied on its own. `failure_class` is `EXECUTION_ENVIRONMENT_REQUIRED` or `HUMAN_EVIDENCE_REQUIRED`.
+   - Declare `HANDOFF_READY` only after `wayslate handoff-check <handoff-dir>` exits 0.
    - Keep handoff metadata shared-safe: logical environment IDs only, no private paths or secrets (run `privacy-gate` if needed).
-5. **Exit cleanly** with one terminal status (`RESOLVED`, `EXECUTION_ENVIRONMENT_REQUIRED`, `HUMAN_EVIDENCE_REQUIRED`, `HUMAN_DESIGN_DECISION_REQUIRED`, or `BLOCKED_EXTERNAL`) and update task state or `wayslate goal` status if authorized. Report in the human's language (`wayslate lang`).
+5. **Exit cleanly** with one terminal status (`RESOLVED`, `EXECUTION_ENVIRONMENT_REQUIRED`, `HUMAN_EVIDENCE_REQUIRED`, `HUMAN_DESIGN_DECISION_REQUIRED`, or `BLOCKED_EXTERNAL`) and update the task state if authorized. Report in the user's language.
 
 ## Known traps
 

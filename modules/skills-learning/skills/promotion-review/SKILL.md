@@ -1,6 +1,6 @@
 ---
 name: promotion-review
-description: Triage reusable learning and knowledge candidates with separate proposer and maintainer/steward views, check novelty and scope breadth, and emit terminal decision receipts via wayslate review. Use for "review promotion candidates", "triage shadow learning", "promote knowledge", or before accepting candidates into shared memory or upstream framework rules.
+description: Review lessons nominated for shared rules, skills or the upstream framework, as proposer or as steward, and record each human decision with wayslate review. Use for "review promotion candidates", "promote this lesson", or before shared memory accepts one.
 ---
 
 # Promotion review
@@ -16,13 +16,13 @@ Core invariants: `CANDIDATE != ACCEPTED`; `HUMAN_NOMINATION != HUMAN_GATE`; `AI_
    ```bash
    wayslate review nominate <lesson.md> --origin <origin> --ownership-level <level> --severity <severity>
    ```
-   Preserve origin (`AI_DETECTED`, `HUMAN_NOMINATED`, `JOINT_CONFIRMED`, `REAL_REGRESSION`); a failed command is not a regression unless an expected contract was violated.
+   Origin is `AI_DETECTED`, `HUMAN_NOMINATED`, `JOINT_CONFIRMED` or `REAL_REGRESSION`. Level is `PROJECT`, `DOMAIN_GENERAL` or `FRAMEWORK`. Severity is `HIGH` or `LOW`. Keep the real origin; a failed command is not a regression unless an expected contract was violated.
 3. **Classify novelty** using compact indexes or manifests first (and the upstream `framework-evolution` ref when checking framework novelty, never `main`):
    - `NEW_KNOWLEDGE`, `UPDATE_EXISTING` (prefer over overlapping files), `CONTRADICTS_EXISTING` (always surface — stale truth misroutes future work), `NEW_EXCEPTION`, `ALREADY_KNOWN` (drop), or `TASK_SPECIFIC` (keep local).
 4. **Verify smallest owner and claim calibration**:
    - Route each item to its smallest owner: personal preferences to personal context, domain facts to the project repo, generic workflow lessons to `$WAYSLATE_HOME` (via `/improve` + `wayslate apply`), and sanitized generic mechanics upstream.
    - Run `claim-calibrate`: require `claim_breadth <= evidence_breadth` (or explicit scope-validation refs) and `claim_calibration = SUPPORTED` before surfacing for a steward decision.
-5. **Surface and record a schema-valid decision receipt**: present candidate ID, claim, novelty, evidence level, and proposed target in the human's language (`wayslate lang`). Only the designated human/steward issues decisions from the exact `steward-decision.schema.json` enum:
+5. **Surface and record a schema-valid decision receipt**: present candidate ID, claim, novelty, evidence level, and proposed target in the user's language. Only the designated human/steward issues decisions from the exact `steward-decision.schema.json` enum:
    - `APPROVE_FOR_PROMOTION`
    - `KEEP_LOCAL`
    - `DOMAIN_SPECIFIC`

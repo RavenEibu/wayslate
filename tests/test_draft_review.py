@@ -75,6 +75,42 @@ class Review(unittest.TestCase):
         (self.base / "home" / "rules" / "controls.toml").unlink()
         self.assertEqual(self.run_cli("moonlight project").returncode, 0)
 
+    def test_a_literal_password_or_card_is_held_with_no_terms_and_never_shown(self):
+        (self.base / "home" / "rules" / "controls.toml").unlink()
+        secret, card = "Tr0ub4dor" + "-and-3", "4" + "1" * 15
+        text = f"Use this:\npassword = {secret}\ncard {card}\n"
+        plain = self.run_cli(text)
+        self.assertEqual(plain.returncode, 1)
+        self.assertIn("2 secret or card value(s) (payment-card, secret-value) found on line(s) 2, 3.", plain.stderr)
+        event = json.dumps({"session_id": "s1", "turn_id": "t1", "last_assistant_message": text})
+        first, second = (self.run_cli(event, "--format", "claude") for _ in range(2))
+        self.assertEqual(json.loads(first.stdout)["decision"], "block")
+        self.assertEqual((second.returncode, second.stdout), (0, ""))
+        for shown in (plain, first, second):
+            for value in (secret, card):
+                self.assertNotIn(value, shown.stdout + shown.stderr)
+
+    def test_terms_and_secrets_are_counted_apart(self):
+        result = self.run_cli("the moonlight project\napi_key: " + "aB3d" * 4 + "\n")
+        self.assertIn("1 forbidden term(s) and 1 secret or card value(s) (secret-value) found on line(s) 1, 2.", result.stderr)
+
+    def test_a_file_is_the_draft_even_when_it_holds_json(self):
+        draft = self.base / "draft.json"
+        for content in ({"note": "the moonlight project"}, {"message": "fine", "note": "the moonlight project"}):
+            draft.write_text(json.dumps(content), encoding="utf-8")
+            self.assertEqual(self.run_cli("", "--file", str(draft)).returncode, 1)
+
+    def test_a_wrong_project_or_audience_is_an_error_and_not_a_clean_draft(self):
+        layer = self.base / "case.toml"
+        layer.write_text('[controls.audience.cloud]\ndeny_terms = ["harbor hall"]\n', encoding="utf-8")
+        text = "Meet at Harbor Hall."
+        self.assertEqual(self.run_cli(text, "--project", str(layer), "--audience", "cloud").returncode, 1)
+        for argv in (("--project", str(self.base / "typo.toml"), "--audience", "cloud"),
+                     ("--project", str(layer), "--audience", "clod")):
+            result = self.run_cli(text, *argv)
+            self.assertEqual((result.returncode, result.stdout), (2, ""), argv)
+            self.assertIn("error:", result.stderr)
+
     def test_hits_returns_fingerprints_only(self):
         found = drafts.hits("a\nmoonlight project\n", ["moonlight project"])
         self.assertEqual([n for _, n in found], [2])

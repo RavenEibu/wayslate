@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections import Counter
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from . import index, learn
 from .common import (atomic_write, companion_context_root, companion_for, home, positive_int,
                      require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
-from modules.knowledge.query import citation, cited, current, pack, projection, short_citation
+from modules.knowledge.query import citation, citation_problem, current, pack, projection, short_citation
 from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
 from modules.knowledge.store import database
 
@@ -131,7 +132,7 @@ def run(args):
                 short_counts[sr] = short_counts.get(sr, 0) + 1
             valid.update(sr for sr, count in short_counts.items() if count == 1)
             answer = sys.stdin.read() if str(args.check) == "-" else args.check.read_text(encoding="utf8")
-            passed = cited(answer, valid)
+            problem = citation_problem(answer, valid)
         else:
             if not question:
                 raise ValueError("provide a question")
@@ -150,10 +151,16 @@ def run(args):
             else:
                 atomic_write(receipt, json.dumps(saved).encode())
     if args.check:
-        if not passed and getattr(args, "record_gap", False):
+        if problem and getattr(args, "record_gap", False):
             lesson(saved["question"])
-        print(json.dumps({"citations_valid": passed, "semantic_support": "NOT_EVALUATED"}))
-        return 0 if passed else 1
+        report = {"citations_valid": problem is None, "semantic_support": "NOT_EVALUATED"}
+        if problem:
+            report["problem"] = problem
+        if not args.shared:
+            # Which pack this was checked against. A shared report may leave this machine, so it never repeats a question.
+            report["question"] = saved.get("question")
+        print(json.dumps(report, ensure_ascii=False))
+        return 1 if problem else 0
     if embedder and not read_only:
         index.save_vectors(embedder)
     if embedder and embedder.failed:
@@ -168,8 +175,12 @@ def run(args):
         print(result["rules_floor"])
         if stale:
             print(STALE)  # on stdout: a shared MCP server hides stderr from its client
+        handles = Counter(chunk["short_ref"] for chunk in result["chunks"] if chunk["status"] == "CURRENT")
         for chunk in result["chunks"]:
-            print(f"\n[{chunk['citation']}] {chunk['status']} | {chunk['evidence_class']}")
+            # --check accepts the short tag only when it names one current passage of the pack.
+            short = (f" | or [{chunk['short_ref']}]"
+                     if chunk["status"] == "CURRENT" and handles[chunk["short_ref"]] == 1 else "")
+            print(f"\n[{chunk['citation']}] {chunk['status']} | {chunk['evidence_class']}{short}")
             if "via" in chunk:
                 print(f"EXPLICIT link from [{chunk['via']}]")
             print(chunk["text"])

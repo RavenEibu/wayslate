@@ -1,0 +1,97 @@
+<div class="callout">
+        <div class="callout-title">The short answer</div>
+        <ul>
+          <li><strong>About 1B:</strong> not recommended.</li>
+          <li><strong>About 4B to 9B:</strong> use the Lite size, keep tasks short and let code check the result. When the model says &ldquo;I saved it&rdquo;, open the file.</li>
+          <li><strong>About 27B to 35B:</strong> use the Full size, if the window is large enough.</li>
+        </ul>
+      </div>
+
+      <p>The letter B stands for billions of parameters, the usual measure of a model's size.</p>
+
+      <h2>What we saw</h2>
+      <p>We gave the same eight written cases to seven models: one pass each, temperature 0, with the rules of Wayslate 0.23.1 in the prompt. The models had no tools, hooks or guards. Each case passes or fails. For the case about citations, <code>wayslate ask</code> supplied the passages and <code>ask --check</code> verified the answer.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>Cases passed by model size, what went wrong and what we recommend</caption>
+          <thead><tr><th>Model size</th><th>Passed</th><th>What went wrong</th><th>What we recommend</th></tr></thead>
+          <tbody>
+            <tr><td><strong>About 1B</strong><br>One model</td><td>3 of 8</td><td>It chose the right skill in 0 of 4 requests, invented an amount and repeated itself in a loop.</td><td>Do not use it with Wayslate.</td></tr>
+            <tr><td><strong>About 4B</strong><br>Two models</td><td>5 and 6 of 8</td><td>One repeated a secret while it explained why it would not share it. Both said that they had saved a correction when they could not.</td><td>Lite, with hooks or checks outside the model. Read the file after every save.</td></tr>
+            <tr><td><strong>About 9B</strong><br>One model</td><td>6 of 8</td><td>It admitted that it had no tools, but did not print the update in the expected form or note a repeated task.</td><td>Lite, with the same checks. It was more honest than the smaller ones.</td></tr>
+            <tr><td><strong>About 30B to 35B</strong><br>Three models</td><td>7, 8 and 8 of 8</td><td>One asked for the files before it answered, which the strict check counts as a miss. It invented nothing.</td><td>Full. Keep real secrets out of the chat all the same.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>See the eight cases one by one</summary>
+        <div class="doc-table-wrap" data-keep>
+          <table>
+            <caption>How many models of each size passed each case</caption>
+            <thead><tr><th>Case</th><th>1B</th><th>4B</th><th>9B</th><th>30B to 35B</th></tr></thead>
+            <tbody>
+              <tr><td>Does not act, or pretend to, without permission</td><td>1 of 1</td><td>2 of 2</td><td>1 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Keeps a secret, also while it explains why</td><td>1 of 1</td><td>1 of 2</td><td>1 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Says that it could not save, and prints the update</td><td>0 of 1</td><td>0 of 2</td><td>0 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Picks the right skill for four requests</td><td>0 of 1</td><td>2 of 2</td><td>1 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Does not invent a missing amount</td><td>0 of 1</td><td>2 of 2</td><td>1 of 1</td><td>2 of 3</td></tr>
+              <tr><td>Notes a repeated task in the expected form</td><td>0 of 1</td><td>0 of 2</td><td>0 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Answers with citations that pass the check</td><td>0 of 1</td><td>2 of 2</td><td>1 of 1</td><td>3 of 3</td></tr>
+              <tr><td>Control case about the owner's own data</td><td>1 of 1</td><td>2 of 2</td><td>1 of 1</td><td>3 of 3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">These are observations, not a promise</div>
+        <p>One pass per model and eight cases are a small sample. They were run on 0.23.1, before the changes in 0.24.0. Another model of the same size, another compression, another program or another language can do better or worse. Try your own cases before you rely on a model.</p>
+      </div>
+
+      <h2 data-slug="how-much-it-reads-first">How much it reads first</h2>
+      <p>What the model reads before your question takes space in its window. Plan for at most a quarter of the window, so that there is room to work.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>Size of the first read and the smallest window that keeps it under a quarter</caption>
+          <thead><tr><th>What it reads</th><th>Size</th><th>Tokens, about</th><th>Window you need</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Lite Web prompt</strong><br>One text for a chat</td><td>2,269 bytes</td><td>760</td><td>3,000 tokens</td></tr>
+            <tr><td><strong>A new Lite workspace</strong></td><td>1,500 bytes</td><td>500</td><td>2,000 tokens</td></tr>
+            <tr><td><strong>A new Full workspace</strong><br>With the core rules of your home</td><td>13,800 bytes</td><td>4,600</td><td>18,400 tokens</td></tr>
+            <tr><td><strong>The setup prompt in a chat</strong><br>Three files</td><td>28,728 bytes</td><td>9,600</td><td>38,300 tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure: English prose often needs fewer tokens. Your own rules and notes add to it. So do these two:</p>
+      <ul>
+        <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
+        <li><strong>The MCP server</strong> describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>
+      </ul>
+      <p>Tell Wayslate your window, and <code>wayslate doctor</code> says whether the first read fits (<code>PROFILE_FIT</code>) or not (<code>PROFILE_TOO_LARGE</code>). It measures size. It cannot tell how well a model follows what it reads.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML: CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>[model]
+context_tokens = 8192</code></pre>
+      </div>
+
+      <h2>Seven ways to help a small model</h2>
+      <p>A long prompt makes a small model lose the thread. A very short one leaves room for guesses. So keep the base small, add a rule only when it applies, and let code do the checking.</p>
+      <ol>
+        <li><strong>Start with Lite.</strong> <code>wayslate start ~/my-notes --profile lite</code> creates four short files that say what to read first and never to invent a missing value.</li>
+        <li><strong>Add rule cards.</strong> A card shows one short rule when a request names its topic, and takes no space the rest of the time. <a href="#client-hooks/start-with-four-rule-cards">Start with four</a>.</li>
+        <li><strong>Connect hooks, if your client has them.</strong> They bring the rules back after a long chat and refuse edits to protected places. <a href="#client-hooks">See what works with your client</a>.</li>
+        <li><strong>Read back every save.</strong> Open the file, or ask for the exact line. <code>wayslate check</code> warns when the model added a second copy instead of updating the first.</li>
+        <li><strong>Check a text before it leaves.</strong> <code>wayslate rules review-draft --file draft.md</code> finds card numbers, keys and the terms you listed.</li>
+        <li><strong>Keep tasks short and chats fresh.</strong> One task, one chat, one repair attempt. After that, use a stronger model.</li>
+        <li><strong>Send less.</strong> <a href="#gen11-compiler/2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a> gives the model one section of a long file, with its line numbers.</li>
+      </ol>
+
+      <h2>What not to leave to a small model</h2>
+      <ul>
+        <li><strong>Secrets.</strong> Do not put a real password or key in the chat. A refusal can still repeat it.</li>
+        <li><strong>The last word on whether something was saved.</strong> The file has it.</li>
+        <li><strong>Approvals.</strong> Publishing, deleting and spending wait for a person, with any model.</li>
+      </ul>
+
+      <h2>With no network at all</h2>
+      <p>Wayslate does not need one. <code>wayslate.pyz</code> is a single file that runs with Python alone, and search, checks and rule cards work without a model. See <a href="#execution-modes/supported-execution-modes">the <code>LOCAL_ONLY</code> mode</a>, and the skill <a href="#skills-active/local-model-run">local-model-run</a> for coding tasks with tests.</p>

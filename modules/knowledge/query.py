@@ -381,12 +381,19 @@ def pack(db, sources, requester, question, budget, embedder=None):
             "omitted": rules + other[:OMITTED_LIMIT], "omitted_total": len(skipped)}
 
 
-def cited(answer, valid):
-    if answer.strip() == "UNKNOWN":
-        return True
-    filtered_lines = []
-    fence = None
-    for raw_line in answer.splitlines():
+def citation_problem(answer, valid):
+    """Return None when every claim has a valid citation, or where the first problem is and why.
+
+    `line` counts from 1 in the answer, or is None when there is nothing to cite. `ref` is the tag that failed, as the
+    answer wrote it, or None when the claim has no tag.
+    """
+    def problem(line, reason, ref=None):
+        return {"line": line, "reason": reason, "ref": ref}
+
+    if re.fullmatch(r"UNKNOWN\.?", answer.strip()):
+        return None
+    fence, fence_line, claims = None, None, 0
+    for number, raw_line in enumerate(answer.splitlines(), 1):
         stripped = raw_line.strip()
         if fence:
             if re.fullmatch(re.escape(fence[0]) + "{" + str(len(fence)) + ",}", stripped):
@@ -394,23 +401,27 @@ def cited(answer, valid):
             continue
         opening = re.match(r"(^`{3,}|^~{3,})", stripped)
         if opening:
-            fence = opening[1]
-            continue
-        if not stripped:
+            fence, fence_line = opening[1], number
             continue
         # Ignore structural Markdown headings and horizontal rules.
-        if re.match(r"^#{1,6}\s+\S", stripped) or re.fullmatch(r"[-*_]{3,}", stripped):
+        if not stripped or re.match(r"^#{1,6}\s+\S", stripped) or re.fullmatch(r"[-*_]{3,}", stripped):
             continue
         # "1. Claim [ref]." is one claim. Its number would otherwise look like a sentence without a citation.
         stripped = re.sub(r"^(?:[-*+]\s+)?\d{1,9}[.)]\s+", "", stripped)
-        filtered_lines.append(stripped)
+        for claim in filter(None, map(str.strip, re.split(r";|(?<=[.!?])\s+", stripped))):
+            claims += 1
+            refs = re.findall(r"\[([^\[\]]*)\]", claim)
+            if not refs:
+                return problem(number, "MISSING_CITATION")
+            for ref in refs:
+                if ref not in valid:
+                    return problem(number, "CITATION_NOT_VALID", ref)
+            if not re.fullmatch(r".+?\s+(?:\[[^\]]+\]\s*)+[.!?]?", claim):
+                return problem(number, "CITATION_NOT_AT_END_OF_CLAIM", refs[0])
     if fence:
-        return False
-    claims = [s.strip() for s in re.split(r"[\n;]|(?<=[.!?])\s+", "\n".join(filtered_lines)) if s.strip()]
-    for claim in claims:
-        refs = re.findall(r"\[([^\[\]]*)\]", claim)
-        if not refs or any(ref not in valid for ref in refs):
-            return False
-        if not re.fullmatch(r".+?\s+(?:\[[^\]]+\]\s*)+[.!?]?", claim):
-            return False
-    return bool(claims)
+        return problem(fence_line, "UNCLOSED_CODE_BLOCK")
+    return None if claims else problem(None, "NO_CLAIMS")
+
+
+def cited(answer, valid):
+    return citation_problem(answer, valid) is None

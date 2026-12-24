@@ -7,6 +7,8 @@ description: Review a diff, PR or branch read-only along two separate axes (Spec
 
 **Read-only** review (no edits unless explicitly asked) along two axes that are kept apart.
 
+**No tools in this chat?** Say so in one line, work from what the user pasted, and give the exact command for anything that must be run or looked up. Report a result only after you saw its output.
+
 ## Scope
 
 Pin the target diff (working tree, commit range or PR against its base branch) and the source of intent (issue, spec or the user's request).
@@ -26,7 +28,7 @@ Pin the target diff (working tree, commit range or PR against its base branch) a
 ## Evidence rule
 
 - Always cite real `file:line` read in this session.
-- When a finding claims a runtime failure or regression, verify it by running the relevant command or test (drop unproven hypotheses).
+- When a finding claims a runtime failure or regression, verify it by running the relevant command or test. If you cannot run it, keep the finding, mark it `not run` and give the command that would prove it. Drop only what the code already disproves.
 - Close with the list per axis ordered by severity (`critical`, `medium`, `minor`) or state explicitly that there were no verified findings.
 - Report to the human in their language; keep code identifiers as they are.
 - When the diff may expose secrets, private paths, or public prose, run `privacy-gate` before approving.

@@ -8,17 +8,25 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/configuration.html">
   <link rel="alternate" type="text/markdown" href="configuration.md">
-  <script>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wayslate">
+  <meta property="og:title" content="Configuration files: Wayslate Docs">
+  <meta property="og:description" content="Find the settings that control your workspace, search roots, provider connections and team checkout.">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/configuration.html">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary">
+  <script id="themeSetup">
     (() => {
-      try {
-        const saved = localStorage.getItem("wayslate_theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-          return;
-        }
-      } catch {}
-      const light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "light" : "dark";
+      const page = document.documentElement;
+      page.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("wayslate_theme"); } catch {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      page.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="../css/style.css">
@@ -28,8 +36,8 @@
   <header class="masthead">
     <div class="wrap">
       <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="">
+        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
+        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
         <span>WAYSLATE</span>
       </a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
@@ -38,126 +46,154 @@
         <a href="../index.html#demos">Examples</a>
         <a href="../index.html#quickstart">Get started</a>
         <a href="../docs.html" aria-current="page">Docs</a>
-        <a href="../index.html#privacy">Site privacy</a>
         <a href="../enterprise.html">For companies</a>
-        <a href="https://github.com/RavenEibu/wayslate">GitHub ↗</a>
+        <a href="https://github.com/RavenEibu/wayslate">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="tools">
-        <button type="button" id="openSearch" aria-label="Search documentation" title="Search docs (Ctrl+K)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-        <button type="button" id="themeToggle" aria-label="Toggle theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+        <button type="button" id="openSearch" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
   </header>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
-    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">Docs index</button>
-    <span>Wayslate 0.23.1</span>
+    <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
+    <details id="tocSmall">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul class="toc-list">
+          <li><a href="#sec-where-configuration-lives" data-toc="sec-where-configuration-lives">Where configuration lives</a></li>
+          <li><a href="#sec-1-context-toml-project-routing" data-toc="sec-1-context-toml-project-routing">1. CONTEXT.toml (project routing)</a></li>
+          <li class="sub"><a href="#sec-code-repository-and-its-companion-folder" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
+          <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
+          <li><a href="#sec-3-knowledge-toml-humans-toml" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
+          <li><a href="#sec-model-controls-and-commit-format" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
+          <li class="sub"><a href="#sec-your-model-s-window" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
+          <li class="sub"><a href="#sec-controls-that-only-add" data-toc="sec-controls-that-only-add">Controls that only add</a></li>
+          <li class="sub"><a href="#sec-commit-and-branch-format" data-toc="sec-commit-and-branch-format">Commit and branch format</a></li>
+        </ul>
+      </nav>
+    </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <div class="side-version">Wayslate 0.23.1</div>
-      <div class="side-group">
-        <div class="side-group-title">Getting started</div>
+      <p class="side-version">Wayslate 0.24.0</p>
+      <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
+      <details class="side-group" open>
+        <summary>Start here</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
-          <li class="side-item"><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
-          <li class="side-item"><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
-          <li class="side-item"><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
-          <li class="side-item"><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
-          <li class="side-item"><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
-          <li class="side-item"><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
-          <li class="side-item"><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="new-to-wayslate.html" data-doc="new-to-wayslate">New to AI? Start here</a></li>
+          <li><a href="choose-your-setup.html" data-doc="choose-your-setup">Choose your setup</a></li>
+          <li><a href="start-with-ai.html" data-doc="start-with-ai">Get started in a chat</a></li>
+          <li><a href="quickstart.html" data-doc="quickstart">CLI quickstart</a></li>
+          <li><a href="first-answer.html" data-doc="first-answer">Verify your first answer</a></li>
+          <li><a href="examples.html" data-doc="examples">Example workspaces and templates</a></li>
+          <li><a href="troubleshooting.html" data-doc="troubleshooting">Troubleshooting</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Core concepts</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Ways to use AI</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
-          <li class="side-item"><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
-          <li class="side-item"><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
-          <li class="side-item"><a href="routing.html" data-doc="routing">Project and task routing</a></li>
-          <li class="side-item"><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
-          <li class="side-item"><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="local-models.html" data-doc="local-models">Local and small models</a></li>
+          <li><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
+          <li><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
+          <li><a href="private-documents.html" data-doc="private-documents">Private documents and a cloud AI</a></li>
+          <li><a href="parallel-chats.html" data-doc="parallel-chats">Several AI chats at once</a></li>
+          <li><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Skills</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Rules, skills and memory</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
-          <li class="side-item"><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
-          <li class="side-item"><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (100)</a></li>
+          <li><a href="proactive-loop.html" data-doc="proactive-loop">Context updates and auto-skills</a></li>
+          <li><a href="learning.html" data-doc="learning">Self-learning and review</a></li>
+          <li><a href="core-rules.html" data-doc="core-rules">Core rules vs. personal rules</a></li>
+          <li><a href="skills-overview.html" data-doc="skills-overview">How skills work</a></li>
+          <li><a href="skills-active.html" data-doc="skills-active">Active skills (36)</a></li>
+          <li><a href="skills-catalog.html" data-doc="skills-catalog">Optional skill catalog (102)</a></li>
+          <li><a href="i18n.html" data-doc="i18n">Languages</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Storage</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Files and search</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
-          <li class="side-item"><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
-          <li class="side-item"><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
-          <li class="side-item"><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-overview.html" data-doc="storage-overview">Storage overview</a></li>
+          <li><a href="storage-local.html" data-doc="storage-local">Local folders, NAS and S3</a></li>
+          <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
+          <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
+          <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
+          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Team and advanced features</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Safety and privacy</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li class="side-item"><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
-          <li class="side-item"><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
-          <li class="side-item"><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
-          <li class="side-item"><a href="threads-handoffs.html" data-doc="threads-handoffs">Task threads, handoffs and replay</a></li>
-          <li class="side-item"><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
-          <li class="side-item"><a href="i18n.html" data-doc="i18n">Languages</a></li>
+          <li><a href="gates.html" data-doc="gates">Evidence and safety checks</a></li>
+          <li><a href="privacy.html" data-doc="privacy">Personal data and privacy</a></li>
+          <li><a href="execution-modes.html" data-doc="execution-modes">Execution modes and privacy</a></li>
         </ul>
-      </div>
-      <div class="side-group">
-        <div class="side-group-title">Reference</div>
+      </details>
+      <details class="side-group" open>
+        <summary>Teams and operations</summary>
         <ul class="side-list">
-          <li class="side-item"><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
-          <li class="side-item"><a href="client-hooks.html" data-doc="client-hooks">Connect your AI client</a></li>
-          <li class="side-item"><a href="mcp-integration.html" data-doc="mcp-integration">MCP server and AI clients</a></li>
-          <li class="side-item"><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
-          <li class="side-item"><a href="configuration.html" data-doc="configuration" class="active" aria-current="page">Configuration files</a></li>
-          <li class="side-item"><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
-          <li class="side-item"><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+          <li><a href="team-mode.html" data-doc="team-mode">Working with a team</a></li>
+          <li><a href="routing.html" data-doc="routing">Project and task routing</a></li>
+          <li><a href="fleet-rollout.html" data-doc="fleet-rollout">Machines, fleets and upgrades</a></li>
         </ul>
-      </div>
+      </details>
+      <details class="side-group" open>
+        <summary>Reference</summary>
+        <ul class="side-list">
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="configuration.html" data-doc="configuration" aria-current="page">Configuration files</a></li>
+          <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
+          <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
+          <li><a href="schemas.html" data-doc="schemas">JSON schemas and contracts</a></li>
+          <li><a href="about.html" data-doc="about">About Wayslate</a></li>
+          <li><a href="brand.html" data-doc="brand">Brand and visual identity</a></li>
+        </ul>
+      </details>
     </nav>
 
     <main class="doc-main" id="docContent" tabindex="-1">
-      <div class="doc-breadcrumb">Reference</div>
-      <h1 tabindex="-1">Configuration files</h1>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs.html#g-reference">Reference</a></li>
+          <li aria-current="page">Configuration files</li>
+        </ol>
+      </nav>
+      <h1>Configuration files</h1>
       <p class="doc-lead">Find the settings that control your workspace, search roots, provider connections and team checkout.</p>
-      <p class="doc-alt-link"><a class="inline-link" href="configuration.md">Read as Markdown (.md)</a></p>
-<h2 id="sec-where-configuration-lives">Where configuration lives</h2>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>File</th><th>Location</th><th>Purpose</th></tr></thead>
-          <tbody>
-            <tr><td><code>CONTEXT.toml</code></td><td>Project root</td><td>Machine-readable project identity, aliases, entry files, registered routes, and linked <code>[[sources]]</code>.</td></tr>
-            <tr><td><code>storage-connector.json</code></td><td>Project root</td><td>BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
-            <tr><td><code>RULES.md</code></td><td>Project root</td><td>Rules for this project, in plain Markdown. Add one with <code>wayslate rules add "RULE" --workspace DIR</code>.</td></tr>
-            <tr><td><code>deployment.json</code></td><td>Project root</td><td>Optional (<code>--full</code> or team mode). Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
-            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, <code>shared</code>/<code>private</code> visibility, and <code>auto_update</code>.</td></tr>
-            <tr><td><code>config/autonomy.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Skills that should <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
-            <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
-            <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
-            <tr><td><code>config/model.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your model's window, for every workspace that does not declare its own. See <a href="configuration.html#sec-model-controls-and-commit-format">below</a>.</td></tr>
-            <tr><td><code>rules/user.md</code></td><td><code>$WAYSLATE_HOME</code></td><td>Your personal rules for every project. Upgrades never change it.</td></tr>
-            <tr><td><code>rules/controls.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your personal <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>: terms to refuse and repositories to protect. No project can loosen them.</td></tr>
-            <tr><td><code>rules/cards.toml</code></td><td>Project root or <code>$WAYSLATE_HOME</code></td><td>Optional. Short rules shown when a request names their topic. Start from <a href="examples.html">the template</a>.</td></tr>
-            <tr><td><code>.wayslate-state/companions.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Private map from each code repository to its <code>&lt;project&gt;-context</code> folder. <code>wayslate start</code> writes it.</td></tr>
-            <tr><td><code>projects.toml</code></td><td>Current directory or <code>$WAYSLATE_HOME/config/</code></td><td>Git repositories for <code>wayslate fleet</code>. An explicit <code>--registry</code> takes precedence.</td></tr>
-            <tr><td><code>config/hosts.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional user-defined local host probes and peer definitions for <code>wayslate where</code>.</td></tr>
-            <tr><td><code>.git/wayslate-team.toml</code></td><td>Git clone-local</td><td>Cooperative team hooks, contributor branch prefix, and single-checkout guard state.</td></tr>
+      <dl class="page-facts"><div><dt>For</dt><dd>People who want to change a default.</dd></div><div><dt>You get</dt><dd>Which file to edit, where it lives and what to write in it.</dd></div></dl>
+      <p class="page-tools"><a href="configuration.md">Read as Markdown (.md)</a><button type="button" data-copy-page="configuration.md" hidden>Copy page for an AI</button></p>
+      <div class="prose">
+<h2 id="sec-where-configuration-lives">Where configuration lives <a class="anchor" href="#sec-where-configuration-lives" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">Configuration files, where they live and what they are for</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">File</th><th scope="col" role="columnheader">Location</th><th scope="col" role="columnheader">Purpose</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>CONTEXT.toml</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">Machine-readable project identity, aliases, entry files, registered routes, and linked <code>[[sources]]</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>storage-connector.json</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>RULES.md</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">Rules for this project, in plain Markdown. Add one with <code>wayslate rules add "RULE" <span class="nw">--workspace</span> DIR</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>deployment.json</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">Optional (<code><span class="nw">--full</span></code> or team mode). Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/knowledge.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Indexed repository roots, glob includes/excludes, <code>shared</code>/<code>private</code> visibility, and <code>auto_update</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/autonomy.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Skills that should <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/humans.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/providers.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/model.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Optional. Your model's window, for every workspace that does not declare its own. See <a href="configuration.html#sec-model-controls-and-commit-format">below</a>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>rules/user.md</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Your personal rules for every project. Upgrades never change it.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>rules/controls.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Optional. Your personal <a href="configuration.html#sec-model-controls-and-commit-format">controls</a>: terms to refuse and repositories to protect. No project can loosen them.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>rules/cards.toml</code></th><td role="cell" data-label="Location">Project root or <code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Optional. Short rules shown when a request names their topic. Start from <a href="examples.html">the template</a>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>.wayslate-state/companions.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Private map from each code repository to its <code>&lt;project&gt;-context</code> folder. <code>wayslate start</code> writes it.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>projects.toml</code></th><td role="cell" data-label="Location">Current directory or <code>$WAYSLATE_HOME/config/</code></td><td role="cell" data-label="Purpose">Git repositories for <code>wayslate fleet</code>. An explicit <code><span class="nw">--registry</span></code> takes precedence.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/hosts.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Optional user-defined local host probes and peer definitions for <code>wayslate where</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>.git/wayslate-team.toml</code></th><td role="cell" data-label="Location">Git clone-local</td><td role="cell" data-label="Purpose">Cooperative team hooks, contributor branch prefix, and single-checkout guard state.</td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
 
-      <h2 id="sec-1-context-toml-project-routing">1. <code>CONTEXT.toml</code> (project routing)</h2>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>version = 1
+      <h2 id="sec-1-context-toml-project-routing" data-slug="1-context-toml-project-routing">1. <code>CONTEXT.toml</code> (project routing) <a class="anchor" href="#sec-1-context-toml-project-routing" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="code-block"><div class="code-head"><span>TOML: CONTEXT.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: CONTEXT.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: CONTEXT.toml" data-scroller><code>version = 1
 project = "Atlas"
 owner = "Sam"
 language = "auto"
@@ -170,73 +206,63 @@ readme = "README.md"
 context = "context.md"</code></pre>
       </div>
 
-      <p>Use this as a complete example in a folder with both named files. In an existing registry, edit the relevant <code>[[projects]]</code> entry. From that folder, run <code>wayslate route --root . --check</code> and then <code>wayslate route --root . --project atlas --json</code>. Confirm the result points to Atlas before adding more aliases.</p>
-      <h3 id="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</h3>
+      <p>Use this as a complete example in a folder with both named files. In an existing registry, edit the relevant <code>[[projects]]</code> entry. From that folder, run <code>wayslate route <span class="nw">--root</span> . <span class="nw">--check</span></code> and then <code>wayslate route <span class="nw">--root</span> . <span class="nw">--project</span> atlas <span class="nw">--json</span></code>. Confirm the result points to Atlas before adding more aliases.</p>
+      <h3 id="sec-code-repository-and-its-companion-folder">Code repository and its companion folder <a class="anchor" href="#sec-code-repository-and-its-companion-folder" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>For a code project, <code>wayslate start</code> creates a sibling <code>atlas-context</code> folder and adds this link to its <code>CONTEXT.toml</code>:</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // atlas-context/CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>[[sources]]
+      <div class="code-block"><div class="code-head"><span>TOML: atlas-context/CONTEXT.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: atlas-context/CONTEXT.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: atlas-context/CONTEXT.toml" data-scroller><code>[[sources]]
 id = "atlas-code"
 project = "atlas"
 repository = "atlas"
 path = "../atlas"
 role = "code_repository"</code></pre>
       </div>
-      <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
+      <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add <code><span class="nw">--link-code-pointer</span></code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
 
-      <h2 id="sec-2-providers-toml-ai-client-skill-mounts">2. <code>providers.toml</code> (AI client skill mounts)</h2>
+      <h2 id="sec-2-providers-toml-ai-client-skill-mounts">2. <code>providers.toml</code> (AI client skill mounts) <a class="anchor" href="#sec-2-providers-toml-ai-client-skill-mounts" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Most people never edit this file. Wayslate finds installed clients and links your skills into each of them. These are the built-in locations, in alphabetical order:</p>
-      <div class="doc-table-wrap">
-        <table>
-          <thead><tr><th>Client</th><th>Skills folder</th><th>Global rules file (<code>sync --rules</code>)</th></tr></thead>
-          <tbody>
-            <tr><td><code>antigravity</code></td><td><code>~/.gemini/config/skills</code></td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>gemini-cli</code>)</td></tr>
-            <tr><td><code>claude</code></td><td><code>~/.claude/skills</code></td><td><code>~/.claude/CLAUDE.md</code></td></tr>
-            <tr><td><code>codex</code></td><td><code>~/.codex/skills</code></td><td><code>~/.codex/AGENTS.md</code></td></tr>
-            <tr><td><code>copilot</code></td><td><code>~/.copilot/skills</code></td><td><code>~/.copilot/copilot-instructions.md</code></td></tr>
-            <tr><td><code>cursor</code></td><td><code>~/.cursor/skills</code></td><td>None. Set user rules inside Cursor.</td></tr>
-            <tr><td><code>gemini-cli</code></td><td><code>~/.gemini/skills</code></td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
-            <tr><td><code>opencode</code></td><td><code>~/.config/opencode/skills</code></td><td><code>~/.config/opencode/AGENTS.md</code></td></tr>
-            <tr><td><code>windsurf</code></td><td><code>~/.codeium/windsurf/skills</code></td><td><code>~/.codeium/windsurf/memories/global_rules.md</code></td></tr>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Skills folder and rules file of each AI client</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Client</th><th scope="col" role="columnheader">Skills folder</th><th scope="col" role="columnheader">Global rules file (<code>sync <span class="nw">--rules</span></code>)</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>antigravity</code></th><td role="cell" data-label="Skills folder"><code>~/.gemini/config/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.gemini/GEMINI.md</code> (shared with <code>gemini-cli</code>)</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>claude</code></th><td role="cell" data-label="Skills folder"><code>~/.claude/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.claude/CLAUDE.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>codex</code></th><td role="cell" data-label="Skills folder"><code>~/.codex/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.codex/AGENTS.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>copilot</code></th><td role="cell" data-label="Skills folder"><code>~/.copilot/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.copilot/copilot-instructions.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>cursor</code></th><td role="cell" data-label="Skills folder"><code>~/.cursor/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)">None. Set user rules inside Cursor.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>gemini-cli</code></th><td role="cell" data-label="Skills folder"><code>~/.gemini/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>opencode</code></th><td role="cell" data-label="Skills folder"><code>~/.config/opencode/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.config/opencode/AGENTS.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>windsurf</code></th><td role="cell" data-label="Skills folder"><code>~/.codeium/windsurf/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.codeium/windsurf/memories/global_rules.md</code></td></tr>
           </tbody>
-        </table>
-      </div>
+        </table></div>
       <p>Zed and other MCP clients connect through <a href="mcp-integration.html">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code># Move one client's skills folder
+      <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/providers.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/providers.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/providers.toml" data-scroller><code><span class="note"># Move one client's skills folder</span>
 [providers.codex]
 skills_dir = "~/agents/codex/skills"
 
-# Leave an installed client alone
+<span class="note"># Leave an installed client alone</span>
 [providers.cursor]
 enabled = false
 
-# Add a client that is not in the list
+<span class="note"># Add a client that is not in the list</span>
 [providers.my-client]
 skills_dir = "~/.my-client/skills"
 rules_file = "~/.my-client/RULES.md"</code></pre>
       </div>
       <p>An existing <code>[providers.gemini]</code> table still works and covers both Gemini CLI and Antigravity. Wayslate never creates directories for a client that is neither installed nor listed here.</p>
-      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync --rules --dry-run</code> and run it without <code>--dry-run</code>. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add <code>--follow-links</code> or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync --rules --unsync</code> disconnects the clients and removes the block. See <a class="inline-link" href="learning.html">Self-learning and review</a>.</p>
+      <p><code>wayslate sync</code> links skills only. To also copy the core rules, the automatic triggers and your approved <code>rules/user.md</code> into each client&rsquo;s global rules file, accept the offer at the end of <code>wayslate start</code>, or preview <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code> and run it without <code><span class="nw">--dry-run</span></code>. It writes one marked block and keeps the rest of the file. A symbolic link is skipped unless you add <code><span class="nw">--follow-links</span></code> or confirm in the terminal. The rules are capped at 16,000 bytes (5,000 for Windsurf), and the newest ones are kept. When two clients share a file, the block stays until the last one disconnects. <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--unsync</span></code> disconnects the clients and removes the block. See <a href="learning.html">Self-learning and review</a>.</p>
 
-      <h2 id="sec-3-knowledge-toml-humans-toml" data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code></h2>
-      <p>See <a class="inline-link" href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a class="inline-link" href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a class="inline-link" href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+      <h2 id="sec-3-knowledge-toml-humans-toml" data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code> <a class="anchor" href="#sec-3-knowledge-toml-humans-toml" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>See <a href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
 
-      <h2 id="sec-model-controls-and-commit-format" data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
+      <h2 id="sec-model-controls-and-commit-format" data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code> <a class="anchor" href="#sec-model-controls-and-commit-format" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
-      <h3 id="sec-your-model-s-window">Your model's window</h3>
-      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml or ~/.wayslate/config/model.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>[model]
+      <h3 id="sec-your-model-s-window">Your model's window <a class="anchor" href="#sec-your-model-s-window" aria-hidden="true" tabindex="-1">#</a></h3>
+      <p>Write the window in tokens. <code>wayslate doctor</code> then says whether the files an assistant reads first take at most a quarter of it. In Full, that includes the core rules and your own rules. It measures size, not how capable the model is. Wayslate never guesses the model. For all your workspaces at once, put the same table in <code>config/model.toml</code> in your Wayslate home.</p>
+      <div class="code-block"><div class="code-head"><span>TOML: CONTEXT.toml or ~/.wayslate/config/model.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: CONTEXT.toml or ~/.wayslate/config/model.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: CONTEXT.toml or ~/.wayslate/config/model.toml" data-scroller><code>[model]
 context_tokens = 8192</code></pre>
       </div>
-      <h3 id="sec-controls-that-only-add">Controls that only add</h3>
+      <h3 id="sec-controls-that-only-add">Controls that only add <a class="anchor" href="#sec-controls-that-only-add" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Put your own controls in <code>rules/controls.toml</code> in your Wayslate home, and shared ones in the project's <code>CONTEXT.toml</code>. The two lists add up. No key loosens anything, so a project cannot remove what you added.</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // ~/.wayslate/rules/controls.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>[controls]
+      <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/rules/controls.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/rules/controls.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/rules/controls.toml" data-scroller><code>[controls]
 deny_terms = ["project-lanternfish"]
 protect_repos = ["/srv/atlas"]
 require_receipt = ["commit", "push"]
@@ -249,14 +275,12 @@ deny_terms = ["internal-budget"]</code></pre>
         <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
         <li><code>protect_repos</code>: absolute paths of <a href="gates.html#sec-protected-repositories">repositories that need your approval</a>.</li>
         <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do.</li>
-        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>.</li>
+        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="gates.html">What it finds and misses</a>.</li>
       </ul>
       <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="client-hooks.html">connect the hooks</a>.</p>
-      <h3 id="sec-commit-and-branch-format">Commit and branch format</h3>
+      <h3 id="sec-commit-and-branch-format">Commit and branch format <a class="anchor" href="#sec-commit-and-branch-format" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>Each field has a fixed kind (<code>one_of</code>, <code>word</code>, <code>ticket</code> or <code>text</code>), and square brackets mark an optional part. Check it with <a href="gates.html#sec-commit-and-branch-formats"><code>wayslate gate message</code> and <code>gate branch</code></a>.</p>
-      <div class="code-block">
-        <div class="code-head"><span>TOML // CONTEXT.toml</span><button class="copy-mini" data-copy>COPY</button></div>
-        <pre><code>[commit_format]
+      <div class="code-block"><div class="code-head"><span>TOML: CONTEXT.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: CONTEXT.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: CONTEXT.toml" data-scroller><code>[commit_format]
 commit = "{type}[({scope})]: {summary}"
 branch = "{type}/{summary}"
 max_subject = 72
@@ -267,74 +291,81 @@ scope = { kind = "word" }
 summary = { kind = "text" }</code></pre>
       </div>
 
-      <nav class="pager" aria-label="Page navigation">
-        <a class="pager-card prev" href="tools-reference.html"><span class="pager-dir">&larr; PREVIOUS</span><span class="pager-title">Tools and safety guards</span></a>
-        <a class="pager-card next" href="schemas.html"><span class="pager-dir">NEXT &rarr;</span><span class="pager-title">JSON schemas and contracts</span></a>
-      </nav>
+      </div>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/configuration.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="cli-reference.html"><span>Previous</span> CLI command reference (37)</a><a class="pager-next" rel="next" href="installation.html"><span>Next</span> Installation and home layout</a></nav>
     </main>
 
-    <nav class="toc" aria-label="On this page">
-      <div class="toc-title">ON THIS PAGE</div>
-      <ul class="toc-list" id="docToc">
-        <li><a href="#sec-where-configuration-lives" class="" data-toc="sec-where-configuration-lives">Where configuration lives</a></li>
-        <li><a href="#sec-1-context-toml-project-routing" class="" data-toc="sec-1-context-toml-project-routing">1. CONTEXT.toml (project routing)</a></li>
-        <li><a href="#sec-code-repository-and-its-companion-folder" class="sub" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
-        <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" class="" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
-        <li><a href="#sec-3-knowledge-toml-humans-toml" class="" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
-        <li><a href="#sec-model-controls-and-commit-format" class="" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
-        <li><a href="#sec-your-model-s-window" class="sub" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
-        <li><a href="#sec-controls-that-only-add" class="sub" data-toc="sec-controls-that-only-add">Controls that only add</a></li>
-        <li><a href="#sec-commit-and-branch-format" class="sub" data-toc="sec-commit-and-branch-format">Commit and branch format</a></li>
-      </ul>
-    </nav>
+    <div class="toc">
+      <nav aria-labelledby="tocTitle">
+        <p class="toc-title" id="tocTitle">On this page</p>
+        <ul class="toc-list" id="docToc">
+          <li><a href="#sec-where-configuration-lives" data-toc="sec-where-configuration-lives">Where configuration lives</a></li>
+          <li><a href="#sec-1-context-toml-project-routing" data-toc="sec-1-context-toml-project-routing">1. CONTEXT.toml (project routing)</a></li>
+          <li class="sub"><a href="#sec-code-repository-and-its-companion-folder" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
+          <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
+          <li><a href="#sec-3-knowledge-toml-humans-toml" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
+          <li><a href="#sec-model-controls-and-commit-format" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
+          <li class="sub"><a href="#sec-your-model-s-window" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
+          <li class="sub"><a href="#sec-controls-that-only-add" data-toc="sec-controls-that-only-add">Controls that only add</a></li>
+          <li class="sub"><a href="#sec-commit-and-branch-format" data-toc="sec-commit-and-branch-format">Commit and branch format</a></li>
+        </ul>
+      </nav>
+    </div>
   </div>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
+        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
+        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
       </a>
-      <div class="footer-groups">
-        <div>
-          <p>Site</p>
-          <nav aria-label="Site">
-            <a href="../docs.html">Docs</a>
-            <a href="../index.html#privacy">Site privacy</a>
-            <a href="../enterprise.html">For companies</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a>
-            <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a>
-            <a href="https://github.com/RavenEibu/wayslate" target="_blank" rel="noopener">GitHub</a>
-          </nav>
-        </div>
-        <div>
-          <p>Support development</p>
-          <nav aria-label="Support">
-            <a href="https://ko-fi.com/raveneibu" target="_blank" rel="noopener">Ko-fi</a>
-            <a href="https://cafecito.app/raveneibu" target="_blank" rel="noopener">Cafecito</a>
-          </nav>
-        </div>
-      </div>
+      <nav aria-labelledby="footLearn">
+        <p id="footLearn">Learn</p>
+        <ul>
+          <li><a href="../docs/new-to-wayslate.html">New to AI? Start here</a></li>
+          <li><a href="../docs/choose-your-setup.html">Choose your setup</a></li>
+          <li><a href="../docs.html">Docs</a></li>
+          <li><a href="../docs/troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSite">
+        <p id="footSite">Site</p>
+        <ul>
+          <li><a href="../enterprise.html">For companies</a></li>
+          <li><a href="../index.html#privacy">Site privacy</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache 2.0</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footProject">
+        <p id="footProject">Project</p>
+        <ul>
+          <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footSupport">
+        <p id="footSupport">Support development</p>
+        <ul>
+          <li><a href="https://ko-fi.com/raveneibu" rel="noopener">Ko-fi</a></li>
+          <li><a href="https://cafecito.app/raveneibu" rel="noopener">Cafecito</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 
   <dialog class="search-dialog" id="searchModal" aria-label="Search Wayslate documentation">
-    <div class="search-modal">
-      <div class="search-input-row">
-        <span aria-hidden="true">&gt;_</span>
-        <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off">
-        <button type="button" class="search-close" id="closeSearch" aria-label="Close search">ESC</button>
-      </div>
-      <div class="sr-only" id="searchStatus" aria-live="polite"></div>
-      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-      <div class="search-foot">
-        <span>Up/Down navigate &middot; Enter open</span>
-        <span>Wayslate docs index</span>
-      </div>
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" id="searchInput" aria-label="Search documentation" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" placeholder="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="search-close" id="closeSearch">Close</button>
     </div>
+    <p class="search-status" id="searchStatus" role="status"></p>
+    <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
+    <p class="search-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
   </dialog>
 
-  <script src="../js/docs-data.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

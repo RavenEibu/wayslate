@@ -1,22 +1,31 @@
-# Optional skill catalog (100)
+# Optional skill catalog (102)
 
-> Find an optional procedure by the job you need to do. All 100 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+> Find an optional procedure by the job you need to do. All 102 optional catalog skills (first-party Apache-2.0 and third-party MIT) stay inactive until you activate one.
+
+- **For:** People who need a procedure that the active skills do not cover.
+- **You get:** A list you can search, and the steps to turn a skill on.
 
 HTML page: `skills-catalog.html`
 
 ## How the catalog works
 
+Wayslate has two shelves. The 36 [active skills](skills-active.md) are ready in every AI client you sync. The 102 skills on this page wait on the other shelf, and no AI reads them until you turn one on.
+
 `wayslate sync` publishes active skills to providers. Catalog procedures stay out of those directories until you apply an activation patch. You can inspect them first with `wayslate skills list --catalog`.
+
+The catalog also has its own file in the repository, [`modules/skills-learning/catalog/README.md`](https://github.com/RavenEibu/wayslate/tree/main/modules/skills-learning/catalog), apart from `SKILLS_INDEX.md`. A web chat reads `SKILLS_INDEX.md` in its first turn, so the optional skills cost it nothing. That first read is 28,728 bytes, under a limit of 32,000.
 
 ## Catalog sources
 
-| Source Pack | Count | License | Focus Areas |
+| Source pack | Count | License | Focus areas |
 | --- | --- | --- | --- |
-| `wayslate/` | 1 skill | Apache-2.0 (Wayslate first-party) | Optional domain-specific operational safety packs maintained directly in Wayslate (starting with Linux/shell/ACL/btrfs/Ansible safety checklists). |
+| `wayslate/` | 3 skills | Apache-2.0 (Wayslate first-party) | Optional procedures maintained directly in Wayslate: Linux and storage safety, several AI chats at the same time, and private documents with a cloud AI. |
 | `mattpocock/` | 39 skills | MIT (`mattpocock/LICENSE`) | Engineering workflows (20), productivity & interviewing (7), in-progress writing & architecture experiments (9), misc guardrails & scaffolding (3). |
 | `pstack/` | 60 skills | MIT (`pstack/LICENSE`) | 24 atomic engineering principles (`principle-*`), architecture & statecharts, formal & E2E verification, technical writing, TypeScript best practices, and interactive modes. |
 
 ## How to activate or retire a catalog skill
+
+**In a web chat,** open the skill below and paste its text. **With the command line,** activate it, so that every client you sync can use it.
 
 Each name links to the procedure on the main branch. Check your installed copy if you use a different version. Read its prerequisites, scripts and requested permissions before using it. Some assume other skills, specific tools or access to a tracker. Activation only installs the procedure.
 
@@ -36,6 +45,8 @@ Catalog path prefix `wayslate/`
 | Skill and source | When to use it |
 | --- | --- |
 | [`linux-ops-safety`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/linux-ops-safety/SKILL.md) | Operational safety checklist for Linux, zsh/bash shells, POSIX ACLs, btrfs/ZFS storage, Ansible check mode, SSH/systemd revert guards, rsync mirrors, and GitHub Pages deploys. |
+| [`peer-threads`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md) | Coordinate AI chats that work at the same time: one writer per file, short messages, corrections, and approvals that stay with you. |
+| [`scrub-rehydrate`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/scrub-rehydrate/SKILL.md) | Ask a cloud AI about a private document: replace the identities on your device, check the copy, send it after your yes, and restore the values locally. |
 
 ## Matt Pocock
 
@@ -66,7 +77,7 @@ Catalog path prefix `mattpocock/engineering/`
 | [`wayfinder`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wayfinder/SKILL.md) | Map a multi-session effort as linked decisions in an issue tracker. |
 | [`wizard`](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/mattpocock/engineering/wizard/SKILL.md) | Generate a Bash wizard for setup steps that require a human operator. |
 
-### In Progress
+### In progress
 
 Catalog path prefix `mattpocock/in-progress/`
 

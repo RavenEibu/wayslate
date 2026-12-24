@@ -2,6 +2,10 @@
 
 > Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
 
+- **For:** People who use Claude Code, Codex, Gemini CLI or pi.
+- **You get:** Rules that come back by themselves, and a way to check that they do.
+- **You need:** A terminal, and `wayslate` or `wayslate.pyz`.
+
 HTML page: `client-hooks.html`
 
 **In plain words: what is a hook?**
@@ -31,7 +35,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
 | `reload-start` | When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model. | Nothing else |
 | `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
-| `draft-review` | Holds a reply that contains one of your forbidden terms, at most once per turn, and never prints the term. | `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) |
+| `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
 A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.
 
@@ -102,9 +106,9 @@ This removes only what Wayslate added.
 
 ## pi (unverified)
 
-**Unverified: never run inside pi**
+**Unverified: its tests run outside pi**
 
-This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore.
+This extension was written from pi's documentation and tested with a stand-in, not with pi itself. Try it on a project you can restore, and do the five checks of its guide before you rely on it. One of them is that the rules come back after you run `/compact`.
 
 pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
 
@@ -114,4 +118,4 @@ pi loads extensions instead of a settings file with commands, so there is no `--
 
 - **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
 - **Any MCP client:** the `wayslate_rule_cards` tool returns the cards for a request. The model has to call it.
-- **By hand:** `wayslate rules reload --event compact --limit 4000` prints the rules to paste after a compaction, and `wayslate rules review-draft --file draft.md` checks a text for your forbidden terms.
+- **By hand:** `wayslate rules reload --event compact --limit 4000` prints the rules to paste after a compaction, and `wayslate rules review-draft --file draft.md` checks a text for your forbidden terms, card numbers and secrets.

@@ -1,0 +1,68 @@
+<p>Two chats that edit the same file overwrite each other, and a mistake in one becomes a fact in the other. Four habits prevent most of it: one writer per file, messages that stand alone, corrections that reach everybody, and approvals that stay with you.</p>
+
+      <h2>Is this what you need?</h2>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>Which skill to use when more than one AI or person is involved</caption>
+          <thead><tr><th>Your situation</th><th>Use</th></tr></thead>
+          <tbody>
+            <tr><td>Two or more chats work <strong>at the same time</strong></td><td><code>peer-threads</code>, on this page.</td></tr>
+            <tr><td>One chat stops and another <strong>continues</strong></td><td><a href="#skills-active/handoff">handoff</a></td></tr>
+            <tr><td>You compare the Git branches of <strong>teammates</strong></td><td><a href="#skills-active/cooperative-sync">cooperative-sync</a>, and <a href="#team-mode">Working with a team</a></td></tr>
+            <tr><td>You want to know <strong>which AI</strong> should do a task</td><td><a href="#skills-active/providers">providers</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Turn the skill on</h2>
+      <p>The optional skill <code>peer-threads</code> teaches your assistants the habits on this page. It stays off, and takes no space in any chat, until you activate it.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Propose the activation</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>wayslate skills activate wayslate/peer-threads</code></pre>
+      </div>
+      <p>The command writes a patch for you to read and prints the exact <code>wayslate apply</code> command. In a web chat, paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/SKILL.md">text of the skill</a> instead.</p>
+      <p><strong>The chats do not need a way to reach each other.</strong> Each one prints its message as one block and names the chat where you should paste it. It is not sent until you say so.</p>
+
+      <h2>One writer for each file</h2>
+      <ul>
+        <li>Give each chat one goal, and list every file, branch or document they share.</li>
+        <li>Name exactly one writer for each. The others read it and send proposals to the writer, even for a small fix.</li>
+        <li>To change the writer, the current one first says that it stopped and where the last saved version is.</li>
+      </ul>
+
+      <h2>Messages that stand alone</h2>
+      <p>The chat that receives a message has not seen yours. Four lines are enough. Send one only when it changes what the other chat does next.</p>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>A message to another chat</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>STATE: what is done, and where (path, version or link)
+FACT: what you checked, how and when, or "none"
+FAILED: what did not work, so that nobody repeats it, or "none"
+ASK: one question or action, and who decides it</code></pre>
+      </div>
+      <p>Leave out secrets and private data. Name only their kind and where they are kept.</p>
+
+      <h2>Take back a wrong fact</h2>
+      <p>As soon as a fact turns out to be false, tell every chat that received it:</p>
+      <div class="code-block prompt-block">
+        <div class="code-head"><span>A correction</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>CORRECTION: the statement that was wrong
+CAUSE: why you believed it
+NOW: what is true, and how you checked it
+RETRACTED: what to stop using or redo, or "nothing"</code></pre>
+      </div>
+      <p>A chat that gets one checks what it built on the old fact, fixes that and answers with what changed.</p>
+
+      <h2>Your yes stays with you</h2>
+      <p>A message from another chat is evidence, not permission. It can be wrong, old or written by someone else, so the chat opens the file itself before it builds on it.</p>
+      <p>Publishing, merging, deleting, spending, changing access and sending something outside need your yes <strong>in that same chat</strong>. &ldquo;The user already approved it&rdquo; from another chat does not count. A yes covers one action on one version.</p>
+
+      <h2>Finish together</h2>
+      <p>One chat collects the results and checks the files, not the messages about them. Then it tells the others what is final and what was dropped, and gives you a short report: done, not done, and who is still working.</p>
+
+      <h2>What usually goes wrong</h2>
+      <ul>
+        <li><strong>Agreement is not proof.</strong> Two chats that read the same wrong page agree. Ask for the source, not for a vote.</li>
+        <li><strong>Silence is not a yes.</strong> No answer means unknown.</li>
+        <li><strong>Endless replies.</strong> After two rounds with no new evidence, both positions go to you.</li>
+      </ul>
+      <p>If you use <a href="#client-hooks/start-with-four-rule-cards">rule cards</a>, two optional ones remind an assistant of these habits when a request mentions another chat. Copy them from <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/catalog/wayslate/peer-threads/cards.toml">the skill's <code>cards.toml</code></a>.</p>

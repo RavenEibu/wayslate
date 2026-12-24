@@ -2,6 +2,9 @@
 
 > What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
 
+- **For:** Anyone who wants to know what happens without being asked.
+- **You get:** The line between automatic and approved, and an off switch for each automatic skill.
+
 HTML page: `proactive-loop.html`
 
 **Proactive inside your chats, never a hidden daemon**

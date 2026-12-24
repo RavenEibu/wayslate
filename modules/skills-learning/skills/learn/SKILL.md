@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Record reusable lessons from daily work so every configured AI assistant improves. Use when closing a task, after fixing your own mistake, when the user corrects the agent, or when you find something non-obvious about a tool, model, or workflow. Also check past lessons before delegating or splitting work.
+description: Record a reusable lesson so every AI assistant you use improves. Use when the user says to remember something for next time or corrects you, after your own mistake, when closing a task, or when a tool, model or workflow behaves in an unexpected way. Also check past lessons before delegating.
 ---
 
 # Learn
@@ -8,6 +8,8 @@ description: Record reusable lessons from daily work so every configured AI assi
 This skill captures reusable lessons with minimal friction. In **solo/chat mode**, draft the exact one-line rule or short skill right in chat (`save / tweak / skip`) and bundle multiple minor items at task close instead of interrupting mid-task. In **CLI/team mode**, your Wayslate home lives in `$WAYSLATE_HOME`, `wayslate learn` captures to `learning/inbox/`, `wayslate review list --inbox` shows pending items, and `/improve` distills proposals into `rules/user.md`, `skills/`, or `library.md`.
 
 Before closing with `/learn`, re-read the workspace's action-time rules card first. Before proposing a new rule, search existing rules and bootstrap files: if the rule already exists and was missed, fix discoverability (rules card) or add a mechanical check instead of duplicating prose.
+
+**No tools in this chat?** Then you cannot save anything, not even in memory. Print the text as one copy-ready block, and end with one line that says it is not saved and where the user should paste it.
 
 ## When to record
 
@@ -22,26 +24,26 @@ Typical triggers: your own mistake and its cause; the user corrected the approac
 ## When NOT to record
 
 - Interesting != learning. Discard what is anecdotal to this case.
-- Repeating an existing observation is a no-op (`wayslate learn` detects exact duplicates; for the rest, search first with `grep -ril <word> "$WAYSLATE_HOME/learning"`).
+- Repeating an existing observation is a no-op (`wayslate learn` detects exact duplicates; for the rest, search first with `grep -ril <word> "${WAYSLATE_HOME:-$HOME/.wayslate}/learning"`).
 - A command that failed once is not a lesson: you need the cause.
-- Never include credentials, tokens, passwords, or private data. `wayslate learn` rejects text that looks like a secret value; if it rejects yours, follow the line it prints and rephrase instead of retrying the same text.
+- Never include credentials, tokens, passwords, or private data. `wayslate learn` rejects text that looks like a secret value; if it rejects yours, follow the line it prints and rephrase instead of retrying the same text. In your reply name only the kind of value, never the value.
 - A **preference or working rule of the human** is a rule, not a generic lesson. Show the exact line and, after a yes, save it with `wayslate rules add "<rule>" --global --yes` (`rules/user.md`, every project) or `wayslate rules add "<rule>" --workspace . --yes` (this project's `RULES.md`). In a team workspace the second command writes a proposal.
 - **Sensitive personal facts** (health, family, finances, contact details) go only to the human's private context, if they have one. Never write them to rules, lessons or shared files. Domain-specific work matters belong in the project's own repository.
 
 ## How
 
-Write the lesson in English, whatever language you use with the human. Pass your active client/provider name (or `local`) to `--provider`.
+Write the lesson in English, whatever language you use with the human. `--provider` is your client or provider name. Keep `local` if you do not know it.
 
 For a short one-line CLI capture (avoid `-m` if the text contains shell metacharacters or sensitive prose):
 
 ```bash
-wayslate learn <short-slug> --provider <provider-id> --task <type> -m "One concise actionable finding with evidence."
+wayslate learn <short-slug> --provider local --task <type> -m "One concise actionable finding with evidence."
 ```
 
 For multi-line lessons (preferred for structured evidence):
 
 ```bash
-wayslate learn <short-slug> --provider <provider-id> --task <type> <<'EOF'
+wayslate learn <short-slug> --provider local --task <type> <<'EOF'
 **What happened:** one line.
 **Cause or finding:** one line.
 **Next time:** one actionable line.
@@ -49,8 +51,8 @@ wayslate learn <short-slug> --provider <provider-id> --task <type> <<'EOF'
 EOF
 ```
 
-It prints the file path and commits on its own. Then tell the user in one line, in their language (for example `Lesson recorded: <slug>`). If the command fails (`$WAYSLATE_HOME` missing, exit 3 for a secret-looking value), say so in one line and carry on: learning never blocks the work.
+Nothing is recorded until the command prints a file path. Only then tell the user in one line, in their language (for example `Lesson recorded: <slug>`). If the command fails (`$WAYSLATE_HOME` missing, exit 3 for a secret-looking value), say so in one line and carry on: learning never blocks the work.
 
 ## When delegating
 
-Before splitting work, read `$WAYSLATE_HOME/library.md` (your recorded provider strengths) and search lessons of the same task type: `grep -ril "task: <type>" "$WAYSLATE_HOME/learning"`. Adjust who gets the work based on what was learned.
+Before splitting work, read `$WAYSLATE_HOME/library.md` (your recorded provider strengths) and search lessons of the same task type: `grep -ril "task: <type>" "${WAYSLATE_HOME:-$HOME/.wayslate}/learning"`. Adjust who gets the work based on what was learned.

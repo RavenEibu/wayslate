@@ -1,6 +1,6 @@
 ---
 name: create-verification
-description: Generate a local E2E verification skill for a project or service that has no automated real-behavior tests (startup, health check, driving it as a user, evidence and cleanup). Use for "create verification for this repo".
+description: Generate a local end-to-end verification skill for a project or service that has no automated real-behavior tests (startup, health check, driving it as a user, evidence and cleanup). Only when the user asks, for example "create verification for this repo".
 disable-model-invocation: true
 ---
 
