@@ -1,5 +1,6 @@
 """Entry point for python -m wayslate."""
 import argparse
+from importlib import import_module
 import sqlite3
 import subprocess
 import sys
@@ -23,7 +24,12 @@ governance & advanced (also grouped under `wayslate gov <cmd>`):
 """
 
 
-def build_parser(*, version_only=False):
+# A client waits for these on every request and every tool call. Loading the other commands would double the time, and some
+# of them cannot even register in a folder that was deleted.
+WAITED_FOR = {"hooks": "hooks", "gate": "write_gate"}
+
+
+def build_parser(*, version_only=False, command=None):
     parser = argparse.ArgumentParser(
         prog="wayslate",
         description="Wayslate: your knowledge, rules, and learning system for any AI.",
@@ -39,6 +45,10 @@ def build_parser(*, version_only=False):
         return parser
 
     _ensure_runtime_paths()
+    if command in WAITED_FOR:
+        module = import_module(f".{WAITED_FOR[command]}", __package__)
+        module.register(parser.add_subparsers(required=True, metavar="<command>"))
+        return parser
     from . import (
         apply,
         ask,
@@ -145,23 +155,27 @@ def _utf8_stdio():
 
 def main():
     _utf8_stdio()
+    words = sys.argv[1:]
+    # A client lets a tool call through unless its guard exits with 2, so a guard that cannot start has to say 2.
+    guard = words[:3] == ["hooks", "run", "tool-guard"] or words[:2] == ["gate", "guard"]
+    failed = 2 if guard else 1
     try:
-        parser = build_parser(version_only=sys.argv[1:] == ["--version"])
+        parser = build_parser(version_only=words == ["--version"], command=words[0] if words else None)
         args = parser.parse_args()
         return args.run(args)
     except subprocess.CalledProcessError as error:
         if error.stderr:
             print(error.stderr.decode("utf-8", errors="replace").strip(), file=sys.stderr)
-        return error.returncode
+        return failed if guard else error.returncode
     except KeyError as error:
         # pwd.getpwuid() reports a user ID without a passwd entry this way. Other lookups are bugs.
         if "getpwuid" not in str(error):
             raise
         print("wayslate: the current user ID has no passwd entry. Run as a named user or add one", file=sys.stderr)
-        return 1
+        return failed
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"wayslate: {error}", file=sys.stderr)
-        return 1
+        return failed
 
 
 if __name__ == "__main__":

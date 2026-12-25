@@ -99,7 +99,11 @@ def merge(*layers):
 def project_file():
     """The CONTEXT.toml whose [controls] apply in the current folder: a code repository's companion, or the nearest one."""
     from .standing_rules import active_workspace
-    workspace = active_workspace(Path.cwd())
+    try:
+        here = Path.cwd()
+    except FileNotFoundError:
+        raise ValueError("The current folder no longer exists") from None
+    workspace = active_workspace(here)
     return workspace / "CONTEXT.toml" if workspace else None
 
 

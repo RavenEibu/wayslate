@@ -1088,8 +1088,7 @@ def _reason(args):
 def run(args):
     try:
         reason = _reason(args)
-    except (OSError, RuntimeError, TypeError, ValueError):
-        # A hook that crashes lets the call through, so an unreadable event is a denial.
+    except Exception:  # noqa: BLE001 - a hook that crashes lets the call through, so whatever happens here is a denial
         reason = "Unrecognized tool call"
     if reason:
         reason += ": the gate surface is read-only for agents." if reason in PROTECTED else ""

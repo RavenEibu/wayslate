@@ -85,7 +85,7 @@ wayslate hooks status --client claude</code></pre>
           <thead><tr><th>State</th><th>Meaning</th><th>What to do</th></tr></thead>
           <tbody>
             <tr><td><code>not-installed</code></td><td>The client's settings have no Wayslate hooks.</td><td>Run the install.</td></tr>
-            <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there.</td><td>Restore it, or install again with the right path.</td></tr>
+            <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there, or a <code>python3</code> older than 3.11.</td><td>Restore it, or install again with the right path. <code>--python</code> names another Python.</td></tr>
             <tr><td><code>installed-but-outdated</code></td><td>A hook runs, and its text reaches nobody. An install from <code>0.24.0</code> or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model.</td><td>Install again with the same options, and approve the hook in Codex.</td></tr>
             <tr><td><code>connected</code></td><td>The settings and the command are in place.</td><td>In Codex, approve the hooks.</td></tr>
           </tbody>

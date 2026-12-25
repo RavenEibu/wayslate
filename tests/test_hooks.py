@@ -302,6 +302,81 @@ class Clients(unittest.TestCase):
         self.assertEqual(data["hooks"]["BeforeTool"][0]["hooks"][0]["timeout"], 10000)  # milliseconds
 
 
+class Startup(unittest.TestCase):
+    """A client lets a call through unless the guard exits with 2, and it waits for each hook."""
+
+    GUARD = ["hooks", "run", "tool-guard"]
+
+    def setUp(self):
+        self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        for name in ("product", "state", "gone"):
+            (self.base / name).mkdir()
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base),
+                    "WAYSLATE_HOME": str(self.base / "home"), "PYTHONPATH": str(ROOT / "tools")}
+        self.folders = ["--root", str(self.base / "product"), "--state", str(self.base / "state")]
+
+    def python(self, code, *argv, **options):
+        return subprocess.run([sys.executable, "-c", code, *argv], input=options.pop("input", "{}"), env=self.env,
+                              capture_output=True, text=True, **options)
+
+    @unittest.skipUnless(os.name == "posix", "only POSIX lets a program delete the folder it runs in")
+    def test_the_guard_refuses_from_a_folder_that_was_deleted(self):
+        event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(self.base / "state/receipt.json")}})
+        code = "import os, sys; os.rmdir(os.getcwd()); from wayslate.__main__ import main; sys.exit(main())"
+        for command in (self.GUARD, ["gate", "guard"]):
+            (self.base / "gone").mkdir(exist_ok=True)
+            run = self.python(code, *command, *self.folders, input=event, cwd=self.base / "gone")
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("The call did not run", run.stderr)
+
+    def test_a_guard_that_breaks_refuses_and_another_hook_does_not(self):
+        crash = ("import sys; from unittest import mock; from wayslate import __main__, agent_guard\n"
+                 "with mock.patch.object({}, side_effect={}):\n    sys.exit(__main__.main())")
+        for target, error in (("agent_guard, '_reason'", "KeyError('x')"), ("__main__, 'import_module'", "OSError('x')")):
+            run = self.python(crash.format(target, error), *self.GUARD, *self.folders)
+            self.assertEqual(run.returncode, 2, (target, run.stderr))
+        run = self.python(crash.format("__main__, 'import_module'", "OSError('x')"), "hooks", "run", "prompt-cards")
+        self.assertEqual(run.returncode, 1)  # advice: a client goes on without it
+
+    def test_a_python_that_is_too_old_says_so_and_does_not_open_the_guard(self):
+        old = f"import sys; sys.version_info = (3, 9, 6); exec({build_zipapp.ENTRY!r})"
+        for argv, code in ((self.GUARD, 2), (["gate", "guard"], 2), (["hooks", "run", "prompt-cards"], 1), (["ask", "x"], 1)):
+            run = self.python(old, *argv)
+            self.assertEqual(run.returncode, code, argv)
+            self.assertIn("needs Python 3.11 or newer, and this one is 3.9", run.stderr)
+
+    @unittest.skipUnless(os.name == "posix", "the stand-in is a shell script")
+    def test_hooks_are_not_installed_for_a_python_that_cannot_run_them(self):
+        (self.base / "bin").mkdir()
+        old, archive = self.base / "bin/python3", self.base / "wayslate.pyz"
+        old.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        old.chmod(0o755)
+        build_zipapp.build_zipapp(archive)
+        config = self.base / "settings.json"
+        client, self.env["PATH"] = ["--client", "claude", "--config", str(config)], str(self.base / "bin")
+        main = "import sys; from wayslate.__main__ import main; sys.exit(main())"
+        run = self.python(main, "hooks", "install", *client, "--portable", str(archive), "--yes")
+        self.assertEqual((run.returncode, config.exists()), (2, False))
+        self.assertIn("is not Python 3.11 or newer, so no hook would run. Add --python", run.stderr)
+        run = self.python(main, "hooks", "install", *client, "--portable", str(archive), "--python", sys.executable, "--yes")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("claude: connected", self.python(main, "hooks", "status", *client).stdout)
+        config.write_text(config.read_text(encoding="utf-8").replace(sys.executable, str(old)), encoding="utf-8")
+        self.assertIn("claude: installed-but-launcher-missing", self.python(main, "hooks", "status", *client).stdout)
+
+    def test_a_hook_loads_only_its_own_command(self):
+        code = ("import sys; from wayslate.__main__ import main; code = main()\n"
+                "print([m for m in ('mcp_server', 'start', 'ask') if 'wayslate.' + m in sys.modules]); sys.exit(code)")
+        run = self.python(code, "hooks", "run", "prompt-cards")
+        self.assertEqual((run.returncode, run.stdout), (0, "[]\n"), run.stderr)
+        for command in ("hooks", "gate"):
+            helps = [subprocess.run([sys.executable, "-c", f"from wayslate.__main__ import build_parser; {parser}", command, "-h"],
+                                    env=self.env, capture_output=True, text=True).stdout
+                     for parser in (f"build_parser(command={command!r}).parse_args()", "build_parser().parse_args()")]
+            self.assertIn(f"usage: ", helps[0])
+            self.assertEqual(helps[0].split("usage:")[1].split(command, 1)[1], helps[1].split("usage:")[1].split(command, 1)[1])
+
+
 class Portable(unittest.TestCase):
     """The hooks must work from wayslate.pyz alone: no pip install, no PATH entry, no network."""
 

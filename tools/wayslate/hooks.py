@@ -7,12 +7,15 @@ installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs
 import copy
 from contextlib import redirect_stdout
 import difflib
+from functools import lru_cache
 import io
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
+import subprocess
 import sys
 import zipfile
 
@@ -44,7 +47,6 @@ class HookError(ValueError):
 
 def subprocess_quote(words):
     if os.name == "nt":
-        import subprocess
         return subprocess.list2cmdline(words)
     return shlex.join(words)
 
@@ -342,6 +344,10 @@ def _options(args):
 
 def run_install(args):
     words = launcher(args.portable, args.python)
+    found = shutil.which(words[0]) if len(words) > 1 else None
+    if found and not _runs_wayslate(found):
+        raise HookError(f"`{words[0]}` on this computer is not Python 3.11 or newer, so no hook would run. Add --python with "
+                        f"the path of a newer one, such as {sys.executable}")
     options = _options(args)
     # Without --only, install every hook whose inputs were given (the tool guard needs --root and --state).
     identifiers = list(args.only or [name for name, d in DEFINITIONS.items() if all(options.get(n) for n in d["needs"])])
@@ -363,9 +369,17 @@ def run_remove(args):
     return _apply(args, strip_owned)
 
 
-def _launcher_state(command, workspace=None):
-    import shutil
+@lru_cache(maxsize=None)
+def _runs_wayslate(python):
+    """Whether this interpreter is new enough. An older one fails in every hook, and then a client goes on without them."""
+    try:
+        check = "import sys; raise SystemExit(sys.version_info < (3, 11))"
+        return subprocess.run([python, "-c", check], capture_output=True, timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
+
+def _launcher_state(command, workspace=None):
     try:
         words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
     except ValueError:
@@ -375,7 +389,8 @@ def _launcher_state(command, workspace=None):
     target = next((w for w in head if w.endswith(".pyz")), None)
     if target:
         archive = (workspace or Path.cwd()) / Path(target).expanduser()
-        if not archive.is_file() or not shutil.which(head[0]):
+        python = shutil.which(head[0])
+        if not archive.is_file() or not python or not _runs_wayslate(python):
             return "portable", False
         try:
             with zipfile.ZipFile(archive) as app:

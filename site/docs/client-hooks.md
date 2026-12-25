@@ -90,7 +90,7 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | State | Meaning | What to do |
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
-| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there. | Restore it, or install again with the right path. |
+| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a `python3` older than 3.11. | Restore it, or install again with the right path. `--python` names another Python. |
 | `installed-but-outdated` | A hook runs, and its text reaches nobody. An install from `0.24.0` or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model. | Install again with the same options, and approve the hook in Codex. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 

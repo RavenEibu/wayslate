@@ -15,6 +15,14 @@ import zipapp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# An older Python has to be able to read this much. A client lets a tool call through unless its guard exits with 2.
+ENTRY = '''import sys
+if sys.version_info < (3, 11):
+    sys.stderr.write("wayslate needs Python 3.11 or newer, and this one is %d.%d\\n" % sys.version_info[:2])
+    raise SystemExit(2 if "tool-guard" in sys.argv or "guard" in sys.argv else 1)
+from wayslate.__main__ import main
+raise SystemExit(main())
+'''
 
 # Top-level modules from tools/ copied into archive root
 TOOL_PACKAGES = ("wayslate", "init")
@@ -95,7 +103,7 @@ def build_zipapp(output: Path) -> Path:
 
         # 4. Entrypoint __main__.py
         (stage / "__main__.py").write_text(
-            "import sys\nfrom wayslate.__main__ import main\nraise SystemExit(main())\n",
+            ENTRY,
             encoding="utf-8",
         )
 
