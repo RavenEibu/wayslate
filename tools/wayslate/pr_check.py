@@ -222,34 +222,37 @@ def workflow(forge, extra=()):
 
 
 def run(args):
-    repo = args.repo.expanduser().resolve()
     try:
-        if args.audit:
-            from .forge_settings import audit
-            return audit(repo, args.audit, args.json)
-        if args.workflow:
-            registry = repo / "CONTEXT.toml"
-            extra = project_globs(registry.read_bytes().decode("utf-8-sig")) if registry.is_file() else []
-            print(workflow(args.workflow, extra), end="")
-            return 0
-        if args.reviewed and not args.merged:
-            raise ValueError("--reviewed goes with --merged")
-        base, head = commit(repo, args.base), commit(repo, args.head)
-        patterns, problem = policy(repo, base)
-        if args.merged:
-            reviewed = commit(repo, args.reviewed) if args.reviewed else None
-            files, total = landed(repo, base, head, reviewed, patterns), None
-            changes = {reviewed or base: files}
-            title = (f"{len(files)} rule file(s) on this branch differ from what was approved" if reviewed else
-                     f"{len(files)} rule file(s) changed on this branch, and no approved commit was given")
-        else:
-            changes, total = review(repo, base, head, patterns)
-            files = set().union(*changes.values())
-            title = f"{len(files)} of {total} changed files are rule files. A person approves these lines"
-        text = report(repo, title if files else "No rule file needs a person", problem, changes if files else {}, head)
+        return _run(args, args.repo.expanduser().resolve())
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+
+
+def _run(args, repo):
+    if args.audit:
+        from .forge_settings import audit
+        return audit(repo, args.audit, args.json)
+    if args.workflow:
+        registry = repo / "CONTEXT.toml"
+        extra = project_globs(registry.read_bytes().decode("utf-8-sig")) if registry.is_file() else []
+        print(workflow(args.workflow, extra), end="")
+        return 0
+    if args.reviewed and not args.merged:
+        raise ValueError("--reviewed goes with --merged")
+    base, head = commit(repo, args.base), commit(repo, args.head)
+    patterns, problem = policy(repo, base)
+    if args.merged:
+        reviewed = commit(repo, args.reviewed) if args.reviewed else None
+        files, total = landed(repo, base, head, reviewed, patterns), None
+        changes = {reviewed or base: files}
+        title = (f"{len(files)} rule file(s) on this branch differ from what was approved" if reviewed else
+                 f"{len(files)} rule file(s) changed on this branch, and no approved commit was given")
+    else:
+        changes, total = review(repo, base, head, patterns)
+        files = set().union(*changes.values())
+        title = f"{len(files)} of {total} changed files are rule files. A person approves these lines"
+    text = report(repo, title if files else "No rule file needs a person", problem, changes if files else {}, head)
     if args.json:
         print(json.dumps({"base": base, "head": head, "problem": problem, "files": [visible(path) for path in sorted(files)],
                           "changed_files": total}, indent=2, ensure_ascii=False))

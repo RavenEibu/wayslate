@@ -205,6 +205,15 @@ protect = ["./guides/*.md", "win\\path\\**", "Charter.txt", "a/**/b.md", "policy
         self.assertLess(len(out.splitlines()), 420)
         self.assertIn("There is more than fits here. Open the change itself", out)
 
+    def test_a_summary_that_cannot_be_written_is_an_error_and_not_a_result(self):
+        self.branch("plain")
+        self.write("notes.md", "x\n")
+        self.commit()
+        code, out, err = self.check("plain", "--summary", self.base / "none/summary.md")
+        self.assertEqual(code, 2)  # 1 would say that a rule file changed
+        self.assertIn("No rule file needs a person", out)
+        self.assertIn("error: ", err)
+
     def test_errors_say_what_to_do_and_exit_2(self):
         for argv, message in (((), "Run `git remote set-head origin --auto`"), (("--base", "main", "--head", "nope"), "Commit not found here: nope"),
                               (("--base", "--output=x"), "error"), (("--base", "main", "--reviewed", "main"), "--reviewed goes with --merged")):
