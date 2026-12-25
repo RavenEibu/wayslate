@@ -222,6 +222,13 @@ def home():
     return Path(os.environ.get("WAYSLATE_HOME") or "~/.wayslate").expanduser().resolve()
 
 
+def require_home():
+    """Stop when nothing was set up on this machine. Opening the index would create an empty home and find nothing in it."""
+    if not home().is_dir():
+        named = "WAYSLATE_HOME names a folder that does not exist. " if os.environ.get("WAYSLATE_HOME") else ""
+        raise ValueError(f"there is no Wayslate home on this machine yet. {named}Run `wayslate start .` in your project first")
+
+
 def human():
     return os.environ.get("WAYSLATE_HUMAN") or os.environ.get("AGENT_HUMAN") or _login()
 

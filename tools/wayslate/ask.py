@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import index, learn
-from .common import (atomic_write, companion_context_root, companion_for, home, positive_int,
+from .common import (atomic_write, companion_context_root, companion_for, home, positive_int, require_home,
                      require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, citation_problem, current, pack, projection, short_citation
@@ -90,6 +90,7 @@ def run(args):
         if not question or not question.strip():
             raise ValueError("provide the question that missed")
         return lesson(question)
+    require_home()
     who = index.login()
     audience = None if args.shared else who
     cwd = Path.cwd()

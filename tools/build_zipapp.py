@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build a self-contained single-file Python zipapp (wayslate.pyz).
 
-Runs anywhere Python 3.11+ is available with zero installation and zero
-runtime dependencies (local shells, air-gapped servers, Colab, or Python
-sandboxes such as ChatGPT Code Interpreter).
+Needs Python 3.11+ and nothing else: no installation, no runtime dependency
+and no network. Tried on a normal account and on an isolated Linux machine
+with an empty home and no network. Nobody has recorded a run inside the
+sandbox of a chat product, so none is named here.
 """
 from __future__ import annotations
 

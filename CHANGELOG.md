@@ -29,6 +29,11 @@ A guard that also covers merging, approving and publishing, a check that waits f
 - **`wayslate journal`, a new command:** an optional note of each turn on this computer, off until you run `journal on`, which says what it keeps and asks. The hooks write it, so the model spends no tokens. It keeps at most 240 characters of a request or reply, leaves out any text that could hold a secret, and deletes its notes 14 days after the last turn of a session. A new session is told when a turn has no end. For a chat without commands, `START_WITH_AI.md` has a `[LOG]` line that does the same by hand.
 - **`wayslate ask --check ANSWER --pack PACK`:** checks an answer against a pack that you saved with `ask "QUESTION" --json > pack.json`. Before, `--check` knew only the last question. It also works with `--read-only`, which writes no receipt. The index still decides whether a citation is real, current and yours to see.
 - **`wayslate index rebuild`:** reads every file again, like `index build`, and first replaces an index file that is damaged. No command could do that before. `ask` and `index` now say that the file is damaged and name this command, instead of `file is not a database`.
+- **A machine or repository that was never set up:**
+  - `ask` and `index` stop with "there is no Wayslate home on this machine yet" and the next step. Before, they printed a system error or created an empty home and searched it.
+  - `check` answers `NO_CONTEXT` in a folder where Wayslate was never set up. It said `PASS`, although only general checks had run. The exit code is still 0.
+  - `start` warns when it creates a new, empty `<project>-context`, in case the real one is in another repository.
+  - The header of `tools/build_zipapp.py` named two products where nobody had tried the portable file. It now says where it was tried.
 - **Names for how you run Wayslate:** *without commands* is a prompt in a chat. *With commands* is a machine where your AI can run them, on your computer or in the cloud, portable or installed.
   - *Portable* now means only the file `wayslate.pyz`. It also named the prompts for a chat.
   - The two prompts in `START_WITH_AI.md` are the *Full Web prompt* and the *Lite Web prompt*. Links to the old headings still work.
@@ -45,6 +50,7 @@ A guard that also covers merging, approving and publishing, a check that waits f
   - **API calls, releases, workflow runs, repository settings and publishing** used to pass without a receipt. Now each one needs a `merge-request` receipt for the exact command. To go without receipts for all forge commands, leave `merge-request` out of `require_receipt`. The steps that belong to a person stay closed.
   - **Controls of a companion folder** now apply in its code repository too. If that `CONTEXT.toml` has `[controls]`, its terms, protected repositories and receipts start to count there.
   - **A key above `[controls]`** in your own `rules/controls.toml` was ignored without a word. It is an error now, and the guard lets only reads pass until you move it. Run `wayslate rules controls` after the upgrade to check your file.
+  - A script that looks for `WAYSLATE_CHECK=PASS`, or for `"status": "PASS"` in the JSON, no longer finds it in a folder without a Wayslate context. Run `wayslate start` there, or check the folder that holds the context.
   - An existing `GEMINI.md` is not changed. To import the bootstrap, add the line `@./AI_BOOTSTRAP.md` to it.
   - A script that calls `forge.contributor()` of the team module gets a dictionary with `login`, `project_id`, `role` and `provider_role`. It was a pair.
   - One Wayslate home can serve `0.24.0` and `0.25.0` at the same time. The older version ignores the journal and `[pr_check]`, and no hook changed its name.

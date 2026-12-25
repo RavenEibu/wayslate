@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import home, read_config
+from .common import home, read_config, require_home
 
 # The CLI also runs with only tools/ on PYTHONPATH from a checkout.
 _checkout_root = Path(__file__).resolve().parents[2]
@@ -149,6 +149,7 @@ def register(commands):
 
 def run(args):
     lenient = getattr(args, "lenient", False)
+    require_home()
     if args.action == "rebuild" and discard_damaged(home()):
         print("knowledge: the index file was damaged, so a new one takes its place", file=sys.stderr)
     with database(home()) as db:

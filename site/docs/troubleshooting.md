@@ -21,6 +21,8 @@ wayslate doctor . --home
 wayslate route --root . --check
 ```
 
+`WAYSLATE_CHECK=NO_CONTEXT` means that no context belongs to this folder. If it lives in another repository, clone that one next to the code, as `<project>-context`, and run `wayslate start .` in the code folder. The message `there is no Wayslate home on this machine yet` has the same cure. A new computer or cloud machine starts without both. See [the order that works there](choose-your-setup.md#a-cloud-agent-with-your-repository).
+
 If routing returns exit 3 for your question, use the exact project ID from [CONTEXT.toml](configuration.md) with `--project`. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.
 
 ## No chunks or missing results

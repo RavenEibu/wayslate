@@ -627,22 +627,31 @@ class CloudMachineJourney(Journey):
         self.commit(context)
         self.cli("rules", "add", self.RULE, "--global", "--yes")
 
-        # Only the code: `ask` fails on POSIX (no home to stat) or searches without the project on Windows.
+        # Only the code: every command says what is missing, and none of them creates an empty home.
         clone = self.machine("only-code", code)
-        if os.name == "posix":
-            self.cli("ask", self.QUESTION, cwd=clone, code=1)
-        else:
-            self.assertFalse(self.found(clone))
-        self.assertIn("WAYSLATE_CHECK=PASS", self.start(clone, "--no-sync").stdout)
+        for command in (("ask", self.QUESTION), ("ask", self.QUESTION, "--read-only"), ("index", "build"), ("index", "stats")):
+            refused = self.cli(*command, cwd=clone, code=1).stderr
+            self.assertIn("there is no Wayslate home on this machine yet", refused)
+            self.assertIn("Run `wayslate start .` in your project first", refused)
+            self.assertNotIn("Errno", refused)
+        checked = self.cli("check", cwd=clone).stdout
+        self.assertIn("WAYSLATE_CHECK=NO_CONTEXT", checked)
+        self.assertIn("clone that one first, next to this folder, as shop-context", checked)
+        self.assertFalse((clone.parent / "home").exists())
+        started = self.start(clone, "--no-sync")
+        self.assertIn("WAYSLATE_CHECK=PASS", started.stdout)
+        self.assertIn(f"this creates a new, empty context in {clone.parent / context.name}", started.stderr)
+        self.assertIn("WAYSLATE_CHECK=PASS", self.cli("check", cwd=clone).stdout)
         self.assertFalse(self.found(clone))
         with self.assertRaises(subprocess.CalledProcessError):
             self.git("clone", "-q", context, clone.parent / context.name, root=clone.parent)
 
         # Code and context side by side: `init-home` does not add the project, and `start` does.
         clone = self.machine("side-by-side", code, context)
+        self.assertIn("shop-context is next to it: run `wayslate start .`", self.cli("check", cwd=clone).stdout)
         self.cli("init-home", cwd=clone)
         self.assertFalse(self.found(clone))
-        self.start(clone, "--no-sync")
+        self.assertNotIn("new, empty context", self.start(clone, "--no-sync").stderr)
         self.assertTrue(self.found(clone))
         for repository in (clone, clone.parent / context.name):
             self.assertEqual(self.git("status", "--short", root=repository), "")

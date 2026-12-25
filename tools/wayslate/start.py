@@ -533,6 +533,10 @@ def run(args):
     else:
         target_dir = repo
     refuse_home(target_dir)
+    if use_companion and not any((target_dir / name).exists() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", "CONTEXT.md")):
+        print(f"warning: this creates a new, empty context in {target_dir}. If this project already has one in another "
+              "repository, clone that one to the same path and run `wayslate start` again. Git needs this folder to be "
+              "gone first.", file=sys.stderr)
 
     profile = init_project.resolve_profile(target_dir, args.profile, full=args.full, team=args.mode == "team")
     default_mode = init_project.existing_mode(target_dir) or "solo"

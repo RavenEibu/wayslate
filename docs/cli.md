@@ -118,7 +118,7 @@ A coding agent with a cloud machine and a copy of your repository can run the co
 
 **Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
 
-1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place.
+1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place, and warns you about it.
 2. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep your Wayslate home in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
 3. **Run `start` before any other command.** [Download `wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run this in your project:
 
@@ -126,7 +126,7 @@ A coding agent with a cloud machine and a copy of your repository can run the co
    python3 wayslate.pyz start . --yes --no-sync
    ```
 
-   `--yes` accepts every default, and `--no-sync` leaves the folders of AI clients alone. With a home from another computer, `start` names each project folder that is missing here and skips it. Until you run it, `ask` stops with an error or searches without your project. `init-home` is not enough, because it does not add the project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
+   `--yes` accepts every default, and `--no-sync` leaves the folders of AI clients alone. With a home from another computer, `start` names each project folder that is missing here and skips it. Until you run it, `ask` stops and says that nothing is set up here, and `check` answers `NO_CONTEXT`. `init-home` is not enough, because it does not add the project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
 4. **Some steps are only yours.** Inside an agent session Wayslate refuses `hooks install`, `hooks remove` and `gate approve`. Run them in your own terminal.
 
 Commit and push the changes to your context and rules before the machine goes away.
@@ -395,7 +395,7 @@ context_tokens = 8192
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
-- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. A warning does not make the check fail.
+- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. A warning does not make the check fail. In a folder where Wayslate was never set up, the result is `NO_CONTEXT` and never `PASS`, because only general checks ran. It names the next step and exits 0.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).

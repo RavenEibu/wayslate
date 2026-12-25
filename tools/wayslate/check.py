@@ -8,7 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import _archive, is_portable, kit_root, tools_dir, warn_missing_companion, workspace_root
+from .common import (_archive, home, is_portable, kit_root, missing_companion, tools_dir, warn_missing_companion,
+                     workspace_root)
 
 
 def register(commands):
@@ -41,6 +42,15 @@ def _run_tool(script, argv, cwd):
     }
 
 
+def _next_step(repo):
+    """What to do in a folder that has no context. A clone of the code alone is the usual reason."""
+    companion = repo.parent / f"{repo.name}-context"
+    if (companion / "CONTEXT.toml").is_file():
+        return f"No Wayslate context is connected to this folder yet. {companion.name} is next to it: run `wayslate start .`"
+    return ("Wayslate is not set up in this folder, so only general checks ran. Set it up with `wayslate start .`. "
+            f"If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
+
+
 def run(args):
     repo = workspace_root(args.repo)
     if not repo.is_dir():
@@ -50,7 +60,8 @@ def run(args):
     checks = []
     if (repo / "MANIFEST.toml").is_file():
         checks.append(_run_tool(bundled_tools / "manifest_check.py", ["--root", str(repo)], repo))
-    registered = "CONTEXT.toml" in {p.name for p in repo.iterdir()}
+    names = {p.name for p in repo.iterdir()}
+    registered = "CONTEXT.toml" in names
     if registered:
         checks.append(_run_tool(bundled_tools / "route_context.py", ["--root", str(repo), "--check"], repo))
     if registered or is_portable(repo):
@@ -75,6 +86,11 @@ def run(args):
         update_info = None
 
     report = {"repo": str(repo), "status": "PASS" if all_ok else "FAIL", "checks": checks}
+    if all_ok and repo != home() and not names & {"CONTEXT.toml", "AI_BOOTSTRAP.md", "MANIFEST.toml"}:
+        # A PASS would vouch for rules and notes that nobody looked at.
+        report["status"] = "NO_CONTEXT"
+        if not missing_companion(args.repo):  # that warning has its own next step
+            report["next"] = _next_step(repo)
     if update_info and update_info.get("status") != "NO_FRAMEWORK_LOCK":
         report["update"] = update_info
     if args.json:
@@ -97,6 +113,8 @@ def run(args):
                     print(f"  {line}")
             if not all_ok and item["stderr"]:
                 print(item["stderr"], file=sys.stderr)
+        if "next" in report:
+            print(report["next"])
         if update_info and update_info.get("update_available"):
             print(f"NOTE: {update_info['notice']}")
     return 0 if all_ok else 1

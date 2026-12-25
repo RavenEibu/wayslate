@@ -84,6 +84,20 @@ class ValidatorProcess(Fixture):
         self.assertEqual(report["status"], "PASS")
         self.assertIn("計画.md", " ".join(item["stdout"] for item in report["checks"]))
 
+    def test_a_folder_without_context_gets_no_pass(self):
+        def status(folder, code=0):
+            return json.loads(self.cli("check", folder, "--json", code=code).stdout)
+
+        self.write({"app/README.md": "# App\n"})
+        report = status(self.base / "app")
+        self.assertEqual(report["status"], "NO_CONTEXT")
+        self.assertIn("Set it up with `wayslate start .`", report["next"])
+        self.assertIn("as app-context", report["next"])
+        self.write({"app/storage-connector.json": "{"})  # what the general checks find still counts
+        self.assertEqual(status(self.base / "app", code=1)["status"], "FAIL")
+        self.cli("init-home")
+        self.assertEqual(status(self.home)["status"], "PASS")
+
     def test_ci_checks_such_a_name_with_the_windows_code_page(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         step = workflow.split("non-Latin file names on Windows", 1)[1].split("- name:", 1)[0]
