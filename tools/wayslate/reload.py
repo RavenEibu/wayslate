@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 from . import floor, journal, rule_blocks
+from .cards import for_model, read_event
 from .common import atomic_write, home, workspace_entries, workspace_profile
 from .standing_rules import advising_workspace, rules_path
 
@@ -157,6 +158,9 @@ def run(args):
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    if args.format == "json":
+        event = {} if sys.stdin.isatty() else read_event(sys.stdin)
+        text = json.dumps(for_model(event, text, "SessionStart")) + "\n"
     print(text, end="")
     for path, record in records.items():
         try:
@@ -170,3 +174,5 @@ def add_arguments(parser):
     parser.add_argument("--event", choices=sorted(EVENTS), default="start")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="most bytes to print (the client's limit)")
     parser.add_argument("--workspace", type=Path, help="workspace to read RULES.md from (default: the nearest one)")
+    parser.add_argument("--format", choices=("text", "json"), default="text",
+                        help="json wraps the text for a client whose hooks may print only JSON")

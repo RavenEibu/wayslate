@@ -15,7 +15,7 @@ from . import controls
 from .common import tools_dir
 from .goal import DECISIONS
 
-DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "draft", "message", "text")
+DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "prompt_response", "draft", "message", "text")
 TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
 MAX_DRAFT = 1_000_000
 TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath")

@@ -536,7 +536,8 @@ Connect it to a client's session-start and compaction events with `wayslate hook
 say "read AI_BOOTSTRAP". The text reaches the model every time, and a model can still ignore it. The bootstrap is named
 and not copied: a Full one takes more than half of the space that a client gives to a hook, and your rules need it. A
 limit smaller than the floor is an error, never a silent cut. Rules or state that look like they hold a secret are left
-out. It needs no model or network and runs from `wayslate.pyz`.
+out. It needs no model or network and runs from `wayslate.pyz`. `--format json` wraps the text for a client whose hooks may
+print only JSON. `hooks install` adds it where it is needed.
 
 ## Work journal
 
@@ -587,8 +588,8 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
-  *installed-but-outdated* means that a hook sits at a moment that the client ignores, as `reload-compact` did in Codex
-  until `0.24.0`. Run `hooks install` again with the same options, and approve the hook in Codex.
+  *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
+  and every text for the model in Gemini CLI. Run `hooks install` again with the same options, and approve the hook in Codex.
   A copied kit or archive alone does not connect a client. `doctor DIR --home` reports the running distribution
   and whether at least one registered client has reachable launchers. Relative archive paths resolve from DIR.
   Without `--home`, personal client files stay closed. When a registry exists the connection is marked as
@@ -607,7 +608,10 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   also write the [work journal](#work-journal) once you turn it on.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
   (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
-  and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
+  and `gemini-cli` (`~/.gemini/settings.json`, checked inside Gemini CLI 0.74.1 on Linux, in its headless mode with a
+  scripted model). Gemini CLI gives a hook no moment to return text after a compaction, so `reload-compact` is left out
+  there. Its `GEMINI.md` goes with every request, so those rules stay. A row that nobody checked inside the program would need
+  `--accept-unverified`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
   an extension that runs the same five hooks. It was checked inside pi 1.7.0 and 1.11.0 on Linux.

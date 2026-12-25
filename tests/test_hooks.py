@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import hooks  # noqa: E402
+from tools.wayslate import hook_clients, hooks  # noqa: E402
 from tools.wayslate.__main__ import main  # noqa: E402
 
 CLEAN = {"PATH": os.environ.get("PATH", "")}
@@ -241,6 +241,32 @@ class Clients(unittest.TestCase):
         self.assertNotIn("PostCompact", path.read_text())
         self.assertIn("codex: connected", status())
 
+    def test_a_client_that_reads_only_json_is_installed_so_and_an_older_install_is_reported(self):
+        import contextlib
+        import io
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        options = ("--portable", str(archive), "--python", sys.executable, "--yes", "--accept-unverified")
+        path = self.base / ".gemini" / "settings.json"
+
+        def cli(*args):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+                code = self.run_cli(*args, "--client", "gemini-cli")
+            return code, shown.getvalue()
+
+        code, text = cli("install", *options, "--only", "reload-compact")
+        self.assertEqual((code, path.exists()), (2, False))
+        self.assertIn("no moment at which reload-compact could give the model a text", text)
+        code, text = cli("install", *options)
+        self.assertEqual(code, 0)
+        self.assertIn("so it is left out", text)
+        self.assertIn("gemini-cli: connected", cli("status")[1])
+        written = path.read_text(encoding="utf-8")
+        self.assertNotIn("PreCompress", written)
+        self.assertEqual(written.count("--format json"), 2)
+        path.write_text(written.replace(" --format json", ""), encoding="utf-8")  # as 0.24.0 wrote it
+        self.assertIn("gemini-cli: installed-but-outdated", cli("status")[1])
+
     def test_two_adapters_give_the_same_decision_for_the_same_call(self):
         from tools.wayslate.hook_clients import CLIENTS
         commands = {}
@@ -265,6 +291,7 @@ class Clients(unittest.TestCase):
                 self.assertEqual(run.returncode, expected, (name, target, run.stderr))
 
     def test_an_unverified_row_needs_an_explicit_flag(self):
+        self.enterContext(mock.patch.dict(hook_clients.CLIENTS["gemini-cli"], verified=False))
         self.assertEqual(self.run_cli("install", "--client", "gemini-cli", "--portable", "./wayslate.pyz", "--root",
                                       str(self.base / "product"), "--state", str(self.base / "state"), "--dry-run"), 0)
         path = self.base / ".gemini" / "settings.json"

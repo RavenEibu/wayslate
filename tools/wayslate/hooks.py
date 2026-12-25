@@ -26,10 +26,11 @@ DEFINITIONS = {
     # no --policy, so commit and branch formats are not checked here: `gate guard --policy FILE` does that.
     "tool-guard": {"event": "before-tool", "match": None, "needs": ("root", "state"), "timeout": 10},
     # Show the short rule cards that apply to what the person just asked.
-    "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10},
+    "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10, "client_args": ("context",)},
     # Hand the standing rules back at session start and after compaction, within the client's limit.
-    "reload-start": {"event": "session-start", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
-    "reload-compact": {"event": "after-compact", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
+    "reload-start": {"event": "session-start", "match": None, "needs": (), "timeout": 10, "client_args": ("limit", "context")},
+    "reload-compact": {"event": "after-compact", "match": None, "needs": (), "timeout": 10,
+                       "client_args": ("limit", "context")},
     # Hold a reply that holds a forbidden term, once per turn.
     "draft-review": {"event": "stop", "match": None, "needs": (), "timeout": 15, "client_args": ("format",),
                      "fixed_args": ("--mode", "block")},
@@ -69,7 +70,8 @@ def command_for(identifier, options, words, client):
             raise HookError(f"Hook {identifier} needs --{name}")
         extra += [f"--{name}", str(value)]
     for name in definition.get("client_args", ()):
-        extra += {"limit": ["--limit", str(client["context_limit"])], "format": ["--format", client["decision"]]}[name]
+        extra += {"limit": ["--limit", str(client["context_limit"])], "format": ["--format", client["decision"]],
+                  "context": ["--format", client["context_format"]] if "context_format" in client else []}[name]
     extra += definition.get("fixed_args", ())
     if identifier == "draft-review" and options.get("audience"):
         extra += ["--audience", options["audience"]]
@@ -346,6 +348,14 @@ def run_install(args):
     unknown = [i for i in identifiers if i not in DEFINITIONS]
     if unknown:
         raise HookError("Unknown hook " + unknown[0])
+    client = CLIENTS[args.client]
+    absent = [i for i in identifiers if DEFINITIONS[i]["event"] not in client["events"]]
+    if absent:
+        note = f"{client['label']} has no moment at which {absent[0]} could give the model a text"
+        if args.only:
+            raise HookError(note)
+        print(f"{note}, so it is left out")
+        identifiers = [i for i in identifiers if i not in absent]
     return _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
 
 
@@ -375,17 +385,25 @@ def _launcher_state(command, workspace=None):
     return "installed", bool(head) and shutil.which(head[0]) is not None
 
 
+def _ignored(client, name, event, command):
+    """Whether an earlier release put a hook at a moment, or in a format, whose text this client does not give the model."""
+    if name not in DEFINITIONS:
+        return False
+    wanted = client["events"].get(DEFINITIONS[name]["event"], (None,))[0]
+    plain = "context" in DEFINITIONS[name].get("client_args", ()) and "context_format" in client
+    return event != wanted or plain and f"--format {client['context_format']}" not in command
+
+
 def status(client_name, path, *, workspace=None):
     data, _, _ = load(path) if path.exists() else ({}, None, "")
-    found = {}
+    found, moved = {}, False
     for event, groups in (data.get("hooks") or {}).items():
         for group in groups if isinstance(groups, list) else []:
             for handler in _own_handlers(group):
                 mode, reachable = _launcher_state(handler["command"], workspace)
-                found[owner(handler["command"])] = {"event": event, "mode": mode, "launcher_found": reachable}
-    events = CLIENTS[client_name]["events"]
-    # An earlier release can have put a hook where the client ignores what it prints.
-    moved = any(name in DEFINITIONS and hook["event"] != events[DEFINITIONS[name]["event"]][0] for name, hook in found.items())
+                name = owner(handler["command"])
+                found[name] = {"event": event, "mode": mode, "launcher_found": reachable}
+                moved = moved or _ignored(CLIENTS[client_name], name, event, handler["command"])
     state = ("not-installed" if not found else
              "installed-but-launcher-missing" if not all(hook["launcher_found"] for hook in found.values()) else
              "installed-but-outdated" if moved else "connected")
@@ -402,8 +420,8 @@ def run_status(args):
             modes = sorted({v["mode"] for v in r["hooks"].values()}) or ["-"]
             print(f"{r['client']}: {r['state']} ({'/'.join(modes)}) {r['file']}")
             if r["state"] == "installed-but-outdated":
-                print(f"  A hook sits at a moment that this client ignores. Run wayslate hooks install --client {r['client']} "
-                      "again, with the options you used before. Preview it with --dry-run")
+                print(f"  A hook here gives the model nothing. Run wayslate hooks install --client {r['client']} again, with "
+                      "the options you used before. Preview it with --dry-run")
     return 0
 
 

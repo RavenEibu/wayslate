@@ -94,14 +94,23 @@ def render(chosen):
     return "Rule cards for this request:\n" + "".join(f"- [{c['id']}] {c['text']}\n" for c in chosen)
 
 
-def request_text(args):
-    if args.query is not None:
-        return args.query
+def read_event(stream):
+    """The hook event on standard input, or an empty one."""
     try:
-        event = json.load(sys.stdin)
+        event = json.load(stream)
     except ValueError:
-        return ""
-    return next((event[k] for k in PROMPT_KEYS if isinstance(event, dict) and isinstance(event.get(k), str)), "")
+        return {}
+    return event if isinstance(event, dict) else {}
+
+
+def for_model(event, text, name=None):
+    """The envelope in which a client that reads only JSON takes a text for the model. It names the event it answers."""
+    name = event.get("hook_event_name") or name
+    return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": text}} if name and text else {}
+
+
+def request_text(event):
+    return next((event[k] for k in PROMPT_KEYS if isinstance(event.get(k), str)), "")
 
 
 def card_files(args):
@@ -120,9 +129,10 @@ def run(args):
     except ValueError as error:
         print(f"warning: {error}; no cards shown", file=sys.stderr)
         return 0  # advice never blocks a request
-    text = render(select(cards, request_text(args), args.budget))
+    event = {} if args.query is not None else read_event(sys.stdin)
+    text = render(select(cards, request_text(event) if args.query is None else args.query, args.budget))
     if args.format == "json":
-        print(json.dumps({"cards": text}))
+        print(json.dumps({"cards": text, **for_model(event, text)}))
     elif text:
         print(text, end="")
     return 0

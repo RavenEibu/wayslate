@@ -87,7 +87,7 @@ A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with
 
 - `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
 - `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
-- `installed-but-outdated`: a hook runs at a moment when the client ignores it. Install again with the same options. In Codex, approve the hook again.
+- `installed-but-outdated`: a hook runs, and its text reaches nobody. Install again with the same options. In Codex, approve the hook again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file. Draft review finds card numbers and secrets by itself, and needs `deny_terms` for your own words.
 
 The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi).

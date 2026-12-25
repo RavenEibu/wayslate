@@ -41,7 +41,7 @@ class Changed(unittest.TestCase):
     def start(self, folder=None, event="start", limit=6000):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = reload.run(argparse.Namespace(event=event, limit=limit, workspace=folder or self.work))
+            code = reload.run(argparse.Namespace(event=event, limit=limit, workspace=folder or self.work, format="text"))
         self.assertEqual(code, 0)
         return out.getvalue()
 

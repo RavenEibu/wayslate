@@ -20,12 +20,12 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | --- | --- | --- |
 | **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
-| **Gemini CLI** | **Unverified.** Written from its documentation | `--client gemini-cli`. Writes `~/.gemini/settings.json`, only with `--accept-unverified`. |
+| **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`. |
 | **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
 | Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
 
-**Verified** means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run inside pi. Use `--config FILE` if your client keeps its settings somewhere else.
+**Verified** means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run with a scripted model inside pi and inside Gemini CLI, there in its headless mode. Use `--config FILE` if your client keeps its settings somewhere else.
 
 ## The five hooks
 
@@ -34,7 +34,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | `tool-guard` | Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your [protected repositories](gates.md#protected-repositories). | `--root` and `--state` |
 | `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
 | `reload-start` | When a session starts, resumes or is cleared, tells the model to read `AI_BOOTSTRAP.md` first, and hands it the core rules, the project's rules, yours and a short `CONTEXT.md`. You do not have to ask. | Nothing else |
-| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
+| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. Gemini CLI has no moment for it, and sends its `GEMINI.md` with every request instead. | Nothing else |
 | `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
 A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. When the rules changed since your last session, `reload-start` also names the files and asks the model to tell you. Hooks run with Python alone and use no network and no model.
@@ -91,7 +91,7 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
 | `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there. | Restore it, or install again with the right path. |
-| `installed-but-outdated` | A hook runs at a moment when the client ignores it. An install from `0.24.0` or earlier has this in Codex, so the rules do not come back after compaction. | Install again with the same options, and approve the hook in Codex. |
+| `installed-but-outdated` | A hook runs, and its text reaches nobody. An install from `0.24.0` or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model. | Install again with the same options, and approve the hook in Codex. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 
 `wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.

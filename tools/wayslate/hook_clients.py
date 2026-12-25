@@ -4,7 +4,8 @@ Data only. A new client is a new row; hooks.py and the guard never name one. A r
 written from the client's documentation and not yet checked against the installed program, so installing it needs
 --accept-unverified; read the --dry-run diff first.
 
-claude: checked against a real settings file. codex: checked with `codex app-server` (`hooks/list`) in a throwaway
+claude: checked against a real settings file. gemini-cli: checked inside version 0.74.1 on Linux, in its headless mode and
+with a scripted model. codex: checked with `codex app-server` (`hooks/list`) in a throwaway
 CODEX_HOME: it reads hooks.json with the same shape, accepts these event names and trusts a hook only after the
 person approves it in Codex itself.
 
@@ -22,9 +23,10 @@ _GROUPED_EVENTS = {
     "after-compact": ("SessionStart", "compact"),
     "stop": ("Stop", None),
 }
+# No "after-compact": PreCompress comes before the summary and takes no text for the model. The rules files of this client,
+# such as GEMINI.md, go with every request, so a compaction does not lose them.
 _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent", None),
-                  "session-start": ("SessionStart", None), "after-compact": ("PreCompress", None),
-                  "stop": ("AfterAgent", None)}
+                  "session-start": ("SessionStart", None), "stop": ("AfterAgent", None)}
 
 
 def _codex_path():
@@ -60,7 +62,8 @@ CLIENTS = {
         "timeout_scale": 1000,  # milliseconds
         "decision": "gemini-cli",
         "context_limit": 8000,
-        "verified": False,
+        "context_format": "json",  # it shows plain text to the person as a notice, and the model never sees it
+        "verified": True,
     },
 }
 

@@ -453,7 +453,7 @@ def check_hooks(home_dir, report, workspace=None):
                    f"Connected through the {modes} launcher", entry["client"], "INFO")
         elif result["state"] == "installed-but-outdated":
             report("HOOKS_OUTDATED", "home", f"home/hooks/{entry['client']}",
-                   "A hook sits at a moment that this client ignores, so its rules do not arrive",
+                   "A hook runs where this client gives its text to nobody, so the rules do not reach the model",
                    f"run wayslate hooks install --client {entry['client']} again with the options you used before, and "
                    "--dry-run first", "WARN")
         else:
