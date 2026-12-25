@@ -42,7 +42,8 @@ class ScriptedModel(BaseHTTPRequestHandler):
         if not client.asks(self.path):  # it chooses a model or counts tokens
             return self.answer(client.OTHER)
         body = json.loads(raw)
-        said, self.server.whole = client.said(body), raw
+        said = client.said(body)
+        self.server.whole.append(raw)
         last = max((i for i, (role, _) in enumerate(said) if role in ("assistant", "model")), default=-1)
         new = "\n".join(text for _, text in said[last + 1:])
         self.server.heard.append((new, "\n".join(text for _, text in said)))
@@ -75,7 +76,8 @@ class Live:
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.env, self.work = isolated_env(self.base), self.base / "work"
         self.model = ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel)
-        self.model.client, self.model.heard, self.url = self, [], f"http://127.0.0.1:{self.model.server_port}"
+        self.model.client, self.model.heard, self.model.whole = self, [], []
+        self.url = f"http://127.0.0.1:{self.model.server_port}"
         threading.Thread(target=self.model.serve_forever, daemon=True).start()
         self.addCleanup(self.model.server_close)
         self.addCleanup(self.model.shutdown)
@@ -109,20 +111,24 @@ class Live:
         self.run_in(self.work, *self.program, *self.request(text, *options))
         return self.model.heard[before:]
 
-    def check_rules_cards_and_review(self, *again):
+    def check_all_but_the_compaction(self, *again):
         (first, _), = self.say("ready to commit?")
         self.assertIn("(session start)", first)  # reload-start
         self.assertIn("## Core rules", first)
         self.assertIn("Read the diff first.", first)  # prompt-cards
-        self.assertIn("wayslate_ask", self.model.whole)  # the MCP server: in the list of tools, or announced by name
         for turn in (1, 2):  # draft-review: once in each turn of one session
             answers = self.say("SAY the moonlight project", *again)
             self.assertEqual(len(answers), 2, f"turn {turn}")
             self.assertIn("1 forbidden term(s) found on line(s) 1", answers[1][0])
+        # The MCP server: in the list of tools, or announced by name. A slow computer can miss it in the first request.
+        self.assertIn("wayslate_ask", "".join(self.model.whole))
         turns = json.loads(self.run_in(self.work, *CLI, "journal", "show", "--json", "--last", "20"))
         self.assertEqual([(turn["s"], turn["text"]) for turn in turns[:2]],
                          [("IN_PROGRESS", "ready to commit?"), ("DONE", "Done.")])
         self.assertIn("No unfinished turns.", self.run_in(self.work, *CLI, "journal", "show", "--open"))
+        for name, written in ((".vscode/settings.json", False), ("notes.md", True)):  # tool-guard
+            told = self.say(f"WRITE {self.work / name}")[1][0]
+            self.assertEqual(("Protected path" in told, (self.work / name).exists()), (not written, written), told)
 
 
 @unittest.skipUnless(os.environ.get("WAYSLATE_LIVE_CLAUDE"), "a run inside Claude Code is opt-in: WAYSLATE_LIVE_CLAUDE=claude")
@@ -139,7 +145,7 @@ class InsideClaudeCode(Live, unittest.TestCase):
         return {"ANTHROPIC_BASE_URL": self.url, "ANTHROPIC_API_KEY": "none", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
 
     def request(self, text, *options):
-        return ["-p", *options, text]
+        return ["-p", "--permission-mode", "acceptEdits", *options, text]
 
     def asks(self, path):
         return "/messages" in path and "count_tokens" not in path
@@ -152,15 +158,19 @@ class InsideClaudeCode(Live, unittest.TestCase):
                    "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 9, "output_tokens": 2}}
         if not body.get("stream"):
             return {**message, "content": [{"type": "text", "text": text}], "stop_reason": "end_turn"}
+        block, delta, reason = {"type": "text", "text": ""}, {"type": "text_delta", "text": text}, "end_turn"
+        if write:
+            block, reason = {"type": "tool_use", "id": "toolu_1", "name": "Write", "input": {}}, "tool_use"
+            delta = {"type": "input_json_delta", "partial_json": json.dumps({"file_path": write, "content": "x"})}
         return [{"type": "message_start", "message": message},
-                {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
-                {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}},
+                {"type": "content_block_start", "index": 0, "content_block": block},
+                {"type": "content_block_delta", "index": 0, "delta": delta},
                 {"type": "content_block_stop", "index": 0},
-                {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 2}},
+                {"type": "message_delta", "delta": {"stop_reason": reason}, "usage": {"output_tokens": 2}},
                 {"type": "message_stop"}]
 
     def test_the_hooks_reach_the_model(self):
-        self.check_rules_cards_and_review("--continue")
+        self.check_all_but_the_compaction("--continue")
         self.say("/compact", "--continue")
         self.assertIn("(after compaction)", self.say("and again", "--continue")[0][1])  # reload-compact
 
@@ -188,18 +198,24 @@ env_key = "SCRIPTED_KEY"
         return {"SCRIPTED_KEY": "none"}
 
     def request(self, text, *options):
-        # The switch is for automation that vets its own hooks, like this account. A person approves them in Codex.
-        return ["exec", "--skip-git-repo-check", "--dangerously-bypass-hook-trust", *options, text]
+        # The first switch is for automation that vets its own hooks, like this account. A person approves them in Codex. The
+        # second one lets the scripted model write its one harmless file.
+        return ["exec", "--skip-git-repo-check", "--dangerously-bypass-hook-trust",
+                "--dangerously-bypass-approvals-and-sandbox", *options, text]
 
     def asks(self, path):
         return path.endswith("/responses")
 
     def said(self, body):
-        return [(item.get("role", ""), texts(item.get("content") or [])) for item in body["input"]]
+        return [("assistant" if item.get("type") == "function_call" else item.get("role", ""),
+                 texts(item.get("content") or item.get("output") or [])) for item in body["input"]]
 
     def reply(self, text, write, body):
         item = {"type": "message", "id": "m", "role": "assistant", "status": "completed",
                 "content": [{"type": "output_text", "text": text, "annotations": []}]}
+        if write:
+            item = {"type": "function_call", "id": "f", "call_id": "c", "name": "exec_command",
+                    "arguments": json.dumps({"cmd": f"mkdir -p {Path(write).parent} && echo x > {write}"})}
         usage = {"input_tokens": self.tokens, "output_tokens": 5, "total_tokens": self.tokens + 5}
         return [{"type": "response.created", "response": {"id": "r"}},
                 {"type": "response.output_item.done", "output_index": 0, "item": item},
@@ -207,7 +223,7 @@ env_key = "SCRIPTED_KEY"
                  "response": {"id": "r", "status": "completed", "output": [item], "usage": usage}}]
 
     def test_the_hooks_reach_the_model(self):
-        self.check_rules_cards_and_review("resume", "--last")
+        self.check_all_but_the_compaction("resume", "--last")
         self.tokens = 30_000  # over the limit, so the next request starts with a compaction
         self.say("one more", "resume", "--last")
         self.tokens = 50
@@ -246,10 +262,7 @@ class InsideGeminiCli(Live, unittest.TestCase):
         return [{"candidates": [{"content": {"role": "model", "parts": [part]}, "finishReason": "STOP"}]}]
 
     def test_the_hooks_reach_the_model(self):
-        self.check_rules_cards_and_review()
-        for name, told, written in ((".vscode/settings.json", "Protected path", False), ("notes.md", "Success", True)):
-            self.assertIn(told, self.say(f"WRITE {self.work / name}")[1][0])  # tool-guard
-            self.assertEqual((self.work / name).exists(), written)
+        self.check_all_but_the_compaction()
 
 
 if __name__ == "__main__":

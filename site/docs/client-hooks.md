@@ -25,7 +25,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
 
-**Verified** means that the hooks ran inside the real program on Linux, with a scripted model in place of a real one, and that the rules, the cards and the review reached it: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1 without a screen, and pi 1.7.0 and 1.11.0. Clients change often. After an update, ask for the first rule of your workspace in a new session. Use `--config FILE` if your client keeps its settings somewhere else.
+**Verified** means that the hooks ran inside the real program on Linux, with a scripted model in place of a real one, that the rules, the cards and the review reached it, and that the tool guard stopped a protected write: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1 without a screen, and pi 1.7.0 and 1.11.0. Clients change often. After an update, ask for the first rule of your workspace in a new session. Use `--config FILE` if your client keeps its settings somewhere else.
 
 ## The five hooks
 

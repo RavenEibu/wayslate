@@ -24,9 +24,9 @@ governance & advanced (also grouped under `wayslate gov <cmd>`):
 """
 
 
-# A client waits for these on every request and every tool call. Loading the other commands would double the time, and some
-# of them cannot even register in a folder that was deleted.
-WAITED_FOR = {"hooks": "hooks", "gate": "write_gate"}
+# A client waits for these: on every request, on every tool call, and for the MCP server before it lists its tools. Loading
+# the other commands would double the time, and some of them cannot even register in a folder that was deleted.
+WAITED_FOR = {"hooks": "hooks", "gate": "write_gate", "mcp": "mcp_server"}
 
 
 def build_parser(*, version_only=False, command=None):

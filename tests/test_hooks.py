@@ -369,7 +369,7 @@ class Startup(unittest.TestCase):
                 "print([m for m in ('mcp_server', 'start', 'ask') if 'wayslate.' + m in sys.modules]); sys.exit(code)")
         run = self.python(code, "hooks", "run", "prompt-cards")
         self.assertEqual((run.returncode, run.stdout), (0, "[]\n"), run.stderr)
-        for command in ("hooks", "gate"):
+        for command in ("hooks", "gate", "mcp"):
             helps = [subprocess.run([sys.executable, "-c", f"from wayslate.__main__ import build_parser; {parser}", command, "-h"],
                                     env=self.env, capture_output=True, text=True).stdout
                      for parser in (f"build_parser(command={command!r}).parse_args()", "build_parser().parse_args()")]
