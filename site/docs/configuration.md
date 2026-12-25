@@ -24,6 +24,7 @@ HTML page: `configuration.html`
 | `rules/controls.toml` | `$WAYSLATE_HOME` | Optional. Your personal [controls](configuration.md#4-model-controls-and-commit_format): terms to refuse and repositories to protect. No project can loosen them. |
 | `rules/cards.toml` | Project root or `$WAYSLATE_HOME` | Optional. Short rules shown when a request names their topic. Start from [the template](examples.md). |
 | `.wayslate-state/companions.toml` | `$WAYSLATE_HOME` | Private map from each code repository to its `<project>-context` folder. `wayslate start` writes it. |
+| `.wayslate-state/journal/` | `$WAYSLATE_HOME` | Optional. The [work journal](client-hooks.md#pick-up-work-that-was-cut-off). `wayslate journal on` creates it and `journal off` deletes it. |
 | `projects.toml` | Current directory or `$WAYSLATE_HOME/config/` | Git repositories for `wayslate fleet`. An explicit `--registry` takes precedence. |
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |
 | `.git/wayslate-team.toml` | Git clone-local | Cooperative team hooks, contributor branch prefix, and single-checkout guard state. |
@@ -59,7 +60,7 @@ path = "../atlas"
 role = "code_repository"
 ```
 
-The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
+The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. The [hooks](client-hooks.md) use its rules, cards and controls there too. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
 
 ## 2. `providers.toml` (AI client skill mounts)
 
@@ -134,7 +135,9 @@ deny_terms = ["internal-budget"]
 - `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do.
 - `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. [What it finds and misses](gates.md).
 
-`wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md).
+`wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a companion folder, the project's table is the one in the companion.
+
+A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below `[controls]`: a key above it is an error since `0.25.0`, because it protected nothing.
 
 ### Commit and branch format
 
@@ -151,3 +154,14 @@ type = { one_of = ["feat", "fix", "docs"] }
 scope = { kind = "word" }
 summary = { kind = "text" }
 ```
+
+## 5. `[pr_check]` (files that count as rules)
+
+[`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) already knows the rule files of Wayslate and of AI clients, and the files that run your checks. This optional table in `CONTEXT.toml` adds your own. Nothing takes a file off the list.
+
+```text
+[pr_check]
+protect = ["docs/policy.md", "prompts/**", "*.rules"]
+```
+
+A name without a slash matches in every folder. A path with a slash starts at the root. `*` stays inside a folder and `**` crosses folders. With a mistake in the table, every file counts until you fix it.

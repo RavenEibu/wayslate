@@ -65,6 +65,7 @@
       <nav aria-label="On this page">
         <ul class="toc-list">
           <li><a href="#sec-four-separated-authority-surfaces" data-toc="sec-four-separated-authority-surfaces">Four separated authority surfaces</a></li>
+          <li><a href="#sec-what-stops-whom" data-toc="sec-what-stops-whom">What stops whom</a></li>
           <li><a href="#sec-prepare-a-team-checkout" data-toc="sec-prepare-a-team-checkout">Prepare a team checkout</a></li>
           <li><a href="#sec-cooperative-workflow" data-toc="sec-cooperative-workflow">Cooperative workflow</a></li>
           <li><a href="#sec-hand-off-a-draft-for-review" data-toc="sec-hand-off-a-draft-for-review">Hand off a draft for review</a></li>
@@ -190,6 +191,18 @@ REFERENCE != CANONICAL TRUTH
 GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION</code></pre>
       </div>
 
+      <h2 id="sec-what-stops-whom" data-slug="what-stops-whom">What stops whom <a class="anchor" href="#sec-what-stops-whom" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Everyone runs their AI under their own account. So GitHub or GitLab can tell two people apart, and cannot tell a person from their own AI.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">What limits each person and each AI</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Between</th><th scope="col" role="columnheader">What stops them</th><th scope="col" role="columnheader">How strong it is</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader">Two teammates</th><td role="cell" data-label="What stops them">The forge: separate accounts, protected branches and required checks</td><td role="cell" data-label="How strong it is">The server refuses, even when an AI ignores every rule. This does not hold for an administrator, or for anyone who may bypass the rule.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">You and your AI, with your full login</th><td role="cell" data-label="What stops them">Written rules, <a href="client-hooks.html">hooks</a> and the <a href="gates.html#sec-protected-repositories">guard</a> on your computer</td><td role="cell" data-label="How strong it is">They catch mistakes. The AI can press every button that you can.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">You and your AI, with a smaller token of your account</th><td role="cell" data-label="What stops them">The forge refuses what the token lacks</td><td role="cell" data-label="How strong it is">The server refuses, as long as the AI cannot reach your full login.</td></tr>
+          </tbody>
+        </table></div>
+      <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/core/AUTHORITY.md#what-stops-whom-with-one-account-per-person">authority guide</a> says which rights a smaller token needs. The startup check below names the role of your account, and warns when an AI session runs with the account of a maintainer. To have a person read every change to the shared rules, use <a href="gates.html#sec-rule-changes-in-a-pull-request">a check in the pull request</a>.</p>
+
       <h2 id="sec-prepare-a-team-checkout">Prepare a team checkout <a class="anchor" href="#sec-prepare-a-team-checkout" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>wayslate start <span class="nw">--mode</span> team</code> records the intended workflow in the standard deployment file. Hook installation and remote branch protections are separate steps. Use a primary Git checkout with the team module committed, Python 3.11+, POSIX shell hooks and a filesystem that supports hard links.</p>
       <ol>
@@ -242,6 +255,7 @@ wayslate doctor examples/team</code></pre>
         <p class="toc-title" id="tocTitle">On this page</p>
         <ul class="toc-list" id="docToc">
           <li><a href="#sec-four-separated-authority-surfaces" data-toc="sec-four-separated-authority-surfaces">Four separated authority surfaces</a></li>
+          <li><a href="#sec-what-stops-whom" data-toc="sec-what-stops-whom">What stops whom</a></li>
           <li><a href="#sec-prepare-a-team-checkout" data-toc="sec-prepare-a-team-checkout">Prepare a team checkout</a></li>
           <li><a href="#sec-cooperative-workflow" data-toc="sec-cooperative-workflow">Cooperative workflow</a></li>
           <li><a href="#sec-hand-off-a-draft-for-review" data-toc="sec-hand-off-a-draft-for-review">Hand off a draft for review</a></li>

@@ -48,7 +48,7 @@ auto_update = false
 
 To check the answer later with `ask --check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command stops with `no saved evidence pack`, or reads an older pack if there is one. A server started with `mcp --read-only` keeps its packs in memory, so it can check answers until it stops.
 
-Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` compares branches with `git merge-tree` in a temporary bare Git folder, which can hold merged copies of your files for a moment, and then deletes it. Neither one writes to a workspace.
+Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` and `wayslate pr-check --merged` work out a merge with `git merge-tree` in a temporary folder, which can hold merged copies of your files for a moment, and then delete it. Neither one writes to a workspace. The optional [work journal](cli.md#work-journal) stays inside your Wayslate home.
 
 A running MCP server follows file edits on its own. After you upgrade Wayslate itself, restart the AI app or the server so that it loads the new code.
 

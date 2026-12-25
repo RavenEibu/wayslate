@@ -49,7 +49,8 @@ This works on structured records. For the text of a document, use [the five phas
 These commands use other folders. None of them writes to your workspace.
 
 - **`wayslate.pyz`:** The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (`wayslate-zipapp/` in your user cache). Every later run compares the copy with the archive. This also happens with `--read-only`. You can delete the folder at any time.
-- **`wayslate team-status`:** Finds conflicts with `git merge-tree` in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.
+- **`wayslate team-status` and `wayslate pr-check --merged`:** Work out a merge with `git merge-tree` in a temporary folder. It can hold merged copies of your files for a moment, and is then deleted.
+- **`wayslate journal`:** Off until you turn it on. It then keeps short excerpts of your requests and of the replies in your Wayslate home for 14 days, for your account only. [What it keeps](client-hooks.md#pick-up-work-that-was-cut-off).
 - **`wayslate selfcheck`:** Creates a home and two sample workspaces in a temporary folder and deletes them at the end.
 - **`wayslate hooks install` and `remove`:** Edit the settings file of the AI client you name, such as `~/.claude/settings.json`, and keep a list of those files in `config/hooks-installed.json` in your Wayslate home. Both show the change and ask first. See [Connect your AI client](client-hooks.md).
 

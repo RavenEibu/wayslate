@@ -40,7 +40,7 @@ Sections: Why start from an example; The 6 reference workspaces; Try a question 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
 For: Anyone with an error, an empty result or an AI that ignores a rule. You get: The likely cause and the next command to run.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; No saved evidence pack; The assistant ignores a rule; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE; I copied Wayslate, but the hooks do nothing; A skill starts when I do not want it
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; No saved evidence pack; The assistant ignores a rule; A session was cut off in the middle; The tool guard refuses a merge, or refuses everything; PROFILE_TOO_LARGE; CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE
 
 ## Ways to use AI
 
@@ -52,7 +52,7 @@ Sections: What we saw; How much it reads first; Seven ways to help a small model
 ### Connect your AI client (`docs/client-hooks.md`)
 Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
 For: People who use Claude Code, Codex, Gemini CLI or pi. You get: Rules that come back by themselves, and a way to check that they do.
-Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Disconnect; pi; Without hooks
+Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Pick up work that was cut off; Disconnect; pi; Without hooks
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
@@ -148,7 +148,7 @@ Sections: 1. Context compiler, a Python library (tools/context_compiler.py); 2. 
 ### Evidence and safety checks (`docs/gates.md`)
 What Wayslate can check, which checks stop a change, and which ones only report when you run them.
 For: Anyone who lets an AI edit files, commit or publish. You get: What each check stops, what it misses, and how to run it.
-Sections: Principles the checks are built on; What stops a change, and what only reports; Protected repositories; Commit and branch formats; Before something leaves your computer; Freshness checker and freshness classes; Evidence claim checker; Behavioral replay harness
+Sections: Principles the checks are built on; What stops a change, and what only reports; Protected repositories; Rule changes in a pull request; Commit and branch formats; Before something leaves your computer; Freshness checker and freshness classes; Evidence claim checker; Behavioral replay harness
 
 ### Personal data and privacy (`docs/privacy.md`)
 Keep personal notes apart from shared ones, hide names and paths in what you export, and see which files Wayslate writes outside your workspace.
@@ -165,7 +165,7 @@ Sections: Supported execution modes; Privacy and cost presets; Five execution la
 ### Working with a team (`docs/team-mode.md`)
 Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.
 For: Two or more people who share a project and use different AI tools. You get: Shared rules, separate work areas and a review step.
-Sections: Four separated authority surfaces; Prepare a team checkout; Cooperative workflow; Hand off a draft for review; Verify real cross-user isolation; Steward review, diagnostics, and handoffs
+Sections: Four separated authority surfaces; What stops whom; Prepare a team checkout; Cooperative workflow; Hand off a draft for review; Verify real cross-user isolation; Steward review, diagnostics, and handoffs
 
 ### Project and task routing (`docs/routing.md`)
 Tell the AI which project and task you mean, so it opens the right files instead of searching everything. This works offline.
@@ -187,7 +187,7 @@ Sections: Find a command by task; Daily & MCP commands; Actions of wayslate rule
 ### Configuration files (`docs/configuration.md`)
 Find the settings that control your workspace, search roots, provider connections and team checkout.
 For: People who want to change a default. You get: Which file to edit, where it lives and what to write in it.
-Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml; 4. [model], [controls] and [commit_format]
+Sections: Where configuration lives; 1. CONTEXT.toml (project routing); 2. providers.toml (AI client skill mounts); 3. knowledge.toml, humans.toml and autonomy.toml; 4. [model], [controls] and [commit_format]; 5. [pr_check] (files that count as rules)
 
 ### Installation and home layout (`docs/installation.md`)
 Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.

@@ -70,22 +70,59 @@ settings file) and keep the OS permissions described above as the real control.
 session cannot:
 
 - **write** in it: the edit tools, and shell commands that change a path inside it (redirections, `rm`, `mv`, `cp`
-  into it, `sed -i`, `tee`, `touch`, `dd of=`, `find -delete`, `curl -o`, ...). The receipt is
-  `gate approve ... edit FILE...` for exactly those files, and the guard spends it;
+  into it, `sed -i`, `patch`, `tee`, `touch`, `dd of=`, `find -delete`, `find -exec`, `curl -o`, `wget`, ...). The receipt
+  is `gate approve ... edit FILE...` for exactly those files, and the guard spends it. The refusal names the files, so you
+  can copy them. A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt:
+  the agent has to name each file;
 - **commit** or **push**: the guard only checks that an unspent, unexpired receipt for that branch and HEAD exists. The
   Git hooks spend it, so the guard never uses it up first (a short window remains between the check and the hook);
-- **open or change a merge request** with `gh pr ...` or `glab mr ...` (create, merge, close, edit, ready, approve...):
-  `gate approve ... merge-request --command "gh pr create --title ..."` authorizes that exact command once.
+- **change something on the forge, or publish**: `gate approve ... merge-request --command "gh pr create --title ..."`
+  authorizes that exact command once. It covers `gh pr ...` and `glab mr ...` (create, merge, close, edit, ready,
+  comment...), releases, starting a workflow or a pipeline, the settings of the repository (`gh repo edit`, `gh repo
+  delete`), calls that change something through the forge's API (`gh api`, `glab api`, `curl`, `wget`), and sending a
+  package to a registry (`npm publish`, `twine upload`, `cargo publish`, ...).
 
-History and working-tree changes (`reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`...) are refused for
-agents in a protected repository; the operator runs them. Reads, scratch directories, clones in other places and other
-machines (`ssh`, `host:path` copies) are not affected. The repository is identified by its resolved path. `=REMOTE`
-adds a second check: the text must appear in one of the repository's remote URLs, or the repository is closed to the
-agent. If a check cannot be completed (Git fails, the receipt directory is unreadable), writes stay blocked.
+A wrapper in front of the command, such as `sudo`, `env`, `timeout` or `xargs`, does not hide it. A forge command counts
+for the repository that it names, also when it runs in another folder.
+
+### Merges name the reviewed commit
+
+A merge needs a receipt for one reviewed commit, by its full ID:
+
+    gh pr merge 42 --match-head-commit SHA
+    glab mr merge 42 --sha SHA
+
+The forge refuses it when somebody pushed after your review. Before it asks you, `gate approve` prints which files that
+commit adds to the default branch, from your own clone. It stops when the clone does not have the commit yet: fetch it and
+read it first. A merge through the API works in the same way, with `gh api` or `glab api` and a `sha=SHA` field.
+
+### What no receipt opens
+
+Some steps stay with a person, because an agent that runs them would approve its own work:
+
+- approving a request, a waiting deployment or a workflow run, and starting a manual job;
+- merging with `--admin`, which skips the rules, or with `--auto`, which also merges what is pushed later;
+- changes to history or to the working tree: `git reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`, and
+  `gh pr checkout` or `glab mr checkout`.
+
+Run them yourself in your own terminal or on the website of the forge. The same goes for the tools of a connector (MCP):
+one that merges, approves or starts a manual job is refused, because a receipt covers only a command.
+
+### Limits
+
+Reads, scratch directories, clones in other places and other machines (`ssh`, `host:path` copies) are not affected. The
+repository is identified by its resolved path. `=REMOTE` adds a second check: the text must appear in one of the
+repository's remote URLs, or the repository is closed to the agent. If a check cannot be completed (Git fails, the receipt
+directory is unreadable, the controls have a mistake), writes stay blocked. The message says why, and names the file and
+the key of a mistake in the controls.
 
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
-by default all four do. A shell command that runs another program (`python3 tool.py`) cannot be inspected: keep the
-operating system's permissions as the real boundary, as above.
+by default all four do. The steps that no receipt opens stay closed in any case.
+
+The guard reads the text of a command. It cannot look inside another program (`python3 tool.py`, `npm run release`), and an
+unusual spelling can still pass. Keep the operating system's permissions, a smaller token and the rules of the forge as the
+real boundary.
+[What stops whom](../../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) compares them.
 
 ## Your own folder is covered too
 

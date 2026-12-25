@@ -39,7 +39,8 @@
       <p>These commands use other folders. None of them writes to your workspace.</p>
       <ul>
         <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code>--read-only</code>. You can delete the folder at any time.</li>
-        <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+        <li><strong><code>wayslate team-status</code> and <code>wayslate pr-check --merged</code>:</strong> Work out a merge with <code>git merge-tree</code> in a temporary folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+        <li><strong><code>wayslate journal</code>:</strong> Off until you turn it on. It then keeps short excerpts of your requests and of the replies in your Wayslate home for 14 days, for your account only. <a href="#client-hooks/work-journal">What it keeps</a>.</li>
         <li><strong><code>wayslate selfcheck</code>:</strong> Creates a home and two sample workspaces in a temporary folder and deletes them at the end.</li>
         <li><strong><code>wayslate hooks install</code> and <code>remove</code>:</strong> Edit the settings file of the AI client you name, such as <code>~/.claude/settings.json</code>, and keep a list of those files in <code>config/hooks-installed.json</code> in your Wayslate home. Both show the change and ask first. See <a href="#client-hooks">Connect your AI client</a>.</li>
       </ul>

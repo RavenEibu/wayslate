@@ -31,7 +31,16 @@ wayslate route --root . --check</code></pre>
         <li>In a chat, say &ldquo;Check RULES and try again.&rdquo; Long chats lose track of early instructions, so start a fresh one if it happens again.</li>
         <li>Confirm that the rule was saved: ask for the exact line, or run <code>wayslate rules list</code> (from either the workspace or its linked code repository).</li>
         <li>If the client cannot read outside the open project, preview <code>wayslate sync --rules --dry-run</code>. See <a href="#learning">copying rules into each client</a>.</li>
+        <li>If you have to say &ldquo;read AI_BOOTSTRAP&rdquo; in every session, <a href="#client-hooks">connect the hooks</a>. They tell the model at the start and again after a compaction.</li>
       </ol>
+      <h2>A session was cut off in the middle</h2>
+      <p>Open <code>CONTEXT</code>, run <code>git status</code> and look at the files. They show what was really saved. With the <a href="#client-hooks/work-journal">work journal</a> on, <code>wayslate journal</code> shows the last turns of this folder and <code>wayslate journal show --open</code> the unfinished ones. If a chat left a <code>[LOG]</code> line, paste it into the next one. Then redo only what is missing.</p>
+      <h2>The tool guard refuses a merge, or refuses everything</h2>
+      <ul>
+        <li><strong>A merge:</strong> name the full ID of the commit you reviewed, and approve that exact command. See <a href="#gates/protected-repositories">protected repositories</a>. Merges with <code>--admin</code> or <code>--auto</code> are always yours to run.</li>
+        <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake. The message names the file and the key. Run <code>wayslate rules controls</code> after you fix it.</li>
+        <li><strong>A command that names no file,</strong> such as <code>patch -p1</code> or <code>xargs rm</code>: ask the agent to name each file, so that you can approve exactly those.</li>
+      </ul>
       <h2>PROFILE_TOO_LARGE</h2>
       <p>You declared your model's window in <a href="#configuration/model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
       <ol>
@@ -47,6 +56,7 @@ wayslate route --root . --check</code></pre>
       <ul>
         <li><code>not-installed</code>: preview <code>wayslate hooks install --client CLIENT --dry-run</code> and then install.</li>
         <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install --client CLIENT --dry-run</code> with the right path and install again.</li>
+        <li><code>installed-but-outdated</code>: a hook runs at a moment when the client ignores it. Install again with the same options. In Codex, approve the hook again.</li>
         <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file. Draft review finds card numbers and secrets by itself, and needs <code>deny_terms</code> for your own words.</li>
       </ul>
       <p>The pi extension never appears in this list. See <a href="#client-hooks/pi-unverified">Connect your AI client</a>.</p>

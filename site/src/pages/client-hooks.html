@@ -29,13 +29,13 @@
           <tbody>
             <tr data-entry="tool-guard"><td><code>tool-guard</code></td><td>Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your <a href="#gates/protected-repositories">protected repositories</a>.</td><td><code>--root</code> and <code>--state</code></td></tr>
             <tr data-entry="prompt-cards"><td><code>prompt-cards</code></td><td>When you send a request, shows the short rules whose topics appear in it.</td><td>A <code>rules/cards.toml</code> file</td></tr>
-            <tr data-entry="reload-start"><td><code>reload-start</code></td><td>When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model.</td><td>Nothing else</td></tr>
+            <tr data-entry="reload-start"><td><code>reload-start</code></td><td>When a session starts, resumes or is cleared, tells the model to read <code>AI_BOOTSTRAP.md</code> first, and hands it the core rules, the project's rules, yours and a short <code>CONTEXT.md</code>. You do not have to ask.</td><td>Nothing else</td></tr>
             <tr data-entry="reload-compact"><td><code>reload-compact</code></td><td>Does the same after a long chat is compacted, which is when rules tend to get lost.</td><td>Nothing else</td></tr>
             <tr data-entry="draft-review"><td><code>draft-review</code></td><td>Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it.</td><td>Nothing for cards and secrets. <code>deny_terms</code> in your <a href="#configuration/model-controls-and-commit-format">controls</a> for your own terms</td></tr>
           </tbody>
         </table>
       </div>
-      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.</p>
+      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a <a href="#configuration/1-context-toml-project-routing">companion folder</a>, the hooks use the rules, cards and controls of that folder. Hooks run with Python alone and use no network and no model.</p>
 
       <h2>Install</h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code>--dry-run</code> works, so that an agent does not connect or disconnect its own hooks.</p>
@@ -86,11 +86,28 @@ wayslate hooks status --client claude</code></pre>
           <tbody>
             <tr><td><code>not-installed</code></td><td>The client's settings have no Wayslate hooks.</td><td>Run the install.</td></tr>
             <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there.</td><td>Restore it, or install again with the right path.</td></tr>
+            <tr><td><code>installed-but-outdated</code></td><td>A hook runs at a moment when the client ignores it. An install from <code>0.24.0</code> or earlier has this in Codex, so the rules do not come back after compaction.</td><td>Install again with the same options, and approve the hook in Codex.</td></tr>
             <tr><td><code>connected</code></td><td>The settings and the command are in place.</td><td>In Codex, approve the hooks.</td></tr>
           </tbody>
         </table>
       </div>
       <p><code>wayslate doctor . --home</code> reports the same for every client you connected with <code>hooks install</code>. Without <code>--home</code> it does not open your personal client files.</p>
+
+      <h2 data-slug="work-journal">Pick up work that was cut off</h2>
+      <p>A crash, a restart or a quota can end a turn before the assistant updates <code>CONTEXT</code>. The work journal is an optional note of each turn, kept on your computer. It is off until you turn it on. The first command says what it keeps, and asks.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Turn it on, read it, turn it off</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>wayslate journal on
+wayslate journal
+wayslate journal off</code></pre>
+      </div>
+      <ul>
+        <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes no notes.</li>
+        <li><strong>What it keeps:</strong> the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. <code>wayslate journal on --no-text</code> keeps no text.</li>
+        <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and <code>journal off</code> deletes them all.</li>
+        <li><strong>After a cut:</strong> the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.</li>
+      </ul>
+      <p>The journal is a hint. It never replaces <code>CONTEXT</code>, and it does not prove that anything was saved. In a chat without commands, use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line"><code>[LOG]</code> line</a> instead.</p>
 
       <h2>Disconnect</h2>
       <div class="code-block" data-shell>
@@ -110,7 +127,7 @@ wayslate hooks remove --client claude</code></pre>
 
       <h2>Without hooks</h2>
       <ul>
-        <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync --rules --dry-run</code>, then run it without <code>--dry-run</code>. It copies the core rules, your rules and the cards marked <code>always = true</code>. See <a href="#learning/copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
+        <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync --rules --dry-run</code>, then run it without <code>--dry-run</code>. It copies the core rules, your rules and the cards marked <code>always = true</code>, with one line that sends the model to <code>AI_BOOTSTRAP.md</code> in every folder that has one. See <a href="#learning/copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
         <li><strong>Any MCP client:</strong> the <code>wayslate_rule_cards</code> tool returns the cards for a request. The model has to call it.</li>
         <li><strong>By hand:</strong> <code>wayslate rules reload --event compact --limit 4000</code> prints the rules to paste after a compaction, and <code>wayslate rules review-draft --file draft.md</code> checks a text for your forbidden terms, card numbers and secrets.</li>
       </ul>

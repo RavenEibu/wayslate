@@ -47,7 +47,7 @@ When Git is available, initialization attempts to commit newly created home file
 │   ├── decisions/           # Review history
 │   ├── applied/             # Approved and applied history
 │   └── routing.jsonl        # Model routing audit log
-└── .wayslate-state/         # Index, receipts, locks, goals and companions.toml
+└── .wayslate-state/         # Index, receipts, locks, goals, journal and companions.toml
                              # (which code repo uses which -context folder)
 ```
 

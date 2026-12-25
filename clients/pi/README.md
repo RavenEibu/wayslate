@@ -26,6 +26,7 @@ What you give up compared with a client that `hooks install` supports:
 
 - You copy and remove the file yourself. `wayslate hooks status` and `wayslate doctor` do not see it.
 - `draft-review` is not connected. Check a draft with `wayslate rules review-draft`.
+- The [work journal](../../docs/cli.md#work-journal) gets no notes from pi. Add a line yourself with `wayslate journal add`.
 - After a compaction in the middle of a run, the rules return with your next prompt, not before.
 
 ## Set it up

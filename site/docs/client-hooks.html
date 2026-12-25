@@ -71,6 +71,7 @@
           <li class="sub"><a href="#sec-start-with-four-rule-cards" data-toc="sec-start-with-four-rule-cards">Start with four rule cards</a></li>
           <li><a href="#sec-codex-approve-the-hooks" data-toc="sec-codex-approve-the-hooks">Codex: approve the hooks</a></li>
           <li><a href="#sec-copied-is-not-connected" data-toc="sec-copied-is-not-connected">Copied is not connected</a></li>
+          <li><a href="#sec-work-journal" data-toc="sec-work-journal">Pick up work that was cut off</a></li>
           <li><a href="#sec-disconnect" data-toc="sec-disconnect">Disconnect</a></li>
           <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi</a></li>
           <li><a href="#sec-without-hooks" data-toc="sec-without-hooks">Without hooks</a></li>
@@ -197,12 +198,12 @@
           <tbody role="rowgroup">
             <tr role="row" id="sec-tool-guard" data-entry="tool-guard"><th scope="row" role="rowheader"><code>tool-guard</code></th><td role="cell" data-label="What it does">Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your <a href="gates.html#sec-protected-repositories">protected repositories</a>.</td><td role="cell" data-label="What it needs"><code><span class="nw">--root</span></code> and <code><span class="nw">--state</span></code></td></tr>
             <tr role="row" id="sec-prompt-cards" data-entry="prompt-cards"><th scope="row" role="rowheader"><code>prompt-cards</code></th><td role="cell" data-label="What it does">When you send a request, shows the short rules whose topics appear in it.</td><td role="cell" data-label="What it needs">A <code>rules/cards.toml</code> file</td></tr>
-            <tr role="row" id="sec-reload-start" data-entry="reload-start"><th scope="row" role="rowheader"><code>reload-start</code></th><td role="cell" data-label="What it does">When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model.</td><td role="cell" data-label="What it needs">Nothing else</td></tr>
+            <tr role="row" id="sec-reload-start" data-entry="reload-start"><th scope="row" role="rowheader"><code>reload-start</code></th><td role="cell" data-label="What it does">When a session starts, resumes or is cleared, tells the model to read <code>AI_BOOTSTRAP.md</code> first, and hands it the core rules, the project's rules, yours and a short <code>CONTEXT.md</code>. You do not have to ask.</td><td role="cell" data-label="What it needs">Nothing else</td></tr>
             <tr role="row" id="sec-reload-compact" data-entry="reload-compact"><th scope="row" role="rowheader"><code>reload-compact</code></th><td role="cell" data-label="What it does">Does the same after a long chat is compacted, which is when rules tend to get lost.</td><td role="cell" data-label="What it needs">Nothing else</td></tr>
             <tr role="row" id="sec-draft-review" data-entry="draft-review"><th scope="row" role="rowheader"><code>draft-review</code></th><td role="cell" data-label="What it does">Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it.</td><td role="cell" data-label="What it needs">Nothing for cards and secrets. <code>deny_terms</code> in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> for your own terms</td></tr>
           </tbody>
         </table></div>
-      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.</p>
+      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a <a href="configuration.html#sec-1-context-toml-project-routing">companion folder</a>, the hooks use the rules, cards and controls of that folder. Hooks run with Python alone and use no network and no model.</p>
 
       <h2 id="sec-install">Install <a class="anchor" href="#sec-install" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code><span class="nw">--dry-run</span></code> works, so that an agent does not connect or disconnect its own hooks.</p>
@@ -245,10 +246,25 @@ wayslate hooks status <span class="nw">--client</span> claude</code></pre>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><code>not-installed</code></th><td role="cell" data-label="Meaning">The client's settings have no Wayslate hooks.</td><td role="cell" data-label="What to do">Run the install.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>installed-but-launcher-missing</code></th><td role="cell" data-label="Meaning">The settings name a <code>wayslate</code> command or file that is not there.</td><td role="cell" data-label="What to do">Restore it, or install again with the right path.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>installed-but-outdated</code></th><td role="cell" data-label="Meaning">A hook runs at a moment when the client ignores it. An install from <code>0.24.0</code> or earlier has this in Codex, so the rules do not come back after compaction.</td><td role="cell" data-label="What to do">Install again with the same options, and approve the hook in Codex.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>connected</code></th><td role="cell" data-label="Meaning">The settings and the command are in place.</td><td role="cell" data-label="What to do">In Codex, approve the hooks.</td></tr>
           </tbody>
         </table></div>
       <p><code>wayslate doctor . <span class="nw">--home</span></code> reports the same for every client you connected with <code>hooks install</code>. Without <code><span class="nw">--home</span></code> it does not open your personal client files.</p>
+
+      <h2 id="sec-work-journal" data-slug="work-journal">Pick up work that was cut off <a class="anchor" href="#sec-work-journal" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A crash, a restart or a quota can end a turn before the assistant updates <code>CONTEXT</code>. The work journal is an optional note of each turn, kept on your computer. It is off until you turn it on. The first command says what it keeps, and asks.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Turn it on, read it, turn it off</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Turn it on, read it, turn it off">Copy</button></div><pre tabindex="0" role="group" aria-label="Turn it on, read it, turn it off" data-scroller><code>wayslate journal on
+wayslate journal
+wayslate journal off</code></pre>
+      </div>
+      <ul>
+        <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes no notes.</li>
+        <li><strong>What it keeps:</strong> the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. <code>wayslate journal on <span class="nw">--no-text</span></code> keeps no text.</li>
+        <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and <code>journal off</code> deletes them all.</li>
+        <li><strong>After a cut:</strong> the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.</li>
+      </ul>
+      <p>The journal is a hint. It never replaces <code>CONTEXT</code>, and it does not prove that anything was saved. In a chat without commands, use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line"><code>[LOG]</code> line</a> instead.</p>
 
       <h2 id="sec-disconnect">Disconnect <a class="anchor" href="#sec-disconnect" aria-hidden="true" tabindex="-1">#</a></h2>
       <div class="code-block" data-shell><div class="code-head"><span>Preview, then remove</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview, then remove">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview, then remove" data-scroller><code>wayslate hooks remove <span class="nw">--client</span> claude <span class="nw">--dry-run</span>
@@ -266,7 +282,7 @@ wayslate hooks remove <span class="nw">--client</span> claude</code></pre>
 
       <h2 id="sec-without-hooks">Without hooks <a class="anchor" href="#sec-without-hooks" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>, then run it without <code><span class="nw">--dry-run</span></code>. It copies the core rules, your rules and the cards marked <code>always = true</code>. See <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
+        <li><strong>Any client with a global rules file:</strong> preview <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>, then run it without <code><span class="nw">--dry-run</span></code>. It copies the core rules, your rules and the cards marked <code>always = true</code>, with one line that sends the model to <code>AI_BOOTSTRAP.md</code> in every folder that has one. See <a href="learning.html#sec-copy-your-rules-into-each-ai-client-optional">which files it writes</a>.</li>
         <li><strong>Any MCP client:</strong> the <code>wayslate_rule_cards</code> tool returns the cards for a request. The model has to call it.</li>
         <li><strong>By hand:</strong> <code>wayslate rules reload <span class="nw">--event</span> compact <span class="nw">--limit</span> 4000</code> prints the rules to paste after a compaction, and <code>wayslate rules review-draft <span class="nw">--file</span> draft.md</code> checks a text for your forbidden terms, card numbers and secrets.</li>
       </ul>
@@ -287,6 +303,7 @@ wayslate hooks remove <span class="nw">--client</span> claude</code></pre>
           <li class="sub"><a href="#sec-start-with-four-rule-cards" data-toc="sec-start-with-four-rule-cards">Start with four rule cards</a></li>
           <li><a href="#sec-codex-approve-the-hooks" data-toc="sec-codex-approve-the-hooks">Codex: approve the hooks</a></li>
           <li><a href="#sec-copied-is-not-connected" data-toc="sec-copied-is-not-connected">Copied is not connected</a></li>
+          <li><a href="#sec-work-journal" data-toc="sec-work-journal">Pick up work that was cut off</a></li>
           <li><a href="#sec-disconnect" data-toc="sec-disconnect">Disconnect</a></li>
           <li><a href="#sec-pi-unverified" data-toc="sec-pi-unverified">pi</a></li>
           <li><a href="#sec-without-hooks" data-toc="sec-without-hooks">Without hooks</a></li>

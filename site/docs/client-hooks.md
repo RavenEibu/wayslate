@@ -33,11 +33,11 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | --- | --- | --- |
 | `tool-guard` | Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your [protected repositories](gates.md#protected-repositories). | `--root` and `--state` |
 | `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
-| `reload-start` | When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model. | Nothing else |
+| `reload-start` | When a session starts, resumes or is cleared, tells the model to read `AI_BOOTSTRAP.md` first, and hands it the core rules, the project's rules, yours and a short `CONTEXT.md`. You do not have to ask. | Nothing else |
 | `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
 | `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
-A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.
+A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. Hooks run with Python alone and use no network and no model.
 
 ## Install
 
@@ -91,9 +91,27 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
 | `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there. | Restore it, or install again with the right path. |
+| `installed-but-outdated` | A hook runs at a moment when the client ignores it. An install from `0.24.0` or earlier has this in Codex, so the rules do not come back after compaction. | Install again with the same options, and approve the hook in Codex. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 
 `wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.
+
+## Pick up work that was cut off
+
+A crash, a restart or a quota can end a turn before the assistant updates `CONTEXT`. The work journal is an optional note of each turn, kept on your computer. It is off until you turn it on. The first command says what it keeps, and asks.
+
+```text
+wayslate journal on
+wayslate journal
+wayslate journal off
+```
+
+- **Who writes it:** `prompt-cards` notes that a turn started, and `draft-review` that it ended, so install both. The model spends no tokens on it. The pi extension writes no notes.
+- **What it keeps:** the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. `wayslate journal on --no-text` keeps no text.
+- **Who can read it:** only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and `journal off` deletes them all.
+- **After a cut:** the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.
+
+The journal is a hint. It never replaces `CONTEXT`, and it does not prove that anything was saved. In a chat without commands, use the [`[LOG]` line](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line) instead.
 
 ## Disconnect
 
@@ -118,6 +136,6 @@ pi loads extensions instead of a settings file with commands, so there is no `--
 
 ## Without hooks
 
-- **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
+- **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`, with one line that sends the model to `AI_BOOTSTRAP.md` in every folder that has one. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
 - **Any MCP client:** the `wayslate_rule_cards` tool returns the cards for a request. The model has to call it.
 - **By hand:** `wayslate rules reload --event compact --limit 4000` prints the rules to paste after a compaction, and `wayslate rules review-draft --file draft.md` checks a text for your forbidden terms, card numbers and secrets.

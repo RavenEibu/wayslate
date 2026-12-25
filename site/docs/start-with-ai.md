@@ -63,6 +63,10 @@ Share the same workspace with the assistant you choose. Try asking it to pick up
 Read AI_BOOTSTRAP in my project folder and follow its instructions. What did we decide last time, and what should we do next?
 ```
 
+If your app has project or custom instructions, save the first sentence there once. Then every new chat reads the file without being asked.
+
+**Can your chat stop in the middle,** for example on a free plan? Add the [`[LOG]` rule](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line) to your `RULES`. A chat that is cut off then leaves one line that says what was under way, and you can paste it into the next one.
+
 ## Test a handoff without sharing your chat
 
 Try this with an empty rehearsal folder. The first assistant should put the date and open task in `CONTEXT`. They belong to this project only.

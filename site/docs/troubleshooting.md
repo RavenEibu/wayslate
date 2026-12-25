@@ -48,6 +48,17 @@ Confirm the original login, home and audience. Each new question replaces the la
 1. In a chat, say “Check RULES and try again.” Long chats lose track of early instructions, so start a fresh one if it happens again.
 1. Confirm that the rule was saved: ask for the exact line, or run `wayslate rules list` (from either the workspace or its linked code repository).
 1. If the client cannot read outside the open project, preview `wayslate sync --rules --dry-run`. See [copying rules into each client](learning.md).
+1. If you have to say “read AI_BOOTSTRAP” in every session, [connect the hooks](client-hooks.md). They tell the model at the start and again after a compaction.
+
+## A session was cut off in the middle
+
+Open `CONTEXT`, run `git status` and look at the files. They show what was really saved. With the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) on, `wayslate journal` shows the last turns of this folder and `wayslate journal show --open` the unfinished ones. If a chat left a `[LOG]` line, paste it into the next one. Then redo only what is missing.
+
+## The tool guard refuses a merge, or refuses everything
+
+- **A merge:** name the full ID of the commit you reviewed, and approve that exact command. See [protected repositories](gates.md#protected-repositories). Merges with `--admin` or `--auto` are always yours to run.
+- **Everything except reading:** `controls.toml` or the `[controls]` table of the project has a mistake. The message names the file and the key. Run `wayslate rules controls` after you fix it.
+- **A command that names no file,** such as `patch -p1` or `xargs rm`: ask the agent to name each file, so that you can approve exactly those.
 
 ## PROFILE_TOO_LARGE
 
@@ -69,6 +80,7 @@ A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with
 
 - `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
 - `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
+- `installed-but-outdated`: a hook runs at a moment when the client ignores it. Install again with the same options. In Codex, approve the hook again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file. Draft review finds card numbers and secrets by itself, and needs `deny_terms` for your own words.
 
 The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi).
