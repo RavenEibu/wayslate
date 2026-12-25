@@ -197,6 +197,114 @@ class Shell(Base):
         self.assertIsNone(self.shell(f"rm {self.product}/a.txt", repos=[]))
 
 
+class Forge(Base):
+    """Merging, approving and publishing. `product` is protected, and `other` is a different repository on the same forge."""
+
+    SHA, MERGE, EXACT, PERSON = "a" * 40, "for one reviewed commit", "for this exact command", "are for a person on the forge"
+
+    def setUp(self):
+        super().setUp()
+        self.other = self.base / "other"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.other)], check=True)
+        git(self.other, "remote", "add", "origin", "git@forge.example:someone/else.git")
+
+    def ask(self, folder, command, required=receipts.OPERATIONS, repos=None):
+        event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(folder)}
+        return decide(event, self.scratch, self.state, (), None, [Repo(self.product)] if repos is None else repos, required)
+
+    def refused(self, answer, folder, *commands):
+        for command in commands:
+            self.assertIn(answer, self.ask(folder, command) or "", command)
+
+    def test_every_route_to_a_merge_needs_the_reviewed_commit(self):
+        self.refused(self.MERGE, self.product, "gh pr merge 5", "glab mr accept 5", "gh pr merge 5 --match-head-commit abc1234",
+                     f"gh pr merge 5 -b sha={self.SHA}", f"gh pr merge 5 --body --match-head-commit={self.SHA}",
+                     f"gh pr merge 5 --match-head-commit {self.SHA} --match-head-commit {'b' * 40}", "bash -c 'gh pr merge 5'",
+                     "gh api -X PUT repos/{owner}/{repo}/pulls/5/merge", "glab api -X PUT projects/:id/merge_requests/5/merge",
+                     "gh api repos/team/product/merges -f base=main -f head=x", "sudo -n gh pr merge 5")
+        self.refused(self.MERGE, self.other, "gh pr merge 5 -R team/product", "gh pr merge 5 -Rteam/product",
+                     "gh pr -R team/product merge 5", "GH_REPO=team/product gh pr merge 5", "timeout 5 glab -R team/product mr merge 5",
+                     "gh pr merge https://forge.example/team/product/pull/5", "gh api -X PUT repos/team/product/pulls/5/merge",
+                     "glab api -X PUT projects/team%2Fproduct/merge_requests/5/merge", "glab api -X PUT projects/7/merge_requests/5/merge",
+                     f"curl -sXPUT https://api.forge.example/repos/team/product/pulls/5/merge?sha={self.SHA}",
+                     "wget --method=PUT --body-data=x https://api.forge.example/repos/team/product/pulls/5/merge",
+                     "gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}'")
+
+    def test_a_pinned_merge_passes_once_with_its_own_receipt(self):
+        command = f"gh pr merge 5 --squash --match-head-commit {self.SHA}"
+        self.refused(self.EXACT, self.product, command, f"glab mr merge 5 --sha {self.SHA}",
+                     f"gh api -X PUT repos/team/product/pulls/5/merge -f sha={self.SHA}")
+        self.mint("merge-request", command=command.split())
+        self.refused(self.EXACT, self.product, command.replace(self.SHA, "b" * 40))
+        self.assertIsNone(self.ask(self.product, f"timeout 60 {command}"))
+        self.refused(self.EXACT, self.product, command)  # spent
+
+    def test_what_belongs_to_a_person_stays_closed_even_with_a_receipt(self):
+        pinned = f"gh pr merge 5 --match-head-commit {self.SHA}"
+        commands = (f"{pinned} --admin", f"{pinned} --auto=1", "gh pr review 5 --approve", "gh pr review 5 -ab fine",
+                    "glab mr approve 5", "glab ci trigger deploy", "glab api -X POST projects/:id/jobs/9/play",
+                    "gh api repos/team/product/pulls/5/reviews -f event=APPROVE", "gh api repos/team/product/pulls/5/reviews --input r.json",
+                    "gh api -X POST repos/team/product/actions/runs/9/pending_deployments --input r.json",
+                    "gh api graphql -f query='mutation{approveDeployments(input:{}){clientMutationId}}'")
+        for command in commands:
+            self.mint("merge-request", command=shlex.split(command))
+        self.refused(self.PERSON, self.product, *commands)
+        self.assertIn(self.PERSON, self.ask(self.product, commands[0], required=("commit",)))
+        self.assertIsNone(self.ask(self.product, "gh pr merge 5", required=("commit",)))  # this person asked for less
+        self.refused(self.EXACT, self.product, f"{pinned} --admin=false", "gh pr merge 5 --disable-auto",
+                     "gh api repos/team/product/pulls/5/reviews -f event=COMMENT -F body=@notes.md")
+        self.refused("changes history or the working tree", self.product, "gh pr checkout 5", "glab mr checkout 5")
+
+    def test_releases_workflows_api_writes_and_publishing_need_the_exact_command(self):
+        self.refused(self.EXACT, self.product, "gh release create v1", "gh workflow run release.yml", "gh workflow disable rules.yml",
+                     "glab release create v1", "glab pipeline run -b main", "gh pr new --title x", "gh api repos/team/product/pulls -f title=x",
+                     "gh api -X DELETE repos/team/product/rulesets/9", "gh api graphql -F query=@q.graphql", "npm publish",
+                     "npm --prefix sub publish", "yarn npm publish", "uv publish", "poetry publish", "cargo publish", "twine upload dist/*",
+                     "python3 -m twine upload dist/*", "uv run python -m twine upload dist/*", "uvx twine upload dist/*",
+                     "gh repo edit --visibility public --accept-visibility-change-consequences", "glab project transfer --yes")
+        self.refused(self.EXACT, self.other, f"twine upload {self.product}/dist/*", "gh release create v1 --repo team/product",
+                     "gh repo edit --visibility public team/product", "gh repo delete https://forge.example/team/product --yes",
+                     "curl -X PATCH https://api.forge.example/repos/team/product/git/refs/heads/main -d '{}'")
+        self.mint("merge-request", command=["python3", "-m", "twine", "upload", "dist/*"])
+        self.assertIsNone(self.ask(self.product, "python3 -m twine upload dist/*"))
+
+    def test_reads_other_services_and_other_repositories_pass(self):
+        for command in ("gh pr view 5 --json state", "gh pr checks 5", "gh pr diff 5", "gh run list", "gh release view v1", "glab ci status",
+                        "gh repo view", "glab repo archive team/product",
+                        "gh api repos/team/product/pulls/5", "gh api -X GET repos/team/product/issues -f state=all",
+                        "gh api graphql -f query='query{viewer{login}}'", "curl -fsSL https://api.forge.example/repos/team/product/pulls/5/merge",
+                        "curl -G https://api.forge.example/repos/team/product/pulls -d state=all", "curl -X POST -d '{}' https://example.invalid/hook",
+                        "npm run build", "npm publish --dry-run", "uv run pytest", "python3 -m pytest -k publish", "echo gh pr merge 5"):
+            self.assertIsNone(self.ask(self.product, command), command)
+        for command in ("gh pr merge 5 --admin", "gh api -X PUT repos/someone/else/pulls/5/merge", "gh pr merge 5 -R my-team/product",
+                        "npm publish", "gh release create v1", "gh pr merge https://forge.example/someone/else/pull/5",
+                        "gh repo edit --visibility public", "gh repo delete someone/else",
+                        "curl -d 'see /repos/team/product/pulls/5/merge' https://example.invalid/x"):
+            self.assertIsNone(self.ask(self.other, command), command)
+        for command in ("gh pr merge 5 --admin", "npm publish", "glab ci trigger 1", "rm -rf ./build"):
+            self.assertIsNone(self.ask(self.product, command, repos=[]), command)
+
+    def test_connector_tools_are_read_by_name_and_input(self):
+        here = {"owner": "team", "repo": "product"}
+        for answer, tool, given in (
+                (self.MERGE, "mcp__x__merge_pull_request", here), (self.MERGE, "mergePullRequest", here),
+                (self.MERGE, "mcp__x__pull_request_merge", {"repository": "team/product", "expectedHeadSha": self.SHA}),
+                (self.MERGE, "mcp__x__accept_merge_request", {"project_id": 77, "sha": self.SHA}),  # a number does not say which one
+                (self.MERGE, "mcp__x__accept_merge_request", {"url": "https://forge.example/team/product/-/merge_requests/5"}),
+                (self.PERSON, "mcp__x__approve_merge_request", {"project_id": "team/product"}),
+                (self.PERSON, "mcp__x__save_merge_request_review", {"project_id": "team/product", "method": "approve"}),
+                (self.PERSON, "mcp__x__pull_request_review_write", {**here, "event": "APPROVE"}),
+                (self.PERSON, "mcp__x__save_pipeline_job", {"project_id": "77", "job_id": 3})):
+            self.assertIn(answer, self.call(tool, **given) or "", (tool, given))
+        for tool, given in (("mcp__x__get_merge_request", {"project_id": "team/product"}), ("mcp__x__create_pull_request", here),
+                            ("mcp__x__save_merge_request_review", {"project_id": "team/product", "method": "create_note", "body": "approve"}),
+                            ("mcp__x__merge_pull_request", {"owner": "my-team", "repo": "product"}),
+                            ("mcp__x__pull_request_merge", {"url": "https://forge.example/someone/else/pull/5"}),
+                            ("mcp__x__get_pr_merge_status", here), ("mcp__x__list_pipeline_jobs", {"project_id": "77"})):
+            self.assertIsNone(self.call(tool, **given), (tool, given))
+        self.assertIsNone(self.call("mcp__x__merge_pull_request", repos=[], **here))
+
+
 class Broker(Base):
     def test_merge_request_receipts_are_consumed_by_the_exact_command(self):
         from argparse import Namespace
@@ -210,6 +318,59 @@ class Broker(Base):
         args.command = None
         with self.assertRaises(ValueError):
             write_gate.run(args)
+
+
+class Approval(Base):
+    """What the operator sees and must give before a merge gets its receipt."""
+
+    def setUp(self):
+        super().setUp()
+        git(self.product, "checkout", "-qb", "work")
+        (self.product / "RULES.md").write_text("- new\n", encoding="utf-8")
+        git(self.product, "add", ".")
+        git(self.product, "commit", "-qm", "work")
+        self.reviewed = receipts.git(self.product, "rev-parse", "HEAD").decode().strip()
+        git(self.product, "checkout", "-q", "main")
+        git(self.product, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.product, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+    def approve(self, command):
+        """Return what the operator reads when they approve this command, after typing both confirmations."""
+        import contextlib
+        import io
+        from argparse import Namespace
+        from unittest import mock
+        from tools.wayslate import write_gate
+        args = Namespace(action="approve", root=self.product, state=self.state, operation="merge-request", files=[],
+                         destination=None, updates=None, command=command)
+        shown = io.StringIO()
+        with mock.patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), contextlib.redirect_stdout(shown), \
+                mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)), \
+                mock.patch("builtins.input", side_effect=["main", "merge-request"]):
+            self.assertEqual(write_gate.run(args), 0)
+        return shown.getvalue()
+
+    def test_the_diff_is_shown_and_the_receipt_fits_what_the_agent_runs(self):
+        command = f"gh pr merge 5 --match-head-commit {self.reviewed}"
+        shown = self.approve(f"timeout 60 {command}")  # as the agent typed it
+        self.assertIn(f"What {self.reviewed[:12]} adds to origin/main, as you last fetched it:", shown)
+        self.assertIn("RULES.md", shown)
+        self.assertIsNone(self.shell(f"cd {self.product} && {command}"))
+        self.assertNotIn("adds to", self.approve("gh pr create --title x"))
+        git(self.product, "update-ref", "refs/remotes/origin/main", "work")
+        self.assertIn("nothing: it is already there", self.approve(command))
+
+    def test_a_merge_that_cannot_be_reviewed_gets_no_receipt(self):
+        for command, message in (("gh pr merge 5", "not tied to a commit. Name the reviewed commit"),
+                                 (f"glab mr merge 5 --sha {'c' * 40}", "is not in this clone. Fetch it"),
+                                 (f"gh pr merge 5 --admin --match-head-commit {self.reviewed}", "run it yourself"),
+                                 ("gh pr review 5 --approve", "run it yourself")):
+            with self.assertRaisesRegex(ValueError, message):
+                self.approve(command)
+        git(self.product, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+        with self.assertRaisesRegex(ValueError, "Run `git remote set-head origin --auto`"):
+            self.approve(f"gh pr merge 5 --match-head-commit {self.reviewed}")
+        self.assertEqual(list(self.state.glob("*.json")), [])
 
 
 class Portable(Base):
