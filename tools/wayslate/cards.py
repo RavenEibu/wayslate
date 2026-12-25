@@ -55,9 +55,11 @@ def load(path):
 def select(cards, query, budget=DEFAULT_BUDGET):
     """Return the cards whose topics appear in the request, in file order, within the byte budget."""
     router = _router()
+    request = router.normalize(query)  # once: a pasted log is long, and there can be hundreds of topics
     chosen, size, seen = [], len("Rule cards for this request:\n"), set()
     for card in cards:
-        if card["id"] in seen or not any(router.phrase_present(query, topic) for topic in card["topics"]):
+        topics = filter(None, map(router.normalize, card["topics"]))
+        if card["id"] in seen or not any(re.search(router.phrase_pattern(topic), request) for topic in topics):
             continue
         seen.add(card["id"])
         line = f"- [{card['id']}] {card['text']}\n"

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -7,11 +9,12 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import hook_clients, hooks  # noqa: E402
+from tools.wayslate import agent_guard, hook_clients, hooks  # noqa: E402
 from tools.wayslate.__main__ import main  # noqa: E402
 
 CLEAN = {"PATH": os.environ.get("PATH", "")}
@@ -182,6 +185,8 @@ class Clients(unittest.TestCase):
         self.base = Path(self.tmp.name).resolve()
         (self.base / "state").mkdir()
         (self.base / "product").mkdir()
+        self.archive = self.base / "wayslate.pyz"
+        zipfile.ZipFile(self.archive, "w").close()
         self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base),
                     "USERPROFILE": str(self.base), "CODEX_HOME": str(self.base / "codex")}
 
@@ -189,7 +194,7 @@ class Clients(unittest.TestCase):
         return invoke("hooks", *argv, env=self.env)
 
     def install(self, client, *extra):
-        return self.run_cli("install", "--client", client, "--portable", "./wayslate.pyz", "--root",
+        return self.run_cli("install", "--client", client, "--portable", str(self.archive), "--root",
                             str(self.base / "product"), "--state", str(self.base / "state"), *extra)
 
     def test_each_verified_adapter_round_trips_in_its_own_file(self):
@@ -197,7 +202,7 @@ class Clients(unittest.TestCase):
         for name, row in CLIENTS.items():
             if not row["verified"]:
                 continue
-            with mock.patch.dict(os.environ, self.env):
+            with mock.patch.dict(os.environ, self.env, clear=True):
                 path = row["path"]()
             path.parent.mkdir(parents=True, exist_ok=True)
             original = json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}}, indent=2) + "\n"
@@ -209,9 +214,37 @@ class Clients(unittest.TestCase):
             self.assertEqual(path.read_text(), original, name)
         self.assertTrue((self.base / "codex").is_dir())  # CODEX_HOME was honored
 
+    def test_a_folder_that_the_person_chose_for_the_client_is_used(self):
+        # The client reads only that one. In the usual folder, the hooks looked connected and never ran.
+        self.env["CLAUDE_CONFIG_DIR"] = str(self.base / "second account")
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        self.assertTrue((self.base / "second account/settings.json").is_file())
+        self.assertFalse((self.base / ".claude").exists())
+
+    def test_the_clients_own_file_gets_the_full_path_of_an_archive_that_is_there(self):
+        # Those settings count in every folder. In the next one a relative path finds no archive, Python ends with 2, and
+        # Claude Code, Codex and Gemini CLI refused every prompt.
+        self.enterContext(contextlib.chdir(self.base))
+        relative = ["--portable", "./wayslate.pyz", "--yes"]
+        self.assertEqual(self.run_cli("install", "--client", "claude", *relative), 0)
+        groups = json.loads((self.base / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"].values()
+        written = [hook["command"] for event in groups for group in event for hook in group["hooks"]]
+        self.assertEqual([hooks.subprocess_quote([str(self.archive)]) in command for command in written], [True] * 4, written)
+        project = self.base / "project.json"  # one that a team shares keeps a path that is right in every clone
+        self.assertEqual(self.run_cli("install", "--client", "claude", "--config", str(project), *relative), 0)
+        self.assertIn(" ./wayslate.pyz hooks run", project.read_text(encoding="utf-8"))
+        self.archive.unlink()
+        self.assertEqual(self.run_cli("install", "--client", "codex", *relative), 2)
+        self.assertFalse((self.base / "codex/hooks.json").exists())
+
+    def test_an_install_that_cannot_start_says_so_at_once(self):
+        self.env["PATH"] = str(self.base / "nothing here")
+        shown = io.StringIO()
+        with contextlib.redirect_stderr(shown):
+            self.assertEqual(self.run_cli("install", "--client", "claude", "--yes"), 0)
+        self.assertIn("warning: these hooks do not run yet, because `wayslate` does not start here", shown.getvalue())
+
     def test_a_hook_at_a_moment_that_the_client_ignores_is_reported_and_reinstalled(self):
-        import contextlib
-        import io
         from tools.context_doctor import diagnose_home
         archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
         options = ("--portable", str(archive), "--python", sys.executable, "--yes")
@@ -242,8 +275,6 @@ class Clients(unittest.TestCase):
         self.assertIn("codex: connected", status())
 
     def test_a_client_that_reads_only_json_is_installed_so_and_an_older_install_is_reported(self):
-        import contextlib
-        import io
         archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
         options = ("--portable", str(archive), "--python", sys.executable, "--yes", "--accept-unverified")
         path = self.base / ".gemini" / "settings.json"
@@ -274,7 +305,7 @@ class Clients(unittest.TestCase):
             if not row["verified"]:
                 continue
             self.assertEqual(self.install(name, "--yes"), 0)
-            with mock.patch.dict(os.environ, self.env):
+            with mock.patch.dict(os.environ, self.env, clear=True):
                 data = json.loads(row["path"]().read_text())
             event = row["events"]["before-tool"][0]
             commands[name] = data["hooks"][event][0]["hooks"][0]["command"]
@@ -292,8 +323,7 @@ class Clients(unittest.TestCase):
 
     def test_an_unverified_row_needs_an_explicit_flag(self):
         self.enterContext(mock.patch.dict(hook_clients.CLIENTS["gemini-cli"], verified=False))
-        self.assertEqual(self.run_cli("install", "--client", "gemini-cli", "--portable", "./wayslate.pyz", "--root",
-                                      str(self.base / "product"), "--state", str(self.base / "state"), "--dry-run"), 0)
+        self.assertEqual(self.install("gemini-cli", "--dry-run"), 0)
         path = self.base / ".gemini" / "settings.json"
         self.assertEqual(self.install("gemini-cli", "--yes"), 2)
         self.assertFalse(path.exists())
@@ -332,11 +362,32 @@ class Startup(unittest.TestCase):
     def test_a_guard_that_breaks_refuses_and_another_hook_does_not(self):
         crash = ("import sys; from unittest import mock; from wayslate import __main__, agent_guard\n"
                  "with mock.patch.object({}, side_effect={}):\n    sys.exit(__main__.main())")
-        for target, error in (("agent_guard, '_reason'", "KeyError('x')"), ("__main__, 'import_module'", "OSError('x')")):
+        # An upgrade that is not finished leaves out a module.
+        for target, error in (("agent_guard, '_reason'", "KeyError('x')"), ("__main__, 'import_module'", "OSError('x')"),
+                              ("__main__, 'import_module'", "ImportError('x')")):
             run = self.python(crash.format(target, error), *self.GUARD, *self.folders)
             self.assertEqual(run.returncode, 2, (target, run.stderr))
         run = self.python(crash.format("__main__, 'import_module'", "OSError('x')"), "hooks", "run", "prompt-cards")
         self.assertEqual(run.returncode, 1)  # advice: a client goes on without it
+
+    def test_a_script_that_makes_many_folders_is_checked_in_time(self):
+        # Every `cd` into a folder that is not there yet doubled the work. After a dozen, the client stopped waiting.
+        steps = " && ".join(f"mkdir -p pkg{n} && cd pkg{n} && npm init -y && cd .." for n in range(20))
+        for end, code in (("ls", 0), ("cd ../state && echo x > receipt.json", 2)):
+            event = {"tool_name": "Bash", "tool_input": {"command": f"{steps} && {end}"}, "cwd": str(self.base / "product")}
+            run = self.python("import sys; from wayslate.__main__ import main; sys.exit(main())", *self.GUARD, *self.folders,
+                              input=json.dumps(event))
+            self.assertEqual((run.returncode, run.stderr[:14]), (code, "Protected path" if code else ""))
+
+    def test_a_guard_that_takes_too_long_refuses_while_the_client_still_waits(self):
+        code = ("import sys, time; from unittest import mock; from wayslate import __main__, agent_guard\n"
+                "with mock.patch.multiple(agent_guard, ANSWER_WITHIN=0.1, _reason=lambda args: time.sleep(20)):\n"
+                "    sys.exit(__main__.main())")
+        run = self.python(code, *self.GUARD, *self.folders, timeout=15)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("This call takes too long to check. Split it into smaller steps\nThe call did not run", run.stderr)
+        # What is left of the client's time is for Python to start.
+        self.assertLessEqual(agent_guard.ANSWER_WITHIN + 3, hooks.DEFINITIONS["tool-guard"]["timeout"])
 
     def test_a_python_that_is_too_old_says_so_and_does_not_open_the_guard(self):
         old = f"import sys; sys.version_info = (3, 9, 6); exec({build_zipapp.ENTRY!r})"

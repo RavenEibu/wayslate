@@ -137,7 +137,7 @@ class Wiring(unittest.TestCase):
         transcript = self.work / "t.jsonl"
         transcript.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": "hi"}}) + "\n" +
                               json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
-                                  {"type": "text", "text": "notes on the moonlight project"}]}}) + "\n", encoding="utf-8")
+                                  {"type": "text", "text": "notes on the moonlight project"}]}}) + "\n[1]\n", encoding="utf-8")
         result = self.fire(commands["stop"], {"session_id": "s", "turn_id": "x", "transcript_path": str(transcript)})
         self.assertEqual(json.loads(result.stdout)["decision"], "block")
 

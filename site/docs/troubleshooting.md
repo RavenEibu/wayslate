@@ -66,6 +66,7 @@ Open `CONTEXT`, run `git status` and look at the files. They show what was reall
 - **A merge:** name the full ID of the commit you reviewed, and approve that exact command. See [protected repositories](gates.md#protected-repositories). Merges with `--admin` or `--auto` are always yours to run.
 - **Everything except reading:** `controls.toml` or the `[controls]` table of the project has a mistake. The message names the file and the key. Run `wayslate rules controls` after you fix it.
 - **A command that names no file,** such as `patch -p1` or `xargs rm`: ask the agent to name each file, so that you can approve exactly those.
+- **A call that takes too long to check:** ask the agent to split it into smaller steps.
 
 ## PROFILE_TOO_LARGE
 
@@ -86,7 +87,7 @@ If it keeps happening, the [starter rule cards](client-hooks.md) include one tha
 A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with `wayslate hooks status`:
 
 - `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
-- `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
+- `installed-but-launcher-missing`: the client's settings name a file or command that moved. When the file is gone, the client refuses every prompt. Claude Code and Gemini CLI show `can't open file`, and Codex says only `UserPromptSubmit Blocked`. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
 - `installed-but-outdated`: a hook runs, and its text reaches nobody. Install again with the same options. In Codex, approve the hook again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file. Draft review finds card numbers and secrets by itself, and needs `deny_terms` for your own words.
 

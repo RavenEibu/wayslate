@@ -10,7 +10,7 @@
           <caption>What each AI client supports</caption>
           <thead><tr><th>Client</th><th>Hooks</th><th>How to connect it</th></tr></thead>
           <tbody>
-            <tr><td><strong>Claude Code</strong></td><td>Verified</td><td><code>--client claude</code>. Writes <code>~/.claude/settings.json</code>.</td></tr>
+            <tr><td><strong>Claude Code</strong></td><td>Verified</td><td><code>--client claude</code>. Writes <code>~/.claude/settings.json</code>, or the one in <code>CLAUDE_CONFIG_DIR</code> if you set that variable.</td></tr>
             <tr><td><strong>Codex</strong></td><td>Verified. <a href="#client-hooks/codex-approve-the-hooks">Approve them in Codex</a> too</td><td><code>--client codex</code>. Writes <code>hooks.json</code> in <code>$CODEX_HOME</code> or <code>~/.codex</code>.</td></tr>
             <tr><td><strong>Gemini CLI</strong></td><td>Verified with 0.74.1 on Linux. Four hooks, without <code>reload-compact</code></td><td><code>--client gemini-cli</code>. Writes <code>~/.gemini/settings.json</code>. Its model reads the text of a hook as information, so also run <code>wayslate sync --rules</code>.</td></tr>
             <tr><td><strong>pi</strong></td><td>Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself</td><td>No <code>--client pi</code>. See <a href="#client-hooks/pi-unverified">pi</a>.</td></tr>
@@ -50,7 +50,7 @@ wayslate hooks install --client claude
 wayslate hooks status --client claude</code></pre>
       </div>
       <ul>
-        <li><strong>Nothing installed?</strong> Use the single file: <code>python3 wayslate.pyz hooks install --client claude --dry-run</code>. The hooks then start that same file. <code>--portable /path/to/wayslate.pyz</code> names another copy. Use an absolute path, because these settings apply to all your projects.</li>
+        <li><strong>Nothing installed?</strong> Use the single file: <code>python3 wayslate.pyz hooks install --client claude --dry-run</code>. The hooks then start that same file. <code>--portable PATH</code> names another copy. The install writes its full path, because these settings apply to all your projects. Leave the file there: when it is gone, your client refuses every prompt until you put it back or remove the hooks.</li>
         <li><strong>Only some hooks?</strong> Repeat <code>--only</code>, for example <code>--only prompt-cards --only reload-compact</code>. Each install replaces the Wayslate hooks already in the file, so name every one you want.</li>
         <li><strong>Your other hooks stay.</strong> A settings file with an unusual layout is left alone unless you add <code>--reformat</code>.</li>
       </ul>
@@ -85,7 +85,7 @@ wayslate hooks status --client claude</code></pre>
           <thead><tr><th>State</th><th>Meaning</th><th>What to do</th></tr></thead>
           <tbody>
             <tr><td><code>not-installed</code></td><td>The client's settings have no Wayslate hooks.</td><td>Run the install.</td></tr>
-            <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there, or a <code>python3</code> older than 3.11.</td><td>Restore it, or install again with the right path. <code>--python</code> names another Python.</td></tr>
+            <tr><td><code>installed-but-launcher-missing</code></td><td>The settings name a <code>wayslate</code> command or file that is not there, or a <code>python3</code> older than 3.11. Without the command, Claude Code and Codex work on with no guard. Without the file, every prompt is refused.</td><td>Restore it, or install again with the right path. <code>--python</code> names another Python.</td></tr>
             <tr><td><code>installed-but-outdated</code></td><td>A hook runs, and its text reaches nobody. An install from <code>0.24.0</code> or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model.</td><td>Install again with the same options, and approve the hook in Codex.</td></tr>
             <tr><td><code>connected</code></td><td>The settings and the command are in place.</td><td>In Codex, approve the hooks.</td></tr>
           </tbody>

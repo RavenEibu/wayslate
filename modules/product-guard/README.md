@@ -116,7 +116,9 @@ repository is identified by its resolved path. `=REMOTE` adds a second check: th
 repository's remote URLs, or the repository is closed to the agent. If a check cannot be completed (Git fails, the receipt
 directory is unreadable, the controls have a mistake), writes stay blocked. The message says why, and names the file and
 the key of a mistake in the controls. A guard that cannot start refuses as well, for example in a folder that was deleted
-or with a Python older than 3.11.
+or with a Python older than 3.11. So does one that needs more than 7 seconds, because a client waits 10 and then lets the
+call through. Only when the `wayslate` command itself is gone can nothing refuse: Claude Code and Codex then go on without
+the guard. `wayslate hooks status` shows that state.
 
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
 by default all four do. The steps that no receipt opens stay closed in any case.

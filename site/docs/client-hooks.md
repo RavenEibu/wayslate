@@ -18,7 +18,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 
 | Client | Hooks | How to connect it |
 | --- | --- | --- |
-| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`. |
+| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`, or the one in `CLAUDE_CONFIG_DIR` if you set that variable. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
 | **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`. Its model reads the text of a hook as information, so also run `wayslate sync --rules`. |
 | **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
@@ -53,7 +53,7 @@ wayslate hooks install --client claude
 wayslate hooks status --client claude
 ```
 
-- **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable /path/to/wayslate.pyz` names another copy. Use an absolute path, because these settings apply to all your projects.
+- **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable PATH` names another copy. The install writes its full path, because these settings apply to all your projects. Leave the file there: when it is gone, your client refuses every prompt until you put it back or remove the hooks.
 - **Only some hooks?** Repeat `--only`, for example `--only prompt-cards --only reload-compact`. Each install replaces the Wayslate hooks already in the file, so name every one you want.
 - **Your other hooks stay.** A settings file with an unusual layout is left alone unless you add `--reformat`.
 
@@ -90,7 +90,7 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | State | Meaning | What to do |
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
-| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a `python3` older than 3.11. | Restore it, or install again with the right path. `--python` names another Python. |
+| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a `python3` older than 3.11. Without the command, Claude Code and Codex work on with no guard. Without the file, every prompt is refused. | Restore it, or install again with the right path. `--python` names another Python. |
 | `installed-but-outdated` | A hook runs, and its text reaches nobody. An install from `0.24.0` or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model. | Install again with the same options, and approve the hook in Codex. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 

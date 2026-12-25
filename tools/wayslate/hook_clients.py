@@ -28,6 +28,10 @@ _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent",
                   "session-start": ("SessionStart", None), "stop": ("AfterAgent", None)}
 
 
+def _claude_path():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "settings.json"
+
+
 def _codex_path():
     return Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser() / "hooks.json"
 
@@ -35,7 +39,7 @@ def _codex_path():
 CLIENTS = {
     "claude": {
         "label": "Claude Code",
-        "path": lambda: Path("~/.claude/settings.json").expanduser(),
+        "path": _claude_path,
         "events": _GROUPED_EVENTS,
         "timeout_key": "timeout",
         "timeout_scale": 1,

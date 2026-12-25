@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -54,6 +55,12 @@ class Cards(unittest.TestCase):
                       "summarize the meeting"):
             self.assertEqual(self.ids(query), [], query)
         self.assertEqual(cards.render([]), "")
+
+    def test_a_long_request_is_read_once_and_not_once_for_every_topic(self):
+        router, request = cards._router(), "a pasted log. " * 1000 + "now commit and publish"
+        with mock.patch.object(router, "normalize", wraps=router.normalize) as fold:
+            self.assertEqual(self.ids(request), ["commit-review", "release-checks"])
+        self.assertEqual([call.args[0] for call in fold.call_args_list].count(request), 1)
 
     def test_accents_and_case_do_not_matter(self):
         accented = load(FILE.replace('"commit"', '"envío"'))

@@ -11,6 +11,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 import unicodedata
 from functools import lru_cache
 from urllib.parse import unquote
@@ -897,8 +898,10 @@ def _check_command(tokens, bases, blocked, collect=True):
             target = next((a for a in arguments if not a.startswith("-")), None)
             if target is not None:
                 moved = [(base / _expand(target, base)).resolve() for base in bases]
-                # The step fails when the directory is missing, and the next command still runs here.
-                bases = moved if all(path.is_dir() for path in moved) else [*bases, *moved]
+                # The step fails when the directory is missing, and the next command still runs here. Each place counts once:
+                # in a script that makes a dozen folders, every step would double the work.
+                stay = [] if all(path.is_dir() for path in moved) else bases
+                bases = list(dict.fromkeys([*stay, *moved]))
     return None
 
 
@@ -1063,6 +1066,7 @@ def _decide(event, root, state, extra=()):
 
 
 PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
+ANSWER_WITHIN = 7  # seconds. A client waits 10 for the hook, and then it lets the call through
 
 
 def _repos(args):
@@ -1090,15 +1094,24 @@ def _reason(args):
     return decide(event, args.root, args.state, args.protect, policy, repos, required)
 
 
+def _refuse(reason):
+    print(f"{reason}\nThe call did not run. Say so in your reply.", file=sys.stderr, flush=True)
+    return 2
+
+
 def run(args):
+    slow = "This call takes too long to check. Split it into smaller steps"
+    late = threading.Timer(ANSWER_WITHIN, lambda: os._exit(_refuse(slow)))
+    late.daemon = True
+    late.start()
     try:
         reason = _reason(args)
     except Exception:  # noqa: BLE001 - a hook that crashes lets the call through, so whatever happens here is a denial
         reason = "Unrecognized tool call"
+    finally:
+        late.cancel()
     if reason:
-        reason += ": the gate surface is read-only for agents." if reason in PROTECTED else ""
-        print(f"{reason}\nThe call did not run. Say so in your reply.", file=sys.stderr)
-        return 2
+        return _refuse(reason + (": the gate surface is read-only for agents." if reason in PROTECTED else ""))
     return 0
 
 

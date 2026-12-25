@@ -160,9 +160,18 @@ def _utf8_stdio():
 def main():
     _utf8_stdio()
     words = sys.argv[1:]
-    # A client lets a tool call through unless its guard exits with 2, so a guard that cannot start has to say 2.
     guard = words[:3] == ["hooks", "run", "tool-guard"] or words[:2] == ["gate", "guard"]
-    failed = 2 if guard else 1
+    try:
+        code = _run(words)
+    except Exception as error:  # noqa: BLE001 - such as a module that an unfinished upgrade left out
+        if not guard:
+            raise
+        print(f"wayslate: the guard could not start. {type(error).__name__}: {error}", file=sys.stderr)
+        code = 2
+    return 2 if guard and code else code  # a client lets a tool call through unless its guard exits with 2
+
+
+def _run(words):
     try:
         parser = build_parser(version_only=words == ["--version"], command=words[0] if words else None)
         args = parser.parse_args(words or ["help"])
@@ -170,20 +179,20 @@ def main():
         return code if words else 2  # `wayslate` alone shows the guide, and still says that no command was given
     except KeyboardInterrupt:
         print("\nwayslate: stopped", file=sys.stderr)
-        return failed if guard else 130
+        return 130
     except subprocess.CalledProcessError as error:
         if error.stderr:
             print(error.stderr.decode("utf-8", errors="replace").strip(), file=sys.stderr)
-        return failed if guard else error.returncode
+        return error.returncode
     except KeyError as error:
         # pwd.getpwuid() reports a user ID without a passwd entry this way. Other lookups are bugs.
         if "getpwuid" not in str(error):
             raise
         print("wayslate: the current user ID has no passwd entry. Run as a named user or add one", file=sys.stderr)
-        return failed
+        return 1
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"wayslate: {error}", file=sys.stderr)
-        return failed
+        return 1
 
 
 if __name__ == "__main__":

@@ -343,8 +343,21 @@ def _options(args):
             "state": args.state.resolve() if args.state else None, "audience": args.audience}
 
 
+def _archive(args):
+    """The portable path to write. The client's own file counts in every folder, so there it is the full path.
+
+    Without the archive, Python ends with 2, and a client takes that from a prompt hook as a refusal of the prompt.
+    """
+    if not args.portable or args.config:
+        return args.portable
+    path = os.path.abspath(os.path.expanduser(args.portable))
+    if not zipfile.is_zipfile(path):
+        raise HookError(f"There is no Wayslate archive at {path}, and without it the client would refuse every prompt")
+    return path
+
+
 def run_install(args):
-    words = launcher(args.portable, args.python)
+    words = launcher(_archive(args), args.python)
     found = shutil.which(words[0]) if len(words) > 1 else None
     if found and not _runs_wayslate(found):
         raise HookError(f"`{words[0]}` on this computer is not Python 3.11 or newer, so no hook would run. Add --python with "
@@ -363,7 +376,11 @@ def run_install(args):
             raise HookError(note)
         print(f"{note}, so it is left out")
         identifiers = [i for i in identifiers if i not in absent]
-    return _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+    code = _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+    if not code and not args.dry_run and status(args.client, _target(args))["state"] != "connected":
+        print(f"warning: these hooks do not run yet, because `{subprocess_quote(words)}` does not start here. Make that command "
+              "work, or install again with --portable PATH", file=sys.stderr)
+    return code
 
 
 def run_remove(args):
@@ -467,7 +484,7 @@ def register(commands):
     install = actions.add_parser("install", help="add Wayslate hooks to a client's configuration")
     client(install)
     install.add_argument("--only", action="append", choices=sorted(DEFINITIONS))
-    install.add_argument("--portable", help="path to wayslate.pyz, absolute or relative to the project")
+    install.add_argument("--portable", help="path to wayslate.pyz. With --config, a relative path stays relative to the project")
     install.add_argument("--python", help="interpreter to put before the portable path")
     install.add_argument("--root", type=Path)
     install.add_argument("--state", type=Path)

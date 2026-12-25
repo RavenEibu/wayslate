@@ -585,7 +585,9 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).
 - `wayslate hooks install --client claude --portable ./wayslate.pyz --root ROOT --state STATE --dry-run`
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
-  confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
+  there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
+  as you wrote it. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
   *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
@@ -606,8 +608,8 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event
   or, when the client only names its transcript, from the last assistant message there. `prompt-cards` and `draft-review`
   also write the [work journal](#work-journal) once you turn it on.
-  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
-  (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
+  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`, or the one in
+  `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
   (`~/.gemini/settings.json`). All three ran inside the real programs on Linux, in their modes without a screen and with a
   scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return
   text after a compaction, so `reload-compact` is left out there, and it tells its model to read the text of a hook as

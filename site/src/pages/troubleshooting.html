@@ -44,6 +44,7 @@ wayslate route --root . --check</code></pre>
         <li><strong>A merge:</strong> name the full ID of the commit you reviewed, and approve that exact command. See <a href="#gates/protected-repositories">protected repositories</a>. Merges with <code>--admin</code> or <code>--auto</code> are always yours to run.</li>
         <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake. The message names the file and the key. Run <code>wayslate rules controls</code> after you fix it.</li>
         <li><strong>A command that names no file,</strong> such as <code>patch -p1</code> or <code>xargs rm</code>: ask the agent to name each file, so that you can approve exactly those.</li>
+        <li><strong>A call that takes too long to check:</strong> ask the agent to split it into smaller steps.</li>
       </ul>
       <h2>PROFILE_TOO_LARGE</h2>
       <p>You declared your model's window in <a href="#configuration/model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
@@ -59,7 +60,7 @@ wayslate route --root . --check</code></pre>
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>
         <li><code>not-installed</code>: preview <code>wayslate hooks install --client CLIENT --dry-run</code> and then install.</li>
-        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install --client CLIENT --dry-run</code> with the right path and install again.</li>
+        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. When the file is gone, the client refuses every prompt. Claude Code and Gemini CLI show <code>can't open file</code>, and Codex says only <code>UserPromptSubmit Blocked</code>. Preview <code>wayslate hooks install --client CLIENT --dry-run</code> with the right path and install again.</li>
         <li><code>installed-but-outdated</code>: a hook runs, and its text reaches nobody. Install again with the same options. In Codex, approve the hook again.</li>
         <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file. Draft review finds card numbers and secrets by itself, and needs <code>deny_terms</code> for your own words.</li>
       </ul>

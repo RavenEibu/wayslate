@@ -91,6 +91,8 @@ def _last_reply(event):
             record = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(record, dict):
+            continue
         message = record.get("message") if isinstance(record.get("message"), dict) else record
         if record.get("type") == "assistant" or message.get("role") == "assistant":
             content = message.get("content")
@@ -110,9 +112,9 @@ def _already_blocked(event, text, home):
     if active is False and not (event.get("turn_id") or event.get("turnId")):
         return False  # the client says that this turn was not held yet. Its session ID would count for every later turn
     keys = [str(event[k]) for k in TURN_KEYS if event.get(k)]
-    basis = "|".join(keys) or hashlib.sha256(text.encode()).hexdigest()
+    basis = ("|".join(keys) or text).encode("utf-8", "replace")  # a client can cut an emoji in half
     folder = home / ".wayslate-state" / "draft-review"
-    marker = folder / hashlib.sha256(basis.encode()).hexdigest()[:32]
+    marker = folder / hashlib.sha256(basis).hexdigest()[:32]
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
         if time.time() - old.stat().st_mtime > 86_400:
