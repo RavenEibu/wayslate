@@ -104,8 +104,11 @@ def _last_reply(event):
 
 def _already_blocked(event, text, home):
     """Record that this turn was blocked. Return True when it already had been."""
-    if event.get("stop_hook_active") is True:
+    active = event.get("stop_hook_active")
+    if active is True:
         return True
+    if active is False and not (event.get("turn_id") or event.get("turnId")):
+        return False  # the client says that this turn was not held yet. Its session ID would count for every later turn
     keys = [str(event[k]) for k in TURN_KEYS if event.get(k)]
     basis = "|".join(keys) or hashlib.sha256(text.encode()).hexdigest()
     folder = home / ".wayslate-state" / "draft-review"

@@ -71,6 +71,16 @@ class Review(unittest.TestCase):
         active = json.dumps({"session_id": "s9", "stop_hook_active": True, "last_assistant_message": "moonlight project"})
         self.assertEqual(self.run_cli(active, "--format", "claude").stdout, "")
 
+    def test_a_client_that_sends_no_turn_id_is_held_in_every_turn(self):
+        def stop(active):
+            event = {"session_id": "s2", "transcript_path": "/x/s2.jsonl", "stop_hook_active": active,
+                     "last_assistant_message": "moonlight project"}
+            return self.run_cli(json.dumps(event), "--format", "claude").stdout
+
+        for turn in (1, 2, 3):
+            self.assertEqual(json.loads(stop(False))["decision"], "block", f"turn {turn}")
+            self.assertEqual(stop(True), "", f"turn {turn}")  # it goes on after one hold
+
     def test_broken_controls_hold_a_reply_once_and_say_why(self):
         (self.base / "home" / "rules" / "controls.toml").write_text("[controls]\ndeny_term = []\n", encoding="utf-8")
         event = json.dumps({"session_id": "s1", "turn_id": "t1", "last_assistant_message": "hello"})
