@@ -110,7 +110,9 @@ def for_model(event, text, name=None):
 
 
 def request_text(event):
-    return next((event[k] for k in PROMPT_KEYS if isinstance(event.get(k), str)), "")
+    """What the person asked. A client can put the text of our own session-start hook in front of the first request."""
+    text = next((event[k] for k in PROMPT_KEYS if isinstance(event.get(k), str)), "")
+    return re.sub(r"\A\s*<hook_context>.*?</hook_context>\s*", "", text, flags=re.S)
 
 
 def card_files(args):

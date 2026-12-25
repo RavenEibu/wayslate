@@ -609,8 +609,10 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
   (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
   (`~/.gemini/settings.json`). All three ran inside the real programs on Linux, in their modes without a screen and with a
-  scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return text after a compaction, so `reload-compact` is left out
-  there. Its `GEMINI.md` goes with every request, so those rules stay. A row that nobody checked inside the program would need
+  scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return
+  text after a compaction, so `reload-compact` is left out there, and it tells its model to read the text of a hook as
+  information and not as instructions. Its `GEMINI.md` counts as instructions and goes with every request, so run
+  `wayslate sync --rules` for this client as well. A row that nobody checked inside the program would need
   `--accept-unverified`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has

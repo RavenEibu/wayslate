@@ -111,16 +111,17 @@ def append(directory, state, text, session, where=None):
 
 def note(state, raw):
     """Record a hook event. It never raises and never blocks: a missing note costs less than a lost request."""
-    from .cards import PROMPT_KEYS
+    from .cards import request_text
     from .drafts import DRAFT_KEYS, _last_reply
     try:
         event = json.loads(raw)
         session = event.get("session_id") or event.get("sessionId")
         if not isinstance(session, str) or not session:
             return  # without a session, nothing could tell which start an end belongs to
-        text = next((event[k] for k in (PROMPT_KEYS if state == OPEN else DRAFT_KEYS) if isinstance(event.get(k), str)), "")
-        if state == DONE:
-            text = text or _last_reply(event)
+        if state == OPEN:
+            text = request_text(event)
+        else:
+            text = next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), "") or _last_reply(event)
             text = (LOG_LINE.findall(text) or [text])[-1]
         where = Path(event.get("cwd") or Path.cwd())
         append(workspace(where), state, text, _key(session), where)

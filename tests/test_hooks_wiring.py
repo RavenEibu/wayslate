@@ -115,6 +115,14 @@ class Wiring(unittest.TestCase):
         rules = told("SessionStart", source="startup")
         self.assertIn("session start", rules)
         self.assertIn("Project rule: keep changes small", rules)
+        # Without a screen, it puts that text in front of the first request. A word in our rules is not what the person asked.
+        wrapped = f"<hook_context>{rules}\nready to commit?</hook_context>\n\n"
+        self.assertIsNone(told("BeforeAgent", prompt=wrapped + "hello"))
+        self.assertIn("[commit-review]", told("BeforeAgent", prompt=wrapped + "ready to commit?"))
+        (self.work / "home/.wayslate-state/journal").mkdir(parents=True)  # as `wayslate journal on` does
+        told("BeforeAgent", prompt=wrapped + "draw a map")
+        noted = next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8")
+        self.assertEqual(json.loads(noted)["text"], "draw a map")
         blocked = self.fire(commands["before-tool"], {**base, "hook_event_name": "BeforeTool", "tool_name": "write_file",
                                                       "tool_input": {"file_path": str(self.work / "state/r.json")}})
         self.assertEqual((blocked.returncode, blocked.stdout), (2, ""))
