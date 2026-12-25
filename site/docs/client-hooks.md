@@ -37,7 +37,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
 | `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
-A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. Hooks run with Python alone and use no network and no model.
+A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. When the rules changed since your last session, `reload-start` also names the files and asks the model to tell you. Hooks run with Python alone and use no network and no model.
 
 ## Install
 

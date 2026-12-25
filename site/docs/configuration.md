@@ -24,6 +24,7 @@ HTML page: `configuration.html`
 | `rules/controls.toml` | `$WAYSLATE_HOME` | Optional. Your personal [controls](configuration.md#4-model-controls-and-commit_format): terms to refuse and repositories to protect. No project can loosen them. |
 | `rules/cards.toml` | Project root or `$WAYSLATE_HOME` | Optional. Short rules shown when a request names their topic. Start from [the template](examples.md). |
 | `.wayslate-state/companions.toml` | `$WAYSLATE_HOME` | Private map from each code repository to its `<project>-context` folder. `wayslate start` writes it. |
+| `.wayslate-state/rules-seen/` | `$WAYSLATE_HOME` | Fingerprints of the rule files that the last session saw, so that the next one can say what changed. No text. You can delete it. |
 | `.wayslate-state/journal/` | `$WAYSLATE_HOME` | Optional. The [work journal](client-hooks.md#pick-up-work-that-was-cut-off). `wayslate journal on` creates it and `journal off` deletes it. |
 | `projects.toml` | Current directory or `$WAYSLATE_HOME/config/` | Git repositories for `wayslate fleet`. An explicit `--registry` takes precedence. |
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |

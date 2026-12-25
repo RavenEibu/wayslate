@@ -35,7 +35,7 @@
           </tbody>
         </table>
       </div>
-      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a <a href="#configuration/1-context-toml-project-routing">companion folder</a>, the hooks use the rules, cards and controls of that folder. Hooks run with Python alone and use no network and no model.</p>
+      <p>A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a <a href="#configuration/1-context-toml-project-routing">companion folder</a>, the hooks use the rules, cards and controls of that folder. When the rules changed since your last session, <code>reload-start</code> also names the files and asks the model to tell you. Hooks run with Python alone and use no network and no model.</p>
 
       <h2>Install</h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code>--dry-run</code> works, so that an agent does not connect or disconnect its own hooks.</p>

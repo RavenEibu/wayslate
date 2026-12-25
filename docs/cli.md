@@ -526,6 +526,12 @@ context was compacted, within the limit you give:
 3. The project's rules and then your own, newest first, as many as fit.
 4. The state file itself, when it has at most 2 KB and fits whole. The first line then names only `AI_BOOTSTRAP.md`.
 
+At a session start it also says when the rules are not the ones of the last session, for example because a teammate, another
+AI or an upgrade changed them: `Changed since the last session: RULES.md`. The line asks the model to tell you which file it
+was. It covers `AI_BOOTSTRAP.md`, `RULES.md` and `CONTEXT.toml` of the project, and `rules/core.md` and `rules/user.md` of your
+Wayslate home. The first session and an unchanged one add nothing. To compare, Wayslate keeps a fingerprint of each file, and
+no text, in `.wayslate-state/rules-seen/` of your home. Line endings do not count as a change.
+
 Connect it to a client's session-start and compaction events with `wayslate hooks install`. After that, nobody has to
 say "read AI_BOOTSTRAP". The text reaches the model every time, and a model can still ignore it. The bootstrap is named
 and not copied: a Full one takes more than half of the space that a client gives to a hook, and your rules need it. A

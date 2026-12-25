@@ -1,18 +1,23 @@
 """Hand the standing rules back to a model at session start and after compaction, within a byte limit.
 
-Order of claim on the space: the invariant floor (always whole), a line that names AI_BOOTSTRAP.md, the project's rules,
-then your own, newest first, and a short state file. Nothing is summarized and the floor is never cut.
+Order of claim on the space: the invariant floor (always whole), a line that names AI_BOOTSTRAP.md, a line about rules that
+changed since the last session, the project's rules, then your own, newest first, and a short state file. Nothing is
+summarized and the floor is never cut.
 """
+import hashlib
+import json
 from pathlib import Path
 import sys
 
 from . import floor, journal, rule_blocks
-from .common import home, workspace_entries, workspace_profile
+from .common import atomic_write, home, workspace_entries, workspace_profile
 from .standing_rules import advising_workspace, rules_path
 
 EVENTS = {"start": "session start", "compact": "after compaction"}
 DEFAULT_LIMIT = 2400
 STATE_LIMIT = 2048  # a longer state file is only named, and the model opens it
+# What decides how a session works, in a project and in the Wayslate home.
+WATCHED, WATCHED_HOME = ("AI_BOOTSTRAP.md", "RULES.md", "CONTEXT.toml"), ("rules/core.md", "rules/user.md")
 
 
 def _read(path):
@@ -74,7 +79,43 @@ def _state(path, room):
     return block if len(block.encode("utf-8")) <= min(room, STATE_LIMIT) else ""
 
 
-def build(event, limit, workspace=None, root=None):
+def _short_hash(data):
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def _fingerprint(path):
+    """Of a text, whatever a checkout does to it: a byte order mark, line endings and space around it do not count."""
+    try:
+        spelled = next((entry for entry in sorted(path.parent.iterdir()) if entry.name.casefold() == path.name.casefold()), path)
+        return _short_hash(spelled.read_bytes().removeprefix(b"\xef\xbb\xbf").replace(b"\r\n", b"\n").strip())
+    except (FileNotFoundError, NotADirectoryError):
+        return ""
+
+
+def changes(workspace, root):
+    """Return (the rule files that changed since the last session, what to write down once this session was told).
+
+    A project is compared with the last session in that project, and the home with the last session anywhere. The first
+    session has nothing to compare with. A home that does not exist is not created.
+    """
+    changed, records = [], {}
+    for folder, names, place in ((workspace, WATCHED, ""), (root, WATCHED_HOME, " in your Wayslate home")):
+        if folder is None or not root.is_dir():
+            continue
+        now = {name: _fingerprint(folder / name) for name in names}
+        record = root / ".wayslate-state" / "rules-seen" / f"{_short_hash(str(folder).encode('utf-8', 'replace'))}.json"
+        try:
+            before = json.loads(record.read_text(encoding="utf-8"))["files"]
+        except (OSError, ValueError, KeyError, TypeError):
+            before = None
+        if before != now:
+            records[record] = {"folder": str(folder), "files": now}
+        if isinstance(before, dict):
+            changed += [f"`{name}`{place}{'' if now[name] else ' (gone)'}" for name in names if before.get(name) != now[name]]
+    return changed, records
+
+
+def build(event, limit, workspace=None, root=None, changed=()):
     root = root or home()
     profile = (workspace_profile(workspace) or "full") if workspace else "full"
     invariant = floor.render(workspace, root=root, profile=profile)
@@ -86,7 +127,12 @@ def build(event, limit, workspace=None, root=None):
     first = _first_reads(event, workspace, state) if workspace else ""
     if used + len(first.encode("utf-8")) > limit:
         first, state = "", None
-    out, used = header + invariant, used + len(first.encode("utf-8"))
+    used += len(first.encode("utf-8"))
+    notice = (f"Changed since the last session: {', '.join(changed)}. Tell the person which, in one line.\n\n"
+              if changed else "")
+    if used + len(notice.encode("utf-8")) > limit:
+        notice = ""
+    out, used = notice + header + invariant, used + len(notice.encode("utf-8"))
     for label, path in (("Project rules", rules_path(workspace) if workspace else None),
                         ("Your rules", root / "rules" / "user.md")):
         if path is None:
@@ -101,12 +147,22 @@ def build(event, limit, workspace=None, root=None):
 
 def run(args):
     workspace = args.workspace or advising_workspace(Path.cwd())
+    workspace = workspace.resolve() if workspace else None
     try:
-        text = build(args.event, args.limit, workspace.resolve() if workspace else None)
+        changed, records = changes(workspace, home()) if args.event == "start" else ((), {})
+    except OSError:  # a file that cannot be read now. The rules matter more than this comparison
+        changed, records = (), {}
+    try:
+        text = build(args.event, args.limit, workspace, changed=changed)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     print(text, end="")
+    for path, record in records.items():
+        try:
+            atomic_write(path, json.dumps(record, ensure_ascii=False).encode("utf-8", "replace"))
+        except OSError:
+            pass  # a home that cannot be written: the next session compares with the older record
     return 0
 
 

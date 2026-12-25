@@ -22,6 +22,7 @@ A guard that also covers merging, approving and publishing, a check that waits f
 - **Who can do what:** `core/AUTHORITY.md` explains what stops a teammate and what stops your own AI when both use your account, and how to make a smaller token. The startup check of the team module reports the role of the account, and warns when an AI session uses the account of a maintainer.
 - **Rules without asking:**
   - The hooks at session start and after compaction name `AI_BOOTSTRAP.md`, and bring a `CONTEXT.md` of up to 2 KB along with your rules.
+  - When rules changed since your last session, the session start names the files and asks the model to tell you, for example after a teammate's merge or an upgrade. It adds nothing on the first session or when nothing changed.
   - In Codex, the rules now come back after compaction. The earlier install printed them where Codex ignores them. `hooks status` and `doctor --home` say when an install is outdated.
   - New workspaces get a `GEMINI.md` that imports the bootstrap, as `CLAUDE.md` does. `sync --rules` adds one line that sends the client to `AI_BOOTSTRAP.md` in any folder that has one. This also covers a Lite workspace, which stays at four files.
   - In a code repository with a `<project>-context` folder, the hooks and the MCP rule cards use the rules, cards and controls of that folder.
