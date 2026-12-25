@@ -22,7 +22,8 @@ Set the owner to the requester's OS login. Wayslate takes the identity from the 
 ```sh
 wayslate ask "How are references checked?" --budget 4096   # builds or refreshes the index first
 wayslate ask "How are references checked?" --shared --json > pack.json
-wayslate ask --shared --check answer.txt
+wayslate ask --shared --check answer.txt                    # against the last pack
+wayslate ask --shared --check answer.txt --pack pack.json   # against the pack you saved
 wayslate ask --feedback miss "Where are the reference rules?"
 wayslate index update                                      # only after changing your roots
 wayslate index stats
@@ -47,6 +48,8 @@ auto_update = false
 | `--read-only` on `ask` or `mcp` | Never | Nothing in the home or your files |
 
 To check the answer later with `ask --check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command stops with `no saved evidence pack`, or reads an older pack if there is one. A server started with `mcp --read-only` keeps its packs in memory, so it can check answers until it stops.
+
+Each question replaces the receipt of the one before. To check several answers, or to check one with `--read-only`, save the pack yourself with `ask "QUESTION" --json > pack.json` and name it with `--check ANSWER --pack pack.json`. The pack only says which passages the answer was given. The index still decides whether each passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
 
 Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` and `wayslate pr-check --merged` work out a merge with `git merge-tree` in a temporary folder, which can hold merged copies of your files for a moment, and then delete it. Neither one writes to a workspace. The optional [work journal](cli.md#work-journal) stays inside your Wayslate home.
 

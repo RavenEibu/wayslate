@@ -421,6 +421,51 @@ class SavedPack(Fixture):
         self.ask("needle")
         self.cli("ask", "--check", "-", input="UNKNOWN")
 
+    def saved(self, name, *args):
+        """What `wayslate ask QUESTION --json > NAME` leaves on disk."""
+        path = self.base / name
+        path.write_text(self.cli("ask", *args, "--json").stdout, encoding="utf-8")
+        return path
+
+    def test_an_answer_is_checked_against_the_pack_it_was_written_from(self):
+        self.write({"garden/b.md": "Harbor hammer.\n"})
+        pack = self.saved("needle.json", "needle")
+        good = f"The garden has a needle [{json.loads(pack.read_text(encoding='utf-8'))['chunks'][0]['citation']}]."
+        self.assertEqual([c["path"] for c in self.ask("hammer")["chunks"]], ["b.md"])  # it replaces the receipt
+        self.cli("ask", "--check", "-", code=1, input=good)
+        passed = json.loads(self.cli("ask", "--check", "-", "--pack", pack, input=good).stdout)
+        self.assertEqual(passed, {"citations_valid": True, "semantic_support": "NOT_EVALUATED", "question": "needle"})
+        pack.write_bytes(pack.read_text(encoding="utf-8").encode("utf-16"))  # `>` in Windows PowerShell 5
+        self.cli("ask", "--check", "-", "--pack", pack, input=good)
+        self.write({"garden/a.md": "Another needle.\n"})
+        stale = json.loads(self.cli("ask", "--check", "-", "--pack", pack, code=1, input=good).stdout)
+        self.assertEqual(stale["problem"]["reason"], "CITATION_NOT_VALID")
+
+    def test_a_pack_works_with_nothing_written_to_the_home(self):
+        pack = self.saved("needle.json", "needle", "--read-only")
+        self.cli("ask", "--check", "-", "--pack", pack, "--read-only", input="UNKNOWN")
+        self.assertEqual(list((self.base / "home/.wayslate-state").glob("last-pack-*")), [])
+
+    def test_a_pack_cannot_vouch_for_what_the_index_does_not_show(self):
+        self.roots("garden", visibility="private")
+        self.cli("index", "update")
+        private, invented = self.ask("needle")["chunks"][0]["citation"], "garden:none.md:L1-L1@worktree-" + "0" * 64
+        forged = self.base / "forged.json"
+        forged.write_text(json.dumps({"question": "lanternfish", "citations": [private, invented]}), encoding="utf-8")
+        self.cli("ask", "--check", "-", "--pack", forged, input=f"A needle [{private}].")
+        self.cli("ask", "--check", "-", "--pack", forged, code=1, input=f"A needle [{invented}].")
+        shared = self.cli("ask", "--check", "-", "--pack", forged, "--shared", code=1, input=f"A needle [{private}].")
+        self.assertNotIn("lanternfish", shared.stdout + shared.stderr)
+
+    def test_a_file_that_is_not_a_pack_is_refused_with_the_way_to_save_one(self):
+        self.ask("needle")
+        for text in ("", "[]", "{}", '{"question": "q", "citations": [1]}', '{"question": "q", "citations": "garden"}', '{"question": "q", "chunks": [{}]}', "needle"):
+            (self.base / "notes.json").write_text(text, encoding="utf-8")
+            shown = self.cli("ask", "--check", "-", "--pack", self.base / "notes.json", code=1, input="UNKNOWN").stderr
+            self.assertIn("notes.json is not an evidence pack", shown, text)
+            self.assertIn("--json > pack.json", shown)
+        self.assertIn("--pack goes with --check", self.cli("ask", "needle", "--pack", self.base / "notes.json", code=1).stderr)
+
     def test_a_missing_answer_file_is_still_named(self):
         self.ask("needle")
         shown = self.cli("ask", "--check", self.base / "absent-answer.txt", code=1).stderr

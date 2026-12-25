@@ -330,7 +330,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 

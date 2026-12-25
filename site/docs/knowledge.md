@@ -44,6 +44,9 @@ wayslate ask "How are references checked?" --shared --json > pack.json
 # Verify that an answer's citations match the latest pack receipt and are not STALE
 wayslate ask --shared --check answer.txt
 
+# The same, against the pack you saved above, even after other questions
+wayslate ask --shared --check answer.txt --pack pack.json
+
 # Record a retrieval miss into the secret-filtered learning inbox
 wayslate ask --feedback miss "Where are the reference rules?"
 
@@ -65,6 +68,8 @@ Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files wit
 | `--read-only` | Never | Nothing in the home or your files |
 
 To check the answer later with `--check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command [has no pack to read](troubleshooting.md#no-saved-evidence-pack). A server started with `mcp --read-only` keeps its packs in memory until it stops.
+
+Each question replaces the receipt of the one before. To check several answers, save each pack with `--json` and name it with `--pack`. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
 
 All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first `[roots.*]` table:
 

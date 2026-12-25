@@ -86,7 +86,8 @@ computer. New and edited files are picked up before every question, so there is 
 Wayslate does not write the answer: give the passages to your AI, or connect it with `wayslate help mcp`.
 
   --budget N              how much evidence to return, in bytes (default 4096, or 2048 in a Lite workspace)
-  --check FILE            check the citations in an answer
+  --check FILE            check the citations in an answer, against the last question
+  --pack PACK             with --check: a pack you saved with `ask "QUESTION" --json > pack.json`
   --shared                leave private folders out
   --no-auto-update        answer from the last index without updating it
 

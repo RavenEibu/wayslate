@@ -41,6 +41,7 @@ Confirm the original login, home and audience. Each new question replaces the la
 
 - Ask the question first, then check the answer.
 - `ask --read-only` saves no pack. Ask again without it. Use `--no-auto-update` if you only want to leave the index alone.
+- If you saved the pack yourself with `--json > pack.json`, add `--pack pack.json`.
 - Use `--shared` on both commands or on neither.
 
 ## The assistant ignores a rule
