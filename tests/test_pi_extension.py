@@ -29,10 +29,14 @@ STAND_IN = """
 import { readFileSync } from "node:fs";
 import extension from "./wayslate.mjs";
 const { cwd, events } = JSON.parse(readFileSync(0, "utf8"));
-const handlers = {}, notes = [], results = [];
+const handlers = {}, notes = [], results = [], branch = [];
 extension({ on: (name, handler) => (handlers[name] = handler) });
-const ctx = { cwd, hasUI: true, ui: { notify: (text) => notes.push(text) } };
-for (const [name, event] of events) results.push((await handlers[name]?.({ type: name, ...event }, ctx)) ?? null);
+const sessionManager = { getSessionId: () => "session-1", getBranch: () => branch };
+const ctx = { cwd, sessionManager, hasUI: true, ui: { notify: (text) => notes.push(text) } };
+for (const [name, event] of events) {
+  if (name === "says") branch.push({ type: "message", message: { role: "assistant", content: event } });
+  else results.push((await handlers[name]?.({ type: name, ...event }, ctx)) ?? null);
+}
 console.log(JSON.stringify({ registered: Object.keys(handlers).sort(), results, notes }));
 """
 CARD = '[[card]]\nid = "commit-review"\ntopics = ["commit"]\ntext = "Read the diff first."\n'
@@ -56,7 +60,7 @@ class Declared(unittest.TestCase):
         source = EXTENSION.read_text(encoding="utf-8")
         readme = (EXTENSION.parent / "README.md").read_text(encoding="utf-8")
         used = set(re.findall(r'"((?:tool|prompt|reload|draft)-[a-z]+)"', source))
-        self.assertEqual(used, set(hooks.DEFINITIONS) - {"draft-review"})
+        self.assertEqual(used, set(hooks.DEFINITIONS))
         for name in hooks.DEFINITIONS:
             self.assertIn(f"`{name}`", readme)
 
@@ -76,6 +80,14 @@ class Workspace(unittest.TestCase):
                        check=True, capture_output=True)
         (self.work / "rules").mkdir()
         (self.work / "rules/cards.toml").write_text(CARD, encoding="utf-8")
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), *args], env=self.env, cwd=self.work, check=True,
+                              capture_output=True, text=True, encoding="utf-8")
+
+    def deny(self):
+        (Path(self.env["WAYSLATE_HOME"]) / "rules/controls.toml").write_text(
+            '[controls]\ndeny_terms = ["moonlight project"]\n', encoding="utf-8")
 
     def guard(self, **env):
         (self.base / "state").mkdir(exist_ok=True)
@@ -110,8 +122,40 @@ class StandIn(Workspace):
         self.assertEqual((second, after, no_prompt), (None, None, None))
         self.assertIn("[commit-review] Read the diff first.", card["message"]["content"])
         self.assertNotIn("## Core rules", card["message"]["content"])
-        self.assertEqual(report["registered"], ["before_agent_start", "session_compact", "session_start"])  # no guard
+        self.assertEqual(report["registered"], ["agent_before_settle", "before_agent_start", "session_compact", "session_start"])  # no guard
         self.assertEqual(report["notes"], [])
+
+    def test_a_reply_with_a_forbidden_term_is_written_again_once_per_request(self):
+        self.deny()
+        says = ["says", [{"type": "thinking", "thinking": "moonlight"}, {"type": "text", "text": "First line.\nThe Moonlight Project."}]]
+        settle = ["agent_before_settle", {"outcome": "completed", "entries": [{"type": "custom", "customType": "other"}], "continue": False}]
+        ask = ["before_agent_start", {"prompt": "hello"}]
+        clean = ["says", [{"type": "thinking", "thinking": "the moonlight project"}, {"type": "text", "text": "Done."}]]
+        report = self.send(ask, says, settle, settle, ask, settle, clean, settle,
+                           ["agent_before_settle", {"outcome": "aborted", "entries": []}])
+        _, held, let_go, _, next_request, passed, stopped = report["results"]
+        for answer in (held, next_request):
+            self.assertTrue(answer["continue"])
+            self.assertEqual(answer["entries"][0], {"type": "custom", "customType": "other"})  # another extension's entry stays
+            message = answer["entries"][1]
+            self.assertEqual((message["type"], message["display"]), ("custom_message", True))
+            self.assertIn("1 forbidden term(s) found on line(s) 2", message["content"])
+            self.assertNotIn("oonlight", message["content"])
+        self.assertEqual((let_go, passed, stopped, report["notes"]), (None, None, None, []))
+
+    def test_a_review_that_cannot_answer_lets_the_reply_go_and_says_so(self):
+        settle = ["agent_before_settle", {"outcome": "completed", "entries": [], "continue": False}]
+        report = self.send(["says", "the moonlight project"], settle, settle, WAYSLATE=str(self.base / "missing-command"))
+        self.assertEqual(report["results"], [None, None])
+        self.assertEqual(report["notes"], ["Wayslate did not answer, so this reply was not reviewed"])
+
+    def test_the_work_journal_gets_both_ends_of_a_turn(self):
+        self.cli("journal", "on", "--yes")
+        ask, settle = ["before_agent_start", {"prompt": "draw a map"}], ["agent_before_settle", {"outcome": "completed", "entries": []}]
+        self.send(ask, ["says", "The map is ready."], settle, ["before_agent_start", {"prompt": "colour it"}])
+        rows = json.loads(self.cli("journal", "show", "--json", "--workspace", str(self.work)).stdout)
+        self.assertEqual([(row["s"], row["text"]) for row in rows],
+                         [("IN_PROGRESS", "draw a map"), ("DONE", "The map is ready."), ("IN_PROGRESS", "colour it")])
 
     def test_the_guard_refuses_what_it_protects_and_lets_the_rest_through(self):
         agent = self.base / "agent"
@@ -159,14 +203,17 @@ class StandIn(Workspace):
 
     def test_without_a_screen_a_refusal_still_blocks_and_notifies_nobody(self):
         script = self.base / "pi.mjs"
-        script.write_text(STAND_IN.replace("hasUI: true, ui: { notify: (text) => notes.push(text) }", "hasUI: false"), encoding="utf-8")
+        quiet = STAND_IN.replace("hasUI: true, ui: { notify: (text) => notes.push(text) }", "hasUI: false")
+        self.assertNotEqual(quiet, STAND_IN)
+        script.write_text(quiet, encoding="utf-8")
         report = self.send(["tool_call", {"toolName": "write", "input": {"path": ".git/hooks/test", "content": "x"}}], **self.guard())
         self.assertTrue(report["results"][0]["block"])
         self.assertEqual(report["notes"], [])
 
 
 class ScriptedModel(BaseHTTPRequestHandler):
-    """An OpenAI-compatible model on localhost. It keeps what pi sent, and `WRITE path` makes it ask for that file."""
+    """An OpenAI-compatible model on localhost. It keeps what pi sent. `WRITE path` makes it ask for that file, `SAY text`
+    makes it answer with that text, and `INSIST text` makes it answer so until the next request, whatever it is told."""
 
     def log_message(self, *args):
         pass
@@ -179,7 +226,10 @@ class ScriptedModel(BaseHTTPRequestHandler):
         new = "\n".join(text for _, text in said[answered + 1:])
         self.server.heard.append(new)
         path = re.search(r"WRITE (\S+)", new) if said[-1][0] != "tool" else None
-        delta, reason = {"content": "Done."}, "stop"
+        words = re.search(r"(SAY|INSIST) (.+)", new)
+        if words or "forbidden term" not in new:  # otherwise Wayslate asks for the same reply again
+            self.server.insists = words[2] if words and words[1] == "INSIST" else None
+        delta, reason = {"content": words[2] if words else self.server.insists or "Done."}, "stop"
         if path:
             call = {"name": "write", "arguments": json.dumps({"path": path[1], "content": "x"})}
             delta, reason = {"tool_calls": [{"index": 0, "id": "call_1", "type": "function", "function": call}]}, "tool_calls"
@@ -193,12 +243,12 @@ class ScriptedModel(BaseHTTPRequestHandler):
 
 @unittest.skipUnless(os.environ.get("WAYSLATE_LIVE_PI"), "the run inside a real pi is opt-in: WAYSLATE_LIVE_PI=pi")
 class InsidePi(Workspace):
-    """The five points of clients/pi/README.md, over pi's RPC mode. No real model and no network."""
+    """The six points of clients/pi/README.md, over pi's RPC mode. No real model and no network."""
 
     def setUp(self):
         super().setUp()
         self.model = ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel)
-        self.model.heard = []
+        self.model.heard, self.model.insists = [], None
         threading.Thread(target=self.model.serve_forever, daemon=True).start()
         self.addCleanup(self.model.server_close)
         self.addCleanup(self.model.shutdown)
@@ -237,7 +287,9 @@ class InsidePi(Workspace):
     def say(self, text):
         return self.ask({"type": "prompt", "message": text}, lambda event: event["type"] == "agent_settled")
 
-    def test_the_five_points_of_the_guide(self):
+    def test_the_six_points_of_the_guide(self):
+        self.deny()
+        self.cli("journal", "on", "--yes")
         self.start()
         first = self.say("hello")
         self.assertIn("## Core rules", first)
@@ -255,6 +307,14 @@ class InsidePi(Workspace):
         self.assertEqual(len(self.notes), 1, self.notes)
         self.say("WRITE notes.md")
         self.assertTrue((self.work / "notes.md").exists())  # the refusal above came from the guard, not from the tool
+
+        for words, last in (("SAY the moonlight project", "Done."), ("INSIST the moonlight project", "the moonlight project")):
+            requests = len(self.model.heard)
+            self.assertIn("1 forbidden term(s) found on line(s) 1", self.say(words))
+            self.assertEqual(len(self.model.heard) - requests, 2, words)  # asked again once, and then the reply may go
+            row = json.loads(self.cli("journal", "show", "--json", "--last", "1").stdout)[0]
+            self.assertEqual((row["s"], row["text"]), ("DONE", last if last == "Done." else None))
+        self.assertEqual(len(self.notes), 1, self.notes)
 
         self.start(WAYSLATE=str(self.base / "missing-command"))
         self.assertIn(NOT_RUN, self.say("WRITE other.md"))

@@ -553,7 +553,7 @@ wayslate journal off           # asks, stops and deletes the notes
 
 - **Who writes it.** Two hooks do, so the model spends no tokens on it. `prompt-cards` notes `IN_PROGRESS` before the
   model starts, and `draft-review` notes `DONE` when the reply is finished. Install both with `wayslate hooks install`.
-  The pi extension writes no notes.
+  The pi extension writes the same notes.
 - **What it keeps.** The time, the branch and commit, the folder, and up to 240 characters of your request and of the
   reply. The whole text is checked first. When any part of it could hold a secret, a card number or one of your
   `deny_terms`, all of it is left out. `journal on --no-text` keeps no text at all.
@@ -610,7 +610,7 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
-  an extension that runs the same hooks, except `draft-review`. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
+  an extension that runs the same five hooks. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
 - `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts. Without one, an agent
   cannot write in it, commit, push, open or merge a request (`gh pr`, `glab mr`), change the repository on the forge, also
   through its API, or publish a package from it. `gate approve ... merge-request --command "gh pr create ..."` authorizes

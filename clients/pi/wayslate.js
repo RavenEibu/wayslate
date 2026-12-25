@@ -4,7 +4,8 @@
 // pi changes often, so try it with `pi -e ./wayslate.js` before you rely on it.
 //
 // pi has no hook file for `wayslate hooks install` to edit. It loads extensions, so this one asks the same commands:
-// `wayslate hooks run tool-guard | prompt-cards | reload-start | reload-compact`. All decisions stay in Wayslate.
+// `wayslate hooks run tool-guard | prompt-cards | reload-start | reload-compact | draft-review`. All decisions stay in
+// Wayslate.
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -32,15 +33,27 @@ function hook(args, event, cwd) {
   });
 }
 
+/** What other clients send with every event. The work journal needs the session to match a start with its end. */
+const about = (ctx) => ({ session_id: ctx.sessionManager?.getSessionId(), cwd: ctx.cwd });
+
+/** The text of the last reply, without its tool calls and its thinking. */
+function lastReply(ctx) {
+  const messages = ctx.sessionManager?.getBranch().filter((entry) => entry.type === "message") ?? [];
+  const content = messages.findLast((entry) => entry.message.role === "assistant")?.message.content ?? "";
+  if (typeof content === "string") return content;
+  return content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+}
+
 export default function (pi) {
   let reload = "reload-start";
   let warned = false;
+  let held = false;
 
   /** Advice: when a hook fails, say so once and let the request go on. */
-  async function advice(args, event, ctx) {
+  async function advice(args, event, ctx, lost = "its rules were not added") {
     const result = await hook(args, event, ctx.cwd);
     if (result.code === 0) return result.stdout.trim();
-    if (!warned && ctx.hasUI) ctx.ui.notify("Wayslate did not answer, so its rules were not added", "warning");
+    if (!warned && ctx.hasUI) ctx.ui.notify(`Wayslate did not answer, so ${lost}`, "warning");
     warned = true;
     return "";
   }
@@ -80,13 +93,31 @@ export default function (pi) {
 
   // Rules come back with the next prompt. After a compaction in the middle of a run, that is when the run ends.
   pi.on("before_agent_start", async (event, ctx) => {
+    held = false; // a new request
     const parts = [];
     if (reload) {
       parts.push(await advice([reload], {}, ctx));
       reload = "";
     }
-    if (event.prompt) parts.push(await advice(["prompt-cards"], { prompt: event.prompt }, ctx));
+    if (event.prompt) parts.push(await advice(["prompt-cards"], { ...about(ctx), prompt: event.prompt }, ctx));
     const content = parts.filter(Boolean).join("\n\n");
     return content ? { message: { customType: "wayslate", content, display: true } } : undefined;
+  });
+
+  // The last moment at which pi takes one more message and asks the model again. A run that a person stopped, or that
+  // failed, has no finished reply to review.
+  pi.on("agent_before_settle", async (event, ctx) => {
+    if (event.outcome !== "completed") return undefined;
+    // Any client's format will do: each one is a line of JSON with the reason, and nothing when the reply may go.
+    const answer = await advice(
+      ["draft-review", "--format", "claude"],
+      { ...about(ctx), stop_hook_active: held, last_assistant_message: lastReply(ctx) },
+      ctx,
+      "this reply was not reviewed",
+    );
+    if (!answer) return undefined;
+    held = true; // once per request, so that a reply never goes in circles
+    const message = { type: "custom_message", customType: "wayslate", content: JSON.parse(answer).reason, display: true };
+    return { entries: [...event.entries, message], continue: true };
   });
 }

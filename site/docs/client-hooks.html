@@ -259,7 +259,7 @@ wayslate journal
 wayslate journal off</code></pre>
       </div>
       <ul>
-        <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes no notes.</li>
+        <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.</li>
         <li><strong>What it keeps:</strong> the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. <code>wayslate journal on <span class="nw">--no-text</span></code> keeps no text.</li>
         <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and <code>journal off</code> deletes them all.</li>
         <li><strong>After a cut:</strong> the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.</li>
@@ -275,10 +275,10 @@ wayslate hooks remove <span class="nw">--client</span> claude</code></pre>
       <h2 id="sec-pi-unverified" data-slug="pi-unverified" data-old-anchor="pi-unverified">pi <a class="anchor" href="#sec-pi-unverified" aria-hidden="true" tabindex="-1">#</a></h2>
       <div class="callout">
         <div class="callout-title">What we checked, and what we did not</div>
-        <p>We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after <code>/compact</code>, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.</p>
+        <p>We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after <code>/compact</code>, a rule card appeared with its topic, the guard refused a protected file, also when Wayslate could not answer, and a reply with a forbidden word was written again, once. We have not tried it on Windows. pi changes often, so repeat the six checks of its guide after you update it.</p>
       </div>
-      <p>pi loads extensions instead of a settings file with commands, so there is no <code><span class="nw">--client</span> pi</code>. You copy <code>wayslate.js</code> to <code>~/.pi/agent/extensions/</code> yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run <code>draft-review</code>.</p>
-      <p><strong><code>wayslate hooks status</code> and <code>wayslate doctor</code> cannot see it</strong>, so neither can tell you whether it works. The <a href="https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md">pi guide</a> has the setup and five checks to do by hand.</p>
+      <p>pi loads extensions instead of a settings file with commands, so there is no <code><span class="nw">--client</span> pi</code>. You copy <code>wayslate.js</code> to <code>~/.pi/agent/extensions/</code> yourself, and delete it to disconnect. It runs the cards, both reloads and the draft review, and the guard once you set its two folders. pi shows a reply while it is written, so the first version of a reviewed one stays on your screen. After an update of Wayslate, copy the file again.</p>
+      <p><strong><code>wayslate hooks status</code> and <code>wayslate doctor</code> cannot see it</strong>, so neither can tell you whether it works. The <a href="https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md">pi guide</a> has the setup and six checks to do by hand.</p>
 
       <h2 id="sec-without-hooks">Without hooks <a class="anchor" href="#sec-without-hooks" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>

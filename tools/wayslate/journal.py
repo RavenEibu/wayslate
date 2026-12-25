@@ -177,6 +177,7 @@ def _no_hooks():
     from .hooks import clients_with
     return "" if clients_with("prompt-cards", "draft-review") else (
         "No client writes to it yet. It needs two hooks: wayslate hooks install --client CLIENT --dry-run\n"
+        "The pi extension writes to it too, and does not show here.\n"
         "Without hooks, add a line by hand: wayslate journal add \"[LOG] IN_PROGRESS: task; done: facts; next: step\"")
 
 

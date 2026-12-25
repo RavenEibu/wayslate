@@ -106,7 +106,7 @@ wayslate journal
 wayslate journal off
 ```
 
-- **Who writes it:** `prompt-cards` notes that a turn started, and `draft-review` that it ended, so install both. The model spends no tokens on it. The pi extension writes no notes.
+- **Who writes it:** `prompt-cards` notes that a turn started, and `draft-review` that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.
 - **What it keeps:** the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. `wayslate journal on --no-text` keeps no text.
 - **Who can read it:** only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and `journal off` deletes them all.
 - **After a cut:** the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.
@@ -128,11 +128,11 @@ This removes only what Wayslate added.
 
 **What we checked, and what we did not**
 
-We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after `/compact`, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.
+We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after `/compact`, a rule card appeared with its topic, the guard refused a protected file, also when Wayslate could not answer, and a reply with a forbidden word was written again, once. We have not tried it on Windows. pi changes often, so repeat the six checks of its guide after you update it.
 
-pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
+pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards, both reloads and the draft review, and the guard once you set its two folders. pi shows a reply while it is written, so the first version of a reviewed one stays on your screen. After an update of Wayslate, copy the file again.
 
-**`wayslate hooks status` and `wayslate doctor` cannot see it**, so neither can tell you whether it works. The [pi guide](https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md) has the setup and five checks to do by hand.
+**`wayslate hooks status` and `wayslate doctor` cannot see it**, so neither can tell you whether it works. The [pi guide](https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md) has the setup and six checks to do by hand.
 
 ## Without hooks
 
