@@ -49,6 +49,8 @@ NEEDS = (
      "wayslate gate message FILE", "check a commit message and the project's format"),
     (("approve an edit", "approval", "protected product", "read only repository"),
      "wayslate gate approve --root ROOT --state STATE edit FILE", "give one scoped, single-use approval"),
+    (("rule changes", "changed rules", "pull request check", "approve rules in ci"),
+     "wayslate pr-check --base origin/main", "list the changed lines of rule files for a person to approve"),
     (("connect hooks", "install hooks", "hooks for my ai", "guard my agent"),
      "wayslate hooks install --client CLIENT --dry-run", "preview adding Wayslate hooks to an AI client"),
     (("scan before commit", "scan the diff", "leak check", "forbidden terms in my commit"),

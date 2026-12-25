@@ -60,7 +60,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.24.0`**, with 37 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.24.0`**, with 38 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
 - **Private documents and a cloud AI.** The optional skill [`scrub-rehydrate`](private-documents.md) replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.
 - **Several AI chats at once.** The optional skill [`peer-threads`](parallel-chats.md) gives each file one writer and keeps approvals with you.
