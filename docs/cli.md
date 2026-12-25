@@ -715,6 +715,12 @@ When a merge request changes a rule file, its pipeline waits at `wayslate-approv
 covered, because their pipeline runs in the fork, with the settings of the fork. Push such a change to a branch of your
 project first.
 
+**Check the settings.** `wayslate pr-check --audit github`, or `--audit gitlab`, reads these settings with `gh` or `glab` and
+says which are in place and which are missing. It sends only reads, and it is the only part of `pr-check` that uses the
+network. It exits 0 when nothing is missing, 1 when something is, and 2 when it could not read them. A setting that your
+login may not see, or that your plan does not have, counts as missing. For GitHub, the last line says whether your own login,
+and so an AI that uses it, may skip the rule.
+
 **What your plan allows:**
 
 | Where | What you get |
@@ -728,5 +734,5 @@ project first.
 
 **What it does not do.** The forge sees accounts, not hands. An AI that works with your full login can press the same
 button. [What stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) explains a smaller token for it.
-Our tests run the scripts of both files on real Git repositories with a simulated forge, and we have not run them on a live
-project yet. Try yours with a small change to `RULES.md` before you rely on it.
+Our tests run the scripts of both files on real Git repositories with a simulated forge, and `--audit` on recorded answers. We
+have not run them on a live project with this setup yet. Try yours with a small change to `RULES.md` before you rely on it.

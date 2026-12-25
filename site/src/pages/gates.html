@@ -42,7 +42,7 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
 wayslate pr-check --workflow github</code></pre>
       </div>
       <p>The second command prints an example file for GitHub, and <code>--workflow gitlab</code> prints one for GitLab. With it, a request that changes a rule file waits until a person presses a button, and a new push asks again. On GitHub, the button needs a public repository or an Enterprise plan. The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request">CLI guide</a> has the steps, and says what each plan allows and what we have not tried yet.</p>
-      <p>Add files of your own with the <a href="#configuration/pr-check"><code>[pr_check]</code></a> table.</p>
+      <p><code>wayslate pr-check --audit github</code>, or <code>--audit gitlab</code>, then reads the settings of the forge with <code>gh</code> or <code>glab</code> and says which are missing. It changes nothing. Add files of your own with the <a href="#configuration/pr-check"><code>[pr_check]</code></a> table.</p>
 
       <h2 data-slug="commit-and-branch-formats">Commit and branch formats</h2>
       <p>Describe the format in the project's <a href="#configuration/model-controls-and-commit-format"><code>CONTEXT.toml</code></a> and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. <code>gate message</code> also refuses AI attribution footers such as &ldquo;Generated with&rdquo;.</p>

@@ -224,6 +224,9 @@ def workflow(forge, extra=()):
 def run(args):
     repo = args.repo.expanduser().resolve()
     try:
+        if args.audit:
+            from .forge_settings import audit
+            return audit(repo, args.audit, args.json)
         if args.workflow:
             registry = repo / "CONTEXT.toml"
             extra = project_globs(registry.read_bytes().decode("utf-8-sig")) if registry.is_file() else []
@@ -269,5 +272,8 @@ def register(commands):
     parser.add_argument("--reviewed", metavar="SHA", help="with --merged, the commit that a person approved")
     parser.add_argument("--summary", type=Path, metavar="FILE", help="also append the result to this Markdown file")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--workflow", choices=FORGES, help="print an example CI file for this forge and stop")
+    forge = parser.add_mutually_exclusive_group()
+    forge.add_argument("--workflow", choices=FORGES, help="print an example CI file for this forge and stop")
+    forge.add_argument("--audit", choices=FORGES,
+                       help="read the forge settings that this check needs, with gh or glab, and say which are missing")
     parser.set_defaults(run=run)

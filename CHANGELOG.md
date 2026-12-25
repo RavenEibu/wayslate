@@ -18,7 +18,9 @@ A guard that also covers merging, approving and publishing, a check that waits f
 - **Draft review in every turn:** the hook holds a reply once per turn again. With a client that sends no turn ID, such as Claude Code, it held only the first one of a session. For a day, later replies with a forbidden term or a card number passed with a warning that nobody saw.
 - **`wayslate pr-check`, a new command:** it lists the changed lines of rule files, such as `RULES.md`, `AGENTS.md` and your CI files, so that a person approves them before they merge.
   - The list comes from the branch that receives the change. Add your own paths with `[pr_check]` in `CONTEXT.toml`. Hidden characters are shown by their number.
-  - `--workflow github` and `--workflow gitlab` print an example check, and `--merged` compares what landed with what was approved. The scripts of both files were tested with real Git repositories and a simulated forge, and not on a live one yet.
+  - `--workflow github` and `--workflow gitlab` print an example check, and `--merged` compares what landed with what was approved.
+  - `--audit github` and `--audit gitlab` read the settings that the check needs, with `gh` or `glab`, and say which are missing. They send only reads.
+  - The scripts of both example files were tested with real Git repositories and a simulated forge, and the audit with recorded answers. Nobody has run them on a live project with this setup yet.
 - **Who can do what:** `core/AUTHORITY.md` explains what stops a teammate and what stops your own AI when both use your account, and how to make a smaller token. The startup check of the team module reports the role of the account, and warns when an AI session uses the account of a maintainer.
 - **Rules without asking:**
   - The hooks at session start and after compaction name `AI_BOOTSTRAP.md`, and bring a `CONTEXT.md` of up to 2 KB along with your rules.

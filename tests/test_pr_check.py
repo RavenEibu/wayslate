@@ -10,11 +10,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import pr_check  # noqa: E402
+from tools.wayslate import forge_settings, pr_check  # noqa: E402
 
 POLICY = '[pr_check]\nprotect = ["docs/policy/**"]\n'
 RULES = "- one\n- two\n- three\n"
@@ -298,6 +299,104 @@ def script(text, job):
             break
         lines.append(line[indent:])
     return "\n".join(lines) + "\n"
+
+
+class Audit(unittest.TestCase):
+    """The settings of a forge, from answers with the fields of the real API. No request leaves this computer."""
+
+    def setUp(self):
+        base, check = "repos/{owner}/{repo}", {"required_status_checks": [{"context": job} for job in forge_settings.JOBS]}
+        self.github = {
+            base: {"default_branch": "main"},
+            f"{base}/actions/workflows?per_page=100": {"workflows": [{"name": "Wayslate rules", "state": "active"}]},
+            f"{base}/environments/rules": {"can_admins_bypass": False, "protection_rules": [
+                {"type": "required_reviewers", "prevent_self_review": False, "reviewers": [{"type": "User"}]}]},
+            f"{base}/rules/branches/main": [{"type": "pull_request", "parameters": {}, "ruleset_id": 7},
+                                            {"type": "required_status_checks", "parameters": check, "ruleset_id": 7}],
+            f"{base}/branches/main": {"protected": True, "protection": {"enabled": False, "required_status_checks": {
+                "enforcement_level": "off", "contexts": [], "checks": []}}},
+            f"{base}/rulesets/7": {"current_user_can_bypass": "never"}}
+        self.gitlab = {
+            "projects/:id": {"default_branch": "release/next", "ci_config_path": "rules.yml@team/ci",
+                             "only_allow_merge_if_pipeline_succeeds": True, "allow_merge_on_skipped_pipeline": None},
+            "projects/:id/protected_branches/release%2Fnext": {"push_access_levels": [{"access_level": 0}]}}
+
+    def audit(self, forge, answers, *extra):
+        def read(repo, program, path):
+            self.assertEqual(program, {"github": "gh", "gitlab": "glab"}[forge])
+            return answers.get(path)
+
+        with mock.patch.object(forge_settings, "read", read):
+            return cli("--audit", forge, *extra)
+
+    def test_a_complete_setup_passes(self):
+        for forge, answers, count in (("github", self.github, 6), ("gitlab", self.gitlab, 4)):
+            code, out, err = self.audit(forge, answers)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn(f"{count} of {count} settings are in place.\n", out)
+            self.assertNotIn("missing", out)
+            report = json.loads(self.audit(forge, answers, "--json")[1])
+            self.assertEqual((report["missing"], len(report["settings"])), (0, count))
+
+    def test_each_missing_setting_is_named(self):
+        base = "repos/{owner}/{repo}"
+        for path, change, expected in (
+                (f"{base}/actions/workflows?per_page=100", {"workflows": [{"name": "Wayslate rules", "state": "disabled_manually"}]},
+                 "No active workflow has the name `Wayslate rules`"),
+                (f"{base}/environments/rules", {"can_admins_bypass": False, "protection_rules": []}, "has no required reviewers"),
+                (f"{base}/environments/rules", {**self.github[f"{base}/environments/rules"], "can_admins_bypass": True},
+                 "Administrators can skip that reviewer"),
+                (f"{base}/rules/branches/main", [], "`Approve rule changes` is not a required check on main"),
+                (f"{base}/rulesets/7", {"current_user_can_bypass": "always"}, "This login may skip those checks"),
+                (f"{base}/rulesets/7", {}, "This login may skip those checks")):  # not shown to this login
+            code, out, _ = self.audit("github", {**self.github, path: change})
+            self.assertEqual(code, 1, expected)
+            self.assertIn(expected, "\n".join(line for line in out.splitlines() if line.startswith("missing")))
+            self.assertIn("#make-it-a-check-on-the-forge", out)
+        project = self.gitlab["projects/:id"]
+        for change, expected in (({"ci_config_path": ""}, "can edit its own check"),
+                                 ({"only_allow_merge_if_pipeline_succeeds": False}, "`Pipelines must succeed` is off"),
+                                 ({"allow_merge_on_skipped_pipeline": True}, "A skipped pipeline counts")):
+            code, out, _ = self.audit("gitlab", {**self.gitlab, "projects/:id": {**project, **change}})
+            self.assertEqual((code, expected in out), (1, True), expected)
+        path = "projects/:id/protected_branches/release%2Fnext"
+        for levels in ([{"access_level": 40}], [{"access_level": 0}, {"access_level": None, "user_id": 5}], []):
+            code, out, _ = self.audit("gitlab", {**self.gitlab, path: {"push_access_levels": levels}})
+            self.assertEqual(code, 1)
+            self.assertIn("missing  Somebody may push to release/next directly", out)
+
+    def test_the_older_branch_protection_counts_too(self):
+        path = "repos/{owner}/{repo}/branches/main"
+        for level, code in (("everyone", 0), ("non_admins", 1), ("off", 1)):
+            older = {"protection": {"enabled": True, "required_status_checks": {
+                "enforcement_level": level, "contexts": list(forge_settings.JOBS), "checks": []}}}
+            answers = {**self.github, "repos/{owner}/{repo}/rules/branches/main": [], path: older}
+            self.assertEqual(self.audit("github", answers)[0], code, level)
+
+    def test_the_names_are_the_ones_of_the_example(self):
+        text = cli("--workflow", "github")[1]
+        for name in (f"name: {forge_settings.WORKFLOW}\n", f"environment: {forge_settings.ENVIRONMENT}\n",
+                     *(f"name: {job}" for job in forge_settings.JOBS)):
+            self.assertIn(name, text)
+        guide = (ROOT / "docs/cli.md").read_text(encoding="utf-8")
+        self.assertIn("### Make it a check on the forge\n", guide)
+
+    def test_it_only_reads_and_says_why_it_cannot(self):
+        answers = {0: '{"default_branch": "main"}'}
+        for code, err, expected in ((0, "", {"default_branch": "main"}), (1, "gh: Not Found (HTTP 404)", None),
+                                    (1, "gh: Upgrade to GitHub Pro (HTTP 403)", None)):
+            done = subprocess.CompletedProcess([], code, answers.get(code, ""), err)
+            with mock.patch.object(forge_settings.subprocess, "run", return_value=done) as run:
+                self.assertEqual(forge_settings.read(ROOT, "gh", "repos/x"), expected)
+            self.assertEqual(run.call_args.args[0], ["gh", "api", "repos/x"])  # no method and no field, so it is a GET
+        done = subprocess.CompletedProcess([], 4, "", "To get started with GitHub CLI, please run:  gh auth login\nmore")
+        with mock.patch.object(forge_settings.subprocess, "run", return_value=done):
+            code, out, err = cli("--audit", "github")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("gh auth login", err)
+        with mock.patch.object(forge_settings.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIn("`glab` is not installed", cli("--audit", "gitlab")[2])
+        self.assertIn("cannot see this repository", self.audit("github", {})[2])
 
 
 class Workflows(Base):

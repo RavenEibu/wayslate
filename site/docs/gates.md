@@ -51,7 +51,7 @@ wayslate pr-check --workflow github
 
 The second command prints an example file for GitHub, and `--workflow gitlab` prints one for GitLab. With it, a request that changes a rule file waits until a person presses a button, and a new push asks again. On GitHub, the button needs a public repository or an Enterprise plan. The [CLI guide](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request) has the steps, and says what each plan allows and what we have not tried yet.
 
-Add files of your own with the [`[pr_check]`](configuration.md#5-pr_check-files-that-count-as-rules) table.
+`wayslate pr-check --audit github`, or `--audit gitlab`, then reads the settings of the forge with `gh` or `glab` and says which are missing. It changes nothing. Add files of your own with the [`[pr_check]`](configuration.md#5-pr_check-files-that-count-as-rules) table.
 
 ## Commit and branch formats
 
