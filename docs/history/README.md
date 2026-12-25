@@ -5,6 +5,7 @@ This directory records sanitized historical milestones leading up to Wayslate's 
 It also keeps plans that were applied, for their reasons and their evidence:
 
 - [Say clearly who can run Wayslate commands](variants-clarity-plan.md) (after `0.24.0`): why *portable* means only `wayslate.pyz`, and the runs and official pages behind the guide for cloud agents.
+- [Open points after 0.25.0](open-points-0.25.0.md): what nobody has tried in the real place yet, the known limits, and what was looked at without a finding.
 
 ## Generation Lineage
 
