@@ -26,6 +26,7 @@ wayslate ask --shared --check answer.txt                    # against the last p
 wayslate ask --shared --check answer.txt --pack pack.json   # against the pack you saved
 wayslate ask --feedback miss "Where are the reference rules?"
 wayslate index update                                      # only after changing your roots
+wayslate index rebuild                                     # when ask says that the index file is damaged
 wayslate index stats
 ```
 
@@ -33,7 +34,7 @@ Pass the pack to your model of choice. Text and JSON work offline. Use `--shared
 
 ## Source selection and updates
 
-The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Each `ask`, and the MCP tool `wayslate_ask`, first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Neither one starts to search roots that you added or changed since the last build: they print a reminder to run `wayslate index update`. Indexing failures produce a warning and preserve the original action.
+The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. It is never the only copy of anything. `wayslate index build` reads every file again. `wayslate index rebuild` does the same and first replaces an index file that is damaged. Build and update commit atomically. Each `ask`, and the MCP tool `wayslate_ask`, first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Neither one starts to search roots that you added or changed since the last build: they print a reminder to run `wayslate index update`. Indexing failures produce a warning and preserve the original action.
 
 If the refresh cannot finish, for example because another process holds the index for more than five seconds or a source folder is missing, `ask` answers from the last complete index and prints `Index: STALE`. It says the same while a folder with indexed files cannot be opened. That text stays in the index until the folder can be read again or is really gone. `wayslate index build` and `index update` stop at a missing root and name its `[roots.*]` table. With `--json`, the `index` field says `CURRENT` or `STALE`. To update only by hand, pass `--no-auto-update` to `ask` or `mcp`, or put this line above the first `[roots.*]` table in `config/knowledge.toml`:
 

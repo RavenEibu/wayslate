@@ -194,8 +194,39 @@ def _use_rollback_journal(db, path):
         pass
 
 
+class DamagedIndex(ValueError):
+    """SQLite cannot read the index file. It only holds copies of the owner's files, so a new one loses nothing."""
+
+
 @contextmanager
 def database(home, *, readonly=False, timeout=5.0):
+    try:
+        with _database(home, readonly, timeout) as db:
+            yield db
+    except sqlite3.DatabaseError as error:
+        # The low byte is the plain code. A busy or missing file has another one, and nobody should replace it.
+        if getattr(error, "sqlite_errorcode", 0) & 0xFF not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            raise
+        raise DamagedIndex("the knowledge index file is damaged. It only holds copies of your files. "
+                           "Run `wayslate index rebuild` to make a new one") from error
+
+
+def discard_damaged(home):
+    """Remove an index file that SQLite cannot read in full, so that a build starts clean. Return whether there was one."""
+    try:
+        with database(home) as db:
+            if db.execute("PRAGMA quick_check(1)").fetchone()[0] == "ok":
+                return False
+    except DamagedIndex:
+        pass
+    path = home / ".wayslate-state" / "index.sqlite"
+    for suffix in ("-journal", "-wal", "-shm", ""):  # a log that outlives its file would spoil the new one
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
+    return True
+
+
+@contextmanager
+def _database(home, readonly, timeout):
     directory = home / ".wayslate-state"
     path = directory / "index.sqlite"
     if readonly:

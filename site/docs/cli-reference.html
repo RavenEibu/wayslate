@@ -290,7 +290,7 @@
             </tr>
             <tr role="row" id="sec-index" data-entry="index">
               <th scope="row" role="rowheader"><code>wayslate index</code></th>
-              <td role="cell">Rarely needed, because <code>ask</code> updates the index by itself. <code>build</code> recreates it, <code>update</code> accepts changed source roots and <code>stats</code> reports the backend and visible chunk and file counts. <br><code class="cli-example">wayslate index stats</code></td>
+              <td role="cell">Rarely needed, because <code>ask</code> updates the index by itself. <code>build</code> reads every file again, <code>rebuild</code> also replaces an index file that is damaged, <code>update</code> accepts changed source roots and <code>stats</code> reports the backend and visible chunk and file counts. <br><code class="cli-example">wayslate index rebuild</code></td>
             </tr>
           </tbody>
         </table></div>

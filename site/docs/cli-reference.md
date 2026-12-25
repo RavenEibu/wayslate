@@ -76,7 +76,7 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate selfcheck` | Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from `wayslate.pyz` with the standard library only. `--suite`, inside a checkout, also runs the unit tests.<br>`wayslate selfcheck --json` |
 | `wayslate lang` | Show who is working and their language, from `config/humans.toml`. `WAYSLATE_HUMAN` selects the person and accepts names in any script.<br>`wayslate lang --human sam --json` |
 | `wayslate route-log` | `log` and `summary` to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br>`wayslate route-log summary --days 14` |
-| `wayslate index` | Rarely needed, because `ask` updates the index by itself. `build` recreates it, `update` accepts changed source roots and `stats` reports the backend and visible chunk and file counts. <br>`wayslate index stats` |
+| `wayslate index` | Rarely needed, because `ask` updates the index by itself. `build` reads every file again, `rebuild` also replaces an index file that is damaged, `update` accepts changed source roots and `stats` reports the backend and visible chunk and file counts. <br>`wayslate index rebuild` |
 
 ## Diagnostics, routing, onboarding, and lifecycle
 

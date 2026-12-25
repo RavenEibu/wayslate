@@ -19,6 +19,8 @@ wayslate route --root . --check</code></pre>
       </ol>
       <h2>STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
+      <h2>The knowledge index file is damaged</h2>
+      <p>A crash or a full disk can leave the index file unreadable. Older versions said <code>file is not a database</code>. Run <code>wayslate index rebuild</code>. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.</p>
       <h2 data-slug="no-saved-evidence-pack">No saved evidence pack</h2>
       <p><code>wayslate ask --check</code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>

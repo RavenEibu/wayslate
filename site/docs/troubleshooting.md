@@ -35,6 +35,10 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. `problem` in the result names the line, the reason and the citation that failed. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
 
+## The knowledge index file is damaged
+
+A crash or a full disk can leave the index file unreadable. Older versions said `file is not a database`. Run `wayslate index rebuild`. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.
+
 ## No saved evidence pack
 
 `wayslate ask --check` compares an answer with the last pack that `ask` saved for your login and audience. This message means that there is none:

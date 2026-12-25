@@ -68,6 +68,7 @@
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
           <li><a href="#sec-a-session-was-cut-off-in-the-middle" data-toc="sec-a-session-was-cut-off-in-the-middle">A session was cut off in the middle</a></li>
@@ -197,6 +198,8 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false <a class="anchor" href="#sec-stale-or-citations-valid-is-false" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code><span class="nw">--shared</span></code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <h2 id="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged <a class="anchor" href="#sec-the-knowledge-index-file-is-damaged" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A crash or a full disk can leave the index file unreadable. Older versions said <code>file is not a database</code>. Run <code>wayslate index rebuild</code>. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.</p>
       <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack <a class="anchor" href="#sec-no-saved-evidence-pack" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>wayslate ask <span class="nw">--check</span></code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>
@@ -267,6 +270,7 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
           <li><a href="#sec-a-session-was-cut-off-in-the-middle" data-toc="sec-a-session-was-cut-off-in-the-middle">A session was cut off in the middle</a></li>

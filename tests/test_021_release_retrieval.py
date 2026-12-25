@@ -359,6 +359,47 @@ class Screening(Fixture):
         self.assertNotIn("secret", reply)
 
 
+class Rebuild(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.write({"garden/a.md": "Garden needle.\n"})
+        self.roots("garden")
+        self.built = json.loads(self.cli("index", "build").stdout)
+
+    def test_a_damaged_index_names_the_command_that_replaces_it(self):
+        healthy, log = self.db.read_bytes(), self.db.with_name(self.db.name + "-journal")
+        for damaged in (b"needle " * 2000, healthy[:len(healthy) // 2]):
+            self.db.write_bytes(damaged)
+            for args in (("ask", "needle"), ("ask", "needle", "--read-only"), ("index", "build"), ("index", "update")):
+                shown = self.cli(*args, code=1).stderr
+                self.assertIn("the knowledge index file is damaged", shown, args)
+                self.assertIn("wayslate index rebuild", shown, args)
+                self.assertNotIn(str(self.base), shown)
+            log.write_bytes(b"left over")
+            rebuilt = self.cli("index", "rebuild")
+            self.assertEqual(json.loads(rebuilt.stdout), self.built)
+            self.assertIn("a new one takes its place", rebuilt.stderr)
+            self.assertFalse(log.exists())
+            self.assertEqual(self.paths(self.ask("needle")), {"a.md": "CURRENT"})
+
+    def test_a_healthy_index_is_built_again_in_place_and_keeps_its_vectors(self):
+        with store.database(self.home) as db:
+            text = db.execute("SELECT text FROM chunks").fetchone()[0]
+            db.execute("INSERT INTO vectors VALUES(?, 'space', 'vector')", (store.text_key(text),))
+        rebuilt = self.cli("index", "rebuild")
+        self.assertEqual((json.loads(rebuilt.stdout), rebuilt.stderr), (self.built, ""))
+        with store.database(self.home, readonly=True) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM vectors").fetchone()[0], 1)
+
+    def test_a_busy_index_is_not_taken_for_a_damaged_one(self):
+        holder = sqlite3.connect(self.db)
+        self.addCleanup(holder.close)
+        holder.execute("BEGIN EXCLUSIVE")
+        with self.assertRaises(sqlite3.OperationalError):
+            with store.database(self.home, timeout=0.05) as db:
+                db.execute("SELECT * FROM files").fetchall()
+
+
 class SavedPack(Fixture):
     def setUp(self):
         super().setUp()
