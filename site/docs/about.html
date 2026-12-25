@@ -77,7 +77,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -212,11 +212,15 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <code>wayslate gate guard</code> is an optional pre-tool hook that denies agent edits to approval state, Git hooks and workspace settings, and <code>gate approve</code> refuses to run inside an agent session. Commit footers such as "Generated with" are blocked even after an emoji or link. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
 
       <h2 id="sec-status-and-licensing">Status and licensing <a class="anchor" href="#sec-status-and-licensing" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>The current version is <strong><code>0.24.0</code></strong>, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:</p>
+      <p>The current version is <strong><code>0.25.0</code></strong>, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:</p>
       <ul>
+        <li><strong>A person approves rule changes.</strong> <a href="gates.html#sec-rule-changes-in-a-pull-request"><code>wayslate pr-check</code></a> lists the lines that change your rules, and a check on GitHub or GitLab waits for your yes before they merge.</li>
+        <li><strong>A guard for the last steps too.</strong> In a <a href="gates.html#sec-protected-repositories">protected repository</a>, an agent needs your approval to merge or publish, a merge names the commit you reviewed, and approving stays with you.</li>
+        <li><strong>Rules without asking.</strong> The <a href="client-hooks.html">hooks</a> tell each session what to read first, and bring your rules back after a long chat is compacted.</li>
+        <li><strong>Work that was cut off.</strong> An optional <a href="client-hooks.html#sec-work-journal">journal on your computer</a> shows what was under way when a crash or a quota ended the session.</li>
         <li><strong>Private documents and a cloud AI.</strong> The optional skill <a href="private-documents.html"><code>scrub-rehydrate</code></a> replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.</li>
         <li><strong>Several AI chats at once.</strong> The optional skill <a href="parallel-chats.html"><code>peer-threads</code></a> gives each file one writer and keeps approvals with you.</li>
-        <li><strong>A smaller first read.</strong> The 102 optional skills moved to <a href="skills-catalog.html">their own catalog page</a>, so a web chat starts with 28,839 bytes, 2,978 less than before.</li>
+        <li><strong>A smaller first read.</strong> The 102 optional skills have <a href="skills-catalog.html">their own catalog page</a>, so a web chat starts without them.</li>
         <li><strong>Checks that do not pass by accident.</strong> A check that read nothing, or could not find a file, now <a href="gates.html#sec-before-something-leaves-your-computer">ends with an error</a> instead of a clean result.</li>
         <li><strong>Guardrails for small models.</strong> <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite</a> now says what to read first and never to invent a missing value. <code>check</code> warns when a model duplicated part of <code>CONTEXT.md</code>, and a starter file has four <a href="examples.html">rule cards</a> for frequent mistakes.</li>
         <li><strong>Checks before something leaves.</strong> <a href="gates.html"><code>rules scan-output</code></a> finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.</li>

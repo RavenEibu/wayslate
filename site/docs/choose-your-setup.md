@@ -56,7 +56,7 @@ Small models lose track of long instructions and fill gaps with guesses. The Lit
 The larger models we tested followed the written rules without extra help. Use the Full size: it adds several projects, cited search with more evidence per question, and team files when you ask for them.
 
 - **Start here:** [CLI quickstart](quickstart.md).
-- **Check that it fits.** The first read of a new Full workspace needs a window of about 18,400 tokens or more. [Declare your window](configuration.md#4-model-controls-and-commit_format), and `wayslate doctor` tells you.
+- **Check that it fits.** The first read of a new Full workspace needs a window of about 19,000 tokens or more. [Declare your window](configuration.md#4-model-controls-and-commit_format), and `wayslate doctor` tells you.
 - **For long files,** [read one section at a time](gen11-compiler.md#2-deterministic-markdown-slicing-wayslate-slice).
 
 ## A local model and a cloud AI

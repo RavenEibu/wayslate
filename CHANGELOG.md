@@ -1,16 +1,50 @@
 # Changelog
 
-## Unreleased
+## 0.25.0
 
-No version is assigned yet. These are changes to text, help and checks. There are no new commands, options or settings.
+Tipo: MENOR
 
+A guard that also covers merging, approving and publishing, a check that waits for a person before rule changes merge, sessions that read your rules without being asked, and an optional journal to pick up work that was cut off. Protected repositories are stricter than before: read the upgrade notes.
+
+- **Tool guard, exact files:** in a protected repository, a refused command names the files that an edit receipt has to list.
+  - An option, a mode or a script no longer counts as a file, so a receipt for the right files fits. It also reads the command behind `sudo`, `env`, `timeout`, `xargs` and similar wrappers.
+  - It now sees writes that passed before, such as `git show REV:file > file`, `curl -O`, `curl -fsSLo file` and `wget`.
+  - A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt. The agent has to name each file.
+- **Tool guard, merging, approving and publishing:**
+  - A merge needs a receipt for one reviewed commit: `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. Before it asks, `gate approve` shows which files that commit adds to the default branch.
+  - Releases, workflow runs, repository settings (`gh repo edit`), calls that change something through the forge's API, and packages (`npm publish`, `twine upload` and others) need a receipt for the exact command.
+  - Approving a request, starting a manual job, `--admin`, `--auto` and `gh pr checkout` stay with a person. No receipt opens them, also not for the tools of a connector.
+- **Mistakes in your controls:** the error names the file and the key, and never a value. Until you fix it, the guard lets only reads pass. The draft review holds a reply once with the reason. Before, it held every reply without an end.
+- **`wayslate pr-check`, a new command:** it lists the changed lines of rule files, such as `RULES.md`, `AGENTS.md` and your CI files, so that a person approves them before they merge.
+  - The list comes from the branch that receives the change. Add your own paths with `[pr_check]` in `CONTEXT.toml`. Hidden characters are shown by their number.
+  - `--workflow github` and `--workflow gitlab` print an example check, and `--merged` compares what landed with what was approved. The scripts of both files were tested with real Git repositories and a simulated forge, and not on a live one yet.
+- **Who can do what:** `core/AUTHORITY.md` explains what stops a teammate and what stops your own AI when both use your account, and how to make a smaller token. The startup check of the team module reports the role of the account, and warns when an AI session uses the account of a maintainer.
+- **Rules without asking:**
+  - The hooks at session start and after compaction name `AI_BOOTSTRAP.md`, and bring a `CONTEXT.md` of up to 2 KB along with your rules.
+  - In Codex, the rules now come back after compaction. The earlier install printed them where Codex ignores them. `hooks status` and `doctor --home` say when an install is outdated.
+  - New workspaces get a `GEMINI.md` that imports the bootstrap, as `CLAUDE.md` does. `sync --rules` adds one line that sends the client to `AI_BOOTSTRAP.md` in any folder that has one. This also covers a Lite workspace, which stays at four files.
+  - In a code repository with a `<project>-context` folder, the hooks and the MCP rule cards use the rules, cards and controls of that folder.
+  - In a chat, both prompts of `START_WITH_AI.md` ask you to save one line in the project instructions of your app, so that every new chat starts from your files.
+- **`wayslate journal`, a new command:** an optional note of each turn on this computer, off until you run `journal on`, which says what it keeps and asks. The hooks write it, so the model spends no tokens. It keeps at most 240 characters of a request or reply, leaves out any text that could hold a secret, and deletes its notes 14 days after the last turn of a session. A new session is told when a turn has no end. For a chat without commands, `START_WITH_AI.md` has a `[LOG]` line that does the same by hand.
 - **Names for how you run Wayslate:** *without commands* is a prompt in a chat. *With commands* is a machine where your AI can run them, on your computer or in the cloud, portable or installed.
   - *Portable* now means only the file `wayslate.pyz`. It also named the prompts for a chat.
-  - The two prompts in `START_WITH_AI.md` are the *Full Web prompt* and the *Lite Web prompt*. Their text is the same, and links to the old headings still work.
+  - The two prompts in `START_WITH_AI.md` are the *Full Web prompt* and the *Lite Web prompt*. Links to the old headings still work.
   - `wayslate help portable` keeps its name and explains both ways.
 - **Cloud agents:** the guides cover a coding agent on a cloud machine with a copy of your repository. It can use Full with Python 3.11 or newer. Run `start` first on every new machine, with your context and personal rules in place, because a clone of the code does not bring them.
-- **One limit for the Lite Web prompt:** at most 2,500 bytes in every guide, and the release audit now fails above it. The prompt has 2,269. Some pages said 10,000, which was the old limit of the audit.
-- **Website:** "Choose your setup" has seven ways to use AI, with the cloud agent as a new one.
+- **One limit for the Lite Web prompt:** at most 2,500 bytes in every guide, and the release audit now fails above it. Some pages said 10,000, which was the old limit of the audit.
+- **Rollout:** `wayslate rollout` shows the upgrade notes of every release again. It missed them since `0.18.0`, when the changelog began to write their title with a colon.
+- **Website:** "Choose your setup" has seven ways to use AI, with the cloud agent as a new one. New sections explain rule changes in a pull request, the work journal, and what stops whom.
+- **Upgrade notes:**
+  - No migration is needed. Run `wayslate upgrade` to refresh the core rules, skills and catalog in your Wayslate home. If you copy your rules into your AI clients, run `wayslate sync --rules` too.
+  - **Codex:** run `wayslate hooks install --client codex` again with the options you used before, and approve the hook in Codex. Until then, your rules do not come back after a compaction.
+  - **Merges in a protected repository** are refused without `--match-head-commit` or `--sha`, and `gate approve` does not approve one without it. Use the full ID of the commit you reviewed.
+  - **`--admin`, `--auto`, approvals and manual jobs** used to pass with a receipt, or without one. Run them yourself now.
+  - **API calls, releases, workflow runs, repository settings and publishing** used to pass without a receipt. Now each one needs a `merge-request` receipt for the exact command. To go without receipts for all forge commands, leave `merge-request` out of `require_receipt`. The steps that belong to a person stay closed.
+  - **Controls of a companion folder** now apply in its code repository too. If that `CONTEXT.toml` has `[controls]`, its terms, protected repositories and receipts start to count there.
+  - **A key above `[controls]`** in your own `rules/controls.toml` was ignored without a word. It is an error now, and the guard lets only reads pass until you move it. Run `wayslate rules controls` after the upgrade to check your file.
+  - An existing `GEMINI.md` is not changed. To import the bootstrap, add the line `@./AI_BOOTSTRAP.md` to it.
+  - A script that calls `forge.contributor()` of the team module gets a dictionary with `login`, `project_id`, `role` and `provider_role`. It was a pair.
+  - One Wayslate home can serve `0.24.0` and `0.25.0` at the same time. The older version ignores the journal and `[pr_check]`, and no hook changed its name.
 
 ## 0.24.0
 

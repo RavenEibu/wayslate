@@ -265,8 +265,9 @@ def parse_changelog_upgrades(
             stripped = raw.strip()
             if not stripped:
                 continue
-            if re.match(r"^-\s+\*\*Upgrade notes\*\*", stripped, re.IGNORECASE):
+            if heading := re.match(r"-\s+\*\*Upgrade notes:?\*\*:?\s*(.*)", stripped, re.IGNORECASE):
                 in_upgrade_notes = True
+                upgrade_notes += [heading[1]] if heading[1] else []
                 continue
             if in_upgrade_notes:
                 if raw.startswith("  ") and stripped.startswith("- "):

@@ -75,7 +75,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -217,13 +217,13 @@
       <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">Size of the first read and the smallest window that keeps it under a quarter</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">What it reads</th><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Tokens, about</th><th scope="col" role="columnheader">Window you need</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><strong>Lite Web prompt</strong><br>One text for a chat</th><td role="cell" data-label="Size">2,269 bytes</td><td role="cell" data-label="Tokens, about">760</td><td role="cell" data-label="Window you need">3,000 tokens</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite Web prompt</strong><br>One text for a chat</th><td role="cell" data-label="Size">2,355 bytes</td><td role="cell" data-label="Tokens, about">790</td><td role="cell" data-label="Window you need">3,100 tokens</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>A new Lite workspace</strong></th><td role="cell" data-label="Size">1,500 bytes</td><td role="cell" data-label="Tokens, about">500</td><td role="cell" data-label="Window you need">2,000 tokens</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>A new Full workspace</strong><br>With the core rules of your home</th><td role="cell" data-label="Size">13,800 bytes</td><td role="cell" data-label="Tokens, about">4,600</td><td role="cell" data-label="Window you need">18,400 tokens</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>Full Web prompt</strong><br>Three files for a chat</th><td role="cell" data-label="Size">28,839 bytes</td><td role="cell" data-label="Tokens, about">9,600</td><td role="cell" data-label="Window you need">38,500 tokens</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>A new Full workspace</strong><br>With the core rules of your home</th><td role="cell" data-label="Size">14,300 bytes</td><td role="cell" data-label="Tokens, about">4,800</td><td role="cell" data-label="Window you need">19,000 tokens</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full Web prompt</strong><br>Three files for a chat</th><td role="cell" data-label="Size">30,053 bytes</td><td role="cell" data-label="Tokens, about">10,000</td><td role="cell" data-label="Window you need">40,100 tokens</td></tr>
           </tbody>
         </table></div>
-      <p>Measured on 0.24.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
+      <p>Measured on 0.25.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
       <ul>
         <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
         <li><strong>The MCP server</strong> describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>

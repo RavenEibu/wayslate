@@ -158,7 +158,7 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Accessible site | Landmarks, names, table captions, keyboard scrolling, contrast of both themes, and pages that work without JavaScript | `tools/site/build.py`, `site/css/style.css`, `site/js/app.js` | `tests/test_site_accessibility.py` |
 | Bookmarks that last | A frozen list of page ids, section anchors, Markdown anchors and old links | `tests/fixtures/site_bookmarks.json` | `tests/test_site_accessibility.py` |
 
-## Not released yet
+## Added in `0.25.0`
 
 | Surface | Scope | Concrete surfaces | Verification |
 |---|---|---|---|
