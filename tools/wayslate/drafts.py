@@ -133,16 +133,11 @@ def _hold(args, event, text, reason):
 
 def run(args):
     from .outputscan import builtin_hits  # that module imports this one
-    from .standing_rules import nearest_workspace
-    project = args.project
-    if project is None:
-        workspace = nearest_workspace(Path.cwd())
-        project = workspace / "CONTEXT.toml" if workspace else None
     text, event = "", {}
     try:
         text, event = _read(args)
         require_layer(args.project, args.audience)
-        terms = terms_for(project, args.audience)
+        terms = terms_for(args.project or controls.project_file(), args.audience)
         listed = hits(text, terms) if terms else []
         secret = builtin_hits(text)
     except (ValueError, OSError) as error:

@@ -346,9 +346,13 @@ def status(client_name, path, *, workspace=None):
             for handler in _own_handlers(group):
                 mode, reachable = _launcher_state(handler["command"], workspace)
                 found[owner(handler["command"])] = {"event": event, "mode": mode, "launcher_found": reachable}
-    ok = bool(found) and all(v["launcher_found"] for v in found.values())
-    return {"client": client_name, "file": str(path), "hooks": found,
-            "state": "connected" if ok else "installed-but-launcher-missing" if found else "not-installed"}
+    events = CLIENTS[client_name]["events"]
+    # An earlier release can have put a hook where the client ignores what it prints.
+    moved = any(name in DEFINITIONS and hook["event"] != events[DEFINITIONS[name]["event"]][0] for name, hook in found.items())
+    state = ("not-installed" if not found else
+             "installed-but-launcher-missing" if not all(hook["launcher_found"] for hook in found.values()) else
+             "installed-but-outdated" if moved else "connected")
+    return {"client": client_name, "file": str(path), "hooks": found, "state": state}
 
 
 def run_status(args):
@@ -360,6 +364,9 @@ def run_status(args):
         for r in reports:
             modes = sorted({v["mode"] for v in r["hooks"].values()}) or ["-"]
             print(f"{r['client']}: {r['state']} ({'/'.join(modes)}) {r['file']}")
+            if r["state"] == "installed-but-outdated":
+                print(f"  A hook sits at a moment that this client ignores. Run wayslate hooks install --client {r['client']} "
+                      "again, with the options you used before. Preview it with --dry-run")
     return 0
 
 

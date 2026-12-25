@@ -59,6 +59,41 @@ class Reload(unittest.TestCase):
         (self.root / "rules" / "user.md").write_text("- token ghp_" + "a" * 36 + "\n", encoding="utf-8")
         self.assertNotIn("ghp_", self.build("start", 6000))
 
+    def start_files(self, state="Goal: water the beds.\n"):
+        (self.workspace / "AI_BOOTSTRAP.md").write_text("# Bootstrap\n", encoding="utf-8")
+        (self.workspace / "CONTEXT.md").write_text(state, encoding="utf-8")
+
+    def test_the_bootstrap_is_named_first_and_a_short_state_comes_along(self):
+        self.start_files()
+        start, compact = self.build("start", 6000), self.build("compact", 6000)
+        self.assertTrue(start.startswith(f"FIRST read `AI_BOOTSTRAP.md` in {self.workspace}, unless you already see the text."))
+        self.assertTrue(compact.startswith(f"Read `AI_BOOTSTRAP.md` in {self.workspace} again, unless you still see the text."))
+        for text in (start, compact):
+            self.assertTrue(text.endswith("\n## Where we left off (`CONTEXT.md`)\nGoal: water the beds.\n"), text[-200:])
+
+    def test_a_state_that_does_not_come_along_is_named(self):
+        named = "FIRST read `AI_BOOTSTRAP.md` and `CONTEXT.md` in "
+        cases = {"long": ("x" * 2100, 6000), "secret": ("token ghp_" + "a" * 36, 6000), "no room left by the rules": ("y" * 900, 2400)}
+        for name, (state, limit) in cases.items():
+            with self.subTest(name):
+                self.start_files(state)
+                text = self.build("start", limit)
+                self.assertTrue(text.startswith(named), text[:120])
+                self.assertNotIn("Where we left off", text)
+                self.assertNotIn(state, text)
+                self.assertLessEqual(len(text.encode()), limit)
+        (self.workspace / "CONTEXT.md").write_bytes(b"\xff\xfe not UTF-8")
+        self.assertTrue(self.build("start", 6000).startswith(named))
+
+    def test_the_rules_arrive_when_the_state_has_two_spellings(self):
+        self.start_files()
+        (self.workspace / "context.md").write_text("another\n", encoding="utf-8")
+        if len(list(self.workspace.glob("[Cc][Oo][Nn]*.md"))) < 2:
+            self.skipTest("this filesystem folds letter case")
+        text = self.build("start", 6000)
+        self.assertTrue(text.startswith("FIRST read `AI_BOOTSTRAP.md` in "))
+        self.assertIn("Project rule number 8", text)
+
     def test_lite_floor_is_smaller(self):
         (self.workspace / "CONTEXT.toml").write_text('profile = "lite"\n', encoding="utf-8")
         lite = self.build("start", 6000)

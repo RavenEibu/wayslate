@@ -38,6 +38,19 @@ Every turn follows the same five-step loop:
 | First sighting of a multi-step procedure that could repeat | **Yes (one `Seen once: <name>` line)** | Chats do not share memory. The line lets a later chat recognize the second time and offer `skill-forge`. |
 | Simple factual lookup, quick explanation, or unchanged state | **No (zero write)** | Keeps storage history clean and prevents noise. |
 
+### When to read the bootstrap
+
+Nobody has to ask for it, and nobody has to repeat it.
+
+| Moment | What is read | Who makes it happen |
+|---|---|---|
+| Session start | `AI_BOOTSTRAP`, `RULES` and `CONTEXT`, before the first answer | An import of the client or a hook delivers them. Without either, one line in the client's global rules (`wayslate sync --rules`) or in the app's project instructions asks for it |
+| After compaction | The same, again | The import, or the `reload-compact` hook |
+| Before a write, a commit, a message or a closing step | Only the action-time card, or the rule card that matches | The assistant, or the `prompt-cards` hook |
+| Every other turn | Nothing | Rereading a Full bootstrap costs about 1,300 tokens a turn. It fills a small window and hides the request |
+
+An import and a hook put the text in front of the model. Nothing can guarantee that a model follows it.
+
 ## 2. Single-Provider and Multi-Provider Cases
 
 The loop works identically whether the user relies on one AI or switches across many:

@@ -209,6 +209,38 @@ class Clients(unittest.TestCase):
             self.assertEqual(path.read_text(), original, name)
         self.assertTrue((self.base / "codex").is_dir())  # CODEX_HOME was honored
 
+    def test_a_hook_at_a_moment_that_the_client_ignores_is_reported_and_reinstalled(self):
+        import contextlib
+        import io
+        from tools.context_doctor import diagnose_home
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        options = ("--portable", str(archive), "--python", sys.executable, "--yes")
+        self.assertEqual(self.run_cli("install", "--client", "codex", *options), 0)
+        path = self.base / "codex" / "hooks.json"
+        data = json.loads(path.read_text())
+        self.assertEqual([group["matcher"] for group in data["hooks"]["SessionStart"]], ["startup|resume|clear", "compact"])
+        self.assertNotIn("PostCompact", data["hooks"])
+        # As 0.24.0 wrote it. The client runs this hook and drops what it prints.
+        moved = data["hooks"]["SessionStart"].pop()
+        del moved["matcher"]
+        data["hooks"]["PostCompact"] = [moved]
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+        def status():
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                self.assertEqual(self.run_cli("status", "--client", "codex"), 0)
+            return shown.getvalue()
+
+        self.assertIn("codex: installed-but-outdated", status())
+        self.assertIn("Run wayslate hooks install --client codex again", status())
+        found = {f["id"]: f for f in diagnose_home(self.base / "home")}
+        self.assertEqual(found["HOOKS_OUTDATED"]["severity"], "WARN")
+        self.assertIn("wayslate hooks install --client codex", found["HOOKS_OUTDATED"]["evidence"])
+        self.assertEqual(self.run_cli("install", "--client", "codex", *options), 0)
+        self.assertNotIn("PostCompact", path.read_text())
+        self.assertIn("codex: connected", status())
+
     def test_two_adapters_give_the_same_decision_for_the_same_call(self):
         from tools.wayslate.hook_clients import CLIENTS
         commands = {}

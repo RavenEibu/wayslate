@@ -1062,11 +1062,7 @@ PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
 
 def _repos(args):
     from . import controls
-    from .standing_rules import nearest_workspace
-    project = getattr(args, "project", None)
-    if project is None and (workspace := nearest_workspace(Path.cwd())):
-        project = workspace / "CONTEXT.toml"
-    merged = controls.effective(project)
+    merged = controls.effective(getattr(args, "project", None) or controls.project_file())
     repos = [parse_repo(text) for text in (*merged["protect_repos"], *(getattr(args, "protect_repo", None) or []))]
     return repos, tuple(merged["require_receipt"]) or receipts.OPERATIONS
 

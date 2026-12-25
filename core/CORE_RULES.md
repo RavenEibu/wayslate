@@ -14,6 +14,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 2. Route before loading
 
 - Start from the project or storage root's `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `wayslate route`), whether backed by Git, a local folder, Google Drive, or another declared storage connector.
+- Read `AI_BOOTSTRAP.md` before your first answer, without being asked, and again after compaction or when you no longer see it. Do not reread it on every turn.
 - Load only the smallest sufficient context for the active request.
 - Never scan entire repositories or preload unrelated tasks, history, or logs "just in case".
 - When one access route or command fails, search the workspace documentation and capability map for documented alternatives and try each once before telling the user a check is impossible or asking for manual screenshots or new access.

@@ -173,12 +173,9 @@ def scan(terms, *, names=(), diff=b"", message=""):
 
 def run(args):
     from .common import home
-    from .standing_rules import nearest_workspace
     from pathlib import Path
-    project = args.project
-    if project is None and (workspace := nearest_workspace(Path.cwd())):
-        project = workspace / "CONTEXT.toml"
     try:
+        project = args.project or controls.project_file()
         merged = controls.effective(project)
         if args.if_enabled and not merged["scan_output"]:
             return 0

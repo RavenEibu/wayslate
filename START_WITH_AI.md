@@ -36,7 +36,7 @@ For small context windows, free plans, or a chat that cannot open links. It need
 ```text
 Set up a small Wayslate workspace for me. Ask for the topic and where to save it only if I did not say. Work in my language.
 1. Create RULES (3 to 5 rules useful for my topic), CONTEXT (goal, current state, decisions, one next step) and AI_BOOTSTRAP (the text below, word for word). Write real content, never placeholders. If you cannot write to my storage, print each file so that I can save it.
-2. Follow AI_BOOTSTRAP from now on. Tell me to start my next chat, in any AI, with: "Read AI_BOOTSTRAP and tell me where we left off."
+2. Follow AI_BOOTSTRAP from now on. Tell me to start my next chat, in any AI, with: "Read AI_BOOTSTRAP and tell me where we left off." If this app has project or custom instructions, tell me to save that line there once.
 
 AI_BOOTSTRAP:
 Read RULES and CONTEXT first, then only what the request needs. Read this file again after the chat is compacted. MODE = READ_ONLY until I approve a specific change. CONTEXT updates need no approval.
@@ -118,7 +118,7 @@ Make one root folder or page in the storage's native format (Google Docs, Notion
 
 1. Open every item again before you say it was saved. If you cannot write, print each file.
 2. List what you created in plain words, and say that it improves with each correction they approve.
-3. Give them these phrases in their language: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"*. Tomorrow, in any AI: *"Read AI_BOOTSTRAP and tell me where we left off."*
+3. Give them these phrases in their language: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"*. Tomorrow, in any AI: *"Read AI_BOOTSTRAP and tell me where we left off."* If the app has project or custom instructions, offer to put that line there once, so that every new chat reads it without being asked.
 4. Offer an optional quick profile of 3 questions: how detailed they like answers, what you must never edit without asking, and one task they repeat.
 
 ### On every later turn

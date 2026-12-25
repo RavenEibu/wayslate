@@ -96,6 +96,13 @@ def merge(*layers):
     return merged
 
 
+def project_file():
+    """The CONTEXT.toml whose [controls] apply in the current folder: a code repository's companion, or the nearest one."""
+    from .standing_rules import active_workspace
+    workspace = active_workspace(Path.cwd())
+    return workspace / "CONTEXT.toml" if workspace else None
+
+
 def effective(project_file=None, home=None):
     """Return the controls in force for this person in this project."""
     from .common import home as wayslate_home
@@ -119,13 +126,8 @@ def summary(controls):
 
 
 def run(args):
-    from .standing_rules import nearest_workspace
-    project = args.project
-    if project is None:
-        workspace = nearest_workspace(Path.cwd())
-        project = workspace / "CONTEXT.toml" if workspace else None
     try:
-        controls = effective(project)
+        controls = effective(args.project or project_file())
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

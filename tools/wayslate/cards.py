@@ -108,8 +108,8 @@ def card_files(args):
     if args.cards:
         return list(args.cards)
     from .common import home
-    from .standing_rules import nearest_workspace
-    workspace = nearest_workspace(Path.cwd())
+    from .standing_rules import advising_workspace
+    workspace = advising_workspace(Path.cwd())
     files = [workspace / "rules" / "cards.toml"] if workspace else []
     return [*files, home() / "rules" / "cards.toml"]
 

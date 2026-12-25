@@ -166,7 +166,9 @@ def render(root, cap):
     return (f"{BEGIN.decode()}\n"
             f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
-            "A project's stricter rule wins.\n\n"
+            "A project's stricter rule wins.\n"
+            "In a folder with `AI_BOOTSTRAP.md`, read that file before your first answer and again after compaction, without "
+            "being asked.\n\n"
             f"{invariant}\n{always}{notice}{text}\n{END.decode()}").encode("utf-8")
 
 

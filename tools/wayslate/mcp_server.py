@@ -806,11 +806,11 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
     if name == "wayslate_rule_cards":
         from . import cards
         from .common import home
-        from .standing_rules import nearest_workspace
+        from .standing_rules import advising_workspace
         query = str(args.get("query", "")).strip()
         if not query:
             return _text_result("query is required", is_error=True)
-        workspace = nearest_workspace(Path(str(args.get("workspace") or ".")).expanduser().resolve())
+        workspace = advising_workspace(Path(str(args.get("workspace") or ".")).expanduser().resolve())
         files = [*([workspace / "rules" / "cards.toml"] if workspace else []), home() / "rules" / "cards.toml"]
         try:
             text = cards.for_request(query, files)

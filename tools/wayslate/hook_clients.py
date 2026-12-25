@@ -22,8 +22,6 @@ _GROUPED_EVENTS = {
     "after-compact": ("SessionStart", "compact"),
     "stop": ("Stop", None),
 }
-_CODEX_EVENTS = {**_GROUPED_EVENTS, "session-start": ("SessionStart", "startup|resume|clear"),
-                 "after-compact": ("PostCompact", None)}
 _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent", None),
                   "session-start": ("SessionStart", None), "after-compact": ("PreCompress", None),
                   "stop": ("AfterAgent", None)}
@@ -47,7 +45,7 @@ CLIENTS = {
     "codex": {
         "label": "Codex",
         "path": _codex_path,
-        "events": _CODEX_EVENTS,
+        "events": _GROUPED_EVENTS,  # not PostCompact: Codex ignores the text that a hook prints there
         "timeout_key": "timeout",
         "timeout_scale": 1,
         "decision": "codex",

@@ -15,6 +15,11 @@ CLAUDE_ADAPTER = (
     "# Adapter\n\n@AI_BOOTSTRAP.md\n\n"
     "Follow `AI_BOOTSTRAP.md`, imported above. Do not add rules here.\n"
 )
+# Gemini CLI also expands an import. The sentence is for other clients that read this file name.
+GEMINI_ADAPTER = (
+    "# Adapter\n\n@./AI_BOOTSTRAP.md\n\n"
+    "Follow `AI_BOOTSTRAP.md`, imported above. If you do not see its text, read it first. Do not add rules here.\n"
+)
 CURSOR_MDC_ADAPTER = (
     "---\n"
     "description: Wayslate project bootstrap adapter\n"
@@ -324,7 +329,7 @@ def run(args):
         if update_lite_bootstrap(repo, bootstrap, state, rules, "" if lite else "## Kept from Lite\n\n"):
             written.append("AI_BOOTSTRAP.md")
     adapters_spec = str(getattr(args, "adapters", None) or "").strip().lower()
-    adapters = [("AGENTS.md", ADAPTER), ("CLAUDE.md", CLAUDE_ADAPTER), ("GEMINI.md", ADAPTER)]
+    adapters = [("AGENTS.md", ADAPTER), ("CLAUDE.md", CLAUDE_ADAPTER), ("GEMINI.md", GEMINI_ADAPTER)]
     files_to_write = [
         *([] if lite else [("README.md", README_MD.format(name=args.name, owner=args.owner, state=state))]),
         ("AI_BOOTSTRAP.md", bootstrap),

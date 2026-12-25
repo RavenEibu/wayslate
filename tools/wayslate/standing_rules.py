@@ -64,6 +64,22 @@ def nearest_workspace(directory):
     return None
 
 
+def active_workspace(directory):
+    """The workspace whose rules, cards and controls apply in a folder: a code repository's companion, or the nearest one."""
+    match = companion_for(directory)
+    return match[1] if match else nearest_workspace(directory)
+
+
+def advising_workspace(directory):
+    """The same, for what only advises: a mistake in the list of companions warns, and never stops a session or a prompt."""
+    try:
+        warn_missing_companion(directory)
+        return active_workspace(directory)
+    except (OSError, ValueError) as error:
+        print(f"warning: {error}", file=sys.stderr)
+        return nearest_workspace(directory)
+
+
 def project_directory(workspace, *, writing=False):
     """Find the workspace that owns the rules for a folder: its companion, or the nearest CONTEXT.toml."""
     directory = Path.cwd().resolve() if workspace is None else workspace.expanduser().resolve()

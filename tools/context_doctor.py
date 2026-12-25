@@ -451,6 +451,11 @@ def check_hooks(home_dir, report, workspace=None):
         if result["state"] == "connected":
             report("HOOKS_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Connected through the {modes} launcher", entry["client"], "INFO")
+        elif result["state"] == "installed-but-outdated":
+            report("HOOKS_OUTDATED", "home", f"home/hooks/{entry['client']}",
+                   "A hook sits at a moment that this client ignores, so its rules do not arrive",
+                   f"run wayslate hooks install --client {entry['client']} again with the options you used before, and "
+                   "--dry-run first", "WARN")
         else:
             report("HOOKS_NOT_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Hooks are {result['state']}; the {modes} launcher may be missing",
