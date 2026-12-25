@@ -157,17 +157,23 @@ def _tokens(text, posix=True):
 
 
 def _segments(tokens):
-    """Yield (separator before it, words) for each simple command."""
-    separator, words = "", []
+    """Yield (separator before it, all its words, its words without redirections) for each simple command."""
+    separator, words, command, file_next = "", [], [], False
     for token in tokens:
         if token and set(token) <= set("();<>|&\n"):
             if set(token) & set("<>") and not set(token) & set("();\n"):
-                continue  # a redirection does not end the command
-            yield separator, words
-            separator, words = token, []
+                if command and command[-1].isdigit():
+                    command.pop()  # the 2 of `2>log`
+            else:  # a redirection does not end the command, and anything else does
+                yield separator, words, command
+                separator, words, command = token, [], []
+            file_next = bool(re.search(r"[<>][|&]?$", token))
         else:
             words.append(token)
-    yield separator, words
+            if not file_next:
+                command.append(token)
+            file_next = False
+    yield separator, words, command
 
 
 def _program(word):
@@ -272,9 +278,32 @@ WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "trunc
                   "remove-item", "move-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
 # Programs that only change their last argument, or the directory named by -t.
 COPY_PROGRAMS = {"cp", "install", "ln", "rsync", "scp", "copy", "copy-item"}
-# Programs that write to the file named after one of these flags.
-OUTPUT_FLAGS = {"curl": ("-o", "--output"), "wget": ("-O", "-o", "--output-document", "--output-file")}
 IN_PLACE = {"sed", "perl", "ruby", "awk", "gawk"}
+EDITORS = {"ed", "ex", "vi", "vim", "nvim", "nano", "emacs"}
+# Programs that change nothing when `find -exec` runs them. Any other one that the guard does not know may change files.
+READERS = {"grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "wc", "ls", "stat", "file", "du", "echo", "basename", "dirname",
+           "readlink", "realpath", "md5sum", "sha1sum", "sha256sum"}
+# Short options that take a value, in the same word or in the next one: for programs that change files, then for wrappers.
+OPTION_VALUES = {
+    "mv": "St", "cp": "St", "ln": "St", "install": "Sgmot", "rsync": "BMTef", "mkdir": "m", "touch": "Adrt", "truncate": "rs",
+    "shred": "ns", "patch": "BDFVYdgioprxz", "ed": "p", **dict.fromkeys(("ex", "vi", "vim", "nvim"), "PSTUWcituw"),
+    "sed": "efl", "perl": "EIe", "ruby": "CEIer", "awk": "Fefilv", "gawk": "EFefilv",
+    "curl": "ACDEFHKPQTUXYbcdemortuwxyz", "wget": "ABDIOPQRTUXaeilotw",
+    "sudo": "CDRTUacghprtu", "doas": "Cau", "env": "CPSu", "timeout": "ks", "nice": "n", "xargs": "EIJLPRSadns", "exec": "a", "time": "fo"}
+# Options whose value can only be in the same word, such as the backup suffix of `sed -i.bak`.
+ATTACHED_VALUES = {"sed": "Ii", "perl": "CDFMVdimx", "ruby": "FKTWix", "xargs": "eil"}
+LONG_VALUES = {f"--{name}" for name in (
+    "target-directory suffix group mode owner strip-program date reference time size iterations random-source from "
+    "directory input output strip reject-file fuzz ifdef prefix basename-prefix version-control reject-format "
+    "expression file line-length source include assign field-separator load "
+    "exclude filter exclude-from include-from files-from rsh chmod chown temp-dir partial-dir log-file "
+    "dump-header cookie-jar output-dir trace trace-ascii etag-save stderr output-document output-file append-output directory-prefix "
+    "user host prompt chdir chroot role type close-from command-timeout other-user unset split-string signal kill-after "
+    "adjustment arg-file delimiter max-args max-chars max-procs process-slot-var format").split()}
+# Options whose value is a file or folder that the command changes.
+CHANGED_SHORT = {"mv": "t", "cp": "t", "ln": "t", "install": "t", "patch": "dor", "curl": "Dco", "wget": "Oao"}
+CHANGED_LONG = ("--target-directory", "--directory", "--output", "--reject-file", "--dump-header", "--cookie-jar", "--output-dir",
+                "--trace", "--trace-ascii", "--etag-save", "--stderr", "--output-document", "--output-file", "--append-output")
 REMOTE_SHELLS = {"ssh", "sftp", "mosh", "rsh", "telnet"}
 READ_GIT = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "ls-tree", "grep", "describe", "remote",
             "config", "fetch", "add", "branch", "tag", "shortlog", "cat-file", "rev-list", "for-each-ref", "reflog",
@@ -343,11 +372,149 @@ def _forge_target(words, bases, program, arguments):
     return found
 
 
-def _collect(words, bases, redirected):
-    """Append what this command needs from the operator to _NEEDS."""
-    program, arguments = _command_word(words)
-    if not program or program in REMOTE_SHELLS:
-        return
+def _split_options(program, arguments, stop=False):
+    """Read arguments as getopt does: ([(option, value or None)], operands). `stop` ends the options at the first operand."""
+    takes, attached = OPTION_VALUES.get(program, ""), ATTACHED_VALUES.get(program, "")
+    options, operands, words = [], [], iter(arguments)
+    for word in words:
+        if word == "--":
+            operands += words
+        elif word.startswith("--"):
+            name, given, value = word.partition("=")
+            options.append((name, value if given else next(words, "") if name in LONG_VALUES else None))
+        elif not word.startswith("-") or word == "-" and not stop:
+            operands += [word, *(words if stop else ())]
+        else:
+            for position, letter in enumerate(word[1:], 2):
+                if letter == ":":  # PowerShell also writes -Path:FILE
+                    operands.append(word[position:])
+                    break
+                if letter in takes or letter in attached:
+                    options.append((letter, word[position:] or (next(words, "") if letter in takes else "")))
+                    break
+                options.append((letter, None))
+    return options, operands
+
+
+def _values(options, letters, *names):
+    """The values given to any of these options. A long one may be shortened, as getopt allows."""
+    return [value for option, value in options if (option in letters if len(option) == 1 else
+            len(option) > 2 and any(name.startswith(option) for name in names))]
+
+
+def _unwrapped(words):
+    """Look behind assignments, shell keywords and wrappers such as sudo. Return (the command, what xargs adds to it).
+
+    The second value is None without xargs. With it, it is the placeholder that xargs replaces, or "" when xargs puts what
+    it reads at the end of the command.
+    """
+    words, fed = list(words), None
+    while words:
+        name = _program(words[0])
+        if name in KEYWORDS or re.match(r"[A-Za-z_]\w*=", words[0]):
+            words = words[1:]
+        elif name in WRAPPERS:
+            options, words = _split_options(name, words[1:], stop=True)
+            if name == "command" and _values(options, "vV"):
+                return [], fed  # it only looks the program up
+            if name == "timeout":
+                words = words[1:]  # the duration
+            elif name == "env":
+                for text in _values(options, "S", "--split-string"):
+                    words = [*(_tokens(text) or [text]), *words]
+            elif name == "xargs":
+                marks = _values(options, "IJi", "--replace")
+                fed = marks[-1] or "{}" if marks else ""
+        else:
+            break
+    return words, fed
+
+
+def _find_changes(arguments):
+    """What a `find` changes: files under the folders it starts in, and what the commands it runs name."""
+    first = next((i for i, a in enumerate(arguments) if not re.fullmatch(r"-[HLP]|-O\d", a)), len(arguments))
+    end = next((i for i, a in enumerate(arguments) if i >= first and a.startswith(("-", "(", "!"))), len(arguments))
+    starts, found = arguments[first:end] or ["."], []
+    for position, word in enumerate(arguments):
+        rest = arguments[position + 1:]
+        if word == "-delete":
+            found += starts
+        elif word in ("-fprint", "-fprint0", "-fprintf", "-fls"):
+            found += rest[:1]
+        elif word in ("-exec", "-execdir", "-ok", "-okdir"):
+            inner, _ = _unwrapped(rest[:next((i for i, a in enumerate(rest) if a in (";", "+")), len(rest))])
+            program = _program(inner[0]) if inner else ""
+            known = program in WRITE_PROGRAMS | COPY_PROGRAMS | IN_PLACE | READERS
+            for name in _changes(program, inner[1:], "{}") if known else ["."]:
+                found += starts if name == "." else [name]
+    return found
+
+
+def _changes(program, arguments, fed=None):
+    """The words that name what a command changes. A "." stands for files that it changes without naming them."""
+    if arguments[:1] in (["--help"], ["--version"]):
+        return []
+    if program == "sed":  # macOS and BSD take the backup suffix from the next word, as in `sed -i '' ...`
+        arguments = [a for a, before in zip(arguments, ["", *arguments])
+                     if not (re.fullmatch(r"-[A-Za-z]*[Ii]", before) and re.fullmatch(r"(?:\.\w+)?", a))]
+    options, names = _split_options(program, arguments)
+    marked = [value for value in _values(options, CHANGED_SHORT.get(program, ""), *CHANGED_LONG) if value and value != "-"]
+    if program == "find":
+        names = _find_changes(arguments)
+    elif program == "dd":
+        names = [a.partition("=")[2] for a in arguments if a.startswith("of=")]
+    elif program in IN_PLACE:
+        edits = ("inplace" in _values(options, "i", "--include") if program in ("awk", "gawk") else
+                 _values(options, "Ii" if program == "sed" else "i", "--in-place"))
+        if not edits:
+            return []
+        if not _values(options, "Eef", "--expression", "--file", "--source"):
+            names = names[1:]  # the first operand is the program text
+    elif program in COPY_PROGRAMS:
+        if program == "rsync" and _values(options, "n", "--dry-run"):
+            return []
+        if program == "install" and _values(options, "d", "--directory"):
+            names += marked  # it creates each folder
+        elif marked:
+            return marked  # -t names the destination, so what xargs adds are sources
+        elif fed == "":
+            return ["."]
+        elif program == "ln" and len(names) == 1:
+            names = [re.split(r"[/\\]", names[0].rstrip("/\\"))[-1]]  # the link takes the name of what it points to
+        else:
+            names = names[-1:]
+    elif program in ("curl", "wget"):
+        names = marked
+        if program == "curl" and _values(options, "O", "--remote-name", "--remote-name-all"):
+            names += _values(options, "", "--output-dir") or ["."]
+        elif program == "wget" and not _values(options, "O", "--output-document", "--spider"):
+            names += _values(options, "P", "--directory-prefix") or ["."]
+        return names
+    elif program == "patch":
+        if _values(options, "", "--dry-run"):
+            return []
+        # The diff chooses the files, unless the command names one.
+        folder = [] if names or _values(options, "do", "--directory", "--output") else ["."]
+        names = [*names[:1], *marked, *folder]
+    elif program in PERMISSIONS:
+        if not _values(options, "Xgorstuwx" if program == "chmod" else "", "--reference"):  # `chmod -w` is a mode too
+            names = names[1:]
+    elif program in EDITORS:
+        names = [name for name in names if not name.startswith("+")] or ["."]
+    elif program in WRITE_PROGRAMS:
+        names += marked
+    else:
+        return []
+    if fed == "":
+        return [*names, "."]
+    return ["." if fed and fed in name else name for name in names]
+
+
+def _collect(words, bases, outputs=(), piped=()):
+    """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to."""
+    words, fed = _unwrapped(words)
+    program, arguments = (_program(words[0]), words[1:]) if words else ("", [])
+    changed = []
     if program == "git":
         call = _git_call(words)
         sub = call[0] if call else ""
@@ -357,37 +524,26 @@ def _collect(words, bases, redirected):
                     _NEEDS.append((repo, "commit", None))
             elif sub == "push":
                 _NEEDS.append((repo, "push", None))
-            elif sub not in READ_GIT:
+            elif sub and sub not in READ_GIT:
                 _NEEDS.append((repo, "refuse", f"git {sub}"))
-        return
-    if program in FORGES:
+    elif program in FORGES:
         positional = [a for a in arguments if not a.startswith("-")]
         if positional[:1] == [FORGES[program]] and positional[1:2] and positional[1] in FORGE_WRITES:
             for repo in _forge_target(words, bases, program, arguments):
                 _NEEDS.append((repo, "merge-request", [program, *arguments]))
-        return
-    writes = program in WRITE_PROGRAMS or (
-        program in IN_PLACE and any(re.match(r"-[a-zA-Z]*i|--in-place", a) for a in arguments)) or (
-        program == "find" and any(a in ("-delete", "-exec", "-execdir", "-fprint", "-fprintf", "-fls") for a in arguments))
-    targets = [w for w in redirected if w in words]
-    if writes:
-        targets += [w for w in words if w != words[0]]
-    elif program in COPY_PROGRAMS:
-        positional = [a for a in arguments if not a.startswith("-")]
-        directory = next((arguments[i + 1] for i, a in enumerate(arguments[:-1]) if a in ("-t", "--target-directory")), None)
-        directory = directory or next((a.partition("=")[2] for a in arguments if a.startswith("--target-directory=")), None)
-        targets += [directory] if directory else positional[-1:]
-    elif program in OUTPUT_FLAGS:
-        targets += [arguments[i + 1] for i, a in enumerate(arguments[:-1]) if a in OUTPUT_FLAGS[program]]
-    elif program == "dd":
-        targets += [a.partition("=")[2] for a in arguments if a.startswith("of=")]
-    for word in dict.fromkeys(targets):
-        if not word or len(word) > MAX_PATH_TEXT or word in ("/dev/null", "&1", "&2") or word.isdigit():
+    elif program not in REMOTE_SHELLS:
+        changed = _changes(program, arguments, fed)
+    if fed is not None and "." in changed:  # what xargs reads can name files of any repository in the pipeline
+        for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
+            if (repo := _repo_of(path)):
+                _NEEDS.append((repo, "edit", "."))
+    written = [name for name in outputs if name not in ("-", "&1", "&2") and not name.isdigit()]
+    for name in dict.fromkeys([*written, *changed]):
+        if not name or len(name) > MAX_PATH_TEXT or name == "/dev/null":
             continue
-        if program in ("scp", "rsync") and REMOTE_PATH.match(word):
+        if program in ("scp", "rsync") and REMOTE_PATH.match(name):
             continue  # the other end of a copy lives on another machine
-        candidates = [word, word.partition("=")[2]] if "=" in word else [word]
-        for path in dict.fromkeys(p for text in candidates if text for p in _resolved(text, bases)):
+        for path in dict.fromkeys((base / _expand(name, base)).resolve() for base in bases):  # a shell expands ~ and $HOME
             if (repo := _repo_of(path)):
                 _NEEDS.append((repo, "edit", path.relative_to(repo.root).as_posix() if path != repo.root else "."))
 
@@ -412,6 +568,9 @@ def _enforce():
             elif not receipts.peek_any(_STATE, repo.root, operation):
                 return f"Protected repository {repo.root.name}: it needs a {operation} receipt from the operator"
         for repo, files in edits.items():
+            if "." in files:
+                return (f"Protected repository {repo.root.name}: this changes files that it does not name, so no edit receipt "
+                        "fits. Name each file")
             request = receipts.intent(repo.root, "edit", sorted(files))
             if not receipts.peek(_STATE, request):
                 return f"Protected repository {repo.root.name}: it needs an edit receipt for exactly {', '.join(sorted(files))}"
@@ -494,38 +653,43 @@ def _hits_parent(raw, bases, blocked):
 
 def _redirect_targets(tokens):
     """Words that follow an output redirection such as > or >>."""
-    return {tokens[i + 1] for i, token in enumerate(tokens[:-1])
-            if token and set(token) <= set("<>&|") and ">" in token}
+    return {tokens[i + 1] for i, token in enumerate(tokens[:-1]) if re.fullmatch(r"[();<>|&\n]*>[|&]?", token)}
 
 
-def _check_command(tokens, bases, blocked):
+def _check_command(tokens, bases, blocked, collect=True):
     """Follow a command line word by word, including its ``cd`` steps and nested shells."""
-    bases, saved = list(bases), []
+    bases, saved, previous, piped = list(bases), [], [], []
     redirected = _redirect_targets(tokens)
-    for separator, words in _segments(tokens):
+    for separator, words, command in _segments(tokens):
         for symbol in separator:
             if symbol == "(":
                 saved.append(bases)
             elif symbol == ")" and saved:
                 bases = saved.pop()
+        if (command and command[0].startswith("-") and set(separator) <= set("();")
+                and any(_program(word) == "find" for word in previous)):
+            # An escaped parenthesis or semicolon looks like the end of a `find`, and here its options go on.
+            words, command = [*previous, *separator, *words], [*previous, *separator, *command]
+        piped = [*piped, *previous] if separator in ("|", "|&") else []
+        previous = command
         if _commit_skips_hooks(words):
             return "Protected command"
         if _POLICY is not None:
             problem = _format_problem(words)
             if problem:
                 return problem
-        if _REPOS:
-            _collect(words, bases, redirected)
+        if _REPOS and collect:
+            _collect(command, bases, [word for word in words if word in redirected], piped)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
                         _inside(path, area) for path in _resolved(value, bases) for area in blocked):
                     return "Protected path"
-        program, arguments = _command_word(words)
+        program, arguments = _command_word(command)
         if any(_hits_parent(target, bases, blocked) for target in _destroyed(program, arguments)):
             return "Protected path"
         if program in SHELLS:
-            for argument in arguments:
+            for argument in words:  # also the text that `<<<` hands to a shell
                 reason = _check_text(argument, bases, blocked) if re.search(r"\s", argument) else None
                 if reason:
                     return reason
@@ -571,8 +735,8 @@ def _check_text(text, bases, blocked):
     reason = _check_command(tokens, bases, blocked)
     if not reason and "\\" in text:
         win_tokens = _tokens(text, posix=False)
-        if win_tokens:
-            reason = _check_command(win_tokens, bases, blocked)
+        if win_tokens:  # elsewhere a backslash is no part of a path, so this reading names no file to ask for
+            reason = _check_command(win_tokens, bases, blocked, collect=os.name == "nt")
     for match in () if reason else re.finditer(r"\$\(([^()]+)\)|`([^`]+)`", text):
         nested = _tokens(match[1] or match[2])
         reason = reason or (nested and _check_command(nested, bases, blocked))
@@ -710,15 +874,27 @@ def _repos(args):
     return repos, tuple(merged["require_receipt"]) or receipts.OPERATIONS
 
 
-def run(args):
+def _reason(args):
     try:
         event = json.load(sys.stdin)
-    except ValueError:
-        event = None
+        call = normalize(event)
+    except (RecursionError, ValueError):
+        call = None
+    if call is None:
+        return "Unrecognized tool call"
+    if call["tool_name"] in READ_ONLY:
+        return None  # a read needs none of the settings below, so a mistake in them does not stop it
     try:
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
         repos, required = _repos(args)
-        reason = decide(event, args.root, args.state, args.protect, policy, repos, required)
+    except (OSError, RuntimeError, TypeError, ValueError) as error:
+        return f"The guard's settings cannot be read, so only reads pass. {error}. Ask the operator to fix them"
+    return decide(event, args.root, args.state, args.protect, policy, repos, required)
+
+
+def run(args):
+    try:
+        reason = _reason(args)
     except (OSError, RuntimeError, TypeError, ValueError):
         # A hook that crashes lets the call through, so an unreadable event is a denial.
         reason = "Unrecognized tool call"

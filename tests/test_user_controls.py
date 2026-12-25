@@ -73,6 +73,28 @@ class Controls(unittest.TestCase):
         with self.assertRaises(ValueError):
             controls.effective(self.project, home)
 
+    def test_an_error_names_the_file_and_the_key_and_never_a_value(self):
+        term = "moonlight" + " project"
+        for number, (text, hint) in enumerate((
+                ("[controls]\ndeny_terms = 'TERM'\n", "`deny_terms` must be a list of texts"),
+                ("[controls]\ndeny_terms = ['TERM', 'ab']\n", "items of 3 to 64 characters"),
+                ("[controls]\nprotect_repos = ['TERM']\n", "`protect_repos` takes only absolute paths"),
+                ("[controls]\nrequire_receipt = ['TERM']\n", "`require_receipt` takes only edit, commit, push, merge-request"),
+                ("[controls]\naudience = 'TERM'\n", "`audience` must hold at most 16 tables"),
+                ("[controls.audience.partner]\ndeny_terms = ['TERM', 1]\n", "`audience.partner.deny_terms` must be a list"),
+                ("[controls.audience.'TERM']\ndeny_terms = []\n", "Each `audience` must be a table"),
+                ("deny_terms = ['TERM']\n", "Key 'deny_terms' is outside [controls]"),
+                ("[controls]\ndeny_terms = ['TERM'\nx = 1\n", "Cannot read controls.toml: Unclosed array (at line 3"))):
+            home = self.home(f"case-{number}", text.replace("TERM", term))
+            with self.assertRaises(ValueError) as caught:
+                controls.effective(self.project, home)
+            self.assertIn("controls.toml", str(caught.exception))
+            self.assertIn(hint, str(caught.exception))
+            self.assertNotIn(term, str(caught.exception))
+        self.project.write_text("[controls]\nallow = true\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Invalid controls in CONTEXT.toml: Unknown key 'allow'. Use audience, deny_terms"):
+            controls.effective(self.project, self.home("clean"))
+
     def test_summary_never_prints_terms(self):
         text = json.dumps(controls.summary(controls.effective(self.project, self.home("alice", ALICE))))
         for secret in ("synthetic-term-one", "internal-codename"):

@@ -22,53 +22,62 @@ def empty():
     return {"deny_terms": [], "protect_repos": [], "require_receipt": [], "scan_output": False, "audience": {}}
 
 
-def _strings(value, minimum=1, maximum=MAX_TEXT):
+def _strings(table, key, need="a list of texts", minimum=1, maximum=MAX_TEXT):
+    """Return a list of texts. An error names the key and what it takes, never a value: a deny term is private."""
+    value = table.get(key.rpartition(".")[2], [])
     if not isinstance(value, list) or len(value) > MAX_ITEMS or any(
             not isinstance(v, str) or not minimum <= len(v.strip()) <= maximum or "\n" in v for v in value):
-        raise ValueError("Invalid controls file")
+        raise ValueError(f"`{key}` must be {need}, with at most {MAX_ITEMS} items of {minimum} to {maximum} characters")
     return [v.strip() for v in value]
 
 
 def parse(table):
     """Validate one `controls` table and return it in canonical form."""
-    if not isinstance(table, dict) or set(table) - (LISTS | FLAGS | {"audience"}):
-        raise ValueError("Invalid controls file")
+    known = LISTS | FLAGS | {"audience"}
+    if not isinstance(table, dict):
+        raise ValueError("`controls` must be a table")
+    if unknown := sorted(set(table) - known):
+        raise ValueError(f"Unknown key {unknown[0][:40]!r}. Use {', '.join(sorted(known))}")
     result = empty()
-    result["deny_terms"] = _strings(table.get("deny_terms", []), 3, 64)
-    result["protect_repos"] = _strings(table.get("protect_repos", []))
-    result["require_receipt"] = _strings(table.get("require_receipt", []))
+    result["deny_terms"] = _strings(table, "deny_terms", minimum=3, maximum=64)
+    result["protect_repos"] = _strings(table, "protect_repos", "a list of absolute paths")
+    result["require_receipt"] = _strings(table, "require_receipt", f"a list of {', '.join(OPERATIONS)}")
     if any(op not in OPERATIONS for op in result["require_receipt"]):
-        raise ValueError("Invalid controls file")
+        raise ValueError(f"`require_receipt` takes only {', '.join(OPERATIONS)}")
     if any(not (PurePosixPath(p).is_absolute() or PureWindowsPath(p).is_absolute()) for p in result["protect_repos"]):
-        raise ValueError("Invalid controls file")
+        raise ValueError("`protect_repos` takes only absolute paths")
     flag = table.get("scan_output", False)
     if not isinstance(flag, bool):
-        raise ValueError("Invalid controls file")
+        raise ValueError("`scan_output` must be true or false")
     result["scan_output"] = flag
     audiences = table.get("audience", {})
     if not isinstance(audiences, dict) or len(audiences) > 16:
-        raise ValueError("Invalid controls file")
+        raise ValueError("`audience` must hold at most 16 tables, such as [controls.audience.partner]")
     for name, body in audiences.items():
         if not AUDIENCE.fullmatch(name) or not isinstance(body, dict) or set(body) - {"deny_terms"}:
-            raise ValueError("Invalid controls file")
-        result["audience"][name] = _strings(body.get("deny_terms", []), 3, 64)
+            raise ValueError("Each `audience` must be a table with only `deny_terms`, under a lowercase name such as "
+                             "[controls.audience.partner]")
+        result["audience"][name] = _strings(body, f"audience.{name}.deny_terms", minimum=3, maximum=64)
     return result
 
 
 def load(path, key="controls"):
-    """Read a layer from a TOML file. A missing file adds nothing; a malformed one is an error."""
+    """Read a layer from a TOML file. A missing file adds nothing; a malformed one is an error that names the file."""
     try:
         data = tomllib.loads(Path(path).read_bytes().decode("utf-8-sig"))
     except FileNotFoundError:
         return empty()
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-        raise ValueError("Cannot read the controls file") from None
-    table = data.get(key)
-    if table is None:
-        return empty()
-    if key == "controls" and path_is_user_file(path) and set(data) != {"controls"}:
-        raise ValueError("Invalid controls file")
-    return parse(table)
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        # Only a TOML error says where the mistake is, and none of its messages quotes a value.
+        reason = error if isinstance(error, tomllib.TOMLDecodeError) else "it is not a readable UTF-8 file"
+        raise ValueError(f"Cannot read {Path(path).name}: {reason}") from None
+    try:
+        # In your own file every key belongs to the table. One outside it would look set and protect nothing.
+        if key == "controls" and path_is_user_file(path) and (extra := sorted(set(data) - {key})):
+            raise ValueError(f"Key {extra[0][:40]!r} is outside [controls]")
+        return parse(data[key]) if key in data else empty()
+    except ValueError as error:
+        raise ValueError(f"Invalid controls in {Path(path).name}: {error}") from None
 
 
 def path_is_user_file(path):

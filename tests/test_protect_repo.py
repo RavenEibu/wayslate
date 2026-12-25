@@ -100,6 +100,51 @@ class Shell(Base):
                         f"python3 {self.product}/tool.py", "ls"):
             self.assertIsNone(self.shell(command), command)
 
+    def named(self, command):
+        """The files that the refusal of this command asks an edit receipt for. The command runs in the repository."""
+        event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.product)}
+        reason = decide(event, self.scratch, self.state, (), None, [Repo(self.product)], receipts.OPERATIONS)
+        return reason and reason.partition("receipt for exactly ")[2]
+
+    def test_only_the_files_are_named_and_never_an_option_or_a_script(self):
+        for command, files in (
+                ("rm -rf build", "build"), ("rm -- -rf", "-rf"), ("mkdir -p -m 755 out", "out"), ("mkdir --mode=755 out", "out"),
+                ("touch -d yesterday a.txt", "a.txt"), ("truncate -s 0 a.txt", "a.txt"), ("mv -tsub /tmp/x", "sub"),
+                ("mv --target-directory=sub /tmp/x", "sub"), ("cp -ft sub /tmp/x", "sub"), ("install -m 644 /tmp/x a.txt", "a.txt"),
+                ("chmod -R u+w a.txt", "a.txt"), ("chmod -x a.txt", "a.txt"), ("chown --reference=/tmp/x a.txt", "a.txt"),
+                ("sed -i s/a/b/ a.txt", "a.txt"), ("sed -i -e s/a/b/ -e s/c/d/ a.txt b.txt", "a.txt, b.txt"),
+                ("sed -i -ep a.txt", "a.txt"), ("sed -i --expression=p a.txt", "a.txt"), ("sed -i '' s/a/b/ a.txt", "a.txt"),
+                ("sed -i.bak s/a/b/ a.txt", "a.txt"), ("perl -0777 -pi -e s/a/b/ a.txt", "a.txt"), ("ed -s a.txt < /tmp/x", "a.txt"),
+                ("gawk -i inplace '{print}' a.txt", "a.txt"), ("patch a.txt /tmp/x.diff", "a.txt"), ("curl -fsSLo a.txt URL", "a.txt"),
+                ("echo x 2>/dev/null >a.txt", "a.txt"), ("git show HEAD:a.txt > b.txt", "b.txt"), ("(echo x)>b.txt", "b.txt"),
+                ("find sub -name '*.txt' -delete", "sub"), ("find /tmp/x -exec cp {} sub ';'", "sub"),
+                ("echo x > \"$PWD/b.txt\"", "b.txt")):
+            self.assertEqual(self.named(command), files, command)
+
+    def test_a_command_behind_a_wrapper_is_read_like_any_other(self):
+        for command, answer in (
+                ("sudo rm -f a.txt", "exactly a.txt"), ("sudo -iu me git reset --hard", "refused to agents"),
+                ("env -u HOME X=1 git commit -m x", "commit receipt"), ("env -S 'git push origin main'", "push receipt"),
+                ("timeout -k 5 -s KILL 60 git push", "push receipt"), ("timeout --signal KILL 60 git push", "push receipt"),
+                ("< /dev/null git push", "push receipt"), ("< /dev/null bash -c 'git push'", "push receipt"),
+                ("xargs -i git push origin {}", "push receipt"), ("timeout > a.txt 5 ls", "exactly a.txt"),
+                ("if true; then sudo -n nice -n 5 tee a.txt; fi", "exactly a.txt")):
+            self.assertIn(answer, self.shell(f"cd {self.product}\n{command}") or "", command)
+        for command in ("sudo -u git ls -la", "timeout 60 grep -rn rm src", "env LC_ALL=C git status", "command -v patch",
+                        "timeout 30 git log --oneline", "git --version", "xargs -a list.txt cat"):
+            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+
+    def test_files_that_a_command_changes_without_naming_them_cannot_be_approved(self):
+        for command in ("patch -p1 < /tmp/x.diff", "patch -p1 -i /tmp/x.diff", "find -delete", "git ls-files | xargs rm -f",
+                        "ls | xargs -I% cp /tmp/x %", "find . \\( -name a -o -name b \\) -delete", "curl -O URL", "wget URL",
+                        "find . -name a -exec cat {} \\; -exec rm {} \\;", "find . -exec sh -c 'date' \\;", "cp /tmp/x ."):
+            self.assertIn("does not name", self.shell(f"cd {self.product}\n{command}") or "", command)
+        self.assertIn("does not name", self.shell(f"grep -rl a {self.product} | xargs sed -i s/a/b/"))  # run from elsewhere
+        for command in ("patch -p1 --dry-run < /tmp/x.diff", "find . -type f -exec grep -l a {} +", "wget -qO- URL",
+                        "find /tmp/x -name '*.log' -delete", "find . -exec sed -n 1p {} +", "rsync -an /tmp/x/ ."):
+            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+        self.assertIsNone(self.shell("ls | xargs rm -f"))  # the folder it runs in is not protected
+
     def test_commit_and_push_need_their_receipts_and_hooks_spend_them(self):
         commit = f"git -C {self.product} commit -m 'feat: x'"
         self.assertIn("commit receipt", self.shell(commit))

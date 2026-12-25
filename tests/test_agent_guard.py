@@ -125,6 +125,34 @@ class AgentGuard(unittest.TestCase):
         self.assertEqual(ok.stderr, "")
 
 
+    def test_broken_settings_name_the_key_and_stop_everything_but_reads(self):
+        env = isolated_env(self.tmp.name)
+        settings = Path(env["WAYSLATE_HOME"], "rules", "controls.toml")
+        settings.parent.mkdir(parents=True, exist_ok=True)
+
+        def guard(event):
+            return subprocess.run([sys.executable, "-m", "tools.wayslate", "gate", "guard", "--root", str(self.root), "--state",
+                                   str(self.state)], input=event, text=True, capture_output=True, env=env)
+
+        write, read = (json.dumps(call(tool, file_path=str(self.root / "a.md"))) for tool in ("Write", "Read"))
+        for text, hint in (("[controls]\ndeny_term = []\n", "controls.toml: Unknown key 'deny_term'"),
+                           ("deny_terms = ['x']\n", "Key 'deny_terms' is outside [controls]"),
+                           ("[controls]\nscan_output = 1\n", "`scan_output` must be true or false"),
+                           ("[controls\n", "Cannot read controls.toml: Expected ']'")):
+            settings.write_text(text, encoding="utf-8")
+            refused = guard(write)
+            self.assertEqual(refused.returncode, 2, text)
+            self.assertIn(hint, refused.stderr)
+            self.assertIn("Ask the operator to fix them", refused.stderr)
+            passed = guard(read)
+            self.assertEqual((passed.returncode, passed.stderr), (0, ""), text)
+            self.assertEqual(guard(json.dumps(call("Bash", command="cat a.md"))).returncode, 2)  # a shell can do more than read
+        settings.unlink()
+        self.assertEqual(guard(write).returncode, 0)
+        deep = '{"tool_name":"Write","tool_input":' + '{"a":' * 200_000 + "1" + "}" * 200_001
+        self.assertEqual(guard(deep).returncode, 2)  # a hook that crashes would let the call through
+
+
 class ApproveRefusal(unittest.TestCase):
     def test_agent_environment_detection(self):
         for name in ("CLAUDECODE", "CODEX_SANDBOX", "T3CODE_THREAD_ID", "CLAUDE_CODE_ENTRYPOINT",

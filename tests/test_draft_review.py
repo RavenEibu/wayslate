@@ -71,6 +71,16 @@ class Review(unittest.TestCase):
         active = json.dumps({"session_id": "s9", "stop_hook_active": True, "last_assistant_message": "moonlight project"})
         self.assertEqual(self.run_cli(active, "--format", "claude").stdout, "")
 
+    def test_broken_controls_hold_a_reply_once_and_say_why(self):
+        (self.base / "home" / "rules" / "controls.toml").write_text("[controls]\ndeny_term = []\n", encoding="utf-8")
+        event = json.dumps({"session_id": "s1", "turn_id": "t1", "last_assistant_message": "hello"})
+        first, second = (self.run_cli(event, "--format", "claude") for _ in range(2))
+        self.assertEqual(first.returncode, 0)  # a client reads exit 2 as "go on", so the reply would never end
+        self.assertIn("Unknown key 'deny_term'", json.loads(first.stdout)["reason"])
+        self.assertEqual((second.returncode, second.stdout), (0, ""))
+        self.assertIn("was not reviewed", second.stderr)
+        self.assertEqual(self.run_cli("hello").returncode, 2)
+
     def test_no_terms_means_no_review(self):
         (self.base / "home" / "rules" / "controls.toml").unlink()
         self.assertEqual(self.run_cli("moonlight project").returncode, 0)

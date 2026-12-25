@@ -121,23 +121,35 @@ def _already_blocked(event, text, home):
     return False
 
 
-def run(args):
+def _hold(args, event, text, reason):
+    """Hold a reply in the client's own format, once per turn. A client reads exit 2 as "do not stop", with no end to it."""
     from .common import home
+    if args.mode == "warn" or _already_blocked(event, text, home()):
+        print(f"warning: {reason}", file=sys.stderr)
+    else:
+        print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
+    return 0
+
+
+def run(args):
     from .outputscan import builtin_hits  # that module imports this one
     from .standing_rules import nearest_workspace
     project = args.project
     if project is None:
         workspace = nearest_workspace(Path.cwd())
         project = workspace / "CONTEXT.toml" if workspace else None
+    text, event = "", {}
     try:
+        text, event = _read(args)
         require_layer(args.project, args.audience)
         terms = terms_for(project, args.audience)
-        text, event = _read(args)
         listed = hits(text, terms) if terms else []
         secret = builtin_hits(text)
     except (ValueError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+        if args.format == "plain":
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        return _hold(args, event, text, f"The draft was not reviewed. {error}. Tell the person")
     if not listed and not secret:
         return 0
     lines = sorted({n for _, n in listed + secret})
@@ -148,17 +160,10 @@ def run(args):
     reason = (f"{' and '.join(parts)} found on line(s) {shown}"
               + (f" for audience {args.audience}" if args.audience else "")
               + ". Rephrase without them; do not repeat them.")
-    if args.mode == "warn":
-        print(f"warning: {reason}", file=sys.stderr)
-        return 0
-    if args.format == "plain":
+    if args.format == "plain" and args.mode != "warn":
         print(reason, file=sys.stderr)
         return 1
-    if _already_blocked(event, text, home()):
-        print(f"warning: {reason}", file=sys.stderr)
-        return 0
-    print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
-    return 0
+    return _hold(args, event, text, reason)
 
 
 def add_arguments(parser):
