@@ -4,10 +4,9 @@ Data only. A new client is a new row; hooks.py and the guard never name one. A r
 written from the client's documentation and not yet checked against the installed program, so installing it needs
 --accept-unverified; read the --dry-run diff first.
 
-claude: checked against a real settings file. gemini-cli: checked inside version 0.74.1 on Linux, in its headless mode and
-with a scripted model. codex: checked with `codex app-server` (`hooks/list`) in a throwaway
-CODEX_HOME: it reads hooks.json with the same shape, accepts these event names and trusts a hook only after the
-person approves it in Codex itself.
+All three rows ran inside the real programs on Linux, in their modes without a screen and with a scripted model: Claude Code
+2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. tests/test_live_clients.py repeats that on request. Codex trusts a hook only
+after the person approves it in Codex itself.
 
 pi has no row, because it has no JSON hook file: it loads JavaScript or TypeScript extensions. A row would write a table
 that pi ignores and report it as connected. clients/pi/ holds an extension that runs the same hooks instead.
