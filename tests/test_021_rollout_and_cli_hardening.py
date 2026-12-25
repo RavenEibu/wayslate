@@ -172,7 +172,7 @@ class StdioAndIdentityTests(CliCase):
     def test_main_reports_a_missing_passwd_entry_but_not_other_key_errors(self):
         def failing(error):
             args = SimpleNamespace(run=lambda _: (_ for _ in ()).throw(error))
-            return patch.object(cli, "build_parser", return_value=SimpleNamespace(parse_args=lambda: args))
+            return patch.object(cli, "build_parser", return_value=SimpleNamespace(parse_args=lambda _: args))
 
         with failing(KeyError("getpwuid(): uid not found: 4242")), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
@@ -180,6 +180,32 @@ class StdioAndIdentityTests(CliCase):
         self.assertIn("no passwd entry", err.getvalue())
         with failing(KeyError("bug")), self.assertRaises(KeyError):
             cli.main()
+
+    def test_an_error_is_the_last_line_when_both_streams_go_to_one_pipe(self):
+        write(self.base / "app/package.json", "{}\n")
+        write(self.base / "app-context", "a file in the place of the folder\n")
+        done = subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), "start", str(self.base / "app"), "--yes", "--no-sync"],
+                              env=isolated_env(self.base), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 1)
+        lines = done.stdout.splitlines()
+        self.assertTrue(lines[-1].startswith("wayslate: "), lines[-3:])
+        self.assertLess(lines.index("Setting up Wayslate..."), len(lines) - 1)
+
+    def test_a_person_can_stop_a_question_and_nothing_was_written(self):
+        env = {**isolated_env(self.base), "WAYSLATE_HOME": str(self.base / "new-home")}
+        terminal = SimpleNamespace(isatty=lambda: True)
+        with patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", ["wayslate", "start", str(self.base / "notes")]), \
+                patch.object(sys, "stdin", terminal), patch("builtins.input", side_effect=KeyboardInterrupt), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(cli.main(), 130)
+        self.assertEqual(err.getvalue(), "\nwayslate: stopped\n")
+        self.assertFalse((self.base / "new-home").exists() or (self.base / "notes").exists())
+
+    def test_no_command_shows_the_guide(self):
+        with patch.object(sys, "argv", ["wayslate"]), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(), 2)
+        self.assertIn("wayslate start ~/my-project", out.getvalue())
 
     def test_author_keeps_combining_marks(self):
         def author(name):

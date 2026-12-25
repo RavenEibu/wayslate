@@ -142,13 +142,17 @@ def build_parser(*, version_only=False, command=None):
 
 
 def _utf8_stdio():
-    """Use UTF-8 for redirected streams too, where Windows would pick the legacy code page."""
+    """Use UTF-8 for redirected streams too, where Windows would pick the legacy code page.
+
+    In a pipe, also write each line at once. Otherwise an error comes before the lines that led to it, and somebody who
+    reads the end of the output, as an AI does, sees what looks like success.
+    """
     for stream, errors in ((sys.stdin, "strict"), (sys.stdout, "replace"), (sys.stderr, "replace")):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is None:
             continue
         try:
-            reconfigure(encoding="utf-8", errors=errors)
+            reconfigure(encoding="utf-8", errors=errors, line_buffering=stream is not sys.stdin)
         except (OSError, ValueError):
             pass  # closed or already read by an embedding program
 
@@ -161,8 +165,12 @@ def main():
     failed = 2 if guard else 1
     try:
         parser = build_parser(version_only=words == ["--version"], command=words[0] if words else None)
-        args = parser.parse_args()
-        return args.run(args)
+        args = parser.parse_args(words or ["help"])
+        code = args.run(args)
+        return code if words else 2  # `wayslate` alone shows the guide, and still says that no command was given
+    except KeyboardInterrupt:
+        print("\nwayslate: stopped", file=sys.stderr)
+        return failed if guard else 130
     except subprocess.CalledProcessError as error:
         if error.stderr:
             print(error.stderr.decode("utf-8", errors="replace").strip(), file=sys.stderr)
