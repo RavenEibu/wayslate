@@ -5,7 +5,11 @@ import sys
 
 from forge import Forge, commit_id
 from single_checkout import require_single_checkout
-from team_common import Blocked, argument_parser, git, load_config, report
+from team_common import Blocked, argument_parser, git, in_agent_session, load_config, report
+
+MAINTAINER_AI = ("This AI session runs with a maintainer account, so the rules that stop a developer do not stop it. Give it "
+                 "a fine-grained token of the same account without the right to merge, approve or change rules. "
+                 "core/AUTHORITY.md in Wayslate explains how.")
 
 
 def verify_live_context(root, config, forge):
@@ -14,11 +18,12 @@ def verify_live_context(root, config, forge):
     push = git(root, "remote", "get-url", "--push", "--all", config.remote).splitlines()
     if fetch != [config.fetch_url] or push != [config.push_url]:
         raise Blocked("Effective Git fetch or push URL does not match the configured remote.")
-    login, project_id = forge.contributor()
-    own_branch = config.own_branch(login)
+    account = forge.contributor()
+    own_branch = config.own_branch(account["login"])
     if git(root, "symbolic-ref", "HEAD").strip() != "refs/heads/" + own_branch:
         raise Blocked(f"Check out the authenticated user's branch {own_branch}.")
-    return {"decision": "ALLOW", "login": login, "branch": own_branch, "project_id": project_id}
+    warnings = {"warnings": [MAINTAINER_AI]} if account["role"] == "maintainer" and in_agent_session() else {}
+    return {"decision": "ALLOW", "branch": own_branch, **account, **warnings}
 
 
 def authorize_push(root, config, context, name, url, lines):

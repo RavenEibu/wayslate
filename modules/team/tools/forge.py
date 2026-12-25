@@ -87,15 +87,19 @@ class Forge:
         if self.github:
             permissions = project.get("permissions")
             allowed = isinstance(permissions, dict) and permissions.get("push") is True
+            rights = next((name for name in ("admin", "maintain") if allowed and permissions.get(name) is True), "write")
         else:
             member = self.api(f"{self.project}/members/all/{user['id']}")
             level = member.get("access_level")
             allowed = (member.get("id") == user["id"] and type(level) is int and level >= 30
                        and member.get("state") == "active"
                        and member.get("membership_state", "active") == "active")
+            rights = "owner" if allowed and level >= 50 else "maintainer" if allowed and level >= 40 else "developer"
         if not allowed:
             raise Blocked("Provider write access could not be verified.")
-        return login, project["id"]
+        # The role says what the account may do. A token can hold fewer rights, and the provider does not say so here.
+        return {"login": login, "project_id": project["id"], "provider_role": rights,
+                "role": "developer" if rights in ("write", "developer") else "maintainer"}
 
     def branch_head(self, branch):
         endpoint = "/branches/" if self.github else "/repository/branches/"

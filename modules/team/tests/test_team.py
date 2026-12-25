@@ -18,10 +18,11 @@ sys.path.insert(0, str(MODULE / "tools"))
 
 import cooperative_mr
 import install_cooperative_hooks
-from cooperative_branch_guard import authorize_push, verify_live_context
+from cooperative_branch_guard import MAINTAINER_AI, authorize_push, verify_live_context
 from forge import Forge
 from pre_push_check import collect_coordination_advisories
 from single_checkout import require_single_checkout
+import team_common
 from team_common import Blocked, canonical, load_config
 from team_receipt import update, verify_receipt
 from write_authorization_check import evaluate_intent
@@ -153,6 +154,62 @@ class CheckoutAndPushTests(RepoCase):
             self.config_file.write_text(invalid)
             with self.subTest(variant=variant), self.assertRaises(Blocked):
                 load_config(self.root)
+
+
+class RoleTests(RepoCase):
+    """What the account may do on the forge, and a warning when an AI session has all of it."""
+
+    def role(self, forge):
+        account = forge.contributor()
+        return account["role"], account["provider_role"]
+
+    def test_github_permissions(self):
+        permissions = self.api[self.forge.project]["permissions"]
+        for extra, expected in (({}, ("developer", "write")), ({"maintain": True}, ("maintainer", "maintain")),
+                                ({"maintain": True, "admin": True}, ("maintainer", "admin")),
+                                ({"admin": "yes"}, ("developer", "write"))):
+            permissions.clear()
+            permissions.update({"push": True, **extra})
+            self.assertEqual(self.role(self.forge), expected, extra)
+        permissions["push"] = False
+        with self.assertRaises(Blocked):
+            self.role(self.forge)
+
+    def test_gitlab_access_levels(self):
+        config = replace(self.config, provider="gitlab", repository="group/project")
+        forge = Forge(config)
+        member = {"id": 5, "state": "active"}
+        data = {"/user": {"id": 5, "username": "contributor", "state": "active"}, forge.project + "/members/all/5": member,
+                forge.project: {"id": 12, "path_with_namespace": config.repository, "http_url_to_repo": config.fetch_url,
+                                "archived": False}}
+        forge.api = lambda endpoint, body=None: data[endpoint]
+        for level, expected in ((30, ("developer", "developer")), (40, ("maintainer", "maintainer")), (50, ("maintainer", "owner"))):
+            member["access_level"] = level
+            self.assertEqual(self.role(forge), expected, level)
+        member["access_level"] = 20
+        with self.assertRaises(Blocked):
+            self.role(forge)
+
+    def test_only_an_ai_session_with_a_maintainer_account_is_warned(self):
+        permissions = self.api[self.forge.project]["permissions"]
+        for environment, maintains, warned in (({}, True, False), ({"CLAUDECODE": "1"}, False, False),
+                                               ({"CLAUDECODE": "1"}, True, True), ({"CODEX_HOME": "/x"}, True, False)):
+            permissions["maintain"] = maintains
+            with patch.dict(os.environ, {"PATH": os.environ["PATH"], **environment}, clear=True):
+                context = self.context()
+            self.assertEqual(context["decision"], "ALLOW")
+            self.assertEqual(context.get("warnings", []), [MAINTAINER_AI] if warned else [], environment)
+
+    def test_an_ai_session_is_recognized_as_in_the_command_line_tools(self):
+        source = MODULE.parents[1] / "tools" / "wayslate" / "hook_clients.py"
+        if not source.is_file():
+            self.skipTest("the module was copied without the command line tools")
+        tables = {}
+        exec(compile(source.read_text(encoding="utf-8"), str(source), "exec"), tables)
+        markers = tables["MARKERS"].values()
+        self.assertEqual(team_common.AGENT_ENV, {name for marker in markers for name in marker.get("env", ())})
+        self.assertCountEqual(team_common.AGENT_PREFIXES, [name for marker in markers for name in marker.get("env_prefixes", ())])
+        self.assertEqual(team_common.NOT_A_SESSION, {name for marker in markers for name in marker.get("static_env", ())})
 
 
 class DraftAndReviewTests(RepoCase):
