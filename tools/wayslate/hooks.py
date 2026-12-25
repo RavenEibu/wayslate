@@ -5,7 +5,9 @@ Every installed command is `<launcher> hooks run <id> ...`, where the launcher i
 installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs pip, a network or a model.
 """
 import copy
+from contextlib import redirect_stdout
 import difflib
+import io
 import json
 import os
 from pathlib import Path
@@ -206,14 +208,37 @@ def run_hook(args):
     if args.hook == "tool-guard":
         return agent_guard.run(args)
     if args.hook == "prompt-cards":
-        return cards.run(args)
+        return _noted(args, cards.run)
     if args.hook in ("reload-start", "reload-compact"):
         args.event = args.hook.split("-")[1]
         return reload.run(args)
     if args.hook == "draft-review":
-        return drafts.run(args)
+        return _noted(args, drafts.run)
     print("Unknown hook", file=sys.stderr)
     return 2
+
+
+def _noted(args, work):
+    """Run a prompt or stop hook, and note the turn when the person's journal is on.
+
+    No new hook does it, because an older Wayslate that shares this home answers an unknown one with exit 2, and a client
+    reads that as a refusal of the prompt.
+    """
+    from . import journal
+    if getattr(args, "query", None) is not None or getattr(args, "file", None) or not journal.enabled():
+        return work(args)
+    stream = getattr(sys.stdin, "buffer", None)
+    raw = stream.read().decode("utf-8-sig", "replace") if stream else sys.stdin.read()
+    sys.stdin = io.StringIO(raw)
+    if args.hook == "prompt-cards":
+        journal.note(journal.OPEN, raw)  # before the model starts, so that a cut-off turn leaves a trace
+        return work(args)
+    with redirect_stdout(io.StringIO()) as shown:
+        code = work(args)
+    print(shown.getvalue(), end="")
+    if not shown.getvalue():  # a reply that is held goes on, so its turn has not ended
+        journal.note(journal.DONE, raw)
+    return code
 
 
 def registry_path():
@@ -241,6 +266,18 @@ def _remember(client, path, present):
 def installed_paths():
     """Absolute client files that hold Wayslate hooks, for guards that protect them."""
     return [Path(e["path"]) for e in _registry() if isinstance(e, dict) and isinstance(e.get("path"), str)]
+
+
+def clients_with(*names):
+    """The clients that run all of these hooks, among the ones where Wayslate installed any."""
+    found = []
+    for entry in _registry():
+        try:
+            if set(names) <= status(entry["client"], Path(entry["path"]))["hooks"].keys():
+                found.append(entry["client"])
+        except (HookError, OSError, KeyError, TypeError):
+            continue
+    return found
 
 
 def client_path(name):

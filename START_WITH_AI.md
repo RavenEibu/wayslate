@@ -69,6 +69,18 @@ Seen once: record a new multi-step procedure as `Seen once: <name>` in CONTEXT. 
 Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 ```
 
+<a id="log-line"></a>
+
+### If your chat can stop without warning
+
+A free plan can cut a reply in the middle, and no chat knows when. For that case, add this rule to the prompt or to your `RULES`:
+
+```markdown
+Before a long reply, first print one line: `[LOG] IN_PROGRESS: <task>; done: <facts>; next: <step>`. Keep it under 40 tokens and free of secrets. End that reply with `[LOG] DONE`.
+```
+
+If the chat stops, open any AI and paste: *"Read AI_BOOTSTRAP. My last chat stopped at: [LOG] ... Check the files, then continue."* A `[LOG]` line is a note. It is not a decision, and it does not prove that anything was saved.
+
 You can continue **with commands** later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
 
 ---

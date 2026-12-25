@@ -19,6 +19,8 @@ NEEDS = (
      "wayslate learn SLUG --message TEXT", "capture one lesson for later review"),
     (("review lessons", "pending lessons", "triage"),
      "wayslate review list", "list captured lessons waiting for a decision"),
+    (("was cut off", "was interrupted", "unfinished work", "crashed halfway"),
+     "wayslate journal", "show the last turns noted on this computer, if you turned the journal on"),
     (("list rules", "show rules", "what are my rules", "standing rules"),
      "wayslate rules list", "print project, personal and core rules"),
     (("add a rule", "new rule", "save a rule"),

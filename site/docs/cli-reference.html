@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CLI command reference (38): Wayslate Docs</title>
-  <meta name="description" content="All 38 top-level CLI commands and the built-in MCP server.">
+  <title>CLI command reference (39): Wayslate Docs</title>
+  <meta name="description" content="All 39 top-level CLI commands and the built-in MCP server.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <link rel="alternate" type="text/markdown" href="cli-reference.md">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
-  <meta property="og:title" content="CLI command reference (38): Wayslate Docs">
-  <meta property="og:description" content="All 38 top-level CLI commands and the built-in MCP server.">
+  <meta property="og:title" content="CLI command reference (39): Wayslate Docs">
+  <meta property="og:description" content="All 39 top-level CLI commands and the built-in MCP server.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -142,7 +142,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (38)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -158,11 +158,11 @@
         <ol>
           <li><a href="../docs.html">Docs</a></li>
           <li><a href="../docs.html#g-reference">Reference</a></li>
-          <li aria-current="page">CLI command reference (38)</li>
+          <li aria-current="page">CLI command reference (39)</li>
         </ol>
       </nav>
-      <h1>CLI command reference (38)</h1>
-      <p class="doc-lead">All 38 top-level CLI commands and the built-in MCP server.</p>
+      <h1>CLI command reference (39)</h1>
+      <p class="doc-lead">All 39 top-level CLI commands and the built-in MCP server.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People who know what they want and need the exact command.</dd></div><div><dt>You get</dt><dd>Each command with its purpose and an example that runs.</dd></div></dl>
       <p class="page-tools"><a href="cli-reference.md">Read as Markdown (.md)</a><button type="button" data-copy-page="cli-reference.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -183,6 +183,7 @@
             <tr role="row"><th scope="row" role="rowheader">Remind my AI client of the rules, or guard its tools</th><td role="cell"><code>wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--dry-run</span></code>. <a href="client-hooks.html">Which clients work</a></td></tr>
             <tr role="row"><th scope="row" role="rowheader">See whether the hooks are connected</th><td role="cell"><code>wayslate hooks status</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Check a commit for card numbers, keys and terms I must not publish</th><td role="cell"><code>wayslate rules scan-output <span class="nw">--staged</span></code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Pick up work that a crash, a restart or a quota cut off</th><td role="cell"><code>wayslate journal</code>, after <code>wayslate journal on</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">See which lines of my rules a change edits, before it merges</th><td role="cell"><code>wayslate pr-check <span class="nw">--base</span> origin/main</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Check that my copy of Wayslate works on this computer</th><td role="cell"><code>wayslate selfcheck</code></td></tr>
           </tbody>
@@ -276,6 +277,7 @@
             </tr>
             <tr role="row" id="sec-gate" data-entry="gate"><th scope="row" role="rowheader"><code>wayslate gate</code></th><td role="cell">Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>. <code>gate guard <span class="nw">--protect-repo</span> PATH</code> also holds a repository to receipts for writes, commits, pushes and merge requests (<code>gh pr</code>, <code>glab mr</code>).<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
             <tr role="row" id="sec-pr-check" data-entry="pr-check"><th scope="row" role="rowheader"><code>wayslate pr-check</code></th><td role="cell">List the changed lines of rule files between two commits, so that a person can approve them before a merge. The list of rule files comes from the base branch, so a change cannot shorten it. Hidden characters are shown by number. After a merge, <code><span class="nw">--merged</span></code> checks that what landed is what was approved. <code><span class="nw">--workflow</span> github</code> or <code><span class="nw">--workflow</span> gitlab</code> prints an example CI file. Exits 1 when a person is needed.<br><code class="cli-example">wayslate pr-check <span class="nw">--base</span> origin/main <span class="nw">--head</span> HEAD</code></td></tr>
+            <tr role="row" id="sec-journal" data-entry="journal"><th scope="row" role="rowheader"><code>wayslate journal</code></th><td role="cell">Optional notes on this computer, one before each turn and one after it, to pick up work that was cut off. It is off until you run <code>journal on</code>, which says what it keeps and asks first. A text that could hold a secret is left out, and <code><span class="nw">--no-text</span></code> keeps only times and branches. <code>status</code> says whether a client writes to it, <code>show <span class="nw">--open</span></code> lists unfinished turns, <code>add</code> notes a line by hand, and <code>off</code> deletes the notes. They are a hint and never state.<br><code class="cli-example">wayslate journal show <span class="nw">--open</span></code></td></tr>
             <tr role="row" id="sec-hooks" data-entry="hooks"><th scope="row" role="rowheader"><code>wayslate hooks</code></th><td role="cell"><a href="client-hooks.html">Connect Wayslate's hooks</a> to an AI client without hand-editing its settings. Claude Code and Codex are verified. Gemini CLI is not, and needs <code><span class="nw">--accept-unverified</span></code>. <code>status</code> says whether a client is connected. Preview first with <code><span class="nw">--dry-run</span></code>; <code>remove</code> takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point <code><span class="nw">--portable</span></code> at <code>wayslate.pyz</code> and nothing needs to be installed.<br><code class="cli-example">wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> ./wayslate.pyz <span class="nw">--root</span> ./product <span class="nw">--state</span> ~/gate-state <span class="nw">--dry-run</span></code></td></tr>
             <tr role="row" id="sec-selfcheck" data-entry="selfcheck"><th scope="row" role="rowheader"><code>wayslate selfcheck</code></th><td role="cell">Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code><span class="nw">--suite</span></code>, inside a checkout, also runs the unit tests.<br><code class="cli-example">wayslate selfcheck <span class="nw">--json</span></code></td></tr>
             <tr role="row" id="sec-lang" data-entry="lang">

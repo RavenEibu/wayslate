@@ -36,6 +36,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 
 - On every **material turn** (a new decision, preference, status change, blocker, created/edited artifact, or updated next step), proactively update `CONTEXT` (compact delta only) before closing the turn so the next chat (tomorrow, on another device, or in a different AI provider) resumes cleanly.
 - On trivial read-only Q&A with no state change, write nothing (`NO-OP`).
+- A work journal (`wayslate journal`, or a `[LOG]` line in a chat) is an optional note of unfinished turns: `JOURNAL != CONTEXT`, `JOURNAL != ACCEPTED_DECISION`. Check the real files before you resume from it.
 
 ## 6. Proactive self-learning and auto-skills (Easy default, Advanced promotion)
 

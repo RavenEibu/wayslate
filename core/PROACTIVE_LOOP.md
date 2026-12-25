@@ -51,6 +51,21 @@ Nobody has to ask for it, and nobody has to repeat it.
 
 An import and a hook put the text in front of the model. Nothing can guarantee that a model follows it.
 
+### Work journal (optional)
+
+A turn can end without warning: a quota, a crash, a restart. `CONTEXT` then misses that turn, because it is updated at the end. Two kinds of note make the turn recoverable, and neither is state:
+
+```text
+JOURNAL != CONTEXT
+JOURNAL != ACCEPTED_DECISION
+IN_PROGRESS without DONE = verify, never assume
+```
+
+- **With commands and hooks:** a person turns it on with `wayslate journal on`. From then on the prompt hook writes `IN_PROGRESS` on this computer before the model starts, and the stop hook writes `DONE`. The model spends no tokens on it. A text that could hold a secret is left out whole, and `--no-text` keeps only times and branches.
+- **In a chat without commands:** the person adds the `[LOG]` rule from `START_WITH_AI.md`. The line comes before a long reply, so a cut in the middle keeps it.
+- **To resume, in any AI:** read `CONTEXT` first, then the last unfinished line. Check `git status` and the real files. Redo only what is missing. An unfinished line can also belong to a session that is still working, so ask before you continue its work.
+- **To promote:** write the checked result to `CONTEXT`. A decision goes to the decisions log, and a rule to `RULES`, only after the person says yes. Never copy journal lines into them.
+
 ## 2. Single-Provider and Multi-Provider Cases
 
 The loop works identically whether the user relies on one AI or switches across many:

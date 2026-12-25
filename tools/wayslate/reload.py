@@ -6,7 +6,7 @@ then your own, newest first, and a short state file. Nothing is summarized and t
 from pathlib import Path
 import sys
 
-from . import floor, rule_blocks
+from . import floor, journal, rule_blocks
 from .common import home, workspace_entries, workspace_profile
 from .standing_rules import advising_workspace, rules_path
 
@@ -54,7 +54,12 @@ def _first_reads(event, workspace, state=None):
     if not names:
         return ""
     start, end = ("FIRST read", ", unless you already see") if event == "start" else ("Read", " again, unless you still see")
-    return f"{start} {' and '.join(names)} in {workspace}{end} the text. Do it before you answer, without being asked.\n\n"
+    line = f"{start} {' and '.join(names)} in {workspace}{end} the text. Do it before you answer, without being asked.\n"
+    if event == "start" and journal.pending(workspace):
+        from .hooks import launcher
+        line += ("A turn here has no end in the journal: it was cut off, or another session still works on it. Run "
+                 f"`{' '.join(launcher())} journal`, check the files, and ask before you continue that work.\n")
+    return line + "\n"
 
 
 def _state(path, room):

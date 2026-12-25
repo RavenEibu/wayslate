@@ -63,7 +63,7 @@ Preserve unrelated work, apply the minimum change and read it back. Verify the o
 
 ## Continuity and learning
 
-Resume from canonical state. Check freshness against the authoritative source before relying on a handoff. Report `TASK_CONTEXT_FRESHNESS_UNVERIFIED` if the revision cannot be confirmed.
+Resume from canonical state. If the last turn was cut off, `wayslate journal` may show what was under way: check the files, redo only what is missing, then update `context.md`. Check freshness against the authoritative source before relying on a handoff. Report `TASK_CONTEXT_FRESHNESS_UNVERIFIED` if the revision cannot be confirmed.
 
 On material turns, update the active state within the authorized scope. Record the objective, decisions, blockers, exact evidence references, failed approaches and one next action. Keep transcripts, secrets and stale plans out. In read-only sessions leave files untouched. If a needed checkpoint is blocked, report `TASK_CHECKPOINT_BLOCKED` and provide a copy-ready update.
 

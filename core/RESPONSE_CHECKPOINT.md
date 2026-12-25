@@ -12,6 +12,8 @@ This contract extends `core/AUTHORITY.md` and is implemented by `tools/response_
 4. **READ BACK** — only a newly observed provider commit SHA (40 lowercase hex characters), pinned readback of exact written bytes, and authorized owner grant permit `TASK_CHECKPOINT_PERSISTED`. Without that proof, status is `TASK_CHECKPOINT_BLOCKED`; stale or unreachable authority yields `TASK_CONTEXT_FRESHNESS_UNVERIFIED`. A blocked result may emit safe diagnostics, never a claim of durable continuity.
 5. **REENTRY** — a new provider or session resumes from accepted `WorkContext` plus the authenticated operator's pending proposal (and optional private agenda pointer). Project/task next actions live in `WorkContext`, never duplicated in a private chronology.
 
+A work journal is not a checkpoint. `wayslate journal` and `[LOG]` lines note that a turn began or ended, outside every authority named here. They never satisfy FINALIZE or READ BACK.
+
 ## Material Categories and Ownership
 
 Material categories include: current task instruction, work and evidence, decisions and authorizations, task state and dependencies, blockers and uncertainty, next task action/owner, relevant source or runtime versions, and (separately) personal agenda/role preferences.

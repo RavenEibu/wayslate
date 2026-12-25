@@ -16,7 +16,7 @@ core everyday commands ({len(EVERYDAY_COMMANDS)}):
   {", ".join(EVERYDAY_COMMANDS)}
 
 setup, sync & team:
-  upgrade, rollout, rules, sync, index, init-home, init, lang, review, where, gate, pr-check, hooks, fleet, team-status, route, slice, doctor, selfcheck
+  upgrade, rollout, rules, sync, index, init-home, init, lang, review, journal, where, gate, pr-check, hooks, fleet, team-status, route, slice, doctor, selfcheck
 
 governance & advanced (also grouped under `wayslate gov <cmd>`):
   gov plan | thread | handoff-check | preflight | onboard | privacy-check | discover | clean | replay | route-log
@@ -54,6 +54,7 @@ def build_parser(*, version_only=False):
         index,
         init_home,
         init_project,
+        journal,
         lang,
         learn,
         mcp_server,
@@ -99,6 +100,7 @@ def build_parser(*, version_only=False):
         init_project,
         lang,
         review,
+        journal,
         where,
         write_gate,
         pr_check,

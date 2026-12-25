@@ -1,6 +1,6 @@
-# CLI command reference (38)
+# CLI command reference (39)
 
-> All 38 top-level CLI commands and the built-in MCP server.
+> All 39 top-level CLI commands and the built-in MCP server.
 
 - **For:** People who know what they want and need the exact command.
 - **You get:** Each command with its purpose and an example that runs.
@@ -26,6 +26,7 @@ HTML page: `cli-reference.html`
 | Remind my AI client of the rules, or guard its tools | `wayslate hooks install --client claude --dry-run`. [Which clients work](client-hooks.md) |
 | See whether the hooks are connected | `wayslate hooks status` |
 | Check a commit for card numbers, keys and terms I must not publish | `wayslate rules scan-output --staged` |
+| Pick up work that a crash, a restart or a quota cut off | `wayslate journal`, after `wayslate journal on` |
 | See which lines of my rules a change edits, before it merges | `wayslate pr-check --base origin/main` |
 | Check that my copy of Wayslate works on this computer | `wayslate selfcheck` |
 
@@ -70,6 +71,7 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate sync` | Link active skills into installed AI clients. `--rules` also copies the core rules, the automatic triggers and your personal rules into each client’s global rules file. A symbolic link is shown with the real file it leads to and skipped, unless you add `--follow-links` (or confirm at a terminal) to write into that file; the link stays. It keeps the newest rules when space runs out. `--unsync` disconnects a client. Preview with `--dry-run`.<br>`wayslate sync --only codex --dry-run` |
 | `wayslate gate` | Require two operator confirmations for a single scoped edit, commit or push. Check commit footers and the project's commit and branch format with `gate message` and `gate branch`, or guard agent tool calls with `gate guard`. `gate guard --protect-repo PATH` also holds a repository to receipts for writes, commits, pushes and merge requests (`gh pr`, `glab mr`).<br>`wayslate gate message COMMIT_EDITMSG` |
 | `wayslate pr-check` | List the changed lines of rule files between two commits, so that a person can approve them before a merge. The list of rule files comes from the base branch, so a change cannot shorten it. Hidden characters are shown by number. After a merge, `--merged` checks that what landed is what was approved. `--workflow github` or `--workflow gitlab` prints an example CI file. Exits 1 when a person is needed.<br>`wayslate pr-check --base origin/main --head HEAD` |
+| `wayslate journal` | Optional notes on this computer, one before each turn and one after it, to pick up work that was cut off. It is off until you run `journal on`, which says what it keeps and asks first. A text that could hold a secret is left out, and `--no-text` keeps only times and branches. `status` says whether a client writes to it, `show --open` lists unfinished turns, `add` notes a line by hand, and `off` deletes the notes. They are a hint and never state.<br>`wayslate journal show --open` |
 | `wayslate hooks` | [Connect Wayslate's hooks](client-hooks.md) to an AI client without hand-editing its settings. Claude Code and Codex are verified. Gemini CLI is not, and needs `--accept-unverified`. `status` says whether a client is connected. Preview first with `--dry-run`; `remove` takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point `--portable` at `wayslate.pyz` and nothing needs to be installed.<br>`wayslate hooks install --client claude --portable ./wayslate.pyz --root ./product --state ~/gate-state --dry-run` |
 | `wayslate selfcheck` | Run the gates CI runs, in a throwaway home, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from `wayslate.pyz` with the standard library only. `--suite`, inside a checkout, also runs the unit tests.<br>`wayslate selfcheck --json` |
 | `wayslate lang` | Show who is working and their language, from `config/humans.toml`. `WAYSLATE_HUMAN` selects the person and accepts names in any script.<br>`wayslate lang --human sam --json` |
