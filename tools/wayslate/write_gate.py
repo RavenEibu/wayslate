@@ -11,7 +11,6 @@ import time
 
 from . import agent_guard, commit_format
 from .hook_clients import ATTRIBUTION_SIGNATURES
-from .agent_guard import in_agent_session
 from .receipts import OPERATIONS, command_scope, consume, git, intent, receipt  # noqa: F401
 
 
@@ -77,8 +76,8 @@ def run(args):
         policy = commit_format.load(args.policy) if args.policy else commit_format.discover()
         commit_format.check_branch(policy, args.name)
         return 0
-    if args.action == "approve" and in_agent_session():
-        raise ValueError("Approval is refused inside an agent session")
+    if args.action == "approve" and (sign := agent_guard.session_sign()):
+        raise ValueError(f"Approval is refused inside an agent session, and {sign} is set here")
     root, state = args.root.resolve(), args.state.resolve(strict=True)
     if state.is_relative_to(root):
         raise ValueError("Keep broker state outside the product")

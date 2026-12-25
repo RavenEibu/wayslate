@@ -70,7 +70,11 @@ CLIENTS = {
 MARKERS = {
     "generic": {"env": ("WAYSLATE_AGENT_SESSION",), "settings": (".git", ".mcp.json")},
     "claude": {"env": ("CLAUDECODE",), "env_prefixes": ("CLAUDE_CODE_",), "settings": (".claude",),
-               "static_env": ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")},
+               # Documented settings that people export themselves. A session always has CLAUDECODE and others next to them.
+               "static_env": tuple(f"CLAUDE_CODE_{name}" for name in (
+                   "USE_BEDROCK", "USE_VERTEX", "USE_FOUNDRY", "API_KEY_HELPER_TTL_MS", "DISABLE_NONESSENTIAL_TRAFFIC",
+                   "DISABLE_TERMINAL_TITLE", "EFFORT_LEVEL", "ENABLE_TELEMETRY", "GIT_BASH_PATH", "MAX_OUTPUT_TOKENS",
+                   "OAUTH_TOKEN", "SHELL", "SUBAGENT_MODEL"))},
     "codex": {"env_prefixes": ("CODEX_",), "settings": (".codex",), "static_env": ("CODEX_HOME",)},
     "gemini-cli": {"env": ("GEMINI_CLI",), "settings": (".gemini",)},
     # Seen in commands run by pi 1.7.0 and 1.11.0. Only this exact name marks a session: people export other PI_ settings.

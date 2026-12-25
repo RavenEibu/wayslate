@@ -66,10 +66,15 @@ MOVING_TOOLS = ("move", "rename")
 MAX_PATH_TEXT = 4096
 
 
-def in_agent_session(environ=None):
+def session_sign(environ=None):
+    """The name of the variable that shows an agent session, or None. A refusal names it, so that a person can find it."""
     environ = os.environ if environ is None else environ
-    return any(k in AGENT_ENV or (k.startswith(AGENT_ENV_PREFIXES) and k not in STATIC_CONFIG_ENV)
-               for k in environ)
+    signs = [k for k in environ if k in AGENT_ENV or (k.startswith(AGENT_ENV_PREFIXES) and k not in STATIC_CONFIG_ENV)]
+    return min(signs, key=lambda k: (k not in AGENT_ENV, k), default=None)
+
+
+def in_agent_session(environ=None):
+    return session_sign(environ) is not None
 
 
 def _fold(text):

@@ -302,8 +302,9 @@ def _confirm(args, message):
 
 
 def _apply(args, build):
-    if agent_guard.in_agent_session() and not args.dry_run:
-        raise HookError("Changing a client's hooks is refused inside an agent session")
+    sign = agent_guard.session_sign()
+    if sign and not args.dry_run:
+        raise HookError(f"Changing a client's hooks is refused inside an agent session, and {sign} is set here")
     if (args.action == "install" and not CLIENTS[args.client].get("verified", True) and not args.dry_run
             and not args.accept_unverified):
         raise HookError(f"The {CLIENTS[args.client]['label']} row is written from its documentation and not yet "

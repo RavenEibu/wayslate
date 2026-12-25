@@ -53,10 +53,11 @@ reads:
 
 `gate approve` also refuses to run when the environment shows an agent session
 (`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, `PI_CODING_AGENT`, or
-`WAYSLATE_AGENT_SESSION`). Settings that people export in their own shell
-(`CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`,
-`CLAUDE_CODE_USE_FOUNDRY`) do not count as a session. `consume` is unaffected so
-hooks keep working.
+`WAYSLATE_AGENT_SESSION`). Documented settings that people export in their own
+shell, such as `CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK` or
+`CLAUDE_CODE_MAX_OUTPUT_TOKENS`, do not count as a session. The refusal names the
+variable that it found, so that you can look for it in your shell profile.
+`consume` is unaffected so hooks keep working.
 
 This is a convenience layer, not a boundary: an agent can edit a shell command
 in ways a text check misses or clear its own environment. Keep the hook

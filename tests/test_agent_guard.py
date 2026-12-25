@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ from unittest import mock
 
 from tests._env import isolated_env
 
-from tools.wayslate.agent_guard import decide, in_agent_session
+from tools.wayslate.agent_guard import decide, in_agent_session, session_sign
 from tools.wayslate import write_gate
 
 
@@ -159,6 +160,15 @@ class ApproveRefusal(unittest.TestCase):
                      "PI_CODING_AGENT", "WAYSLATE_AGENT_SESSION"):
             self.assertTrue(in_agent_session({name: "1"}), name)
         self.assertFalse(in_agent_session({"PATH": "/usr/bin", "HOME": "/home/x"}))
+
+    def test_a_refusal_names_the_variable_that_looks_like_a_session(self):
+        self.assertIsNone(session_sign({"PATH": "/usr/bin", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "9", "CLAUDE_CODE_GIT_BASH_PATH": "x"}))
+        self.assertEqual(session_sign({"CLAUDE_CODE_SESSION_ID": "x", "PATH": "/"}), "CLAUDE_CODE_SESSION_ID")
+        self.assertEqual(session_sign({"CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1"}), "CLAUDECODE")  # the clearest one
+        args = argparse.Namespace(action="approve")
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_SOMETHING_NEW": "1"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "inside an agent session, and CLAUDE_CODE_SOMETHING_NEW is set here"):
+                write_gate.run(args)
 
     def test_static_configuration_is_not_a_session(self):
         static = {"CODEX_HOME": "/home/x/.codex", "CLAUDE_CODE_USE_BEDROCK": "1",
