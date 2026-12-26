@@ -368,7 +368,7 @@ class Audit(unittest.TestCase):
                 "enforcement_level": "off", "contexts": [], "checks": []}}},
             f"{base}/rulesets/7": {"current_user_can_bypass": "never"}}
         self.gitlab = {
-            "projects/:id": {"default_branch": "release/next", "ci_config_path": "rules.yml@team/ci",
+            "projects/:id": {"default_branch": "release/next", "ci_config_path": "rules.yml@team/ci", "path_with_namespace": "team/product",
                              "only_allow_merge_if_pipeline_succeeds": True, "allow_merge_on_skipped_pipeline": None},
             "projects/:id/protected_branches/release%2Fnext": {"push_access_levels": [{"access_level": 0}]}}
 
@@ -381,7 +381,7 @@ class Audit(unittest.TestCase):
             return cli("--audit", forge, *extra)
 
     def test_a_complete_setup_passes(self):
-        for forge, answers, count in (("github", self.github, 6), ("gitlab", self.gitlab, 4)):
+        for forge, answers, count in (("github", self.github, 7), ("gitlab", self.gitlab, 4)):
             code, out, err = self.audit(forge, answers)
             self.assertEqual((code, err), (0, ""), out)
             self.assertIn(f"{count} of {count} settings are in place.\n", out)
@@ -398,18 +398,25 @@ class Audit(unittest.TestCase):
                 (f"{base}/environments/rules", {**self.github[f"{base}/environments/rules"], "can_admins_bypass": True},
                  "Administrators can skip that reviewer"),
                 (f"{base}/rules/branches/main", [], "`Approve rule changes` is not a required check on main"),
-                (f"{base}/rulesets/7", {"current_user_can_bypass": "always"}, "This login may skip those checks"),
-                (f"{base}/rulesets/7", {}, "This login may skip those checks")):  # not shown to this login
+                (f"{base}/rulesets/7", {"current_user_can_bypass": "always"}, "This login may skip those rules"),
+                (f"{base}/rulesets/7", {}, "This login may skip those rules"),  # not shown to this login
+                (f"{base}/rules/branches/main", self.github[f"{base}/rules/branches/main"][1:],
+                 "No rule requires a pull request for main, so somebody can push to it directly")):
             code, out, _ = self.audit("github", {**self.github, path: change})
             self.assertEqual(code, 1, expected)
             self.assertIn(expected, "\n".join(line for line in out.splitlines() if line.startswith("missing")))
             self.assertIn("#make-it-a-check-on-the-forge", out)
         project = self.gitlab["projects/:id"]
         for change, expected in (({"ci_config_path": ""}, "can edit its own check"),
+                                 ({"ci_config_path": "rules.yml@team/product"}, "can edit its own check"),
+                                 ({"ci_config_path": "ci/rules.yml@Team/Product:main"}, "can edit its own check"),
                                  ({"only_allow_merge_if_pipeline_succeeds": False}, "`Pipelines must succeed` is off"),
                                  ({"allow_merge_on_skipped_pipeline": True}, "A skipped pipeline counts")):
             code, out, _ = self.audit("gitlab", {**self.gitlab, "projects/:id": {**project, **change}})
             self.assertEqual((code, expected in out), (1, True), expected)
+        for config in ("rules.yml@team/ci:main", "rules.yml@team/product-ci", "https://forge.example/ci/rules.yml"):
+            answers = {**self.gitlab, "projects/:id": {**project, "ci_config_path": config}}
+            self.assertEqual(self.audit("gitlab", answers)[0], 0, config)
         path = "projects/:id/protected_branches/release%2Fnext"
         for levels in ([{"access_level": 40}], [{"access_level": 0}, {"access_level": None, "user_id": 5}], []):
             code, out, _ = self.audit("gitlab", {**self.gitlab, path: {"push_access_levels": levels}})
@@ -421,8 +428,14 @@ class Audit(unittest.TestCase):
         for level, code in (("everyone", 0), ("non_admins", 1), ("off", 1)):
             older = {"protection": {"enabled": True, "required_status_checks": {
                 "enforcement_level": level, "contexts": list(forge_settings.JOBS), "checks": []}}}
-            answers = {**self.github, "repos/{owner}/{repo}/rules/branches/main": [], path: older}
+            answers = {**self.github, "repos/{owner}/{repo}/rules/branches/main": [], path: older,
+                       f"{path}/protection": {"required_pull_request_reviews": {"required_approving_review_count": 0}}}
             self.assertEqual(self.audit("github", answers)[0], code, level)
+        # It can require the checks and take a push all the same. A login without the right to look sees nothing here.
+        for protection in ({"enforce_admins": {"enabled": True}}, None):
+            code, out, _ = self.audit("github", {**answers, path: {"protection": {"required_status_checks": {
+                "enforcement_level": "everyone", "contexts": list(forge_settings.JOBS)}}}, f"{path}/protection": protection})
+            self.assertEqual((code, "missing  No rule requires a pull request" in out), (1, True))
 
     def test_the_names_are_the_ones_of_the_example(self):
         text = cli("--workflow", "github")[1]

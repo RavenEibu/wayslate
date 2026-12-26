@@ -52,33 +52,45 @@ def github(repo):
     yield (environment.get("can_admins_bypass") is False, "Administrators cannot skip that reviewer",
            "Administrators can skip that reviewer")
 
-    checks = {}  # the required checks of each ruleset, and of the older branch protection under None
+    # The required checks of each ruleset, and the rulesets that require a pull request. None is the older branch protection.
+    checks, pulls = {}, set()
     for rule in read(repo, "gh", f"{base}/rules/branches/{branch}") or []:
         if rule["type"] == "required_status_checks":
             checks[rule["ruleset_id"]] = {check["context"] for check in rule["parameters"]["required_status_checks"]}
+        elif rule["type"] == "pull_request":
+            pulls.add(rule["ruleset_id"])
     older = (read(repo, "gh", f"{base}/branches/{branch}") or {}).get("protection") or {}
     older = older.get("required_status_checks") or {"enforcement_level": "off"}
     if older["enforcement_level"] != "off":
         checks[None] = set(older["contexts"])
+    classic = {} if pulls else read(repo, "gh", f"{base}/branches/{branch}/protection") or {}
+    if classic.get("required_pull_request_reviews") is not None:
+        pulls.add(None)
+    yield (bool(pulls), f"A change of {name} needs a pull request",
+           f"No rule requires a pull request for {name}, so somebody can push to it directly")
     for job in JOBS:
         yield (job in set().union(*checks.values()), f"`{job}` is a required check on {name}",
                f"`{job}` is not a required check on {name}")
 
     def firm(ruleset):
         if ruleset is None:
-            return older["enforcement_level"] == "everyone"
+            return older["enforcement_level"] == "everyone" or (classic.get("enforce_admins") or {}).get("enabled") is True
         return (read(repo, "gh", f"{base}/rulesets/{ruleset}") or {}).get("current_user_can_bypass") == "never"
 
     # One rule that this login may not skip is enough, whatever the other ones allow.
-    yield (any(found.issuperset(JOBS) and firm(ruleset) for ruleset, found in checks.items()),
-           "This login cannot skip those checks", "This login may skip those checks, and so may an AI that uses it")
+    yield (any(found.issuperset(JOBS) and firm(ruleset) for ruleset, found in checks.items())
+           and (not pulls or any(map(firm, pulls))),
+           "This login cannot skip those rules", "This login may skip those rules, and so may an AI that uses it")
 
 
 def gitlab(repo):
     """The same for GitLab. Who can press the button is not in here: in a Free project, every developer can."""
     project, branch = _project(repo, "glab", "projects/:id")  # glab fills in the project of the folder
-    name = project["default_branch"]
-    yield ("@" in (project.get("ci_config_path") or ""), "The CI file is in another project",
+    name, own = project["default_branch"], project.get("path_with_namespace") or ""
+    config = project.get("ci_config_path") or ""  # FILE, FILE@GROUP/PROJECT, FILE@GROUP/PROJECT:REF or an address
+    place = config.partition("@")[2].partition(":")[0].strip("/")
+    yield (config.startswith(("https://", "http://")) or bool(place and own) and place.casefold() != own.casefold(),
+           "The CI file is outside this project",
            "The CI file is in this project, so a merge request can edit its own check")
     yield (project.get("only_allow_merge_if_pipeline_succeeds") is True, "A merge waits for a pipeline that succeeded",
            "`Pipelines must succeed` is off, so a merge does not wait for the button")
