@@ -242,6 +242,7 @@ def _format_problem(words):
 # ---- Protected repositories: a receipt from the operator for writes, commits, pushes and merge requests ----
 
 _REPOS, _REQUIRED, _STATE, _NEEDS = (), receipts.OPERATIONS, None, []
+_ELSEWHERE = {}  # for each forge program, the repositories that this call names in a variable
 # Programs whose every path argument is something they change.
 WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "truncate", "chmod", "chown", "chgrp",
                   "patch", "ed", "ex", "vi", "vim", "nvim", "nano", "emacs", "shred", "del", "erase", "move",
@@ -261,7 +262,7 @@ OPTION_VALUES = {
     **dict.fromkeys(("ex", "vi", "vim", "nvim"), "PSTUWcituw"),
     "sed": "efl", "perl": "EIe", "ruby": "CEIer", "awk": "Fefilv", "gawk": "EFefilv",
     "curl": "ACDEFHKPQTUXYbcdemortuwxyz", "wget": "ABDIOPQRTUXaeilotw",
-    "gh": "AFRbt", "glab": "Rm", "api": "FHXfpqt", "npm": "Cw", "pnpm": "CF", "poetry": "CP", "python": "WXcm",
+    "gh": "AFRbt", "glab": "Rm", "api": "FHRXfpqt", "npm": "Cw", "pnpm": "CF", "poetry": "CP", "python": "WXcm",
     "sudo": "CDRTUacghprtu", "doas": "Cau", "env": "CPSu", "timeout": "ks", "nice": "n", "xargs": "EIJLPRSadns",
     "exec": "a", "time": "fo", "git commit": "mFCct", "git push": "o", "git grep": "ABCefm"}
 # Options whose value can only be in the same word, such as the backup suffix of `sed -i.bak`.
@@ -281,7 +282,8 @@ SERVICE_VALUES = {f"--{name}" for name in (
     "request data data-raw data-binary data-urlencode data-ascii json form-string upload-file url user "
     "post-data post-file body-data output dump-header cookie-jar trace trace-ascii etag-save stderr output-dir "
     "output-document output-file append-output directory-prefix "
-    "prefix workspace filter registry tag access otp cwd dir directory project").split()}
+    "prefix workspace filter registry tag access otp cwd dir directory project "
+    "userconfig globalconfig loglevel scope auth-type provenance-file publish-branch").split()}
 # The same for git. The subcommands that only read, such as `diff`, `log` and `blame`, write to the file of `--output`.
 GIT_LONG = {"git push": {"--push-option"}, "git commit": {f"--{name}" for name in (
     "message file author date template reuse-message reedit-message fixup squash trailer cleanup pathspec-from-file").split()}}
@@ -298,18 +300,23 @@ READ_GIT = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "
             "show-ref", "help", "version", "merge-base", "name-rev", "ls-remote", "check-ignore", "check-attr",
             "count-objects", "diff-tree", "diff-index", "whatchanged", "var", "stripspace", "notes"}
 FORGES = {"gh": "pr", "glab": "mr"}
-FORGE_WRITES = {"create", "new", "merge", "accept", "close", "reopen", "edit", "update", "update-branch", "ready", "draft",
-                "approve", "unapprove", "rebase", "revoke", "revert", "delete", "del", "review", "comment", "note"}
-# Releases, workflow runs and the repository itself. Like a merge request, each needs a receipt for the exact command.
-FORGE_RUNS = {"gh": {("release", verb) for verb in ("create", "new", "edit", "upload", "delete", "delete-asset")}
-              | {("workflow", verb) for verb in ("run", "enable", "disable")}
-              | {("repo", verb) for verb in ("edit", "delete", "archive", "unarchive", "rename", "sync")},
-              "glab": {("release", verb) for verb in ("create", "upload", "delete")}
-              | {("ci", verb) for verb in ("run", "create", "run-trig")}
-              | {("repo", verb) for verb in ("update", "delete", "transfer", "mirror", "publish")}}
+# The parts of a forge that a receipt covers, and what leaves each of them as it is. Any other verb there changes something,
+# also one that a later version of the program adds. `create` and `fork` of a repository make another one.
+FORGE_READS = {
+    "gh": {"pr": "list ls status view checks diff", "release": "list ls view download verify verify-asset",
+           "run": "list ls view watch download", "workflow": "list ls view", "cache": "list ls", "secret": "list ls",
+           "variable": "list ls get",
+           "repo": "list ls view clone create new fork gitignore license read-dir read-file set-default"},
+    "glab": {"mr": "list ls view show diff issues approvers subscribe unsubscribe todo", "release": "list ls view download",
+             "ci": "list ls view status get stats trace lint config artifact push", "schedule": "list ls",
+             "variable": "list ls get export", "deploy-key": "list get", "securefile": "list get download", "stack": "list",
+             "repo": "list ls view search find clone create fork archive contributors users remote prune"}}
+FORGE_NAMES = {"pipe": "ci", "pipeline": "ci", "project": "repo", "sched": "schedule", "skd": "schedule", "var": "variable"}
+FORGE_GROUPS = {"deploy-key", "autolink", "members"}  # `gh repo deploy-key list`: these have verbs of their own
 # Programs that send a package to a registry, with the verb that does it, and programs that can run one of them.
 PUBLISHERS = {"twine": "upload", "gem": "push", **dict.fromkeys(
     ("npm", "pnpm", "yarn", "bun", "lerna", "changeset", "uv", "poetry", "pdm", "hatch", "flit", "cargo"), "publish")}
+REHEARSE = {"npm", "pnpm", "bun", "uv", "poetry", "cargo"}  # these know `--dry-run` and `--help`. Others may publish anyway
 RUNNERS = {"npx", "bunx", "yarn", "pnpm", "uv", "uvx", "pipx", "poetry", "pdm", "hatch"}
 API_CLIENTS = {"curl", "wget"}
 SERVICES = {"api", *FORGES, *PUBLISHERS, *RUNNERS, *API_CLIENTS}
@@ -331,6 +338,8 @@ COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 PERSON = "approvals, manual jobs, `--admin` and `--auto` are for a person on the forge, and no receipt opens them"
 RELEASE = "a receipt covers a command and not the tool of a connector. Use `gh release` or `glab release` instead"
 AGAIN = "a receipt covers one run, and this runs the same command more than once. Run it once in each call"
+# The variable that names the repository when no option does, however a shell or a client sets it.
+FORGE_VARIABLE = re.compile(r"\b(GH|GITLAB)_REPO\b[\"']?[\s:=]{1,3}[\"']?([\w.:/~%-]+)", re.I)
 FORGE_NAME = re.compile(r"github|gitlab|gitea|forgejo|bitbucket|codeberg")
 WORKING_TREE = "changes history or the working tree, so it is refused to agents"
 PIN = "Name the reviewed commit: `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`"
@@ -589,12 +598,32 @@ def _publishes(program, arguments):
         if word.startswith(("-", "+")):  # `cargo +nightly publish`
             value = word.startswith("-") and "=" not in word
         elif len(word) > 2 and verb.startswith(word):  # npm and gem also take the first letters of a command
-            return True
+            return not _rehearses(program, arguments)
         elif value or word == "workspace":  # `yarn workspace NAME publish`
             value = not value
         else:
             return False  # another subcommand, such as `npm install publish`
     return False
+
+
+def _only_prints(arguments):
+    """Whether `--help` makes a program print how it is used. Behind another option, the word can be the value of that one, and
+    behind a `--` it is a name."""
+    ahead = arguments[:[*arguments, "--"].index("--")]
+    return any(word == "--help" and (before[:1] != "-" or "=" in before) for before, word in zip(ahead, ahead[1:]))
+
+
+def _rehearses(program, arguments):
+    """Whether a publication is only tried out. A `--dry-run` that is the value of another option says nothing."""
+    options, operands = _split_options(program, arguments)
+    given = [value for name, value in options if name == "--dry-run"]
+    tried = bool(given) and set(given) <= {None, "true"} and "false" not in operands and "--no-dry-run" not in dict(options)
+    return program in REHEARSE and (tried or _only_prints(arguments))
+
+
+def _on(options, *names):
+    """What each of these flags was set to, every time that it is given."""
+    return [str(value).lower() not in ("0", "f", "false") for name, value in options if name in names]
 
 
 def _action(program, arguments):
@@ -610,41 +639,48 @@ def _action(program, arguments):
             for position, word in enumerate(arguments, 1):
                 name = "changeset" if word.startswith("@changesets/cli") else _program(word).partition("@")[0]
                 calls.append((name, arguments[position:]))
-        publishes = "--dry-run" not in arguments and any(_publishes(name, rest) for name, rest in calls)
-        return "write" if publishes else None, "", None
+        return "write" if any(_publishes(name, rest) for name, rest in calls) else None, "", None
+    if _only_prints(arguments):
+        return None, "", None
     options, operands = _split_options(program, arguments)
-    noun, verb = [*operands, "", ""][:2]
+    noun, verb, part = [*operands, "", "", ""][:3]
     if noun == "api":
         return _api_action(program, arguments)
+    request = FORGES[program]
     if program == "glab":
-        noun = {"pipe": "ci", "pipeline": "ci", "project": "repo"}.get(noun, noun)
+        noun = FORGE_NAMES.get(noun, noun)
+    elif noun == "co" or (noun, verb) == ("pr", "co"):
+        noun, verb = "pr", "checkout"
     places = operands[2:] if noun == "repo" else [a for a in operands if "://" in a]
     named = " ".join(value for value in [*_values(options, "R", "--repo"), *places] if value)
-    if (program, noun, verb) == ("glab", "ci", "trigger"):  # it plays a manual job
+    if (noun, verb) == ("ci", "trigger"):  # it plays a manual job
         return "person", named, None
-    if (noun, verb) in FORGE_RUNS[program]:
-        return "write", named, None
-    if (noun, verb) == (FORGES[program], "checkout"):
+    if (noun, verb) == (request, "checkout"):
         return "tree", "", None  # it acts on the folder, wherever the request is
-    if noun != FORGES[program] or verb not in FORGE_WRITES:
+    reads = FORGE_READS[program].get(noun)
+    if not verb or reads is None or verb in reads.split() or verb in FORGE_GROUPS and part in ("list", "ls", "view"):
         return None, named, None
+    if noun != request:
+        return "write", named, None
     if verb == "approve" or verb == "review" and _values(options, "a", "--approve"):
         return "person", named, None
-    if verb not in ("merge", "accept") or _values(options, "", "--disable-auto"):
-        return "write", named, None
-    for option, value in options:
-        # Both go past the review: one skips the rules, and the other also merges what is pushed later.
-        if option in ("--admin", "--auto") and str(value).lower() not in ("0", "f", "false"):
+    if verb in ("merge", "accept"):
+        # Both go past the review: `--admin` skips the rules, and on GitHub `--auto` also merges what is pushed later.
+        if any(_on(options, "--admin", "--auto")):
             return "person", named, None
-    return "merge", named, _reviewed_commit(program, options)
+        stops = _on(options, "--disable-auto")
+        return ("write", named, None) if stops and all(stops) else ("merge", named, _reviewed_commit(program, options))
+    # GitLab can also merge a new request by itself later, and then nobody has named the commit.
+    return "merge" if program == "glab" and any(_on(options, "--auto-merge")) else "write", named, None
 
 
 def _acts_on(program, kind, named, arguments, bases):
     """The protected repositories that a command acts on: the one it names, or else the one it runs in."""
     here = {repo for base in bases if (repo := _repo_of(base))}
     if program in PUBLISHERS or program in RUNNERS:
-        return here | {repo for word in arguments if len(word) <= MAX_PATH_TEXT for path in _resolved(word, bases)
-                       if (repo := _repo_of(path))}
+        # The folder can be a word, or stand behind its option, as in `--prefix=DIR` and `-CDIR`.
+        words = {text for word in arguments if len(word) <= MAX_PATH_TEXT for text in (word, word.partition("=")[2], word[2:])}
+        return here | {repo for word in words if word for path in _resolved(word, bases) if (repo := _repo_of(path))}
     if program in FORGES and _split_options(program, arguments)[1][:1] != ["api"]:
         return here | {repo for repo in _REPOS if any(_goes_by(repo, name) for name in named.split())}
     route = re.search(r"(?:^|/)(?:repos|repositories|projects)/([^/?# ]+)", named)
@@ -655,7 +691,7 @@ def _acts_on(program, kind, named, arguments, bases):
     return set() if program in API_CLIENTS and not (route or "graphql" in named) else here
 
 
-def _forge_needs(words, bases, environment=()):
+def _forge_needs(words, bases):
     """What a command that reaches a forge or a registry needs: (repository, operation, detail) for each protected one."""
     program, arguments = _program(words[0]), words[1:]
     if re.fullmatch(r"python[\d.]*|py", program):
@@ -668,9 +704,9 @@ def _forge_needs(words, bases, environment=()):
     if kind is None:
         return []
     found = _acts_on(program, kind, named, arguments, bases)
-    if program == "gh":
-        found |= {repo for repo in _REPOS for word in environment
-                  if word.startswith("GH_REPO=") and _goes_by(repo, word[8:])}
+    if program in FORGES:
+        elsewhere = [*_ELSEWHERE.get(program, ()), *_values(_split_options(program, arguments)[0], "R", "--repo")]
+        found |= {repo for repo in _REPOS if any(_goes_by(repo, name) for name in elsewhere if name)}
     if kind in ("person", "tree"):
         reason = PERSON if kind == "person" else f"`{program} {FORGES[program]} checkout` {WORKING_TREE}"
         return [(repo, "refuse", reason) for repo in found]
@@ -719,7 +755,6 @@ def _forge_tool(name, tool_input):
 def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
     """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to, from the
     folders in `around`."""
-    environment = [word for word in words if re.match(r"[A-Za-z_]\w*=", word)]
     words, fed = _unwrapped(words)
     program, arguments = (_program(words[0]), words[1:]) if words else ("", [])
     changed, places = [], bases
@@ -743,7 +778,7 @@ def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
                 _NEEDS.append((repo, "refuse", f"`git {sub}` {WORKING_TREE}"))
         changed = _git_writes(sub, arguments) if sub in READ_GIT else []
     elif program and program not in REMOTE_SHELLS:
-        for repo, operation, detail in _forge_needs(words, bases, environment):  # a loop and xargs can run it often
+        for repo, operation, detail in _forge_needs(words, bases):  # a loop and xargs can run it any number of times
             many = operation == "merge-request" and (again or fed is not None)
             _NEEDS.append((repo, operation, AGAIN if many else detail))
         changed = _changes(program, arguments, fed)
@@ -1169,15 +1204,16 @@ def normalize(event):
 
 def decide(event, root, state, extra=(), policy=None, repos=(), required=receipts.OPERATIONS):
     """Return a denial reason, or None when the call may proceed."""
-    global _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS
-    _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS = policy, tuple(repos), tuple(required), Path(state).resolve(), []
+    global _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS, _ELSEWHERE
+    _POLICY, _REPOS, _REQUIRED, _STATE = policy, tuple(repos), tuple(required), Path(state).resolve()
+    _NEEDS, _ELSEWHERE = [], {}
     try:
         reason = _decide(event, root, state, extra)
         if reason is None and _NEEDS:
             reason = _enforce()
         return reason
     finally:
-        _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS = None, (), receipts.OPERATIONS, None, []
+        _POLICY, _REPOS, _REQUIRED, _STATE, _NEEDS, _ELSEWHERE = None, (), receipts.OPERATIONS, None, [], {}
 
 
 def _decide(event, root, state, extra=()):
@@ -1229,6 +1265,10 @@ def _decide(event, root, state, extra=()):
     if shell:
         # A shell can change directory first, so match a nested file by its own name.
         names = [re.compile(r"(?<![\w.-])" + re.escape(Path(n).name) + r"(?![\w-])", re.IGNORECASE) for n in SETTINGS]
+        for key, text in entries:
+            given = [(key[:-4], text)] if key in ("ghrepo", "gitlabrepo") else []  # as a field of its own
+            for name, value in [*FORGE_VARIABLE.findall(text), *given]:
+                _ELSEWHERE.setdefault("gh" if name.lower() == "gh" else "glab", []).append(value)
         for text in texts:
             if DANGEROUS_COMMAND.search(text):
                 return "Protected command"

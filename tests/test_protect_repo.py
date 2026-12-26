@@ -404,12 +404,54 @@ class Forge(Base):
         for command in ("git push -o ci.skip origin x", "git -c push.pushOption=ci.skip push", "git -c user.name=x push"):
             self.assertIsNone(self.ask(self.product, command), command)
 
+    def test_a_flag_that_is_off_does_not_hide_the_ones_that_are_on(self):
+        self.refused(self.PERSON, self.product, "gh pr merge 5 --admin --disable-auto=false", "gh pr merge 5 --admin --disable-auto",
+                     f"gh pr merge 5 --match-head-commit {self.SHA} --admin=false --admin")
+        self.refused(self.MERGE, self.product, "gh pr merge 5 --disable-auto=false", "gh pr merge 5 --disable-auto --disable-auto=0",
+                     "glab mr create --fill --auto-merge")
+        # glab turns auto-merge on by itself, and GitLab drops it when somebody pushes. So these three are one request.
+        self.refused(self.EXACT, self.product, *(f"glab mr merge 5 --sha {self.SHA}{more}" for more in
+                                                 ("", " --auto-merge", " --when-pipeline-succeeds", " --auto-merge=false")))
+        self.refused(self.MERGE, self.product, "glab mr merge 5", "glab mr merge 5 --auto-merge=false")
+
+    def test_the_repository_can_be_named_in_other_ways(self):
+        self.refused(self.MERGE, self.other, "glab api -R team/product -X PUT projects/:id/merge_requests/5/merge",
+                     "glab -R team/product api -X PUT projects/:id/merge_requests/5/merge", "GITLAB_REPO=team/product glab mr merge 5")
+        self.refused(self.PERSON, self.other, "export GH_REPO=team/product; gh pr merge 5 --admin",
+                     '$env:GH_REPO = "team/product"; gh pr merge 5 --admin', "GH_REPO=team/product bash -c 'gh pr merge 5 --admin'")
+        self.refused(self.EXACT, self.scratch, "npm --prefix=../product publish", "npm -C../product publish",
+                     "cargo publish --manifest-path=../product/Cargo.toml", "poetry --directory=../product publish")
+        for command in ("export GH_REPO=someone/else; gh pr merge 5 --admin", "npm --prefix=../other publish"):
+            self.assertIsNone(self.ask(self.other, command), command)
+
     def test_what_a_person_does_not_require_passes_in_every_form(self):
         for command in ("for i in 1 2; do gh pr comment 5 -b x; done", "echo 5 | xargs gh pr close", "gh pr merge 5", "npm publish"):
             self.assertIsNone(self.ask(self.product, command, required=("commit", "push")), command)
         given = {"owner": "team", "repo": "product"}
         self.assertIsNone(self.call("mcp__github__create_release", required=("commit", "push"), **given))
         self.assertIn(self.PERSON, self.call("mcp__github__approve_pull_request", required=("commit", "push"), **given))
+
+    def test_what_starts_or_stops_a_run_or_opens_the_repository_needs_the_exact_command(self):
+        self.refused(self.EXACT, self.product, "gh run rerun 13", "gh run cancel 13", "gh run delete 13", "glab ci retry 13",
+                     "glab ci cancel pipeline 13", "glab ci delete 13", "glab schedule run 3", "gh secret set TOKEN -b x",
+                     "glab variable set KEY x", "gh repo deploy-key add key.pub --allow-write", "gh cache delete --all", "gh pr lock 5",
+                     "glab mr for 5", "glab mr open 5", "gh pr some-verb-of-a-later-version 5")
+        self.refused("changes history or the working tree", self.product, "gh co 5", "gh pr co 5")
+        for command in ("gh run watch 13", "gh run download 13", "gh run ls", "glab ci lint", "glab ci trace 13", "glab pipe ls", "gh pr ls",
+                        "glab mr show 5", "glab mr diff 5", "glab repo remote add a/b", "gh secret list", "gh variable get X", "gh repo deploy-key list", "gh repo clone a/b",
+                        "gh repo create x/y", "gh repo fork", "gh release verify v1", "gh issue create --title x", "gh pr", "glab variable export",
+                        "gh run rerun --help", "gh pr merge 5 --help", "gh pr create --title=x --help"):
+            self.assertIsNone(self.ask(self.product, command), command)
+        self.refused(self.EXACT, self.product, "gh pr comment 5 --body --help", "glab mr create --some-option --help", "gh pr create -b --help",
+                     "gh release create -- v1 --help")
+
+    def test_a_trial_run_is_one_only_when_the_program_reads_it_so(self):
+        self.refused(self.EXACT, self.product, "npm publish --tag --dry-run", "npm publish --dry-run=false", "npm publish --dry-run false",
+                     "npm publish --dry-run --no-dry-run", "npm publish -- --dry-run", "npx changeset publish --dry-run",
+                     "npx changeset publish --help")  # version 2 of it publishes all the same
+        for command in ("npm publish --dry-run", "npm --dry-run publish --tag next", "cargo publish --allow-dirty --dry-run",
+                        "yarn npm publish --dry-run", "uv publish --dry-run", "poetry publish --build --dry-run", "npm publish --help"):
+            self.assertIsNone(self.ask(self.product, command), command)
 
     def test_releases_workflows_api_writes_and_publishing_need_the_exact_command(self):
         self.refused(self.EXACT, self.product, "gh release create v1", "gh workflow run release.yml", "gh workflow disable rules.yml",
