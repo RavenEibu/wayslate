@@ -133,7 +133,7 @@ deny_terms = ["internal-budget"]
 
 - `deny_terms`: words to refuse in drafts and commits, from 3 to 64 characters each.
 - `protect_repos`: absolute paths of [repositories that need your approval](gates.md#protected-repositories).
-- `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do.
+- `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do for the repositories in this file, whatever another file names.
 - `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. [What it finds and misses](gates.md).
 
 `wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a [companion folder](storage-git.md#companion-vs-inline-layout), the table of the companion counts, and so does one in the repository's own `CONTEXT.toml`. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.

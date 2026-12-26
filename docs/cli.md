@@ -446,6 +446,11 @@ scan_output = true
 deny_terms = ["internal-codename"]
 ```
 
+Without `require_receipt`, the repositories of a file need a receipt for all four operations, whatever another file names. What
+a file does name counts for the repositories of every file. `wayslate rules controls` lists the result for each repository under
+`receipts`. In a hook, the project is the folder that the client names in its event, and for the tool guard also the one in
+`--root`.
+
 `wayslate rules review-draft [--audience NAME] [--file FILE]` reads a draft (or a client's stop-hook event on
 standard input) and reports how many forbidden terms it holds and on which lines, without printing them. It also finds
 the built-in list below, with or without terms. `--file` is always read as the draft, even when it holds JSON.
@@ -609,7 +614,8 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   `draft-review` (holds a reply that contains a forbidden term, a card number or a literal secret, once per turn; `--audience NAME` adds that audience's
   terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event
   or, when the client only names its transcript, from the last assistant message there. `prompt-cards` and `draft-review`
-  also write the [work journal](#work-journal) once you turn it on.
+  also write the [work journal](#work-journal) once you turn it on. Each hook reads the client's event from standard input. The
+  two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`, or the one in
   `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
   (`~/.gemini/settings.json`). All three ran inside the real programs on Linux, in their modes without a screen and with a
@@ -622,9 +628,9 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
   an extension that runs the same five hooks. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
 - `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts. Without one, an agent
-  cannot write in it, commit, push, open or merge a request (`gh pr`, `glab mr`), change the repository on the forge, also
-  through its API, or publish a package from it. `gate approve ... merge-request --command "gh pr create ..."` authorizes
-  one exact command. A merge must name the commit that you reviewed: `gh pr merge N --match-head-commit SHA` or
+  cannot write in it, commit, push, open or merge a request (`gh pr`, `glab mr`), start or stop a run, change the repository
+  on the forge, also through its API, or publish a package from it. `gate approve ... merge-request --command "gh pr create
+  ..."` authorizes one exact command. A merge must name the commit that you reviewed: `gh pr merge N --match-head-commit SHA` or
   `glab mr merge N --sha SHA`. Approvals, manual jobs, `--admin`, `--auto` and history-changing Git stay with a person, and
   no receipt opens them. Reads, scratch folders, clones elsewhere and other machines are not affected. See the
   [guard module](../modules/product-guard/README.md#protected-repositories-receipts-for-agents).
@@ -657,7 +663,8 @@ result to a Markdown file, and `--json` prints the names of the files without th
   instructions, prompts, agents and skills for an AI inside `.github/`.
 - `rules/`, `skills/` and `deployment.json` at the root.
 - What runs the checks: `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, `.gitlab/` and `CODEOWNERS`.
-- What a rule file leads to when it is a link: every link and folder on the way, and the text at the end.
+- What a rule file leads to when it is a link: every link, folder and submodule on the way, and the text at the end. A path that
+  you protect can lead through a link too.
 
 Your project can add paths in its `CONTEXT.toml`. No key takes one off. With a [companion folder](#companion-workspaces-for-code-repositories),
 put the table into a `CONTEXT.toml` in the code repository: the forge does not see the companion. On your computer, a table in

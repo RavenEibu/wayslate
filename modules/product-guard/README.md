@@ -70,19 +70,20 @@ settings file) and keep the OS permissions described above as the real control.
 [controls](../../docs/cli.md#personal-controls)) holds a repository to the operator's receipts. Without one, an agent
 session cannot:
 
-- **write** in it: the edit tools, and shell commands that change a path inside it (redirections, `rm`, `mv`, `cp`
-  into it, `sed -i`, `patch`, `tee`, `touch`, `dd of=`, `find -delete`, `find -exec`, `curl -o`, `wget`, ...). The receipt
-  is `gate approve ... edit FILE...` for exactly those files, and the guard spends it. The refusal names the files, so you
-  can copy them. A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt:
+- **write** in it: the edit tools, also `apply_patch` in Codex, and shell commands that change a path inside it
+  (redirections, `rm`, `mv`, `cp` into it, `sed -i`, `patch`, `tee`, `touch`, `dd of=`, `find -delete`, `find -exec`,
+  `curl -o`, `wget`, ...). The receipt is `gate approve ... edit FILE...` for exactly those files, and the guard spends it.
+  The refusal names the files, so you can copy them. A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt:
   the agent has to name each file;
 - **commit** or **push**: the guard only checks that an unspent, unexpired receipt for that branch and HEAD exists. The
   Git hooks spend it, so the guard never uses it up first (a short window remains between the check and the hook);
 - **change something on the forge, or publish**: `gate approve ... merge-request --command "gh pr create --title ..."`
   authorizes that exact command once. It covers `gh pr ...` and `glab mr ...` (create, merge, close, edit, ready,
-  comment...), releases, starting a workflow or a pipeline, the settings of the repository (`gh repo edit`, `gh repo
-  delete`), calls that change something through the forge's API (`gh api`, `glab api`, `curl`, `wget`), and sending a
-  package to a registry (`npm publish`, `twine upload`, `cargo publish`, ...). One receipt opens one run, so the same
-  command twice in one call, or inside a loop or `xargs`, is refused.
+  comment...), releases, starting, repeating or stopping a workflow or a pipeline, the settings, secrets and keys of the
+  repository (`gh repo edit`, `gh secret set`, `glab variable set`), calls that change something through the forge's API
+  (`gh api`, `glab api`, `curl`, `wget`), and sending a package to a registry (`npm publish`, `twine upload`, `cargo
+  publish`, ...). A verb that the guard does not know counts as a change. One receipt opens one run, so the same command
+  twice in one call, or inside a loop or `xargs`, is refused.
 
 A wrapper in front of the command, such as `sudo`, `env`, `timeout` or `xargs`, does not hide it. A forge command counts
 for the repository that it names, also when it runs in another folder.
@@ -98,12 +99,17 @@ The forge refuses it when somebody pushed after your review. Before it asks you,
 commit adds to the default branch, from your own clone. It stops when the clone does not have the commit yet: fetch it and
 read it first. A merge through the API works in the same way, with `gh api` or `glab api` and a `sha=SHA` field.
 
+While a pipeline runs, `glab mr merge` turns on auto-merge by itself, and `--auto-merge` says the same. With `--sha`, that
+still merges only the reviewed commit: GitLab drops the auto-merge when somebody pushes. Add `--auto-merge=false` to merge
+now or not at all. `glab mr create --auto-merge` and `git push -o merge_request.auto_merge` name no commit, so no receipt
+opens them.
+
 ### What no receipt opens
 
 Some steps stay with a person, because an agent that runs them would approve its own work:
 
 - approving a request, a waiting deployment or a workflow run, and starting a manual job;
-- merging with `--admin`, which skips the rules, or with `--auto`, which also merges what is pushed later;
+- merging with `--admin`, which skips the rules, or on GitHub with `--auto`, which also merges what is pushed later;
 - changes to history or to the working tree: `git reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`, and
   `gh pr checkout` or `glab mr checkout`.
 
@@ -119,15 +125,26 @@ repository's remote URLs, or the repository is closed to the agent. If a check c
 directory is unreadable, the controls have a mistake), writes stay blocked. The message says why, and names the file and
 the key of a mistake in the controls. A guard that cannot start refuses as well, for example in a folder that was deleted
 or with a Python older than 3.11. So does one that needs more than 7 seconds, because a client waits 10 and then lets the
-call through. Only when the `wayslate` command itself is gone can nothing refuse: Claude Code and Codex then go on without
-the guard. `wayslate hooks status` shows that state.
+call through. In two states nothing can refuse, and Claude Code and Codex go on without the guard: the `wayslate` command
+itself is gone, which `wayslate hooks status` shows, or an installation with pip lost its `__init__.py` or `__main__.py`.
+Then the command of pip fails before any code of Wayslate runs, so reinstall after an upgrade that was cut off. The file
+`wayslate.pyz` does not have this second state.
 
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
-by default all four do. The steps that no receipt opens stay closed in any case.
+by default all four do. It never narrows what another file protects without that key. For `--protect-repo`, your own
+`rules/controls.toml` decides. The steps that no receipt opens stay closed in any case.
 
-The guard reads the text of a command. It cannot look inside another program (`python3 tool.py`, `npm run release`), and an
-unusual spelling can still pass. Keep the operating system's permissions, a smaller token and the rules of the forge as the
-real boundary.
+The guard reads the text of a command, as bash, zsh, `sh`, PowerShell or `cmd` would. When a `cd` can fail or may not run, it
+asks for the file in each folder that is possible. These still pass:
+
+- what another program does by itself (`python3 tool.py`, `npm run release`, `tar`, `watch`);
+- a repository that only a variable names, from another folder (`cd "$DIR"`), and a text that a program sends to a shell
+  (`echo ... | sh`). A `<<EOF` text is read;
+- a function that is called in another folder than the one where it is written, and an unusual spelling;
+- in Codex, what it types into a program that already runs (`write_stdin`), such as a shell that it opened before. Codex asks
+  no hook for that.
+
+Keep the operating system's permissions, a smaller token and the rules of the forge as the real boundary.
 [What stops whom](../../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) compares them.
 
 ## Your own folder is covered too

@@ -32,12 +32,12 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED
 
 ## Protected repositories
 
-With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, change the repository on the forge, or publish a package from the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
+With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, start or stop a run, change the repository on the forge, or publish a package from the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
 
 - **Edits:** the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as `patch -p1`, cannot be approved. The agent has to name each file.
 - **Merges:** the command names the commit you reviewed, as in `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. If somebody pushes after your review, the forge refuses the merge.
 - **One approval, one run:** the same forge command twice in one call, or in a loop, is refused.
-- **Only you:** approving a request, starting a manual job, merging with `--admin` or `--auto`, and commands that rewrite history or the working tree, such as `git reset` or `git rebase`. No approval opens these for an agent.
+- **Only you:** approving a request, starting a manual job, merging with `--admin`, or on GitHub with `--auto`, and commands that rewrite history or the working tree, such as `git reset` or `git rebase`. No approval opens these for an agent.
 
 Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The [guard module](https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents) has the details, and [What stops whom](team-mode.md#what-stops-whom) compares it with the rules of the forge.
 

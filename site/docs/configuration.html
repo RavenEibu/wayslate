@@ -278,7 +278,7 @@ deny_terms = ["internal-budget"]</code></pre>
       <ul>
         <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
         <li><code>protect_repos</code>: absolute paths of <a href="gates.html#sec-protected-repositories">repositories that need your approval</a>.</li>
-        <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do.</li>
+        <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do for the repositories in this file, whatever another file names.</li>
         <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="gates.html">What it finds and misses</a>.</li>
       </ul>
       <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="client-hooks.html">connect the hooks</a>. In a code repository with a <a href="storage-git.html#sec-companion-vs-inline-layout">companion folder</a>, the table of the companion counts, and so does one in the repository's own <code>CONTEXT.toml</code>. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.</p>
