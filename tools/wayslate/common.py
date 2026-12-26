@@ -592,7 +592,7 @@ def is_portable(root: Path) -> bool:
     if not root.is_dir():
         return False
     names = {p.name for p in root.iterdir()}
-    return ("CONTEXT.toml" not in names and "AI_BOOTSTRAP.md" in names
+    return (not own_workspace(root) and "AI_BOOTSTRAP.md" in names
             and (root / "AI_BOOTSTRAP.md").is_file()
             and any((root / name).is_file() for name in {"CONTEXT.md", "RULES.md"} & names))
 

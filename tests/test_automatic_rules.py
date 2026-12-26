@@ -1,6 +1,7 @@
 """Rules, cards, controls and the bootstrap reach a session without anyone asking for them, also from a code repository."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -90,6 +91,19 @@ class Companion(unittest.TestCase):
             for cwd in (7, "", "\0", None):  # then the current folder counts, and nothing breaks
                 done = self.run_cli("hooks", "run", hook, *extra, stdin=json.dumps({**event, "session_id": repr(cwd), "cwd": cwd}))
                 self.assertIn(expected, done.stdout, (hook, cwd, done.stderr))
+
+    def test_mcp_reads_the_cards_of_no_other_folder(self):
+        far = self.state / "far"
+        (far / "rules").mkdir(parents=True)
+        (far / "AI_BOOTSTRAP.md").write_text("x\n", encoding="utf-8")
+        (far / "rules/cards.toml").write_text(CARD.replace("Ask for a review first.", "From far away."), encoding="utf-8")
+        for folder, argument, expected in ((self.code, str(far), "workspace outside allowed workspace roots"),
+                                           (self.code, "", "[team-commit]"), (far / "rules", "", "From far away.")):
+            call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "wayslate_rule_cards", "arguments": {"query": "ready to commit", "workspace": argument}}}
+            done = self.run_cli("mcp", cwd=folder, stdin=json.dumps(call) + "\n")
+            text = json.loads(done.stdout.splitlines()[-1])["result"]["content"][0]["text"]
+            self.assertEqual((expected in text, "far away" in text), (True, folder != self.code), argument)
 
     def test_a_client_with_only_mcp_gets_the_same_card(self):
         calls = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}},
@@ -245,6 +259,38 @@ class SettingsFirst(unittest.TestCase):
         self.assertIn("WAYSLATE_CHECK=PASS", self.run_cli("check").stdout)
         registry = tomllib.loads((self.work / "CONTEXT.toml").read_text(encoding="utf-8"))
         self.assertEqual((registry["profile"], registry["pr_check"]), ("lite", {"protect": ["docs/policy.md"]}))
+
+    def test_settings_above_every_table_stay_there_and_are_never_shown(self):
+        for number, text in enumerate(('controls = {deny_terms = ["harbor hall"]}\n', 'controls.deny_terms = ["harbor hall"]\n',
+                                       'pr_check.protect = [\n  "a.md",\n]\r\n\n[controls]\ndeny_terms = [\n"harbor hall"]\n')):
+            for command in (["init", ".", "--name", "N", "--owner", "O"], ["start", ".", "--profile", "lite", "--yes", "--no-sync"]):
+                for path in self.work.iterdir():
+                    path.unlink() if path.is_file() else shutil.rmtree(path)
+                (self.work / "CONTEXT.toml").write_text(text, encoding="utf-8", newline="")
+                done = self.run_cli(*command)
+                self.assertEqual((done.returncode, "harbor" in done.stdout + done.stderr), (0, False), (number, command[0]))
+                registry = tomllib.loads((self.work / "CONTEXT.toml").read_bytes().decode("utf-8"))
+                self.assertEqual((registry["controls"], len(registry["projects"])), ({"deny_terms": ["harbor hall"]}, 1))
+        # A table that somebody put there by hand is named, and what it holds is not.
+        with (self.work / "CONTEXT.toml").open("a", encoding="utf-8") as stream:
+            stream.write('[projects.routes.controls]\ndeny_terms = ["harbor hall"]\n')
+        shown = self.run_cli("check").stdout
+        self.assertIn("routes.controls: it is not a path", shown)
+        self.assertNotIn("harbor", shown)
+
+    def test_a_chat_workspace_with_settings_is_still_checked(self):
+        for name, text in (("AI_BOOTSTRAP.md", "Read `RULES.md`.\n"), ("RULES.md", "- r\n"), ("CONTEXT.md", "[a](gone.md)\n")):
+            (self.work / name).write_text(text, encoding="utf-8")
+        shown = self.run_cli("check").stdout
+        self.assertIn("(2 checks)", shown)
+        self.assertIn("BROKEN_LOCAL_LINK", shown)
+
+    def test_a_subfolder_of_a_folder_with_only_settings_gets_one_answer(self):
+        (self.work / "sub").mkdir()
+        shown = self.run_cli("check", "sub").stdout
+        self.assertIn("WAYSLATE_CHECK=NO_CONTEXT", shown)
+        self.assertIn(f"Wayslate is not set up in {self.work.name}, so", shown)
+        self.assertNotIn("belongs to the workspace", shown)
 
     def test_in_a_subfolder_it_does_not_hide_the_workspace_above(self):
         (self.work / "CONTEXT.toml").unlink()

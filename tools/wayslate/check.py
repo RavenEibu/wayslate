@@ -48,8 +48,8 @@ def _next_step(repo):
     companion = repo.parent / f"{repo.name}-context"
     if (companion / "CONTEXT.toml").is_file():
         return f"No Wayslate context is connected to this folder yet. {companion.name} is next to it: run `wayslate start .`"
-    return ("Wayslate is not set up in this folder, so only general checks ran. Set it up with `wayslate start .`. "
-            f"If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
+    return (f"Wayslate is not set up in {repo.name}, so only general checks ran. Set it up with `wayslate start .` in that "
+            f"folder. If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
 
 
 def run(args):
@@ -105,7 +105,8 @@ def run(args):
     else:
         print(f"WAYSLATE_CHECK={report['status']} ({len(checks)} checks)")
         if around:
-            print(f"This folder belongs to the workspace {repo}, so that is what was checked")
+            print(f"This folder belongs to the workspace {repo}, so that is what was checked"
+                  if report["status"] != "NO_CONTEXT" else f"Checked {repo}, the folder around this one that has settings")
         for item in checks:
             mark = "OK" if item["ok"] else "FAIL"
             print(f"- {item['script']}: {mark} (exit {item['exit_code']})")

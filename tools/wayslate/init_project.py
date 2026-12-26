@@ -193,6 +193,23 @@ def registry_text(name, owner, language, slug, state, routes, mode="", profile="
         f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in routes.items())
 
 
+def with_settings(registry, settings):
+    """Put a new registry around the settings that a CONTEXT.toml had. They stay as they were written.
+
+    What stands above the first table has to stay above every table, or it would become a part of the last one.
+    """
+    expected = {**tomllib.loads(registry), **tomllib.loads(settings)}
+    lines = settings.splitlines(keepends=True)
+    for top in [0, *(n for n, line in enumerate(lines) if line.lstrip().startswith("[")), len(lines)]:
+        text = "\n".join(filter(None, ("".join(lines[:top]), registry, "".join(lines[top:]))))
+        try:
+            if tomllib.loads(text) == expected:
+                return text
+        except ValueError:
+            pass  # that line is inside a list or a text
+    raise ValueError("cannot add a registry to CONTEXT.toml. Write its settings as tables, such as [controls], and retry")
+
+
 def update_lite_bootstrap(repo, body, state, rules, heading=""):
     """Replace what Wayslate wrote in a Lite bootstrap with body and keep every line a person added."""
     path = repo / "AI_BOOTSTRAP.md"
@@ -319,7 +336,10 @@ def run(args):
     # Prepare the new registry first, so a file that needs a person's attention stops the upgrade before any write.
     new_registry = upgraded_registry(registry.read_bytes().decode("utf-8")) if upgrading else None
     # A CONTEXT.toml with only settings, such as [pr_check], stays below the new registry.
-    settings = registry.read_bytes().removeprefix(b"\xef\xbb\xbf") if registry.is_file() and not own_workspace(repo) else None
+    settings = registry.read_bytes().decode("utf-8-sig") if registry.is_file() and not own_workspace(repo) else None
+    context = registry_text(args.name, args.owner, args.language, slug, state, routes, mode=TEAM_MODE if team else "",
+                            profile=profile)
+    context = context if settings is None else with_settings(context, settings)
     goal = getattr(args, "goal", "")
     existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
     if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and not own_workspace(repo):
@@ -337,8 +357,7 @@ def run(args):
         *([] if lite else [("README.md", README_MD.format(name=args.name, owner=args.owner, state=state))]),
         ("AI_BOOTSTRAP.md", bootstrap),
         *([] if lite and not adapters_spec else adapters),
-        ("CONTEXT.toml", registry_text(args.name, args.owner, args.language, slug, state, routes,
-                                       mode=TEAM_MODE if team else "", profile=profile)),
+        ("CONTEXT.toml", context),
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
         (rules, RULES_MD),
     ]
@@ -352,7 +371,7 @@ def run(args):
         files_to_write.append(EXTRA_ADAPTERS[key])
     for rel, text in files_to_write:
         if rel == "CONTEXT.toml" and settings is not None:
-            replace_text_file(registry, text.encode("utf-8") + b"\n" + settings)
+            replace_text_file(registry, text.encode("utf-8"))
             written.append(rel)
         elif write_new(repo / rel, text):
             written.append(rel)

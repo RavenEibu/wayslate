@@ -632,7 +632,9 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
                 errors.append(
                     f"route target projects.{project_id}.routes.{route_name} is outside the repository: {rel}")
             elif not _nonempty(rel) or not (root / rel).exists():
-                errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
+                # A table that ended up here can hold a private term, so only a path is shown.
+                errors.append(f"missing route target projects.{project_id}.routes.{route_name}: "
+                              f"{rel if isinstance(rel, str) else 'it is not a path'}")
 
     return errors + _claim_topic_aliases(registry, alias_owner)
 

@@ -810,8 +810,16 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         query = str(args.get("query", "")).strip()
         if not query:
             return _text_result("query is required", is_error=True)
-        workspace = advising_workspace(Path(str(args.get("workspace") or ".")).expanduser().resolve())
-        files = [*([workspace / "rules" / "cards.toml"] if workspace else []), home() / "rules" / "cards.toml"]
+        given = str(args.get("workspace") or "").strip()
+        folder = _resolve_allowed_path(given or ".")
+        if given and folder is None:
+            return _text_result("workspace outside allowed workspace roots", is_error=True)
+        workspace = advising_workspace(folder) if folder else None
+        file = workspace / "rules" / "cards.toml" if workspace else None
+        # The workspace can lie above the folder. Then it counts only around the one that this server runs in.
+        if file and not _resolve_allowed_path(str(file)) and not (_working_root() or Path("/")).is_relative_to(workspace):
+            file = None
+        files = [*filter(None, [file]), home() / "rules" / "cards.toml"]
         try:
             text = cards.for_request(query, files)
         except ValueError as exc:
