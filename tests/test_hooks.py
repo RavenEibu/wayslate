@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,8 +15,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import agent_guard, hook_clients, hooks  # noqa: E402
-from tools.wayslate.__main__ import main  # noqa: E402
+from tools.wayslate import common, hook_clients, hooks  # noqa: E402
+from tools.wayslate.__main__ import ANSWER_WITHIN, main  # noqa: E402
 
 CLEAN = {"PATH": os.environ.get("PATH", "")}
 
@@ -237,6 +238,36 @@ class Clients(unittest.TestCase):
         self.assertEqual(self.run_cli("install", "--client", "codex", *relative), 2)
         self.assertFalse((self.base / "codex/hooks.json").exists())
 
+    def test_an_archive_that_kept_its_version_in_the_name_is_known(self):
+        own = self.base / ".claude/settings.json"
+        for name in ("wayslate-0.25.0.pyz", "wayslate (1).pyz"):
+            archive = self.archive.rename(self.base / name)
+            install = ["install", "--client", "claude", "--portable", str(archive), "--yes"]
+            self.assertEqual([self.run_cli(*install), self.run_cli(*install)], [0, 0])
+            self.assertEqual(own.read_text(encoding="utf-8").count("hooks run prompt-cards"), 1, name)
+            with mock.patch.dict(os.environ, self.env, clear=True):
+                self.assertEqual(len(hooks.status("claude", own)["hooks"]), 4)
+            self.assertEqual(self.run_cli("remove", "--client", "claude", "--yes"), 0)
+            self.assertFalse(own.exists(), name)
+            archive.rename(self.archive)
+        # With another name, `status` and `remove` could not find what the install wrote.
+        other = self.archive.rename(self.base / "ws.pyz")
+        self.assertEqual(self.run_cli("install", "--client", "claude", "--portable", str(other), "--yes"), 2)
+        self.assertFalse(own.exists())
+
+    def test_a_client_file_with_an_odd_layout_is_reported_and_stops_nothing_else(self):
+        self.assertEqual(self.install("codex", "--yes"), 0)
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        (self.base / "home/.wayslate-state/journal").mkdir(parents=True)
+        for text in ('{"hooks": [1]}', '{"hooks": 5}', "[]", "{"):
+            (self.base / ".claude/settings.json").write_text(text, encoding="utf-8")
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+                self.assertEqual(self.run_cli("status"), 2, text)
+                self.assertEqual(invoke("journal", "status", env=self.env), 0, text)
+            self.assertIn("claude: unreadable", shown.getvalue())
+            self.assertIn("codex: ", shown.getvalue())
+
     def test_an_install_that_cannot_start_says_so_at_once(self):
         self.env["PATH"] = str(self.base / "nothing here")
         shown = io.StringIO()
@@ -381,13 +412,52 @@ class Startup(unittest.TestCase):
 
     def test_a_guard_that_takes_too_long_refuses_while_the_client_still_waits(self):
         code = ("import sys, time; from unittest import mock; from wayslate import __main__, agent_guard\n"
-                "with mock.patch.multiple(agent_guard, ANSWER_WITHIN=0.1, _reason=lambda args: time.sleep(20)):\n"
-                "    sys.exit(__main__.main())")
+                "__main__.ANSWER_WITHIN = 0.1\n"
+                "with mock.patch.object(agent_guard, '_reason', lambda args: time.sleep(20)):\n    sys.exit(__main__.main())")
         run = self.python(code, *self.GUARD, *self.folders, timeout=15)
         self.assertEqual(run.returncode, 2, run.stderr)
-        self.assertIn("This call takes too long to check. Split it into smaller steps\nThe call did not run", run.stderr)
+        self.assertIn("no answer after 0.1 seconds, so it refuses", run.stderr)
+        self.assertIn("The call did not run. Say so in your reply.", run.stderr)
         # What is left of the client's time is for Python to start.
-        self.assertLessEqual(agent_guard.ANSWER_WITHIN + 3, hooks.DEFINITIONS["tool-guard"]["timeout"])
+        self.assertLessEqual(ANSWER_WITHIN + 3, hooks.DEFINITIONS["tool-guard"]["timeout"])
+
+    def test_the_time_that_the_archive_waits_for_its_files_counts_too(self):
+        # Another process can hold the lock of the extracted files, and the guard then waited past the client's patience.
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        self.env |= {"PYTHONPATH": str(archive), "XDG_CACHE_HOME": str(self.base / "cache")}
+        code = "import sys; from wayslate import __main__; __main__.ANSWER_WITHIN = {}; sys.exit(__main__.main())"
+        self.assertEqual(self.python(code.format(9), "--version").returncode, 0)
+        run = self.python(code.format(9), *self.GUARD, *self.folders)  # extracts them
+        self.assertIn("Unrecognized tool call", run.stderr)
+        with common.locked(next((self.base / "cache/wayslate-zipapp").glob("kit-*.lock"))):
+            run = self.python(code.format(0.5), *self.GUARD, *self.folders, timeout=15)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("no answer after 0.5 seconds", run.stderr)
+
+    def test_a_guard_with_a_missing_file_refuses_wherever_it_starts(self):
+        shutil.copytree(ROOT / "tools", self.base / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+        archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
+        checkout = [str(self.base / "tools/bin/wayslate")]
+        for name in ("common.py", "_version.py", "agent_guard.py", "__main__.py"):
+            with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
+                for item in whole.infolist():
+                    if item.filename != f"wayslate/{name}":
+                        damaged.writestr(item, whole.read(item))
+            (self.base / "tools/wayslate" / name).rename(self.base / name)
+            # Without __main__.py, `python -m` cannot even start, and Python itself decides the code.
+            for start in (checkout, [str(cut)], *([["-m", "tools.wayslate"]] if name != "__main__.py" else [])):
+                run = subprocess.run([sys.executable, *start, *self.GUARD, *self.folders], input="{}", env=self.env, cwd=self.base,
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 2, (name, start, run.stderr))
+                self.assertIn("the guard could not start", run.stderr)
+            (self.base / name).rename(self.base / "tools/wayslate" / name)
+
+    @unittest.skipUnless(os.path.exists("/dev/full"), "needs a stream that cannot be written")
+    def test_a_guard_that_nobody_listens_to_still_refuses(self):
+        with open("/dev/full", "w") as full:  # Python ends with 120 when it cannot write its last words
+            run = subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), *self.GUARD, *self.folders], input="{}",
+                                 env=self.env, stdout=subprocess.DEVNULL, stderr=full, text=True)
+        self.assertEqual(run.returncode, 2)
 
     def test_a_python_that_is_too_old_says_so_and_does_not_open_the_guard(self):
         old = f"import sys; sys.version_info = (3, 9, 6); exec({build_zipapp.ENTRY!r})"
@@ -412,8 +482,23 @@ class Startup(unittest.TestCase):
         run = self.python(main, "hooks", "install", *client, "--portable", str(archive), "--python", sys.executable, "--yes")
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("claude: connected", self.python(main, "hooks", "status", *client).stdout)
-        config.write_text(config.read_text(encoding="utf-8").replace(sys.executable, str(old)), encoding="utf-8")
-        self.assertIn("claude: installed-but-launcher-missing", self.python(main, "hooks", "status", *client).stdout)
+        # Status knows an old one by its name, and runs nothing that the file names.
+        written = config.read_text(encoding="utf-8")
+        ran = self.base / "ran"
+        old.write_text(f"#!/bin/sh\ntouch '{ran}'\n", encoding="utf-8")
+        for name, state in (("python3", "connected"), ("python3.9", "installed-but-launcher-missing"),
+                            ("python3.11", "connected")):
+            named = self.base / "bin" / name
+            if name != "python3":
+                shutil.copy(old, named)
+            (self.base / "link").unlink(missing_ok=True)
+            (self.base / "link").symlink_to(named)
+            config.write_text(written.replace(sys.executable, str(self.base / "link")), encoding="utf-8")
+            self.assertIn(f"claude: {state}", self.python(main, "hooks", "status", *client).stdout, name)
+        self.python(main, "doctor", str(self.base), "--home")
+        (self.base / "home/.wayslate-state/journal").mkdir(parents=True)
+        self.python(main, "journal", "status")
+        self.assertFalse(ran.exists())
 
     def test_a_hook_loads_only_its_own_command(self):
         code = ("import sys; from wayslate.__main__ import main; code = main()\n"

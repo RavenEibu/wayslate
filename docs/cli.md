@@ -588,7 +588,7 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
   there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
   as you wrote it. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
-  *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated* or *connected* and whether the launcher is
+  *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated*, *unreadable* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
   *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
   and every text for the model in Gemini CLI. Run `hooks install` again with the same options, and approve the hook in Codex.

@@ -7,7 +7,6 @@ installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs
 import copy
 from contextlib import redirect_stdout
 import difflib
-from functools import lru_cache
 import io
 import json
 import os
@@ -38,7 +37,9 @@ DEFINITIONS = {
     "draft-review": {"event": "stop", "match": None, "needs": (), "timeout": 15, "client_args": ("format",),
                      "fixed_args": ("--mode", "block")},
 }
-OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:\.pyz)?|__main__\.py)[\"']?\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)")
+# A command that Wayslate wrote. The archive can carry its version, or the number that a browser adds to a second download.
+OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:[^/\\\"'\n]*\.pyz)?|__main__\.py)[\"']?"
+                   r"\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)", re.IGNORECASE)
 
 
 class HookError(ValueError):
@@ -360,8 +361,11 @@ def run_install(args):
     words = launcher(_archive(args), args.python)
     found = shutil.which(words[0]) if len(words) > 1 else None
     if found and not _runs_wayslate(found):
-        raise HookError(f"`{words[0]}` on this computer is not Python 3.11 or newer, so no hook would run. Add --python with "
-                        f"the path of a newer one, such as {sys.executable}")
+        raise HookError(f"`{words[0]}` on this computer is not Python 3.11 or newer, so no hook would run. Add --python "
+                        f"with the path of a newer one, such as {sys.executable}")
+    if owner(subprocess_quote([*words, "hooks", "run", "prompt-cards"])) is None:
+        raise HookError(f"`hooks status` and `hooks remove` know these hooks by the name of the archive. Rename {words[-1]} so "
+                        "that it starts with `wayslate`")
     options = _options(args)
     # Without --only, install every hook whose inputs were given (the tool guard needs --root and --state).
     identifiers = list(args.only or [name for name, d in DEFINITIONS.items() if all(options.get(n) for n in d["needs"])])
@@ -378,8 +382,8 @@ def run_install(args):
         identifiers = [i for i in identifiers if i not in absent]
     code = _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
     if not code and not args.dry_run and status(args.client, _target(args))["state"] != "connected":
-        print(f"warning: these hooks do not run yet, because `{subprocess_quote(words)}` does not start here. Make that command "
-              "work, or install again with --portable PATH", file=sys.stderr)
+        print(f"warning: these hooks do not run yet, because `{subprocess_quote(words)}` does not start here. Make that "
+              "command work, or install again with --portable PATH", file=sys.stderr)
     return code
 
 
@@ -387,9 +391,11 @@ def run_remove(args):
     return _apply(args, strip_owned)
 
 
-@lru_cache(maxsize=None)
 def _runs_wayslate(python):
-    """Whether this interpreter is new enough. An older one fails in every hook, and then a client goes on without them."""
+    """Whether this interpreter is new enough. An older one fails in every hook, and then a client goes on without them.
+
+    It runs the interpreter, so only `hooks install` asks, for the one that the person named.
+    """
     try:
         check = "import sys; raise SystemExit(sys.version_info < (3, 11))"
         return subprocess.run([python, "-c", check], capture_output=True, timeout=20).returncode == 0
@@ -397,18 +403,25 @@ def _runs_wayslate(python):
         return False
 
 
+def _named_too_old(python):
+    """Whether the file behind an interpreter carries a version below 3.11 in its name, such as python3.9."""
+    version = re.search(r"python(\d+)\.(\d+)", Path(python).resolve().name)
+    return version is not None and (int(version[1]), int(version[2])) < (3, 11)
+
+
 def _launcher_state(command, workspace=None):
+    """Return (portable or installed, whether its program is there). It only looks: nothing that a client file names is run."""
     try:
         words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
     except ValueError:
         return "unknown", False
     index = next((i for i, w in enumerate(words) if w == "hooks"), 0)
     head = words[:index]
-    target = next((w for w in head if w.endswith(".pyz")), None)
+    target = next((w for w in head if w.lower().endswith(".pyz")), None)
     if target:
         archive = (workspace or Path.cwd()) / Path(target).expanduser()
         python = shutil.which(head[0])
-        if not archive.is_file() or not python or not _runs_wayslate(python):
+        if not archive.is_file() or not python or _named_too_old(python):
             return "portable", False
         try:
             with zipfile.ZipFile(archive) as app:
@@ -429,8 +442,11 @@ def _ignored(client, name, event, command):
 
 def status(client_name, path, *, workspace=None):
     data, _, _ = load(path) if path.exists() else ({}, None, "")
+    events = data.get("hooks") or {}
+    if not isinstance(events, dict):
+        raise HookError("The client configuration has an unexpected hooks layout")
     found, moved = {}, False
-    for event, groups in (data.get("hooks") or {}).items():
+    for event, groups in events.items():
         for group in groups if isinstance(groups, list) else []:
             for handler in _own_handlers(group):
                 mode, reachable = _launcher_state(handler["command"], workspace)
@@ -445,7 +461,14 @@ def status(client_name, path, *, workspace=None):
 
 def run_status(args):
     names = [args.client] if args.client else list(CLIENTS)
-    reports = [status(n, (args.config or client_path(n)).expanduser()) for n in names]
+    reports, problems = [], []
+    for name in names:
+        path = (args.config or client_path(name)).expanduser()
+        try:
+            reports.append(status(name, path))
+        except (HookError, OSError) as error:  # one file with a mistake does not hide the other clients
+            reports.append({"client": name, "file": str(path), "hooks": {}, "state": "unreadable"})
+            problems.append(f"error: {path}: {error}")
     if args.json:
         print(json.dumps(reports, indent=2))
     else:
@@ -455,7 +478,8 @@ def run_status(args):
             if r["state"] == "installed-but-outdated":
                 print(f"  A hook here gives the model nothing. Run wayslate hooks install --client {r['client']} again, with "
                       "the options you used before. Preview it with --dry-run")
-    return 0
+    print("\n".join(problems), end="\n" if problems else "", file=sys.stderr)
+    return 2 if problems else 0
 
 
 def _guarded(function):
@@ -484,7 +508,7 @@ def register(commands):
     install = actions.add_parser("install", help="add Wayslate hooks to a client's configuration")
     client(install)
     install.add_argument("--only", action="append", choices=sorted(DEFINITIONS))
-    install.add_argument("--portable", help="path to wayslate.pyz. With --config, a relative path stays relative to the project")
+    install.add_argument("--portable", help="path of wayslate.pyz. With --config, a relative path stays relative to the project")
     install.add_argument("--python", help="interpreter to put before the portable path")
     install.add_argument("--root", type=Path)
     install.add_argument("--state", type=Path)

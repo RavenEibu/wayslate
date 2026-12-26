@@ -223,7 +223,7 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
         <li><strong>A merge:</strong> name the full ID of the commit you reviewed, and approve that exact command. See <a href="gates.html#sec-protected-repositories">protected repositories</a>. Merges with <code><span class="nw">--admin</span></code> or <code><span class="nw">--auto</span></code> are always yours to run.</li>
         <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake. The message names the file and the key. Run <code>wayslate rules controls</code> after you fix it.</li>
         <li><strong>A command that names no file,</strong> such as <code>patch <span class="nw">-p</span>1</code> or <code>xargs rm</code>: ask the agent to name each file, so that you can approve exactly those.</li>
-        <li><strong>A call that takes too long to check:</strong> ask the agent to split it into smaller steps.</li>
+        <li><strong>A guard with no answer after 7 seconds:</strong> ask the agent to try again, or to split a long command into smaller steps.</li>
       </ul>
       <h2 id="sec-profile-too-large">PROFILE_TOO_LARGE <a class="anchor" href="#sec-profile-too-large" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>You declared your model's window in <a href="configuration.html#sec-model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>

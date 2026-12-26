@@ -17,10 +17,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # An older Python has to be able to read this much. A client lets a tool call through unless its guard exits with 2.
 ENTRY = '''import sys
+guard = "tool-guard" in sys.argv or "guard" in sys.argv
 if sys.version_info < (3, 11):
     sys.stderr.write("wayslate needs Python 3.11 or newer, and this one is %d.%d\\n" % sys.version_info[:2])
-    raise SystemExit(2 if "tool-guard" in sys.argv or "guard" in sys.argv else 1)
-from wayslate.__main__ import main
+    raise SystemExit(2 if guard else 1)
+try:
+    from wayslate.__main__ import main
+except Exception:
+    if not guard:
+        raise
+    sys.stderr.write("wayslate: the guard could not start, because this file is damaged\\n")
+    raise SystemExit(2)
 raise SystemExit(main())
 '''
 

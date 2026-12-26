@@ -5,6 +5,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from wayslate.__main__ import main
+try:
+    from wayslate.__main__ import main
+except Exception:
+    if "tool-guard" not in sys.argv and "guard" not in sys.argv:
+        raise
+    print("wayslate: the guard could not start, because this checkout is incomplete", file=sys.stderr)
+    sys.exit(2)  # a client lets a tool call through on any other code
 
 sys.exit(main())

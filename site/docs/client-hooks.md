@@ -90,8 +90,9 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | State | Meaning | What to do |
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
-| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a `python3` older than 3.11. Without the command, Claude Code and Codex work on with no guard. Without the file, every prompt is refused. | Restore it, or install again with the right path. `--python` names another Python. |
+| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a Python with an old version in its name, such as `python3.9`. Without the command, Claude Code and Codex work on with no guard. Without the file, every prompt is refused. | Restore it, or install again with the right path. `--python` names another Python. |
 | `installed-but-outdated` | A hook runs, and its text reaches nobody. An install from `0.24.0` or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model. | Install again with the same options, and approve the hook in Codex. |
+| `unreadable` | The settings file is not valid JSON, or its hooks have an unexpected layout. | Fix the file. The message names it. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 
 `wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.
