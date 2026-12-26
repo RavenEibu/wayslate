@@ -213,6 +213,17 @@ class Shell(Base):
         for command in ("pushd {P} && popd && touch b.txt", "cd {P} && git status && cd - && touch b.txt", "(cd {P} && ls); touch b.txt"):
             self.assertIsNone(self.shell(command.replace("{P}", str(self.product))), command)
 
+    def test_git_reads_its_own_options_like_git_does(self):
+        for command, answer in ((f"git --namespace x -C {self.product} push", "push receipt"), ("git commit -m --dry-run", "commit receipt"),
+                                (f"git --config-env a.b=HOME -C {self.product} push", "push receipt"),
+                                ("git commit -m x -- --dry-run", "commit receipt"), ("git commit --dry-run --no-dry-run", "commit receipt"),
+                                ("git diff --output b.txt HEAD", "exactly b.txt"), ("git log -p --output=b.txt", "exactly b.txt"),
+                                ("git grep -O'rm -f' x", "does not name")):
+            self.assertIn(answer, self.shell(command if "-C" in command else f"cd {self.product}; {command}") or "", command)
+        for command in ("git commit --dry-run -m x", "git diff --output-indicator-new=x", "git log --grep x", "git grep -e -O",
+                        f"git diff --output={self.scratch}/b.txt"):
+            self.assertIsNone(self.shell(f"cd {self.product}; {command}"), command)
+
     def test_a_shell_that_gets_loose_words_is_followed(self):
         for command, files in (("eval rm a.txt", "a.txt"), ("eval 'rm a.txt' b.txt", "a.txt, b.txt"), ("eval 'rm a.txt'", "a.txt"),
                                ("cmd /c del /Q a.txt", "a.txt"), ("cmd /d /C del /Q a.txt", "a.txt"),
@@ -383,6 +394,15 @@ class Forge(Base):
         self.refused(self.EXACT, self.product, f"{pinned} --admin=false", "gh pr merge 5 --disable-auto",
                      "gh api repos/team/product/pulls/5/reviews -f event=COMMENT -F body=@notes.md")
         self.refused("changes history or the working tree", self.product, "gh pr checkout 5", "glab mr checkout 5")
+
+    def test_a_push_can_ask_gitlab_for_a_merge_request(self):
+        self.mint("push")
+        self.refused(self.MERGE, self.product, "git push -o merge_request.create -o merge_request.auto_merge origin x",
+                     "git push --push-option=merge_request.merge_when_pipeline_succeeds",
+                     "git -c push.pushOption=merge_request.auto_merge push")
+        self.refused(self.EXACT, self.product, "git push -o merge_request.create origin x")
+        for command in ("git push -o ci.skip origin x", "git -c push.pushOption=ci.skip push", "git -c user.name=x push"):
+            self.assertIsNone(self.ask(self.product, command), command)
 
     def test_what_a_person_does_not_require_passes_in_every_form(self):
         for command in ("for i in 1 2; do gh pr comment 5 -b x; done", "echo 5 | xargs gh pr close", "gh pr merge 5", "npm publish"):

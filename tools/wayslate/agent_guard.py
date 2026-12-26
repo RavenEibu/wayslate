@@ -185,56 +185,24 @@ def _program(word):
 
 def _commit_skips_hooks(words):
     """Whether these words run ``git commit`` with -n, alone or inside a cluster such as -nm."""
-    for start, word in enumerate(words):
-        if _program(word) != "git":
-            continue
-        rest = iter(words[start + 1:])
-        for option in rest:
-            if option in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"):
-                next(rest, None)
-            elif not option.startswith("-"):
-                break
-        else:
-            continue
-        if option.lower() != "commit":
-            continue
-        for argument in rest:
-            if argument == "--":
-                break
-            if argument in ("--message", "--file", "--author", "--date", "--template", "--reuse-message",
-                            "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup"):
-                next(rest, None)
-            elif re.match(r"-[^-]", argument):
-                for position, letter in enumerate(argument[1:], 2):
-                    if letter == "n":
-                        return True
-                    if letter in "mFCct":  # takes a value: the rest of the word, or the next one
-                        if position == len(argument):
-                            next(rest, None)
-                        break
-                    if letter in "uS":  # takes an optional value inside the same word
-                        break
-    return False
+    calls = (_git_call(words[start:]) for start, word in enumerate(words) if _program(word) == "git")
+    return any(call and call[0] == "commit" and ("n", None) in _split_options("git commit", call[1])[0] for call in calls)
 
 
 _POLICY = None  # the project's commit format while decide() runs
 
 
 def _git_call(words):
-    """Return (subcommand, arguments) of the first git command in these words, or None."""
+    """Return (subcommand, its arguments, [(option, value)] before it) of the first git command in these words, or None."""
     for start, word in enumerate(words):
         if _program(word) != "git":
             continue
-        rest = list(words[start + 1:])
-        index = 0
-        while index < len(rest):
-            option = rest[index]
-            if option in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"):
-                index += 2
-            elif option.startswith("-"):
-                index += 1
-            else:
-                return option.lower(), rest[index + 1:]
+        rest, before = iter(words[start + 1:]), []
+        for option in rest:
+            if not option.startswith("-"):
+                return option.lower(), list(rest), before
+            name, given, value = option.partition("=")
+            before.append((name, value if given else next(rest, "") if name in GIT_VALUES else ""))
     return None
 
 
@@ -243,7 +211,7 @@ def _format_problem(words):
     call = _git_call(words)
     if call is None:
         return None
-    sub, arguments = call
+    sub, arguments, _ = call
     try:
         if sub in ("checkout", "switch", "branch"):
             flags = {"checkout": ("-b", "-B"), "switch": ("-c", "-C", "--create", "--force-create"), "branch": ()}[sub]
@@ -295,9 +263,9 @@ OPTION_VALUES = {
     "curl": "ACDEFHKPQTUXYbcdemortuwxyz", "wget": "ABDIOPQRTUXaeilotw",
     "gh": "AFRbt", "glab": "Rm", "api": "FHXfpqt", "npm": "Cw", "pnpm": "CF", "poetry": "CP", "python": "WXcm",
     "sudo": "CDRTUacghprtu", "doas": "Cau", "env": "CPSu", "timeout": "ks", "nice": "n", "xargs": "EIJLPRSadns",
-    "exec": "a", "time": "fo"}
+    "exec": "a", "time": "fo", "git commit": "mFCct", "git push": "o", "git grep": "ABCefm"}
 # Options whose value can only be in the same word, such as the backup suffix of `sed -i.bak`.
-ATTACHED_VALUES = {"sed": "Ii", "perl": "CDFMVdimx", "ruby": "FKTWix", "xargs": "eil"}
+ATTACHED_VALUES = {"sed": "Ii", "perl": "CDFMVdimx", "ruby": "FKTWix", "xargs": "eil", "git commit": "uS", "git grep": "O"}
 LONG_VALUES = {f"--{name}" for name in (
     "target-directory suffix group mode owner strip-program date reference time size iterations random-source from "
     "directory input output strip reject-file fuzz ifdef prefix basename-prefix version-control reject-format "
@@ -314,6 +282,11 @@ SERVICE_VALUES = {f"--{name}" for name in (
     "post-data post-file body-data output dump-header cookie-jar trace trace-ascii etag-save stderr output-dir "
     "output-document output-file append-output directory-prefix "
     "prefix workspace filter registry tag access otp cwd dir directory project").split()}
+# The same for git. The subcommands that only read, such as `diff`, `log` and `blame`, write to the file of `--output`.
+GIT_LONG = {"git push": {"--push-option"}, "git commit": {f"--{name}" for name in (
+    "message file author date template reuse-message reedit-message fixup squash trailer cleanup pathspec-from-file").split()}}
+# Options before the subcommand of git whose value can be the next word.
+GIT_VALUES = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--attr-source"}
 # Options whose value is a file or folder that the command changes.
 CHANGED_SHORT = {"mv": "t", "cp": "t", "ln": "t", "install": "t", "patch": "dor", "curl": "Dco", "wget": "Oao"}
 CHANGED_LONG = ("--target-directory", "--directory", "--output", "--reject-file", "--dump-header", "--cookie-jar",
@@ -395,31 +368,36 @@ def _identity(repo):
     return not repo.remotes or all(text in receipts.git(repo.root, "remote", "-v").decode() for text in repo.remotes)
 
 
-def _git_dirs(words, bases):
-    """Directories a git command runs in: the bases, moved by each -C in order."""
-    dirs, start = list(bases), next((i for i, w in enumerate(words) if _program(w) == "git"), None)
-    if start is None:
-        return dirs
-    rest = words[start + 1:]
-    for i, word in enumerate(rest):
-        if word == "-C" and i + 1 < len(rest):
-            dirs = [(d / _expand(rest[i + 1], d)).resolve() for d in dirs]
-        elif not word.startswith("-") and (i == 0 or rest[i - 1] not in ("-C", "-c", "--git-dir", "--work-tree")):
-            break
-    return dirs
+def _git_dirs(options, bases):
+    """The folders a git command works in: the bases, moved by each -C in order, and the ones that it names in another way."""
+    dirs = list(bases)
+    for name, value in options:
+        if name == "-C":
+            dirs = [(d / _expand(value, d)).resolve() for d in dirs]
+    named = [value for name, value in options if name in ("--git-dir", "--work-tree")]
+    return dirs + [(d / _expand(value, d)).resolve() for value in named for d in dirs]
+
+
+def _git_writes(sub, arguments):
+    """What a git command changes in the folder, although it only reads the repository."""
+    options, _ = _split_options("git " + sub, arguments)
+    shown = ["."] if sub == "grep" and _values(options, "O", "--open-files-in-pager") else []  # it runs a program on them
+    return shown + [value for name, value in options if name == "--output" and value]
 
 
 def _split_options(program, arguments, stop=False):
     """Read arguments as getopt does: ([(option, value or None)], operands). `stop` ends the options at the first operand."""
     takes, attached = OPTION_VALUES.get(program, ""), ATTACHED_VALUES.get(program, "")
-    long_values = SERVICE_VALUES if program in SERVICES else LONG_VALUES
+    git = program.startswith("git ")  # `git commit` and so on. It also takes the first letters of a long option
+    long_values = GIT_LONG.get(program, {"--output"}) if git else SERVICE_VALUES if program in SERVICES else LONG_VALUES
     options, operands, words = [], [], iter(arguments)
     for word in words:
         if word == "--":
             operands += words
         elif word.startswith("--"):
             name, given, value = word.partition("=")
-            options.append((name, value if given else next(words, "") if name in long_values else None))
+            takes_next = name in long_values or git and any(known.startswith(name) for known in long_values)
+            options.append((name, value if given else next(words, "") if takes_next else None))
         elif not word.startswith("-") or word == "-" and not stop:
             operands += [word, *(words if stop else ())]
         else:
@@ -744,18 +722,26 @@ def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
     environment = [word for word in words if re.match(r"[A-Za-z_]\w*=", word)]
     words, fed = _unwrapped(words)
     program, arguments = (_program(words[0]), words[1:]) if words else ("", [])
-    changed = []
+    changed, places = [], bases
     if program == "git":
-        call = _git_call(words)
-        sub = call[0] if call else ""
-        for repo in {r for d in _git_dirs(words, bases) if (r := _repo_of(d))}:
+        sub, arguments, options = _git_call(words) or ("", [], [])
+        places = _git_dirs(options, bases)
+        for repo in {r for d in places if (r := _repo_of(d))}:
             if sub == "commit":
-                if "--dry-run" not in arguments:
+                given = [name for name, value in _split_options("git commit", arguments)[0] if value is None]
+                if "--dry-run" not in given or any(name.startswith("--no-d") for name in given):
                     _NEEDS.append((repo, "commit", None))
             elif sub == "push":
                 _NEEDS.append((repo, "push", None))
+                given = _values(_split_options("git push", arguments)[0], "o", "--push-option")
+                given += [re.sub(r"(?i)^push\.pushoption=", "", value) for name, value in options if name == "-c"]
+                asked = [text for text in given if text.startswith("merge_request.")]  # then GitLab opens a request, or merges
+                if asked:
+                    merges = any(re.search(r"auto_merge|merge_when", text) for text in asked)
+                    _NEEDS.append((repo, "merge-request", None if merges else ["git", *words[1:]]))
             elif sub and sub not in READ_GIT:
                 _NEEDS.append((repo, "refuse", f"`git {sub}` {WORKING_TREE}"))
+        changed = _git_writes(sub, arguments) if sub in READ_GIT else []
     elif program and program not in REMOTE_SHELLS:
         for repo, operation, detail in _forge_needs(words, bases, environment):  # a loop and xargs can run it often
             many = operation == "merge-request" and (again or fed is not None)
@@ -765,7 +751,7 @@ def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
             if (repo := _repo_of(path)):
                 _NEEDS.append((repo, "edit", "."))
-    for name, folders in [*((name, around) for name in outputs), *((name, bases) for name in changed)]:
+    for name, folders in [*((name, around) for name in outputs), *((name, places) for name in changed)]:
         if not name or len(name) > MAX_PATH_TEXT or name.startswith(("<(", ">(")) or name == "/dev/null":
             continue
         if program in ("scp", "rsync") and REMOTE_PATH.match(name):
