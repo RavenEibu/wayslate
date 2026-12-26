@@ -494,10 +494,14 @@ class ServerJourneys(Journey):
                            tool("rules_list"), ("resources/list", {}), flags=["--read-only"])
         self.assertNotIn("wayslate_learn", {item["name"] for item in replies[0]["result"]["tools"]})
         failed, text = self.outcome(replies[1])
-        self.assertTrue(failed and "index build" in text, text)
+        self.assertTrue(failed and "Run `wayslate start .`" in text, text)
         failed, text = self.outcome(replies[2])
         self.assertTrue(failed and "--read-only" in text, text)
         self.assertEqual(tree(self.base), before)
+        self.assertFalse((self.home / ".wayslate-state").exists())
+        self.put(self.home / "rules/core.md", "# Core\n")  # a home that only lacks its index
+        failed, text = self.outcome(self.rpc(tool("ask", question="anything"), flags=["--read-only"])[0])
+        self.assertTrue(failed and "index build" in text, text)
         self.assertFalse((self.home / ".wayslate-state").exists())
 
     def test_09_restricted_servers_answer_without_writing_or_leaking(self):
@@ -638,6 +642,11 @@ class CloudMachineJourney(Journey):
         self.assertIn("WAYSLATE_CHECK=NO_CONTEXT", checked)
         self.assertIn("clone that one first, next to this folder, as shop-context", checked)
         self.assertFalse((clone.parent / "home").exists())
+        # These two keep something in the home folder, and that does not make it one.
+        self.cli("hooks", "install", "--client", "claude", "--config", clone.parent / "client.json", "--yes", cwd=clone)
+        self.cli("journal", "on", "--yes", cwd=clone)
+        self.assertTrue((clone.parent / "home").is_dir())
+        self.assertIn("there is no Wayslate home on this machine yet", self.cli("ask", self.QUESTION, cwd=clone, code=1).stderr)
         started = self.start(clone, "--no-sync")
         self.assertIn("WAYSLATE_CHECK=PASS", started.stdout)
         self.assertIn(f"this creates a new, empty context in {clone.parent / context.name}", started.stderr)

@@ -211,7 +211,7 @@
             </tr>
             <tr role="row" id="sec-check" data-entry="check">
               <th scope="row" role="rowheader"><code>wayslate check</code></th>
-              <td role="cell">Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code. In a folder where Wayslate was never set up it answers <code>NO_CONTEXT</code>, never <code>PASS</code>, and names the next step.<br><code class="cli-example">wayslate check . <span class="nw">--json</span></code></td>
+              <td role="cell">Unified read-only check: manifest, routing, lint, and semantic doctor. Inspect each applicable check and its exit code. From a subfolder it checks the workspace around it. In a folder where Wayslate was never set up it answers <code>NO_CONTEXT</code>, never <code>PASS</code>, and names the next step.<br><code class="cli-example">wayslate check . <span class="nw">--json</span></code></td>
             </tr>
             <tr role="row" id="sec-skills" data-entry="skills">
               <th scope="row" role="rowheader"><code>wayslate skills</code></th>

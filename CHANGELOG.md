@@ -52,8 +52,8 @@ A guard that also covers merging, approving and publishing, a check that waits f
 - **`wayslate index rebuild`:** reads every file again, like `index build`, and first replaces an index file that is damaged. No command could do that before. `ask` and `index` now say that the file is damaged and name this command, instead of `file is not a database`.
 - **Clearer output:** in a pipe, messages keep their order, so an error is the last line. It used to come first, and an AI that read the end of a failed `start` saw what looked like success. Ctrl-C at a question stops with one line instead of a Python traceback, and `wayslate` alone shows the guide.
 - **A machine or repository that was never set up:**
-  - `ask` and `index` stop with "there is no Wayslate home on this machine yet" and the next step. Before, they printed a system error or created an empty home and searched it.
-  - `check` answers `NO_CONTEXT` in a folder where Wayslate was never set up. It said `PASS`, although only general checks had run. The exit code is still 0.
+  - `ask` and `index` stop with "there is no Wayslate home on this machine yet" and the next step, also when only `journal on` or `hooks install` made the folder. Before, they printed a system error or created an empty home and searched it.
+  - `check` answers `NO_CONTEXT` when neither the folder nor one around it has a context. It said `PASS`, although only general checks had run. The exit code is still 0. From a subfolder, it now checks the workspace around it and names it.
   - `start` warns when it creates a new, empty `<project>-context`, in case the real one is in another repository.
   - The header of `tools/build_zipapp.py` named two products where nobody had tried the portable file. It now says where it was tried.
 - **Names for how you run Wayslate:** *without commands* is a prompt in a chat. *With commands* is a machine where your AI can run them, on your computer or in the cloud, portable or installed.

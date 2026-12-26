@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .common import (_archive, home, is_portable, kit_root, missing_companion, own_workspace, tools_dir,
                      warn_missing_companion, workspace_root)
+from .standing_rules import nearest_workspace
 
 
 def register(commands):
@@ -56,6 +57,12 @@ def run(args):
     if not repo.is_dir():
         raise ValueError(f"repository is not a directory: {repo}")
     warn_missing_companion(args.repo)
+    around = None
+    if repo != home() and not own_workspace(repo) and not any(
+            (repo / name).is_file() for name in ("AI_BOOTSTRAP.md", "MANIFEST.toml")):
+        found = nearest_workspace(repo)  # `rules` climbs from a subfolder in the same way
+        around = found if found != repo else None
+        repo = found or repo
     bundled_tools = tools_dir()
     checks = []
     if (repo / "MANIFEST.toml").is_file():
@@ -97,6 +104,8 @@ def run(args):
         print(json.dumps(report, indent=2))
     else:
         print(f"WAYSLATE_CHECK={report['status']} ({len(checks)} checks)")
+        if around:
+            print(f"This folder belongs to the workspace {repo}, so that is what was checked")
         for item in checks:
             mark = "OK" if item["ok"] else "FAIL"
             print(f"- {item['script']}: {mark} (exit {item['exit_code']})")

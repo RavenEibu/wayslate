@@ -98,6 +98,23 @@ class ValidatorProcess(Fixture):
         self.cli("init-home")
         self.assertEqual(status(self.home)["status"], "PASS")
 
+    def test_a_subfolder_is_checked_with_the_workspace_around_it(self):
+        workspace = self.base / "notes"
+        self.start(workspace)
+        self.write({"notes/Tasks/deep/x.md": "x\n", "notes/RULES.md": "[gone](missing.md)\n"})
+        for folder in (workspace, workspace / "Tasks/deep"):
+            report = json.loads(self.cli("check", folder, "--json").stdout)
+            self.assertEqual((report["repo"], report["status"]), (str(workspace), "PASS"))
+            self.assertIn("missing.md", " ".join(item["stdout"] for item in report["checks"]))
+        shown = self.cli("check", workspace / "Tasks/deep").stdout
+        self.assertIn(f"This folder belongs to the workspace {workspace}, so that is what was checked", shown)
+        self.write({"notes/Tasks/deep/CONTEXT.toml": '[pr_check]\nprotect = ["x.md"]\n'})  # settings are no workspace
+        self.assertEqual(self.cli("check", workspace / "Tasks/deep").stdout, shown)
+        # A repository of its own inside it is another project.
+        subprocess.run(["git", "init", "-q", str(workspace / "Tasks/app")], check=True)
+        report = json.loads(self.cli("check", workspace / "Tasks/app", "--json").stdout)
+        self.assertEqual((report["repo"], report["status"]), (str(workspace / "Tasks/app"), "NO_CONTEXT"))
+
     def test_ci_checks_such_a_name_with_the_windows_code_page(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         step = workflow.split("non-Latin file names on Windows", 1)[1].split("- name:", 1)[0]

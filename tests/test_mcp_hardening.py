@@ -101,7 +101,7 @@ class PolicyTests(Fixture):
         self.assertIn("--read-only", self.call("learn", slug="x", note="y")[1])
         error, text = self.call("ask", question="anything")
         self.assertTrue(error)
-        self.assertIn("index build", text)
+        self.assertIn("Run `wayslate start .`", text)
         self.call("ask_check", draft_text="Claim [x].")
         self.call("review_list", inbox=True)
         self.call("rules_list")

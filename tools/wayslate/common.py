@@ -223,9 +223,14 @@ def home():
 
 
 def require_home():
-    """Stop when nothing was set up on this machine. Opening the index would create an empty home and find nothing in it."""
-    if not home().is_dir():
-        named = "WAYSLATE_HOME names a folder that does not exist. " if os.environ.get("WAYSLATE_HOME") else ""
+    """Stop when nothing was set up on this machine. Opening the index would find nothing in an empty home.
+
+    The folder alone says little: `journal on` and `hooks install` create it for themselves.
+    """
+    root = home()
+    if not any((root / name).is_file() for name in ("rules/core.md", "config/knowledge.toml", ".wayslate-state/index.sqlite")):
+        absent = os.environ.get("WAYSLATE_HOME") and not root.is_dir()
+        named = "WAYSLATE_HOME names a folder that does not exist. " if absent else ""
         raise ValueError(f"there is no Wayslate home on this machine yet. {named}Run `wayslate start .` in your project first")
 
 
