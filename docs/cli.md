@@ -655,7 +655,7 @@ result to a Markdown file, and `--json` prints the names of the files without th
   instructions, prompts, agents and skills for an AI inside `.github/`.
 - `rules/`, `skills/` and `deployment.json` at the root.
 - What runs the checks: `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, `.gitlab/` and `CODEOWNERS`.
-- The file or folder behind a rule file that is a link.
+- What a rule file leads to when it is a link: every link and folder on the way, and the text at the end.
 
 Your project can add paths in its `CONTEXT.toml`. No key takes one off:
 
@@ -719,7 +719,8 @@ itself.
    people you name can press the button.
 
 When a merge request changes a rule file, its pipeline waits at `wayslate-approve`. Read the lines in the log of
-`wayslate-scan` and press play. After you change `[pr_check]`, print the file again. Merge requests from a fork are not
+`wayslate-scan` and press play. After you change `[pr_check]`, print the file again. GitLab takes at most 50 paths there, and
+35 are the ones of Wayslate. With more, the command stops and says so, so name a folder and not each of its files. Merge requests from a fork are not
 covered, because their pipeline runs in the fork, with the settings of the fork. Push such a change to a branch of your
 project first.
 

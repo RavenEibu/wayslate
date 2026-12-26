@@ -16,7 +16,7 @@ import unicodedata
 
 from ._version import __version__
 from .agent_guard import _fold
-from .common import clean_git_env, kit_root
+from .common import clean_git_env, git_root, kit_root
 from .hook_clients import MARKERS
 
 _SETTINGS = [name for marker in MARKERS.values() for name in marker.get("settings", ()) if name != ".git"]
@@ -29,6 +29,7 @@ FOLDERS = ("/rules", "/skills", ".agents", "/.gitlab",
            *(name for name in _SETTINGS if not posixpath.splitext(name)[1]))
 FORGES = ("github", "gitlab")
 MAX_FILES, MAX_LINES, MAX_WIDTH = 100, 400, 500
+GITLAB_PATHS = 50  # in one `rules:changes`
 # Characters that show nothing and are not in Unicode's control and format categories.
 _BLANK = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2028\u2029\u2800\u3164\ufe00-\ufe0f\uffa0"
                     "\U000e0100-\U000e01ef]")
@@ -81,15 +82,37 @@ def project_globs(text):
 
 
 def _link_targets(repo, base, patterns):
-    """What a rule file points to when it is a link: that text is the rule."""
-    targets = []
+    """What a rule file reaches when it is a link: that text is the rule. Every step on the way counts, whether a file, a
+    folder or one more link, because a change of any of them changes the rule."""
+    links = {}  # path -> the object that holds its target
     for entry in _git(repo, "ls-tree", "-r", "-z", base).split(b"\0"):
         meta, _, raw = entry.partition(b"\t")
-        path = raw.decode("utf-8", "surrogateescape")
-        if meta.startswith(b"120000 ") and any(p.fullmatch(_fold(path)) for p in patterns):
-            target = _git(repo, "cat-file", "blob", meta.split()[2].decode()).decode("utf-8", "surrogateescape")
-            targets.append(posixpath.normpath(posixpath.join(posixpath.dirname(path), target)))
-    return [re.compile(re.escape(_fold(target)) + "(?:/.*)?", re.S) for target in targets if not target.startswith(("/", ".."))]
+        if meta.startswith(b"120000 "):
+            links[_fold(raw.decode("utf-8", "surrogateescape"))] = meta.split()[2].decode()
+
+    def follow(path):
+        """Yield each place behind a path, until it is no link, leaves the repository or comes back to where it was."""
+        seen = set()
+        while path not in seen:
+            seen.add(path)
+            parts = path.split("/")
+            link = next((name for end in range(1, len(parts) + 1) if (name := "/".join(parts[:end])) in links), None)
+            if link is None:
+                return
+            yield link  # it can be a folder on the way
+            target = _fold(_git(repo, "cat-file", "blob", links[link]).decode("utf-8", "surrogateescape"))
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(link), target, *path[len(link):].strip("/").split("/")))
+            if path.startswith(("/", "..")):
+                return
+            yield path
+
+    found, followed = [], set()
+    # A folder behind one link can hold more of them.
+    while new := {path for path in links if path not in followed and any(p.fullmatch(path) for p in (*patterns, *found))}:
+        followed |= new
+        found += [re.compile(".*" if place == "." else re.escape(place) + "(?:/.*)?", re.S)
+                  for path in sorted(new) for place in follow(path)]
+    return found
 
 
 def policy(repo, base):
@@ -212,18 +235,32 @@ def workflow(forge, extra=()):
     """The example file of a forge, with this release and, for GitLab, the paths that show the button."""
     listed = [("" if "/" in name.rstrip("/") else "**/") + name.strip("/") for name in FILES]
     listed += [("" if "/" in name else "**/") + name.strip("/") + "/**/*" for name in FOLDERS]
+    own = len(listed)
     for glob in extra:
-        place = ("" if "/" in glob.rstrip("/") else "**/") + glob.strip("/")
+        # The forge gives these signs a meaning that they do not have here.
+        place = ("" if "/" in glob.rstrip("/") else "**/") + re.sub(r"([\[\]{}])", r"\\\1", glob.strip("/"))
         folder = place.endswith("/**")
         listed += [place + "/*"] if folder else [place] if posixpath.splitext(place)[1] else [place, place + "/**/*"]
-    paths = "\n".join(f'  - "{path}"' for path in dict.fromkeys(listed))
+    listed = list(dict.fromkeys(listed))
+    if forge == "gitlab" and len(listed) > GITLAB_PATHS:
+        raise ValueError(f"GitLab takes at most {GITLAB_PATHS} paths, and this list has {len(listed)}: {own} of Wayslate and "
+                         f"{len(listed) - own} for your [pr_check]. Name a whole folder once, as `docs/rules/**`, and not "
+                         "each file in it")
+    paths = "\n".join(f"  - {_yaml(path)}" for path in listed)
     text = (kit_root() / "templates" / "pr-check" / f"{forge}.yml").read_text(encoding="utf-8")
     return text.replace("{{VERSION}}", __version__).replace("{{PATHS}}", paths)
 
 
+def _yaml(text):
+    """A YAML string that holds exactly this text."""
+    return '"' + "".join(f"\\{char}" if char in '"\\' else char if char.isprintable() else f"\\U{ord(char):08x}"
+                         for char in text) + '"'
+
+
 def run(args):
     try:
-        return _run(args, args.repo.expanduser().resolve())
+        repo = args.repo.expanduser().resolve()
+        return _run(args, git_root(repo) or repo)  # from a subfolder, Git would list only what is in it
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
