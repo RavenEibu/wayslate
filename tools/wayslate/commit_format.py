@@ -5,9 +5,8 @@ project cannot write a pattern that runs away: one_of, word, ticket or text (at 
 """
 from pathlib import Path
 import re
-import subprocess
 
-from .common import read_toml
+from .common import companion_for, git_root, read_toml, require_working_companion
 
 KINDS = {"word": r"[a-z0-9][a-z0-9._-]*", "ticket": r"[A-Z][A-Z0-9]+-[0-9]+"}
 CASES = ("any", "lower", "capital")
@@ -120,13 +119,14 @@ def load(path):
 
 
 def discover(directory=None):
-    try:
-        top = subprocess.check_output(["git", "-C", str(directory or "."), "rev-parse", "--show-toplevel"],
-                                      text=True, stderr=subprocess.DEVNULL).strip()
-    except (OSError, subprocess.CalledProcessError):
+    """The format of a repository, from its own CONTEXT.toml or from the one of its companion."""
+    top = git_root(directory or Path.cwd())
+    if top is None:
         return None
-    candidate = Path(top) / "CONTEXT.toml"
-    return load(candidate) if candidate.is_file() else None
+    require_working_companion(top)
+    folders = [top, *(companion_for(top) or ())[1:]]
+    files = [folder / "CONTEXT.toml" for folder in folders if (folder / "CONTEXT.toml").is_file()]
+    return next((policy for path in files if (policy := load(path)) is not None), None)
 
 
 def _field_problems(policy, values):

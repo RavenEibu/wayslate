@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 from tests._env import isolated_env
@@ -98,6 +99,156 @@ class Companion(unittest.TestCase):
             self.assertIn("## Core rules", done.stdout)
         finally:
             moved.rename(self.context)
+
+    def reply(self, text):
+        event = {"session_id": "s", "stop_hook_active": False, "last_assistant_message": text, "cwd": str(self.code)}
+        return self.run_cli("hooks", "run", "draft-review", "--format", "claude", stdin=json.dumps(event))
+
+    def test_nothing_that_protects_switches_off_when_the_context_folder_is_gone(self):
+        gone, note = "context folder registered for", self.state / "gone.txt"
+        note.write_text("the moonlight project\n", encoding="utf-8")
+        self.assertEqual(self.run_cli("journal", "on", "--yes").returncode, 0)
+        self.addCleanup(self.run_cli, "journal", "off", "--yes")
+        moved = self.context.with_name("moved")
+        self.context.rename(moved)
+        self.addCleanup(moved.rename, self.context)
+        refused = self.guard("Write", self.code / "src" / "a.js")
+        self.assertEqual((refused.returncode, gone in refused.stderr), (2, True))
+        self.assertIn("so only reads pass", refused.stderr)
+        self.assertEqual(self.guard("Read", self.code / "src" / "a.js").returncode, 0)
+        self.assertIn(gone, json.loads(self.reply("notes on the Moonlight Project").stdout)["reason"])
+        for argv in (("rules", "scan-output", "--text", str(note)), ("rules", "scan-output", "--if-enabled", "--text", str(note)),
+                     ("rules", "controls")):
+            done = self.run_cli(*argv)
+            self.assertEqual((done.returncode, done.stdout, gone in done.stderr), (2, "", True), argv)
+        # The words that the folder calls private are unknown now, so the journal keeps none.
+        self.run_cli("hooks", "run", "prompt-cards", stdin=json.dumps(
+            {"session_id": "gone", "prompt": "the moonlight project", "cwd": str(self.code)}))
+        shown = json.loads(self.run_cli("journal", "show", "--open", "--json").stdout)
+        self.assertEqual([row["text"] for row in shown], [None])
+        self.assertIn("COMPANION_MISSING", self.run_cli("doctor", str(self.code)).stdout)
+        self.assertIn("companions.toml", refused.stderr)  # where to take it off the list
+
+    def settings(self, text):
+        path = self.code / "CONTEXT.toml"
+        path.write_text(text, encoding="utf-8")
+        self.addCleanup(path.unlink, missing_ok=True)
+
+    def test_settings_in_the_code_repository_do_not_cut_it_off_from_its_context(self):
+        for text in ('[pr_check]\nprotect = ["docs/policy.md"]\n', 'version = 1\n[pr_check]\nprotect = ["docs/policy.md"]\n',
+                     '[controls]\ndeny_terms = ["harbor hall"]\n'):
+            self.settings(text)
+            self.assertIn("- Prices are in euros.", self.run_cli("rules", "reload", "--limit", "9000").stdout, text)
+            self.assertIn("WAYSLATE_CHECK=PASS", self.run_cli("check").stdout, text)
+            self.assertEqual(self.guard("Write", self.code / "src" / "a.js").returncode, 2, text)
+            self.assertEqual(self.run_cli("rules", "review-draft", stdin="the Moonlight Project").returncode, 1, text)
+        # Both tables of controls count, and a mistake in either opens nothing.
+        self.assertEqual(self.run_cli("rules", "review-draft", stdin="in the harbor hall").returncode, 1)
+        self.settings("[controls\n")
+        self.assertIn("Cannot read CONTEXT.toml", self.guard("Write", self.context / "x.md").stderr)
+        # A list of projects makes it a workspace of its own.
+        self.settings('[[projects]]\nid = "app"\ncontext = "CONTEXT.md"\n')
+        self.assertNotIn("- Prices are in euros.", self.run_cli("rules", "reload", "--limit", "9000").stdout)
+
+    def test_a_linked_worktree_with_those_settings_keeps_the_context_too(self):
+        def git(*argv):
+            subprocess.run(["git", "-C", str(self.code), *argv], check=True, env=self.env, capture_output=True)
+
+        git("checkout", "-qb", "settings")
+        self.settings('[pr_check]\nprotect = ["docs/policy.md"]\n')
+        git("add", "CONTEXT.toml")
+        git("commit", "-qm", "settings")
+        tree = self.code.with_name("tree")
+        git("worktree", "add", "-q", "--detach", str(tree))
+        self.addCleanup(git, "worktree", "remove", "--force", str(tree))
+        self.assertIn("- Prices are in euros.", self.run_cli("rules", "reload", "--limit", "9000", cwd=tree).stdout)
+
+    def test_rules_reload_finds_the_context_of_a_folder_that_is_named(self):
+        for folder in (self.code, self.code / "src", self.context):
+            done = self.run_cli("rules", "reload", "--workspace", str(folder), "--limit", "9000", cwd=self.state)
+            self.assertIn("- Prices are in euros.", done.stdout, folder)
+        done = self.run_cli("rules", "reload", "--workspace", str(self.code / "nowhere"))
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+
+    def test_the_context_folder_can_hold_the_commit_format_and_the_paths_of_pr_check(self):
+        registry, message = self.context / "CONTEXT.toml", self.state / "message"
+        before = registry.read_bytes()
+        self.addCleanup(registry.write_bytes, before)
+        table = '[commit_format]\ncommit = "{type}: {text}"\n[commit_format.fields]\ntype = { one_of = ["%s"] }\ntext = { kind = "text" }\n'
+        registry.write_bytes(before + ("\n" + table % "feat" + '\n[pr_check]\nprotect = ["docs/policy.md"]\n').encode())
+        for subject, code in (("feat: add prices", 0), ("add prices", 1)):
+            message.write_text(subject + "\n", encoding="utf-8")
+            self.assertEqual(self.run_cli("gate", "message", str(message)).returncode, code, subject)
+        self.settings(table % "docs")  # the repository's own table wins
+        self.assertEqual(self.run_cli("gate", "message", str(message)).returncode, 1)
+        message.write_text("docs: add prices\n", encoding="utf-8")
+        self.assertEqual(self.run_cli("gate", "message", str(message)).returncode, 0)
+
+        def commit(text):
+            (self.code / "docs").mkdir(exist_ok=True)
+            (self.code / "docs/policy.md").write_text(text, encoding="utf-8")
+            for argv in (("add", "docs"), ("commit", "-qm", "policy")):
+                subprocess.run(["git", "-C", str(self.code), *argv], check=True, env=self.env, capture_output=True)
+
+        commit("one\n")
+        commit("two\n")
+        done = self.run_cli("pr-check", "--base", "HEAD~1")
+        self.assertEqual((done.returncode, "- docs/policy.md" in done.stdout), (1, True))
+        printed = self.run_cli("pr-check", "--workflow", "github")
+        self.assertEqual(printed.returncode, 0)
+        self.assertIn("the forge does not see the companion folder, so its [pr_check] does not count there: docs/policy.md", printed.stderr)
+        self.settings('[pr_check]\nprotect = ["docs/policy.md"]\n')
+        self.assertEqual(self.run_cli("pr-check", "--workflow", "github").stderr, "")
+        registry.write_bytes(before + b"\n[pr_check]\nprotct = 1\n")
+        self.assertIn("because CONTEXT.toml of the companion folder has a mistake", self.run_cli("pr-check", "--base", "HEAD~1").stdout)
+
+
+class SettingsFirst(unittest.TestCase):
+    """A CONTEXT.toml that holds only settings, such as [pr_check], is no workspace yet."""
+
+    def setUp(self):
+        base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.env, self.work = isolated_env(base), base / "work"
+        self.work.mkdir()
+        (self.work / "CONTEXT.toml").write_text('[pr_check]\nprotect = ["docs/policy.md"]\n', encoding="utf-8")
+
+    def run_cli(self, *argv):
+        return subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), *argv], cwd=self.work, env=self.env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+
+    def test_check_does_not_vouch_for_it_and_start_builds_around_it(self):
+        self.assertIn("WAYSLATE_CHECK=NO_CONTEXT", self.run_cli("check").stdout)
+        done = self.run_cli("start", ".", "--profile", "lite", "--yes", "--no-sync")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("WAYSLATE_CHECK=PASS", self.run_cli("check").stdout)
+        registry = tomllib.loads((self.work / "CONTEXT.toml").read_text(encoding="utf-8"))
+        self.assertEqual((registry["profile"], registry["pr_check"]), ("lite", {"protect": ["docs/policy.md"]}))
+
+    def test_in_a_subfolder_it_does_not_hide_the_workspace_above(self):
+        (self.work / "CONTEXT.toml").unlink()
+        self.assertEqual(self.run_cli("start", ".", "--profile", "lite", "--yes", "--no-sync").returncode, 0)
+        with (self.work / "CONTEXT.toml").open("a", encoding="utf-8") as stream:
+            stream.write('\n[controls]\ndeny_terms = ["moonlight project"]\n')
+        (self.work / "RULES.md").write_text("- Prices are in euros.\n", encoding="utf-8")
+        part = self.work / "part"
+        part.mkdir()
+        (part / "CONTEXT.toml").write_text('[controls]\ndeny_terms = ["harbor hall"]\n', encoding="utf-8")
+
+        def here(*argv, text=""):
+            return subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), *argv], cwd=part, env=self.env, input=text,
+                                  capture_output=True, text=True, encoding="utf-8")
+
+        self.assertIn("- Prices are in euros.", here("rules", "reload", "--limit", "9000").stdout)
+        for term in ("the moonlight project", "in the harbor hall"):  # every table on the way counts
+            self.assertEqual(here("rules", "review-draft", text=term).returncode, 1, term)
+
+    def test_a_code_repository_still_gets_a_context_folder_next_to_it(self):
+        (self.work / "package.json").write_text("{}\n", encoding="utf-8")
+        before = (self.work / "CONTEXT.toml").read_bytes()
+        done = self.run_cli("start", ".", "--yes", "--no-sync")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.work.with_name("work-context") / "CONTEXT.toml").is_file())
+        self.assertEqual(((self.work / "CONTEXT.toml").read_bytes(), (self.work / "AI_BOOTSTRAP.md").exists()), (before, False))
 
 
 class Adapters(unittest.TestCase):

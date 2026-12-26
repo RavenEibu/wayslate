@@ -10,8 +10,8 @@ import subprocess
 import sys
 
 from . import floor, rule_blocks
-from .common import (TEAM_MODE, author, commit, companion_for, git, git_root, home, is_link, locked, read_toml,
-                     replace_text_file, require_working_companion, warn_missing_companion, workspace_entries,
+from .common import (TEAM_MODE, author, commit, companion_for, git, git_root, home, is_link, locked, own_workspace,
+                     read_toml, replace_text_file, require_working_companion, warn_missing_companion, workspace_entries,
                      workspace_profile)
 
 from modules.knowledge.secrets import has_secret
@@ -55,26 +55,30 @@ def rules_path(directory, *, writing=False):
 
 
 def nearest_workspace(directory):
-    """Climb to the folder that holds CONTEXT.toml or a portable AI_BOOTSTRAP.md, never past a Git root."""
+    """Climb to the folder that holds CONTEXT.toml or a portable AI_BOOTSTRAP.md, never past a Git root.
+
+    A CONTEXT.toml with only settings, such as [pr_check], does not hide a workspace above it.
+    """
+    settings = None
     for candidate in (directory, *directory.parents):
-        if (candidate / "CONTEXT.toml").is_file() or (candidate / "AI_BOOTSTRAP.md").is_file():
+        if own_workspace(candidate) or (candidate / "AI_BOOTSTRAP.md").is_file():
             return candidate
+        if settings is None and (candidate / "CONTEXT.toml").is_file():
+            settings = candidate
         if (candidate / ".git").exists():
             break
-    return None
-
-
-def active_workspace(directory):
-    """The workspace whose rules, cards and controls apply in a folder: a code repository's companion, or the nearest one."""
-    match = companion_for(directory)
-    return match[1] if match else nearest_workspace(directory)
+    return settings
 
 
 def advising_workspace(directory):
-    """The same, for what only advises: a mistake in the list of companions warns, and never stops a session or a prompt."""
+    """The workspace whose rules and cards apply in a folder: a code repository's companion, or the nearest one.
+
+    What it finds only advises, so a mistake in the list of companions warns, and never stops a session or a prompt.
+    """
     try:
         warn_missing_companion(directory)
-        return active_workspace(directory)
+        match = companion_for(directory)
+        return match[1] if match else nearest_workspace(directory)
     except (OSError, ValueError) as error:
         print(f"warning: {error}", file=sys.stderr)
         return nearest_workspace(directory)

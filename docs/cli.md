@@ -167,9 +167,11 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
-The hooks work there too. In the code repository they hand over the companion's rules and cards and name its `AI_BOOTSTRAP.md`, and the tool guard and the draft review apply the `[controls]` of its `CONTEXT.toml`. Before `0.25.0` they looked only at the code folder. A `[commit_format]` is still read from the code repository itself, or from the file you name with `--policy`.
+The hooks work there too. In the code repository they hand over the companion's rules and cards and name its `AI_BOOTSTRAP.md`, and the tool guard and the draft review apply the `[controls]` of its `CONTEXT.toml`. `gate message`, `gate branch` and `pr-check` read its `[commit_format]` and `[pr_check]`. Before `0.25.0` all of them looked only at the code folder.
 
-If the companion folder was moved or deleted, `ask` and `rules add` stop and explain how to recover, so an answer never comes from other projects by accident. `check` and `rules list` continue with the code folder and print a warning. `ask --shared` still works, because it never uses the companion.
+The code repository can also have a `CONTEXT.toml` of its own that holds only these three tables. A check on the forge needs `[pr_check]` there, because it does not see the companion. The `[controls]` and `[pr_check]` of both files add up, and a `[commit_format]` in the code repository goes first. Such a file does not cut the repository off from its companion. One that lists projects does, because then the code folder is a workspace of its own.
+
+If the companion folder was moved or deleted, `ask` and `rules add` stop and explain how to recover, so an answer never comes from other projects by accident. `check` and `rules list` continue with the code folder and print a warning. Nobody can tell then what the missing folder protects, so nothing that protects switches off: the tool guard lets only reads pass, the draft review holds a reply once with the reason, the journal keeps no text, and `rules scan-output`, `rules controls`, `gate message` and `pr-check` stop. Restore the folder, register another one with `wayslate start CODE --context-repo PATH`, or delete its line in `.wayslate-state/companions.toml` of your Wayslate home. `ask --shared` still works, because it never uses the companion.
 
 New search roots created by `start` are private to your OS login in solo mode and shared with `--mode team`. Existing entries keep their visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
 
@@ -626,7 +628,7 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   `glab mr merge N --sha SHA`. Approvals, manual jobs, `--admin`, `--auto` and history-changing Git stay with a person, and
   no receipt opens them. Reads, scratch folders, clones elsewhere and other machines are not affected. See the
   [guard module](../modules/product-guard/README.md#protected-repositories-receipts-for-agents).
-- Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
+- Commit and branch formats are project data. Add a `[commit_format]` table to the `CONTEXT.toml` of the repository or of its companion
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,
   `text`) and the project never supplies a regular expression. `wayslate gate message FILE`
@@ -657,7 +659,9 @@ result to a Markdown file, and `--json` prints the names of the files without th
 - What runs the checks: `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, `.gitlab/` and `CODEOWNERS`.
 - What a rule file leads to when it is a link: every link and folder on the way, and the text at the end.
 
-Your project can add paths in its `CONTEXT.toml`. No key takes one off:
+Your project can add paths in its `CONTEXT.toml`. No key takes one off. With a [companion folder](#companion-workspaces-for-code-repositories),
+put the table into a `CONTEXT.toml` in the code repository: the forge does not see the companion. On your computer, a table in
+the companion counts as well.
 
 ```toml
 [pr_check]

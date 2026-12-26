@@ -50,12 +50,12 @@ def excerpt(text, directory):
         return None
     line = " ".join(text.split())
     try:
-        listed = controls.effective(directory / "CONTEXT.toml")
+        listed = controls.effective(controls.project_files(directory))
         terms = {*listed["deny_terms"], *(term for terms in listed["audience"].values() for term in terms)}
         for form in (text, line):  # joined into one line, a value that a line break split becomes whole
             if has_secret(form) or outputscan.builtin_hits(form) or terms and drafts.hits(form, terms):
                 return None
-    except ValueError:  # controls with a mistake cannot say which terms are private
+    except ValueError:  # controls with a mistake, or a companion folder that is gone, cannot say which terms are private
         return None
     return line if len(line) <= EXCERPT else line[:EXCERPT - 1] + "\u2026"
 
@@ -88,7 +88,7 @@ def append(directory, state, text, session, where=None):
     """
     now = datetime.now(timezone.utc)
     entry = {"v": 1, "t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "s": state, "at": _revision(where or directory),
-             "text": excerpt(text, directory), "ws": str(directory)}
+             "text": excerpt(text, where or directory), "ws": str(directory)}
     path = folder() / f"{session}.jsonl"
     new = not path.exists()
     if new:

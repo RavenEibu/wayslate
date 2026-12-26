@@ -16,7 +16,7 @@ import unicodedata
 
 from ._version import __version__
 from .agent_guard import _fold
-from .common import clean_git_env, git_root, kit_root
+from .common import clean_git_env, companion_for, git_root, kit_root, require_working_companion
 from .hook_clients import MARKERS
 
 _SETTINGS = [name for marker in MARKERS.values() for name in marker.get("settings", ()) if name != ".git"]
@@ -115,13 +115,27 @@ def _link_targets(repo, base, patterns):
     return found
 
 
+def _of_companion(repo):
+    """The CONTEXT.toml of the companion folder that this computer has for a code repository, or None."""
+    require_working_companion(repo)
+    match = companion_for(repo)
+    path = match[1] / "CONTEXT.toml" if match else None
+    return path.read_bytes() if path and path.is_file() else None
+
+
 def policy(repo, base):
-    """Return (patterns, problem) for a base commit. A table with a mistake makes every file count, so it opens nothing."""
-    raw, problem = _git(repo, "show", f"{base}:CONTEXT.toml", missing=True), ""
-    try:
-        extra = project_globs(raw.decode("utf-8-sig")) if raw is not None else []
-    except ValueError as error:  # also a TOML mistake or a text that is not UTF-8
-        extra, problem = ["**"], f"Every file counts, because CONTEXT.toml at the base has a mistake: {error}"
+    """Return (patterns, problem) for a base commit. A table with a mistake makes every file count, so it opens nothing.
+
+    A companion folder only adds to the list, so the change under review still cannot shorten it.
+    """
+    extra, problem = [], ""
+    for name, raw in (("CONTEXT.toml at the base", _git(repo, "show", f"{base}:CONTEXT.toml", missing=True)),
+                      ("CONTEXT.toml of the companion folder", _of_companion(repo))):
+        try:
+            extra += project_globs(raw.decode("utf-8-sig")) if raw is not None else []
+        except ValueError as error:  # also a TOML mistake or a text that is not UTF-8
+            extra, problem = ["**"], f"Every file counts, because {name} has a mistake: {error}"
+            break
     patterns = [_pattern(glob) for glob in (*FILES, *FOLDERS, *extra)]
     return patterns + _link_targets(repo, base, patterns), problem
 
@@ -271,9 +285,13 @@ def _run(args, repo):
         from .forge_settings import audit
         return audit(repo, args.audit, args.json)
     if args.workflow:
-        registry = repo / "CONTEXT.toml"
+        registry, companion = repo / "CONTEXT.toml", _of_companion(repo)
         extra = project_globs(registry.read_bytes().decode("utf-8-sig")) if registry.is_file() else []
         print(workflow(args.workflow, extra), end="")
+        if only_here := [glob for glob in project_globs((companion or b"").decode("utf-8-sig")) if glob not in extra]:
+            print("warning: the forge does not see the companion folder, so its [pr_check] does not count there: "
+                  f"{', '.join(map(visible, only_here))}. Put that table into a CONTEXT.toml in this repository as well. With "
+                  "only such a table, the repository stays connected to its companion", file=sys.stderr)
         return 0
     if args.reviewed and not args.merged:
         raise ValueError("--reviewed goes with --merged")

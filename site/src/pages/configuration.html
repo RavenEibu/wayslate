@@ -124,7 +124,7 @@ deny_terms = ["internal-budget"]</code></pre>
         <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do.</li>
         <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="#gates">What it finds and misses</a>.</li>
       </ul>
-      <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="#client-hooks">connect the hooks</a>. In a code repository with a companion folder, the project's table is the one in the companion.</p>
+      <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="#client-hooks">connect the hooks</a>. In a code repository with a <a href="#storage-git/companion-vs-inline-layout">companion folder</a>, the table of the companion counts, and so does one in the repository's own <code>CONTEXT.toml</code>. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.</p>
       <p>A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below <code>[controls]</code>: a key above it is an error since <code>0.25.0</code>, because it protected nothing.</p>
       <h3>Commit and branch format</h3>
       <p>Each field has a fixed kind (<code>one_of</code>, <code>word</code>, <code>ticket</code> or <code>text</code>), and square brackets mark an optional part. Check it with <a href="#gates/commit-and-branch-formats"><code>wayslate gate message</code> and <code>gate branch</code></a>.</p>
@@ -142,7 +142,7 @@ summary = { kind = "text" }</code></pre>
       </div>
 
       <h2 data-slug="pr-check">5. <code>[pr_check]</code> (files that count as rules)</h2>
-      <p><a href="#gates/rule-changes-in-a-pull-request"><code>wayslate pr-check</code></a> already knows the rule files of Wayslate and of AI clients, and the files that run your checks. This optional table in <code>CONTEXT.toml</code> adds your own. Nothing takes a file off the list.</p>
+      <p><a href="#gates/rule-changes-in-a-pull-request"><code>wayslate pr-check</code></a> already knows the rule files of Wayslate and of AI clients, and the files that run your checks. This optional table in <code>CONTEXT.toml</code> adds your own. Nothing takes a file off the list. For a check on GitHub or GitLab, the table has to be in the code repository, because the forge does not see a companion folder. A <code>CONTEXT.toml</code> with only such tables does not cut the repository off from its companion.</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[pr_check]

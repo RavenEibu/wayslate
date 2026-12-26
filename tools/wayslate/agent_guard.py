@@ -1170,7 +1170,7 @@ PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
 
 def _repos(args):
     from . import controls
-    merged = controls.effective(getattr(args, "project", None) or controls.project_file())
+    merged = controls.effective(getattr(args, "project", None) or controls.project_files())
     repos = [parse_repo(text) for text in (*merged["protect_repos"], *(getattr(args, "protect_repo", None) or []))]
     return repos, tuple(merged["require_receipt"]) or receipts.OPERATIONS
 
@@ -1189,7 +1189,9 @@ def _reason(args):
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
         repos, required = _repos(args)
     except (OSError, RuntimeError, TypeError, ValueError) as error:
-        return f"The guard's settings cannot be read, so only reads pass. {error}. Ask the operator to fix them"
+        why = str(error)
+        return (f"The guard's settings cannot be read, so only reads pass. {why[:1].upper()}{why[1:]}. Ask the operator to fix "
+                "them")
     return decide(event, args.root, args.state, args.protect, policy, repos, required)
 
 

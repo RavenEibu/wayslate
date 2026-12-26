@@ -136,7 +136,7 @@ deny_terms = ["internal-budget"]
 - `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do.
 - `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. [What it finds and misses](gates.md).
 
-`wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a companion folder, the project's table is the one in the companion.
+`wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a [companion folder](storage-git.md#companion-vs-inline-layout), the table of the companion counts, and so does one in the repository's own `CONTEXT.toml`. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.
 
 A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below `[controls]`: a key above it is an error since `0.25.0`, because it protected nothing.
 
@@ -158,7 +158,7 @@ summary = { kind = "text" }
 
 ## 5. `[pr_check]` (files that count as rules)
 
-[`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) already knows the rule files of Wayslate and of AI clients, and the files that run your checks. This optional table in `CONTEXT.toml` adds your own. Nothing takes a file off the list.
+[`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) already knows the rule files of Wayslate and of AI clients, and the files that run your checks. This optional table in `CONTEXT.toml` adds your own. Nothing takes a file off the list. For a check on GitHub or GitLab, the table has to be in the code repository, because the forge does not see a companion folder. A `CONTEXT.toml` with only such tables does not cut the repository off from its companion.
 
 ```text
 [pr_check]

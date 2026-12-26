@@ -573,7 +573,9 @@ def workspace_entries(root: Path, *, creating=False) -> dict[str, str]:
 
 
 def workspace_profile(root: Path) -> str | None:
-    """Return "lite" or "full" for a registered workspace, or None when there is no readable CONTEXT.toml."""
+    """Return "lite" or "full" for a registered workspace, or None when no readable CONTEXT.toml describes one."""
+    if not own_workspace(root):
+        return None
     try:
         data = read_toml(root / "CONTEXT.toml")
     except (OSError, ValueError):
@@ -639,6 +641,36 @@ def _valid_companion_target(candidate: Path, value: str | None) -> Path | None:
     return None
 
 
+def own_workspace(folder: Path, *, registered=False) -> bool:
+    """Whether the CONTEXT.toml of a folder describes a workspace there.
+
+    A code repository can also have one only for its settings, such as [pr_check]. Then its companion, or a folder above, is
+    still its workspace. With a registered companion, only a list of projects says otherwise.
+    """
+    path = folder / "CONTEXT.toml"
+    try:
+        if not path.is_file():
+            return False
+        data = read_toml(path)
+    except (OSError, ValueError):  # also a folder that this account may not open
+        return not registered
+    if data.get("projects") or data.get("topics"):
+        return True
+    return not registered and not set(data) <= {"pr_check", "commit_format", "controls"}
+
+
+def _worktree_entry(folder: Path, entries: dict[str, str]) -> str | None:
+    """The companion of the main worktree, which a linked Git worktree shares."""
+    if not (folder / ".git").is_file():
+        return None
+    try:
+        found = git(folder, "rev-parse", "--git-common-dir", check=False)
+    except FileNotFoundError:
+        return None
+    main = (folder / os.fsdecode(found.stdout.strip())).resolve()
+    return entries.get(str(main.parent)) if found.returncode == 0 and main.name == ".git" else None
+
+
 def _companion_entry(directory: Path) -> tuple[Path, str, Path | None] | None:
     """Return (code folder, registered value, usable target or None) for the nearest mapping.
 
@@ -651,30 +683,12 @@ def _companion_entry(directory: Path) -> tuple[Path, str, Path | None] | None:
     if not entries:
         return None
     for candidate in (directory, *directory.parents):
-        if (candidate / "CONTEXT.toml").is_file():
+        value = entries.get(str(candidate)) or _worktree_entry(candidate, entries)
+        if own_workspace(candidate, registered=bool(value)):
             break
-        value = entries.get(str(candidate))
         if value:
             return candidate, value, _valid_companion_target(candidate, value)
-        marker = candidate / ".git"
-        if marker.is_file():
-            # Linked Git worktrees may share their main worktree's companion mapping.
-            try:
-                res = git(candidate, "rev-parse", "--git-common-dir", check=False)
-                if res.returncode == 0:
-                    common_dir = Path(os.fsdecode(res.stdout.strip()))
-                    if not common_dir.is_absolute():
-                        common_dir = (candidate / common_dir).resolve()
-                    else:
-                        common_dir = common_dir.resolve()
-                    if common_dir.name == ".git":
-                        value = entries.get(str(common_dir.parent))
-                        if value:
-                            return candidate, value, _valid_companion_target(candidate, value)
-            except FileNotFoundError:
-                pass
-            break
-        if marker.is_dir() or (candidate / "AI_BOOTSTRAP.md").is_file():
+        if (candidate / ".git").exists() or (candidate / "AI_BOOTSTRAP.md").is_file():
             break
     return None
 
@@ -692,7 +706,8 @@ def missing_companion(directory: Path) -> str:
         return ""
     code, value, _ = entry
     return (f"the context folder registered for {code} is missing or no longer valid: {value}. "
-            f'Restore it, or run `wayslate start "{code}" --context-repo PATH` to register another one')
+            f'Restore it, run `wayslate start "{code}" --context-repo PATH` to register another one, or delete its line in '
+            f"{home() / '.wayslate-state/companions.toml'}")
 
 
 def warn_missing_companion(directory: Path) -> None:
@@ -721,7 +736,7 @@ def companion_context_root(directory: Path) -> Path | None:
     for candidate in (directory, *directory.parents):
         if str(candidate) in targets and (candidate / "CONTEXT.toml").is_file() and _registered_context(candidate):
             return candidate
-        if (candidate / "CONTEXT.toml").is_file():
+        if own_workspace(candidate):
             break
     return None
 

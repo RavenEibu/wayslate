@@ -175,7 +175,7 @@ def run(args):
     from .common import home
     from pathlib import Path
     try:
-        project = args.project or controls.project_file()
+        project = args.project or controls.project_files()
         merged = controls.effective(project)
         if args.if_enabled and not merged["scan_output"]:
             return 0

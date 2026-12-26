@@ -7,7 +7,8 @@ from pathlib import Path
 
 from . import floor
 from ._version import __version__
-from .common import TEAM_MODE, is_portable, kit_root, replace_text_file, workspace_entries, workspace_profile
+from .common import (TEAM_MODE, is_portable, kit_root, own_workspace, replace_text_file, workspace_entries,
+                     workspace_profile)
 
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 # Claude Code expands an @import again after it compacts a conversation. A plain mention would be summarized away.
@@ -161,7 +162,7 @@ def require_mode(repo, mode, *, minimal=False):
         raise ValueError(f"{repo} already declares {current} mode in deployment.json, CONTEXT.toml or "
                          f".git/wayslate-team.toml, so --mode {mode} would contradict it. Use --mode {current}, "
                          "or change that file first")
-    if (mode == "team" and not current and (repo / "CONTEXT.toml").is_file()
+    if (mode == "team" and not current and own_workspace(repo)
             and (minimal or (repo / "deployment.json").exists())):
         raise ValueError(f'{repo / "CONTEXT.toml"} already exists and does not declare team mode, so rules would skip '
                          f'team review. Add `mode = "{TEAM_MODE}"` above its first table, then retry')
@@ -317,9 +318,11 @@ def run(args):
     registry = repo / "CONTEXT.toml"
     # Prepare the new registry first, so a file that needs a person's attention stops the upgrade before any write.
     new_registry = upgraded_registry(registry.read_bytes().decode("utf-8")) if upgrading else None
+    # A CONTEXT.toml with only settings, such as [pr_check], stays below the new registry.
+    settings = registry.read_bytes().removeprefix(b"\xef\xbb\xbf") if registry.is_file() and not own_workspace(repo) else None
     goal = getattr(args, "goal", "")
     existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
-    if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and "CONTEXT.toml" not in existing_names:
+    if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and not own_workspace(repo):
         if lite:
             adopt_lite_bootstrap(repo, bootstrap, state, rules)
         else:
@@ -348,7 +351,10 @@ def run(args):
     for key in extra_keys:
         files_to_write.append(EXTRA_ADAPTERS[key])
     for rel, text in files_to_write:
-        if write_new(repo / rel, text):
+        if rel == "CONTEXT.toml" and settings is not None:
+            replace_text_file(registry, text.encode("utf-8") + b"\n" + settings)
+            written.append(rel)
+        elif write_new(repo / rel, text):
             written.append(rel)
     if (team or getattr(args, "full", False)) and not getattr(args, "minimal", False):
         from onboarding import deployment

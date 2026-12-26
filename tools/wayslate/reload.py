@@ -11,8 +11,8 @@ import sys
 
 from . import floor, journal, rule_blocks
 from .cards import for_model, read_event
-from .common import atomic_write, home, workspace_entries, workspace_profile
-from .standing_rules import advising_workspace, rules_path
+from .common import atomic_write, home, warn_missing_companion, workspace_entries, workspace_profile
+from .standing_rules import advising_workspace, project_directory, rules_path
 
 EVENTS = {"start": "session start", "compact": "after compaction"}
 DEFAULT_LIMIT = 2400
@@ -112,7 +112,8 @@ def changes(workspace, root):
         if before != now:
             records[record] = {"folder": str(folder), "files": now}
         if isinstance(before, dict):
-            changed += [f"`{name}`{place}{'' if now[name] else ' (gone)'}" for name in names if before.get(name) != now[name]]
+            changed += [f"`{name}`{place}{'' if now[name] else ' (gone)'}"
+                        for name in names if before.get(name) != now[name]]
     return changed, records
 
 
@@ -147,7 +148,13 @@ def build(event, limit, workspace=None, root=None, changed=()):
 
 
 def run(args):
-    workspace = args.workspace or advising_workspace(Path.cwd())
+    try:
+        if args.workspace:
+            warn_missing_companion(args.workspace)
+        workspace = project_directory(args.workspace) if args.workspace else advising_workspace(Path.cwd())
+    except (OSError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     workspace = workspace.resolve() if workspace else None
     try:
         changed, records = changes(workspace, home()) if args.event == "start" else ((), {})
@@ -173,6 +180,7 @@ def run(args):
 def add_arguments(parser):
     parser.add_argument("--event", choices=sorted(EVENTS), default="start")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="most bytes to print (the client's limit)")
-    parser.add_argument("--workspace", type=Path, help="workspace to read RULES.md from (default: the nearest one)")
+    parser.add_argument("--workspace", type=Path,
+                        help="folder whose workspace to read, or a code repository with a companion (default: the current one)")
     parser.add_argument("--format", choices=("text", "json"), default="text",
                         help="json wraps the text for a client whose hooks may print only JSON")

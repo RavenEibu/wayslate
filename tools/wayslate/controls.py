@@ -96,25 +96,35 @@ def merge(*layers):
     return merged
 
 
-def project_file():
-    """The CONTEXT.toml whose [controls] apply in the current folder: a code repository's companion, or the nearest one."""
-    from .standing_rules import active_workspace
+def project_files(folder=None):
+    """The files whose [controls] apply in a folder: each CONTEXT.toml from there up to its workspace, and the one of the
+    companion that a code repository has.
+
+    It raises ValueError when the registered companion is gone. Nobody knows then what it protects.
+    """
+    from .common import companion_for, own_workspace, require_working_companion
     try:
-        here = Path.cwd()
+        folder = Path(folder or Path.cwd()).expanduser().resolve()
     except FileNotFoundError:
         raise ValueError("The current folder no longer exists") from None
-    workspace = active_workspace(here)
-    return workspace / "CONTEXT.toml" if workspace else None
+    require_working_companion(folder)
+    code, companion = companion_for(folder) or (None, None)
+    found = [companion / "CONTEXT.toml"] if companion else []
+    for candidate in (folder, *folder.parents):
+        if (candidate / "CONTEXT.toml").is_file():
+            found.append(candidate / "CONTEXT.toml")
+        if (candidate == code or own_workspace(candidate) or (candidate / "AI_BOOTSTRAP.md").is_file()
+                or (candidate / ".git").exists()):
+            break
+    return found
 
 
-def effective(project_file=None, home=None):
-    """Return the controls in force for this person in this project."""
+def effective(project=None, home=None):
+    """Return the controls in force for this person in this project: one CONTEXT.toml, or several that add up."""
     from .common import home as wayslate_home
-    layers = []
-    if project_file is not None and Path(project_file).is_file():
-        layers.append(load(project_file))
-    layers.append(load((home or wayslate_home()) / "rules" / "controls.toml"))
-    return merge(*layers)
+    files = project if isinstance(project, list) else [project] if project else []
+    layers = [load(path) for path in files if Path(path).is_file()]
+    return merge(*layers, load((home or wayslate_home()) / "rules" / "controls.toml"))
 
 
 def fingerprint(term):
@@ -131,7 +141,7 @@ def summary(controls):
 
 def run(args):
     try:
-        controls = effective(args.project or project_file())
+        controls = effective(args.project or project_files())
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

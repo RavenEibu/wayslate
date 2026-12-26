@@ -16,7 +16,7 @@ from . import check as check_cmd
 from . import index as index_cmd
 from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
 from .common import (atomic_write, clean_git_env, commit, companion_for, edit_text, git, git_root, home, human,
-                     installed_clients, is_link, locked, providers, read_toml, register_companion)
+                     installed_clients, is_link, locked, own_workspace, providers, read_toml, register_companion)
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -505,7 +505,7 @@ def run(args):
         and repo.parent != repo
         and not repo.name.lower().endswith("-context")
         and not (repo / "AI_BOOTSTRAP.md").is_file()
-        and not (repo / "CONTEXT.toml").is_file()
+        and not own_workspace(repo)
     ):
         suggested = companion_context_path(repo)
         if non_interactive:

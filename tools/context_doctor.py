@@ -34,11 +34,14 @@ except ImportError:  # an isolated copy without the sibling just skips the advic
     profile_fit = None
 
 try:
-    from wayslate.common import workspace_root
+    from wayslate.common import missing_companion, workspace_root
     from wayslate.lang import identities
 except ModuleNotFoundError:
     def workspace_root(directory: Path) -> Path:
         return directory.expanduser().resolve()
+
+    def missing_companion(directory: Path) -> str:
+        return ""
 
     def identities(humans):
         if not isinstance(humans, dict):
@@ -739,6 +742,15 @@ def run(args):
     extra_findings = []
     try:
         target_repo = workspace_root(args.repo)
+        if problem := missing_companion(args.repo):
+            extra_findings.append({
+                "severity": "WARN",
+                "id": "COMPANION_MISSING",
+                "category": "home",
+                "path": "home/.wayslate-state/companions.toml",
+                "message": "The context folder of this repository is gone, so the tool guard refuses all but reads",
+                "evidence": problem,
+            })
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
         target_repo = args.repo.expanduser().resolve()
         extra_findings.append({

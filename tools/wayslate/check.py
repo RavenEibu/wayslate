@@ -8,8 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import (_archive, home, is_portable, kit_root, missing_companion, tools_dir, warn_missing_companion,
-                     workspace_root)
+from .common import (_archive, home, is_portable, kit_root, missing_companion, own_workspace, tools_dir,
+                     warn_missing_companion, workspace_root)
 
 
 def register(commands):
@@ -61,7 +61,7 @@ def run(args):
     if (repo / "MANIFEST.toml").is_file():
         checks.append(_run_tool(bundled_tools / "manifest_check.py", ["--root", str(repo)], repo))
     names = {p.name for p in repo.iterdir()}
-    registered = "CONTEXT.toml" in names
+    registered = own_workspace(repo)
     if registered:
         checks.append(_run_tool(bundled_tools / "route_context.py", ["--root", str(repo), "--check"], repo))
     if registered or is_portable(repo):
@@ -86,7 +86,7 @@ def run(args):
         update_info = None
 
     report = {"repo": str(repo), "status": "PASS" if all_ok else "FAIL", "checks": checks}
-    if all_ok and repo != home() and not names & {"CONTEXT.toml", "AI_BOOTSTRAP.md", "MANIFEST.toml"}:
+    if all_ok and repo != home() and not registered and not names & {"AI_BOOTSTRAP.md", "MANIFEST.toml"}:
         # A PASS would vouch for rules and notes that nobody looked at.
         report["status"] = "NO_CONTEXT"
         if not missing_companion(args.repo):  # that warning has its own next step

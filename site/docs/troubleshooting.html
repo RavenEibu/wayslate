@@ -221,7 +221,7 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       <h2 id="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything <a class="anchor" href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li><strong>A merge:</strong> name the full ID of the commit you reviewed, and approve that exact command. See <a href="gates.html#sec-protected-repositories">protected repositories</a>. Merges with <code><span class="nw">--admin</span></code> or <code><span class="nw">--auto</span></code> are always yours to run.</li>
-        <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake. The message names the file and the key. Run <code>wayslate rules controls</code> after you fix it.</li>
+        <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake, or the context folder of this repository was moved. The message names the file and the key, or the folder. Run <code>wayslate rules controls</code> after you fix it.</li>
         <li><strong>A command that names no file,</strong> such as <code>patch <span class="nw">-p</span>1</code> or <code>xargs rm</code>: ask the agent to name each file, so that you can approve exactly those.</li>
         <li><strong>A guard with no answer after 7 seconds:</strong> ask the agent to try again, or to split a long command into smaller steps.</li>
       </ul>

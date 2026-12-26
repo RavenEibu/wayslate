@@ -142,7 +142,7 @@ def run(args):
     try:
         text, event = _read(args)
         require_layer(args.project, args.audience)
-        terms = terms_for(args.project or controls.project_file(), args.audience)
+        terms = terms_for(args.project or controls.project_files(), args.audience)
         listed = hits(text, terms) if terms else []
         secret = builtin_hits(text)
     except (ValueError, OSError) as error:

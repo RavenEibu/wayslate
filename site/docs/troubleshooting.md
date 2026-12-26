@@ -64,7 +64,7 @@ Open `CONTEXT`, run `git status` and look at the files. They show what was reall
 ## The tool guard refuses a merge, or refuses everything
 
 - **A merge:** name the full ID of the commit you reviewed, and approve that exact command. See [protected repositories](gates.md#protected-repositories). Merges with `--admin` or `--auto` are always yours to run.
-- **Everything except reading:** `controls.toml` or the `[controls]` table of the project has a mistake. The message names the file and the key. Run `wayslate rules controls` after you fix it.
+- **Everything except reading:** `controls.toml` or the `[controls]` table of the project has a mistake, or the context folder of this repository was moved. The message names the file and the key, or the folder. Run `wayslate rules controls` after you fix it.
 - **A command that names no file,** such as `patch -p1` or `xargs rm`: ask the agent to name each file, so that you can approve exactly those.
 - **A guard with no answer after 7 seconds:** ask the agent to try again, or to split a long command into smaller steps.
 
