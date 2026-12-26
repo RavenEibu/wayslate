@@ -38,7 +38,7 @@ This part is for people who build a connector. Every manifest follows `contracts
 | `stat_revision(locator)` | Tells which revision is current (`SHA`, `revisionId`, `ETag`, `sha256`). | A write based on an old revision is refused. |
 | `stage_proposal(proposal)` | Saves a suggested edit or lesson in a place for drafts. | Live files stay as they are until you approve. |
 | `commit_approved(id, rev)` | Applies a change that a person approved, after checking the revision, and reads it back. | It reports only what it could verify (`CLAIM_STRENGTH <= EVIDENCE_STRENGTH`). |
-| `sync_cache(dir)` | Copies read-only exports into `.wayslate-state/` for local FTS5 search. Needs `capabilities.offline_cache: true`. | It removes only the copies it made itself and nobody edited. |
+| `sync_cache(dir)` | Copies read-only exports into `.wayslate-state/`. Then register the copy as a [search root](knowledge.md), and `wayslate ask` finds its text. Needs `capabilities.offline_cache: true`. | It removes only the copies it made itself and nobody edited. |
 
 ## MCP convergence and storage analogues
 

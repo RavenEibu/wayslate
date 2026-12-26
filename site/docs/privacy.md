@@ -15,13 +15,14 @@ HTML page: `privacy.html`
 
 ## 1. Optional private-state adapter (`modules/private-state/`)
 
-Most people can skip this section. The default `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), `modules/private-state/` has three optional parts:
+Most people can skip this section. The default `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), `modules/private-state/` has reference code to start from. No `wayslate` command keeps private state with it.
 
 - `seat-context.schema.json`: the format of one person's private state, a `SeatContext` (JSON Schema, Draft 2020-12).
 - `reconcile.py` (`F-021`): merges changes from several writers. If one started from old data (`STALE_BASE`), changes to different fields merge by themselves, and changes to the same field stop with an explicit `STALE_BASE_CONFLICT`.
-- `acl_gateway.py` (`F-022`): decides who may read what, for any provider, and enforces `CROSS_USER_PRIVATE_ISOLATION`: nobody reads another person's private state.
+- `acl_gateway.py` (`F-022`): a reference for deciding who may read what, for any provider. It shows the rule `CROSS_USER_PRIVATE_ISOLATION`: nobody reads another person's private state. No real access goes through it.
+- `seat_state.py`: a library for the older layout, which no command creates. It also needs the `jsonschema` package.
 
-Each change is written to a log under `seat/wal/` before the state itself, in this order: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.
+`seat_state.py` writes each change to a log under `seat/wal/` before the state itself, in this order: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.
 
 ## 2. Provenance-preserving privacy projection (`wayslate privacy-check`)
 

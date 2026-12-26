@@ -43,6 +43,8 @@ A hook without its data does nothing: no cards file means no cards. The core rul
 
 Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
 
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you.
+
 ```text
 # Shows the exact change and writes nothing
 wayslate hooks install --client claude --dry-run

@@ -50,6 +50,10 @@ What differs is how much each client can do by itself. [Hooks](client-hooks.md) 
 - **Creative & authorial projects:** Writing, music, and design where authorial decisions outrank AI drafts (`EXPERIMENT != ACCEPTED_CANON`).
 - **Software, infrastructure & teams:** Deterministic routing, cooperative branches, privacy projection, local executors, and verified readback.
 
+## How the parts fit
+
+Four layers, from text to code. The **rules** are plain text in `core/`. The **commands**, the [hooks](client-hooks.md) and the [MCP server](mcp-integration.md) are three doors to the same Python code. That code reads and writes **files you own**. The [architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md) has the details for people who change Wayslate or build on it.
+
 ## Team safeguards
 
 Wayslate is the primary generic framework. Work deployments may import reviewed releases internally. Only a rewritten, domain-free mechanism may be proposed back, by explicit human submission. No work content, data, examples, tasks or lessons return.

@@ -43,6 +43,12 @@ wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 
 Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and `Content-Type: application/json` on 415. The server answers each POST directly and has no event stream, so `GET /mcp` returns 405. JSON-RPC batches are accepted.
 
+Three more flags go with `--http`:
+
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403.
+- `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
+- `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
+
 For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. The working directory does not count when it is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start the server in a narrowly scoped directory. The `shared` argument of a search does not limit direct file reads. Use `--shared-only` for that.
 
 ## Limit what the server can do
@@ -50,7 +56,7 @@ For path errors check the server’s working directory. Allowed roots include th
 Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
 
 - `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index build` yourself first. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
-- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It also turns off `wayslate_route`, `wayslate_check`, `wayslate_doctor` and `wayslate_team_status`, because they report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
+- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
 
 ```text
 wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
@@ -100,7 +106,7 @@ Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE
 
 ## Optional terminal client: GenX (`clients/genx/`)
 
-`clients/genx` is an optional terminal client implementing the Generation 10 `PreDisplayController`. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.
+`clients/genx` is a reference client from Generation 10, built around its `PreDisplayController`. It is in no package, so it needs a source checkout, and a POSIX system such as Linux or macOS. It is not developed further. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.
 
 ```text
 # Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex

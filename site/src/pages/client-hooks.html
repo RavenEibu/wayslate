@@ -39,6 +39,7 @@
 
       <h2>Install</h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code>--dry-run</code> works, so that an agent does not connect or disconnect its own hooks.</p>
+      <p>If you moved your Wayslate home, your AI client must start with the same <code>WAYSLATE_HOME</code>. Otherwise the hooks read <code>~/.wayslate</code>, and your rules, cards and protected repositories do not count. The install reminds you.</p>
       <div class="code-block" data-shell>
         <div class="code-head"><span>Preview, install, check</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Shows the exact change and writes nothing

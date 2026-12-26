@@ -97,6 +97,6 @@ Any `PENDING_*` status makes the command exit 1, and the other repositories cont
 
 ## 5. Onboarding & ephemeral cleanup (`onboard`, `preflight`, `clean`)
 
-- `wayslate onboard`: sets up a project in stages that you can stop and resume. It writes a `deployment-v2` file and a plan for the layers `L0-L4`.
+- `wayslate onboard`: sets up a project in stages that you can stop and resume. It writes `deployment.json`, the workspace files and three profiles.
 - `wayslate preflight`: checks that a setup is ready, for one person (`INDIVIDUAL_WORK`) or for a team (`GIT_REVIEWED_TEAM`).
-- `wayslate clean --plan` / `--apply`: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind `rm -rf` on a folder.
+- `wayslate clean --plan` / `--apply`: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind `rm -rf` on a folder. It reads the files from `.wayslate-state/ephemeral.json` in your Wayslate home, and nothing writes that list for you.

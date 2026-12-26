@@ -58,7 +58,7 @@ wayslate goal check
 wayslate goal status
 ```
 
-Configure your provider to invoke `wayslate goal stop-hook --format claude` with its JSON event on stdin. Other formats are `antigravity`, `codex` and `gemini-cli`. Leave `--format` out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with `goal status` before you run `wayslate goal clear`.
+Configure your provider to invoke `wayslate goal stop-hook --format claude` with its JSON event on stdin. Other formats are `antigravity`, `codex` and `gemini-cli`. For Gemini CLI, always name `--format gemini-cli`, because Wayslate cannot tell its event from the one of Claude. For the others, you can leave `--format` out. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with `goal status` before you run `wayslate goal clear`.
 
 Exit codes: `0` when the goal holds, `1` when the check fails, `2` when no goal is set. On failure, `stop-hook` emits `{"decision":"continue"}` for Antigravity, `{"decision":"block"}` for Claude and Codex, or `{"decision":"deny"}` for Gemini CLI.
 

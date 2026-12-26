@@ -34,6 +34,8 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED
 
 With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, start or stop a run, change the repository on the forge, or publish a package from the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
 
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count.
+
 - **Edits:** the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as `patch -p1`, cannot be approved. The agent has to name each file.
 - **Merges:** the command names the commit you reviewed, as in `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. If somebody pushes after your review, the forge refuses the merge.
 - **One approval, one run:** the same forge command twice in one call, or in a loop, is refused.
@@ -56,7 +58,7 @@ The second command prints an example file for GitHub, and `--workflow gitlab` pr
 
 ## Commit and branch formats
 
-Describe the format in the project's [`CONTEXT.toml`](configuration.md#4-model-controls-and-commit_format) and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. `gate message` also refuses AI attribution footers such as “Generated with”.
+Describe the format in the project's [`CONTEXT.toml`](configuration.md#4-model-controls-and-commit_format) and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. Use each field once, and put a character such as `/` or `:` between them: a format with more than three `word` or `text` fields in a row is refused. `gate message` also refuses AI attribution footers such as “Generated with”.
 
 ```text
 wayslate gate message .git/COMMIT_EDITMSG

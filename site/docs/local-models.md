@@ -55,7 +55,7 @@ What the model reads before your question takes space in its window. Plan for at
 | **Lite Web prompt**<br>One text for a chat | 2,355 bytes | 790 | 3,100 tokens |
 | **A new Lite workspace** | 1,500 bytes | 500 | 2,000 tokens |
 | **A new Full workspace**<br>With the core rules of your home | 14,300 bytes | 4,800 | 19,000 tokens |
-| **Full Web prompt**<br>Three files for a chat | 30,053 bytes | 10,000 | 40,100 tokens |
+| **Full Web prompt**<br>Three files for a chat | 30,081 bytes | 10,000 | 40,100 tokens |
 
 Measured on 0.25.0 and counted as `wayslate doctor` does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how `wayslate help` and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:
 

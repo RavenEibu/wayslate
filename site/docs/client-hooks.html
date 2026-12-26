@@ -207,6 +207,7 @@
 
       <h2 id="sec-install">Install <a class="anchor" href="#sec-install" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code><span class="nw">--dry-run</span></code> works, so that an agent does not connect or disconnect its own hooks.</p>
+      <p>If you moved your Wayslate home, your AI client must start with the same <code>WAYSLATE_HOME</code>. Otherwise the hooks read <code>~/.wayslate</code>, and your rules, cards and protected repositories do not count. The install reminds you.</p>
       <div class="code-block" data-shell><div class="code-head"><span>Preview, install, check</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview, install, check">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview, install, check" data-scroller><code><span class="note"># Shows the exact change and writes nothing</span>
 wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--dry-run</span>
 

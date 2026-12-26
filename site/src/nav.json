@@ -370,7 +370,7 @@
         {
           "id": "tools-reference",
           "title": "Tools and safety guards",
-          "lead": "Every Python tool behind Wayslate (`tools/`) and the Git guards for teams (`modules/team/tools/`), with its source and how to run it.",
+          "lead": "The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their source, how to run them and which ones no command uses.",
           "for": "Developers who want to read, run or reuse the code behind a command.",
           "get": "A link to each source file and its entry point."
         },

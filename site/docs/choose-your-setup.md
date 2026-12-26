@@ -84,7 +84,7 @@ Core rule 9 says it in one line: use the lowest layer and model that can do the 
 1. **You decide about the cost.** The assistant asks before it uses a more expensive model.
 1. **Write down what worked.** `wayslate route-log summary --days 14` compares the results you logged, so the next choice rests on them.
 
-The skill [providers](skills-active.md#providers) matches kinds of task to model tiers, [local-model-run](skills-active.md#local-model-run) covers small models, and [the five layers of work](execution-modes.md#five-execution-layers) explain the idea. For scripts, [`wayslate plan`](cli-reference.md) picks the layer from files that describe your policy and your task.
+The skill [providers](skills-active.md#providers) matches kinds of task to model tiers, [local-model-run](skills-active.md#local-model-run) covers small models, and [the five layers of work](execution-modes.md#five-execution-layers) explain the idea. For scripts, [`wayslate plan`](cli-reference.md) picks a layer from files that describe your policy and your task. It has its own names for the layers, from `DIRECT_TOOL` to `REMOTE_ENVIRONMENT`.
 
 ## A team or a company
 

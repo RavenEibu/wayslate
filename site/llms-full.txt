@@ -195,7 +195,7 @@ For: People who installed the command line and want to know what it created. You
 Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer version
 
 ### Tools and safety guards (`docs/tools-reference.md`)
-Every Python tool behind Wayslate (`tools/`) and the Git guards for teams (`modules/team/tools/`), with its source and how to run it.
+The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their source, how to run them and which ones no command uses.
 For: Developers who want to read, run or reuse the code behind a command. You get: A link to each source file and its entry point.
 Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/)
 
@@ -207,7 +207,7 @@ Sections: Validating contracts locally; 1. Core workspace, storage & deployment 
 ### About Wayslate (`docs/about.md`)
 What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
 For: Anyone who wants the reasons behind the design, or the news of this version. You get: The background, the current status, and who to contact.
-Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; Team safeguards; Status and licensing; Support and enterprise contact
+Sections: What local-first, federated and learning mean; The original problem Wayslate solved; No favorite AI, no favorite storage; One framework across every domain; How the parts fit; Team safeguards; Status and licensing; Support and enterprise contact
 
 ### Brand and visual identity (`docs/brand.md`)
 The name, the motto and the three marks, with a square one ready to download: pure monochrome, with classical serif type and sharp editorial geometry.
