@@ -220,6 +220,15 @@ class Shell(Base):
         self.assertIsNone(self.shell(f"scp host:{self.product}/a.txt {self.scratch}/a.txt"))
         self.assertIsNone(self.shell(f"rsync -a host:{self.product}/ {self.scratch}/mirror/"))
 
+    def test_each_repository_keeps_its_own_operations(self):
+        inner = self.product / "inner"
+        subprocess.run(["git", "clone", "-q", str(self.clone), str(inner)], check=True, capture_output=True)
+        repos = [Repo(self.product, required={"edit", "push"}), Repo(self.clone, required={"push"}), Repo(inner, required={"push"})]
+        self.assertIn("edit receipt", self.call("Write", repos=repos, file_path=str(self.product / "a.txt")))
+        self.assertIsNone(self.call("Write", repos=repos, file_path=str(self.clone / "a.txt")))
+        self.assertIn("Protected repository clone: it needs a push", self.shell(f"git -C {self.clone} push", repos=repos))
+        self.assertIn("Protected repository inner: it needs a push", self.shell(f"git -C {inner} push", repos=repos))
+
     def test_a_repository_that_cannot_be_checked_stays_closed(self):
         broken = self.product / ".git"
         broken.rename(self.base / "moved-git")
@@ -295,6 +304,13 @@ class Forge(Base):
         self.refused(self.EXACT, self.product, f"{pinned} --admin=false", "gh pr merge 5 --disable-auto",
                      "gh api repos/team/product/pulls/5/reviews -f event=COMMENT -F body=@notes.md")
         self.refused("changes history or the working tree", self.product, "gh pr checkout 5", "glab mr checkout 5")
+
+    def test_what_a_person_does_not_require_passes_in_every_form(self):
+        for command in ("for i in 1 2; do gh pr comment 5 -b x; done", "echo 5 | xargs gh pr close", "gh pr merge 5", "npm publish"):
+            self.assertIsNone(self.ask(self.product, command, required=("commit", "push")), command)
+        given = {"owner": "team", "repo": "product"}
+        self.assertIsNone(self.call("mcp__github__create_release", required=("commit", "push"), **given))
+        self.assertIn(self.PERSON, self.call("mcp__github__approve_pull_request", required=("commit", "push"), **given))
 
     def test_releases_workflows_api_writes_and_publishing_need_the_exact_command(self):
         self.refused(self.EXACT, self.product, "gh release create v1", "gh workflow run release.yml", "gh workflow disable rules.yml",

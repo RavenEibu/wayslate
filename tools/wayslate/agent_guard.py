@@ -398,8 +398,10 @@ REMOTE_PATH = re.compile(r"^(?:[\w.-]+@)?[\w.-]{2,}:(?!//)")
 
 
 class Repo:
-    def __init__(self, root, remote=None):
-        self.root, self.remote = Path(root).expanduser().resolve(), remote
+    """A repository that needs receipts, for the operations in `required` or, without them, for the ones that decide() gets."""
+
+    def __init__(self, root, remote=None, required=None):
+        self.root, self.remotes, self.required = Path(root).expanduser().resolve(), {remote} - {None}, required
 
     def __eq__(self, other):
         return isinstance(other, Repo) and self.root == other.root
@@ -408,21 +410,22 @@ class Repo:
         return hash(self.root)
 
 
-def parse_repo(text):
+def parse_repo(text, required=None):
     """`PATH` or `PATH=REMOTE`, where REMOTE must appear in one of the repository's remote URLs."""
     path, _, remote = str(text).partition("=")
-    return Repo(path, remote or None)
+    return Repo(path, remote or None, required)
 
 
 def _repo_of(path):
-    return next((repo for repo in _REPOS if _inside(path, repo.root)), None)
+    """The protected repository that holds a path: the inner one, when one lies in another."""
+    return max((repo for repo in _REPOS if _inside(path, repo.root)), key=lambda repo: len(repo.root.parts), default=None)
 
 
 def _identity(repo):
     top = Path(receipts.git(repo.root, "rev-parse", "--show-toplevel").decode().strip()).resolve()
     if top != repo.root:
         return False
-    return repo.remote is None or repo.remote in receipts.git(repo.root, "remote", "-v").decode()
+    return not repo.remotes or all(text in receipts.git(repo.root, "remote", "-v").decode() for text in repo.remotes)
 
 
 def _git_dirs(words, bases):
@@ -759,7 +762,7 @@ def _forge_tool(name, tool_input):
         operation, detail = "merge-request", None
     elif forge and any(word.startswith("release") for word in words) and words & {
             "create", "new", "publish", "update", "edit", "save", "delete", "upload"}:
-        operation, detail = "refuse", RELEASE
+        operation, detail = "merge-request", RELEASE
     else:
         return []
     given = dict(fields)
@@ -786,8 +789,9 @@ def _collect(words, bases, outputs=(), piped=(), again=False):
             elif sub and sub not in READ_GIT:
                 _NEEDS.append((repo, "refuse", f"`git {sub}` {WORKING_TREE}"))
     elif program and program not in REMOTE_SHELLS:
-        for need in _forge_needs(words, bases, environment):  # a loop and xargs can run it any number of times
-            _NEEDS.append((need[0], "refuse", AGAIN) if need[1] == "merge-request" and (again or fed is not None) else need)
+        for repo, operation, detail in _forge_needs(words, bases, environment):  # a loop and xargs can run it often
+            many = operation == "merge-request" and (again or fed is not None)
+            _NEEDS.append((repo, operation, AGAIN if many else detail))
         changed = _changes(program, arguments, fed)
     if fed is not None and "." in changed:  # what xargs reads can name files of any repository in the pipeline
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
@@ -813,16 +817,18 @@ def _enforce():
         for repo, operation, detail in _NEEDS:
             if operation == "refuse":
                 return f"Protected repository {repo.root.name}: {detail}. Ask the operator"
-            if operation not in _REQUIRED:
+            if operation not in (_REQUIRED if repo.required is None else repo.required):
                 continue
             if operation == "edit":
                 edits.setdefault(repo, set()).add(detail)
             elif operation == "merge-request":
+                if isinstance(detail, str):  # why no receipt can open it
+                    return f"Protected repository {repo.root.name}: {detail}. Ask the operator"
                 if detail is None:
                     return (f"Protected repository {repo.root.name}: a merge needs a merge-request receipt for one reviewed "
                             f"commit. {PIN}")
                 if (repo, tuple(detail)) in merged:
-                    return f"Protected repository {repo.root.name}: {AGAIN}"
+                    return f"Protected repository {repo.root.name}: {AGAIN}. Ask the operator"
                 merged[(repo, tuple(detail))] = detail
             elif not receipts.peek_any(_STATE, repo.root, operation):
                 return f"Protected repository {repo.root.name}: it needs a {operation} receipt from the operator"
@@ -1169,10 +1175,20 @@ PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
 
 
 def _repos(args):
+    """The protected repositories with what needs a receipt in each.
+
+    Two layers can spell one repository in two ways, and one can lie inside another. What they ask for adds up.
+    """
     from . import controls
-    merged = controls.effective(getattr(args, "project", None) or controls.project_files())
-    repos = [parse_repo(text) for text in (*merged["protect_repos"], *(getattr(args, "protect_repo", None) or []))]
-    return repos, tuple(merged["require_receipt"]) or receipts.OPERATIONS
+    files = getattr(args, "project", None) or controls.project_files()
+    found = {}
+    for text, required in controls.effective(files, also=getattr(args, "protect_repo", None) or ())["receipts"].items():
+        repo = parse_repo(text, set(required))
+        same = found.setdefault(repo.root, repo)
+        same.remotes, same.required = same.remotes | repo.remotes, same.required | repo.required
+    for repo in found.values():
+        repo.required = set().union(*(outer.required for outer in found.values() if _inside(repo.root, outer.root)))
+    return list(found.values())
 
 
 def _reason(args):
@@ -1187,12 +1203,12 @@ def _reason(args):
         return None  # a read needs none of the settings below, so a mistake in them does not stop it
     try:
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
-        repos, required = _repos(args)
+        repos = _repos(args)
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         why = str(error)
         return (f"The guard's settings cannot be read, so only reads pass. {why[:1].upper()}{why[1:]}. Ask the operator to fix "
                 "them")
-    return decide(event, args.root, args.state, args.protect, policy, repos, required)
+    return decide(event, args.root, args.state, args.protect, policy, repos)
 
 
 def run(args):

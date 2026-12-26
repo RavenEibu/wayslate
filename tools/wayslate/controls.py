@@ -19,7 +19,7 @@ AUDIENCE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 
 
 def empty():
-    return {"deny_terms": [], "protect_repos": [], "require_receipt": [], "scan_output": False, "audience": {}}
+    return {"deny_terms": [], "protect_repos": [], "require_receipt": [], "receipts": {}, "scan_output": False, "audience": {}}
 
 
 def _strings(table, key, need="a list of texts", minimum=1, maximum=MAX_TEXT):
@@ -85,7 +85,11 @@ def path_is_user_file(path):
 
 
 def merge(*layers):
-    """Union of every layer. Nothing a layer holds can be taken away by another."""
+    """Union of every layer. Nothing a layer holds can be taken away by another.
+
+    `receipts` says which operations need one in each repository. A layer that protects a repository and names no operation
+    means all of them there, so what another layer names adds to that and never takes its place.
+    """
     merged = empty()
     for layer in layers:
         for name in LISTS:
@@ -93,6 +97,10 @@ def merge(*layers):
         merged["scan_output"] = merged["scan_output"] or layer["scan_output"]
         for audience, terms in layer["audience"].items():
             merged["audience"][audience] = sorted({*merged["audience"].get(audience, []), *terms})
+    for layer in layers:
+        needed = merged["require_receipt"] if layer["require_receipt"] else OPERATIONS
+        for repo in layer["protect_repos"]:
+            merged["receipts"][repo] = sorted({*merged["receipts"].get(repo, []), *needed})
     return merged
 
 
@@ -119,12 +127,14 @@ def project_files(folder=None):
     return found
 
 
-def effective(project=None, home=None):
-    """Return the controls in force for this person in this project: one CONTEXT.toml, or several that add up."""
+def effective(project=None, home=None, also=()):
+    """Return the controls in force for this person in this project: one CONTEXT.toml, or several that add up. `also` names
+    repositories that the person protects on a command line, which counts like their own file."""
     from .common import home as wayslate_home
     files = project if isinstance(project, list) else [project] if project else []
     layers = [load(path) for path in files if Path(path).is_file()]
-    return merge(*layers, load((home or wayslate_home()) / "rules" / "controls.toml"))
+    own = load((home or wayslate_home()) / "rules" / "controls.toml")
+    return merge(*layers, {**own, "protect_repos": [*own["protect_repos"], *also]})
 
 
 def fingerprint(term):
@@ -135,6 +145,7 @@ def summary(controls):
     """Counts and fingerprints only: the terms themselves are private."""
     return {"deny_terms": [fingerprint(t) for t in controls["deny_terms"]],
             "protect_repos": controls["protect_repos"], "require_receipt": controls["require_receipt"],
+            "receipts": controls["receipts"],
             "scan_output": controls["scan_output"],
             "audience": {name: len(terms) for name, terms in controls["audience"].items()}}
 

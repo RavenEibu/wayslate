@@ -62,6 +62,19 @@ class Controls(unittest.TestCase):
         self.project.write_text(PROJECT + "scan_output = true\n", encoding="utf-8")
         self.assertTrue(controls.effective(self.project, bob)["scan_output"])
 
+    def test_what_one_layer_names_never_narrows_another(self):
+        both, every = "/srv/own", sorted(controls.OPERATIONS)
+        own = f'[controls]\nprotect_repos = ["{both}"]\n'  # it names no operation, and that means all of them
+        for text, project, person in ((own, ["push"], every), (own + 'require_receipt = ["edit"]\n', ["edit", "push"], ["edit", "push"])):
+            merged = controls.effective(self.project, self.home(f"h{len(text)}", text))
+            self.assertEqual(merged["receipts"], {"/srv/product": project, both: person})
+        # A project that only names operations adds them. It says nothing about the ones that you left out.
+        self.project.write_text('[controls]\nrequire_receipt = ["push"]\n', encoding="utf-8")
+        self.assertEqual(controls.effective(self.project, self.home("own", own))["receipts"], {both: every})
+        self.assertEqual(controls.effective(self.project, self.home("flag"), also=[both])["receipts"], {both: every})
+        narrow = self.home("narrow", '[controls]\nrequire_receipt = ["commit"]\n')  # the person's own file does narrow a flag
+        self.assertEqual(controls.effective(self.project, narrow, also=[both])["receipts"], {both: ["commit", "push"]})
+
     def test_keys_that_could_relax_anything_do_not_exist(self):
         for key in ("allow_write = true", "disable_gate = true", "allow = [\"push\"]", "skip_receipt = [\"edit\"]",
                     "unprotect_repos = [\"/x\"]", "scan_output = \"no\"", "require_receipt = [\"merge\"]",
