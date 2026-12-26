@@ -224,6 +224,32 @@ class Shell(Base):
                         f"git diff --output={self.scratch}/b.txt"):
             self.assertIsNone(self.shell(f"cd {self.product}; {command}"), command)
 
+    def test_powershell_names_its_files_in_any_order(self):
+        for command, files in (("Set-Content -Path b.txt -Value sample", "b.txt"), ("Set-Content b.txt sample", "b.txt"),
+                               ("Add-Content -LiteralPath:b.txt -Value:x -Encoding utf8", "b.txt"), ("ls | Out-File b.txt -Width 9", "b.txt"),
+                               ("Copy-Item -Destination b.txt -Path /tmp/x", "b.txt"), ("Move-Item -Path a.txt -Destination b.txt", "a.txt, b.txt"),
+                               ("New-Item -Path sub -Name b.txt -ItemType File -Value x", "sub/b.txt"), ("Remove-Item -Recurse -Force b", "b"),
+                               ("Remove-Item a.txt, b.txt -ea 0", "a.txt, b.txt"), ("Remove-Item -Force:$false -Path a.txt,b.txt", "a.txt, b.txt"),
+                               ("Rename-Item sub/a.txt b.txt", "sub/a.txt, sub/b.txt"), ("Copy-Item /tmp/x.txt", "x.txt"), ("Clear-Content -lp b.txt", "b.txt"),
+                               ("Invoke-WebRequest https://example.invalid/x -OutFile b.txt", "b.txt")):
+            self.assertEqual(self.named(command), files, command)
+        self.assertIn("does not name", self.named("Get-ChildItem *.txt | Remove-Item"))
+
+    def test_powershell_is_read_as_powershell(self):
+        # Compared with PowerShell 7.4 on thousands of generated commands.
+        for command, files in (("rm -Path b.txt -Force", "b.txt"), ("rm -rf b.txt", "b.txt"), ("cp -Path a.txt -Destination b.txt", "b.txt"), ("mv a.txt b.txt", "a.txt, b.txt"),
+                               ("Set-Content `\n  -Path b.txt `\n  -Value 'it''s'", "b.txt"), ("if ($x) { Remove-Item b.txt }", "b.txt"), ("@'\nit's > c.txt\n'@ | Set-Content b.txt", "b.txt"),
+                               ('echo "say `"hi`" > c.txt" > b.txt', "b.txt"), ("New-Item 'app/$id.tsx'", "app/$id.tsx"), ("(Set-Location /); rm b.txt", "b.txt")):
+            self.assertEqual(self.named(command, "PowerShell"), files, command)
+        self.assertEqual(self.named(f"cd {self.product} | Out-Null; rm b.txt", "PowerShell", self.scratch), "b.txt")
+        self.assertIsNone(self.named(f"New-Item -ItemType Directory {self.scratch}/n; cd {self.scratch}/n; rm b.txt", "PowerShell"))
+        for command in ("Get-Content a.txt 2>$null", "ls *> $null", "Write-Output x > $NULL"):
+            self.assertIsNone(self.named(command, "PowerShell"), command)
+
+    def test_cmd_runs_one_step_after_the_other(self):
+        for command, files in ((f"cd {self.product} & del a.txt", "a.txt"), (f"cd /d {self.product} && ren a.txt b.txt", "a.txt, b.txt"), (f"cd {self.product} & rd /s /q sub 2>nul", "sub")):
+            self.assertEqual(self.named(f'cmd /c "{command}"', folder=self.scratch), files, command)
+
     def test_a_shell_that_gets_loose_words_is_followed(self):
         for command, files in (("eval rm a.txt", "a.txt"), ("eval 'rm a.txt' b.txt", "a.txt, b.txt"), ("eval 'rm a.txt'", "a.txt"),
                                ("cmd /c del /Q a.txt", "a.txt"), ("cmd /d /C del /Q a.txt", "a.txt"),

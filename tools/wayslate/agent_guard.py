@@ -246,9 +246,24 @@ _ELSEWHERE = {}  # for each forge program, the repositories that this call names
 # Programs whose every path argument is something they change.
 WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "truncate", "chmod", "chown", "chgrp",
                   "patch", "ed", "ex", "vi", "vim", "nvim", "nano", "emacs", "shred", "del", "erase", "move",
-                  "remove-item", "move-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
+                  "rd", "md", "ren", "ni", "sc", "ac"}
 # Programs that only change their last argument, or the directory named by -t.
-COPY_PROGRAMS = {"cp", "install", "ln", "rsync", "scp", "copy", "copy-item"}
+COPY_PROGRAMS = {"cp", "install", "ln", "rsync", "scp", "copy"}
+# PowerShell writes an option with one dash, in any order, shortened, and with a space or a colon before its value. These are
+# its commands that change files, with their short names, and then the options that take no value and the ones that take one.
+CMDLETS = {name: cmdlet for cmdlet, names in {
+    "set-content": "sc", "add-content": "ac", "clear-content": "clc", "out-file": "", "tee-object": "tee",
+    "export-csv": "epcsv", "new-item": "ni md mkdir", "remove-item": "ri rm rmdir rd del erase", "move-item": "mi mv move",
+    "copy-item": "cpi cp copy", "rename-item": "rni ren", "invoke-webrequest": "iwr", "invoke-restmethod": "irm",
+}.items() for name in (cmdlet, *names.split())}
+SWITCHES = tuple(f"--{name}" for name in (
+    "append asbytestream cf confirm container db debug force noclobber nonewline nooverwrite notypeinformation nti passthru "
+    "recurse useculture usebasicparsing vb verbose whatif wi").split())
+CMDLET_VALUES = tuple(f"--{name}" for name in (
+    "path literalpath pspath lp filepath outfile destination newname name value target itemtype type encoding filter include "
+    "exclude credential width inputobject delimiter variable fromsession tosession uri method headers body contenttype infile "
+    "erroraction ea warningaction wa informationaction infa progressaction proga errorvariable ev warningvariable wv "
+    "informationvariable iv outvariable ov outbuffer ob pipelinevariable pv").split())
 IN_PLACE = {"sed": "ef", "perl": "Ee", "ruby": "e", "awk": "f", "gawk": "Eef"}  # and the options that hold the program text
 EDITORS = {"ed", "ex", "vi", "vim", "nvim", "nano", "emacs"}
 # Programs that change nothing when `find -exec` runs them. Any other one that the guard does not know may change files.
@@ -407,6 +422,12 @@ def _split_options(program, arguments, stop=False):
             name, given, value = word.partition("=")
             takes_next = name in long_values or git and any(known.startswith(name) for known in long_values)
             options.append((name, value if given else next(words, "") if takes_next else None))
+        elif CMDLETS.get(program) == program and re.match(r"-[A-Za-z]", word):
+            name, given, value = word.partition(":")
+            name = "-" + name.lower()
+            takes_next = given or not any(known.startswith(name) for known in SWITCHES) and any(
+                known.startswith(name) for known in CMDLET_VALUES)
+            options.append((name, value or (next(words, "") if takes_next else None)))
         elif not word.startswith("-") or word == "-" and not stop:
             operands += [word, *(words if stop else ())]
         else:
@@ -475,10 +496,40 @@ def _find_changes(arguments):
     return found
 
 
+def _cmdlet_changes(program, options, names):
+    """The same as _changes, for a command of PowerShell. What it gets from a pipe names no file here."""
+    def listed(word):  # `a.txt, b.txt` is a list
+        return [name for name in word.split(",") if name] if "," in word else [word]
+
+    def given(*wanted):
+        return [name for value in _values(options, "", *wanted) if value for name in listed(value)]
+
+    if program.startswith("invoke-"):
+        return given("--outfile")
+    names = [listed(word) for word in names]
+    named = given("--path", "--literalpath", "--pspath", "--lp", "--filepath")
+    # The first word is the path when no option names it, and the next one is where it goes. For the others, that is a text.
+    first, second = ([], names[:1]) if named else (names[:1], names[1:2])
+    places, to = named or sum(first, []), given("--destination", "--newname") or sum(second, [])
+    if program == "new-item":  # `-Path FOLDER -Name FILE`
+        inner = given("--name")
+        return [os.path.join(place, inner[0]) if inner else place for place in places] or inner or ["."]
+    if program == "rename-item":
+        return [*places, *(os.path.join(os.path.dirname(place), name) for place in places for name in to)] or ["."]
+    if program in ("copy-item", "move-item"):
+        to = to or [re.split(r"[/\\]", place.rstrip("/\\"))[-1] for place in places]  # it goes to the current folder
+        return [*(places or ["."] if program == "move-item" else ()), *to] or ["."]
+    if program == "remove-item":
+        return [*named, *sum(names, [])] or ["."]
+    return places or (["."] if program == "clear-content" else [])
+
+
 def _changes(program, arguments, fed=None):
     """The words that name what a command changes. A "." stands for files that it changes without naming them."""
     if arguments[:1] in (["--help"], ["--version"]):
         return []
+    if CMDLETS.get(program) == program and any(a[:1] == "," or a[-1:] == "," for a in arguments):  # a list with spaces in it
+        arguments = re.sub(r"\0?,\0?", ",", "\0".join(arguments)).split("\0")
     if program == "sed":  # macOS and BSD take the backup suffix from the next word, as in `sed -i '' ...`
         arguments = [a for a, before in zip(arguments, ["", *arguments])
                      if not (re.fullmatch(r"-[A-Za-z]*[Ii]", before) and re.fullmatch(r"(?:\.\w+)?", a))]
@@ -486,6 +537,8 @@ def _changes(program, arguments, fed=None):
     marked = [value for value in _values(options, CHANGED_SHORT.get(program, ""), *CHANGED_LONG) if value and value != "-"]
     if program == "find":
         names = _find_changes(arguments)
+    elif CMDLETS.get(program) == program:
+        names = _cmdlet_changes(program, options, names)
     elif program == "dd":
         names = [a.partition("=")[2] for a in arguments if a.startswith("of=")]
     elif program in IN_PLACE:
@@ -752,7 +805,12 @@ def _forge_tool(name, tool_input):
     return [(repo, operation, detail) for repo in _REPOS if not places or any(_goes_by(repo, place) for place in places)]
 
 
-def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
+def _named(program, shell):
+    """The full name of a command that PowerShell also knows by a short one, such as `rm`."""
+    return CMDLETS.get(program, program) if shell in ("powershell", "pwsh") else program
+
+
+def _collect(words, bases, shell, outputs=(), around=(), piped=(), again=False):
     """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to, from the
     folders in `around`."""
     words, fed = _unwrapped(words)
@@ -781,13 +839,14 @@ def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
         for repo, operation, detail in _forge_needs(words, bases):  # a loop and xargs can run it any number of times
             many = operation == "merge-request" and (again or fed is not None)
             _NEEDS.append((repo, operation, AGAIN if many else detail))
-        changed = _changes(program, arguments, fed)
+        changed = _changes(_named(program, shell), arguments, fed)
     if fed is not None and "." in changed:  # what xargs reads can name files of any repository in the pipeline
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
             if (repo := _repo_of(path)):
                 _NEEDS.append((repo, "edit", "."))
     for name, folders in [*((name, around) for name in outputs), *((name, places) for name in changed)]:
-        if not name or len(name) > MAX_PATH_TEXT or name.startswith(("<(", ">(")) or name == "/dev/null":
+        if not name or len(name) > MAX_PATH_TEXT or name.startswith(("<(", ">(")) or name.lower() in (
+                "/dev/null", "$null", "nul" if shell in WINDOWS_SHELLS else ""):
             continue
         if program in ("scp", "rsync") and REMOTE_PATH.match(name):
             continue  # the other end of a copy lives on another machine
@@ -1112,7 +1171,7 @@ def _check_command(segments, bases, blocked, collect=True, shell="bash", again=F
                 return problem
         if _REPOS and collect:
             # The shell opens the file of `{ cd DIR; } > FILE` before it runs what is inside.
-            _collect(command, bases, outputs, around, piped, repeats)
+            _collect(command, bases, shell, outputs, around, piped, repeats)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
