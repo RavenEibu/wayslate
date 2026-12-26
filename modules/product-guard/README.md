@@ -143,8 +143,8 @@ Then the command of pip fails before any code of Wayslate runs, so reinstall aft
 
 If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`,
 and your rules, cards and protected repositories do not count. When the record of the installed hooks
-(`config/hooks-installed.json`) is damaged, the guard lets only reads pass and says so. Run `wayslate hooks install` again to
-write it.
+(`config/hooks-installed.json`) is damaged, the guard lets only reads pass and says so. Run `wayslate hooks install` again
+for each client (with the same `--config` if you used one) to write it.
 
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
 by default all four do. It never narrows what another file protects without that key. For `--protect-repo`, your own

@@ -290,7 +290,7 @@ def _registry(strict=False):
         pass
     if strict:
         raise HookError(f"{registry_path()} is damaged, so the client files to protect are unknown. Run "
-                        "`wayslate hooks install` again to write it")
+                        "`wayslate hooks install` again for each client (with the same `--config` if you used one) to write it")
     return []
 
 

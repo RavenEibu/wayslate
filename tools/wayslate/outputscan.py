@@ -154,7 +154,7 @@ def _readable(line):
         return line
     if re.search("[^\0]\0[^\0]\0[^\0]\0", line):  # UTF-16, which Windows PowerShell writes
         line += "\n" + line.replace("\0", "")
-    return "\n".join(part for part in re.split("[\0-\x1f\x7f\ufffd]+", line) if len(part) > 3)
+    return "\n".join(part for part in re.split("[\0-\x08\x0a-\x1f\x7f\ufffd]+", line) if len(part) > 3)
 
 
 def _added_lines(diff):

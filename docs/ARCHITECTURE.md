@@ -39,10 +39,11 @@ flowchart TB
 |---|---|
 | Entry and dispatch | `__main__.py`, `help_cmd.py`, `command_index.py` |
 | Shared base | `common.py`, `floor.py`, `contracts.py`, `lang.py` |
-| Workspace | `start.py`, `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `check.py` |
-| Rules and learning | `learn.py`, `review.py`, `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
+| Workspace | `start.py`, `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
+| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `hook_clients.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
+| Goals and routing log | `goal.py`, `route_log.py` |
 | MCP | `mcp_server.py`, `client_config.py` |
 | Thin wrappers | One file for each command whose engine is in `tools/*.py` or `modules/` |
 
@@ -50,7 +51,7 @@ flowchart TB
 
 | Module | Purpose | Status | Who calls it | In the wheel and `wayslate.pyz` |
 |---|---|---|---|---|
-| `knowledge` | Local search index with citations | Live | `ask`, `index`, `mcp`, `learn`, `journal`, `rules`, `skills`, `doctor` | Yes |
+| `knowledge` | Local search index with citations | Live | `ask`, `index`, `mcp`, `learn`, `journal`, `rules`, `skills`, `doctor`, and other commands (for secret checks) | Yes |
 | `product-guard` | Guide and four hook scripts over `wayslate gate` and `rules scan-output` | Live, opt-in. The logic is in `tools/wayslate/` | You copy the scripts by hand | Yes |
 | `skills-learning` | Active skills and the optional catalog | Live, content only | `init-home`, `upgrade`, `sync`, `skills`, `mcp` | Yes |
 | `team` | Branch, push, request and receipt checks | Split. `git_coordination.py` is live, `tools/` is copied into a repository | `team-status` uses only `git_coordination.py` | Only `git_coordination.py` and the skill. `tools/`, the README and the example settings need a source checkout |
@@ -137,7 +138,7 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | `modules/knowledge`, `modules/team/git_coordination.py` | Yes | Yes | Yes | Yes |
 | `modules/team/tools/`, `modules/capabilities/` | Yes | No | No | No |
 | `docs/`, `site/`, `clients/`, `examples/`, `tools/dev/`, `tools/site/` | Yes | No | No | No |
-| `tests/` | Yes | Replay fixtures | Fixtures and `tests/test_*.py` | Replay fixtures |
+| `tests/` | Yes | Replay fixtures | Replay fixtures and `tests/test_*.py` | Replay fixtures |
 
 ## Words with two meanings
 

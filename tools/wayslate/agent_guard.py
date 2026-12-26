@@ -210,7 +210,7 @@ def _commit_skips_hooks(words):
 _POLICY = None  # the project's commit format while decide() runs
 # Options with which `git branch NAME` creates nothing: it lists, configures, removes or renames. `-v NAME` does create one.
 BRANCH_KEEPS = re.compile(r"-[A-Za-z]*[acdlmruCDM][A-Za-z]*|-u.+|--(?:delete|move|copy|list|all|remotes|show-current|edit-description"
-                          r"|unset-upstream|(?:set-upstream-to|(?:no-)?contains|(?:no-)?merged|points-at)(?:=.*)?)")
+                          r"|unset-upstream|(?:set-upstream-to|sort|format|(?:no-)?contains|(?:no-)?merged|points-at)(?:=.*)?)")
 
 
 def _git_call(words):
@@ -1293,9 +1293,9 @@ def _follow(segments, numbers, walk, blocked, collect, again):
         # A shell further on in the line can get the text of a `<<EOF`: through a pipe, or as a file that it runs.
         texts = [*(texts if separator != "\n" else ()), *(word.rest for word in words if word.document)]
         words = [word for word in words if not word.document]
-        if _commit_skips_hooks(words):
+        if collect and _commit_skips_hooks(words):
             return "Protected command"
-        if _POLICY is not None:
+        if collect and _POLICY is not None:
             problem = _format_problem(words)
             if problem:
                 return problem
@@ -1344,7 +1344,7 @@ def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
             return "Protected command"
         tokens = shell_reader.read_loosely(text, shell)
     reason = _check_command(_segments(tokens), bases, blocked, collect, shell, again)
-    if not reason and "\\" in text:
+    if not reason and "\\" in text and (shell in WINDOWS_SHELLS or os.name == "nt"):
         with suppress(ValueError):
             other = "bash" if shell in WINDOWS_SHELLS else "cmd"
             reason = _check_command(_segments(shell_reader.read(text, other)), bases, blocked, False, other, again)

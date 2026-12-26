@@ -54,8 +54,11 @@ class OutputScan(Base):
 
     def test_a_line_that_git_does_not_show_is_still_scanned(self):
         plain = TOKEN.encode()
+        tab_secret = "pass" + "word\t=\t" + "Abcdef12"
         for attributes, body in (("", plain), ("*.txt -diff\n", plain), ("*.txt binary\n", plain), ("", b"\0" + plain),
-                                 ("", f"key\n{TOKEN}\n".encode("utf-16"))):
+                                 ("", f"key\n{TOKEN}\n".encode("utf-16")),
+                                 ("", f"key\n{tab_secret}\n".encode("utf-16")),
+                                 ("", b"\xef\xf0\xe8\xe2\xe5\xf2" * 4 + b" " + tab_secret.encode() + b"\n")):
             (self.repo / ".gitattributes").write_text(attributes, encoding="utf-8")
             (self.repo / "a.txt").write_bytes(body)
             self.git("add", "-A")
@@ -147,10 +150,27 @@ class CommitFormat(Base):
                                       (), policy)
         for command in ("git branch --list main", "git branch --merged main", "git branch --contains abc1234", "git branch -vr",
                         "git branch -r --no-merged origin/main", "git branch -u origin/main", "git branch --points-at=HEAD x",
-                        "git branch --set-upstream-to=origin/main main", "git branch -d old", "git branch feat/add-retry"):
+                        "git branch --set-upstream-to=origin/main main", "git branch --sort refname",
+                        "git branch --format '%(refname)'", "git branch -d old", "git branch feat/add-retry"):
             self.assertIsNone(ask(command), command)
         for command in ("git branch Add-Retry", "git branch -v Add-Retry", "git branch -f Add-Retry", "git branch --track Add main"):
             self.assertIn("rejected", ask(command) or "", command)
+
+    def test_backslashes_in_quoted_commit_or_heredoc_stay_allowed(self):
+        policy = self.policy("{t}: {s}", "{t}/{s}", {"t": ["feat", "fix"], "s": "text"})
+
+        def ask(command, pol=policy):
+            return agent_guard.decide({"tool_name": "Bash", "tool_input": {"command": command}}, self.repo, self.base / "state",
+                                      (), pol)
+
+        for command in (r"git commit -m 'fix: handle \n in file names'",
+                        "git checkout -b \\\nfix/names",
+                        r"""git commit -m 'fix: print a line' -m 'Use printf "\n" and not echo -n here'""",
+                        "cat > notes.md <<'END'\nC:\\temp\ngit commit -n\nEND",
+                        r"gh pr create --title 'fix: names' --body 'Escapes \n; see git commit -n docs'"):
+            self.assertIsNone(ask(command), command)
+        if os.name != "nt":
+            self.assertIsNone(ask(r"sed -i 's|a\.b|c|; s|rm -rf /|x|' notes.md", pol=None))
 
 
 class Routing(Base):
