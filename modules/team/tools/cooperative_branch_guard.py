@@ -64,7 +64,9 @@ def main():
         config = load_config(args.root, args.config)
         context = verify_live_context(args.root, config, Forge(config))
         if args.action == "push":
-            authorize_push(args.root, config, context, args.remote_name, args.remote_url, sys.stdin.read())
+            lines = sys.stdin.read()
+            if lines.strip():  # Git sends no refs when the remote has everything already, so nothing leaves
+                authorize_push(args.root, config, context, args.remote_name, args.remote_url, lines)
         return context
 
     return report(run)

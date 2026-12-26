@@ -208,6 +208,9 @@ def _commit_skips_hooks(words):
 
 
 _POLICY = None  # the project's commit format while decide() runs
+# Options with which `git branch NAME` creates nothing: it lists, configures, removes or renames. `-v NAME` does create one.
+BRANCH_KEEPS = re.compile(r"-[A-Za-z]*[acdlmruCDM][A-Za-z]*|-u.+|--(?:delete|move|copy|list|all|remotes|show-current|edit-description"
+                          r"|unset-upstream|(?:set-upstream-to|(?:no-)?contains|(?:no-)?merged|points-at)(?:=.*)?)")
 
 
 def _git_call(words):
@@ -234,8 +237,7 @@ def _format_problem(words):
         if sub in ("checkout", "switch", "branch"):
             flags = {"checkout": ("-b", "-B"), "switch": ("-c", "-C", "--create", "--force-create"), "branch": ()}[sub]
             names = [a for a in arguments if not a.startswith("-")]
-            if sub == "branch" and names and not any(a in ("-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy")
-                                                      for a in arguments):
+            if sub == "branch" and names and not any(BRANCH_KEEPS.fullmatch(a) for a in arguments):
                 commit_format.check_branch(_POLICY, names[0])
             elif flags and any(a in flags for a in arguments):
                 at = next(i for i, a in enumerate(arguments) if a in flags)
@@ -1333,7 +1335,7 @@ def _split(text, shell="bash"):
 
 
 def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
-    """Check the text of a command as its own shell reads it. In a Windows shell with a backslash, POSIX can also see other
+    """Check the text of a command as its own shell reads it. With a backslash in it, the other kind of shell can see other
     paths, so those are checked too."""
     try:
         tokens = shell_reader.read(text, shell)
@@ -1342,10 +1344,10 @@ def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
             return "Protected command"
         tokens = shell_reader.read_loosely(text, shell)
     reason = _check_command(_segments(tokens), bases, blocked, collect, shell, again)
-    if not reason and shell in WINDOWS_SHELLS and "\\" in text:
+    if not reason and "\\" in text:
         with suppress(ValueError):
-            other = shell_reader.read(text, "bash")
-            reason = _check_command(_segments(other), bases, blocked, False, "bash", again)
+            other = "bash" if shell in WINDOWS_SHELLS else "cmd"
+            reason = _check_command(_segments(shell_reader.read(text, other)), bases, blocked, False, other, again)
     return reason
 
 
@@ -1526,6 +1528,7 @@ def _reason(args):
     try:
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
         repos = _repos(args, call["cwd"])
+        user_files()
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         why = str(error)
         return (f"The guard's settings cannot be read, so only reads pass. {why[:1].upper()}{why[1:]}. Ask the operator to fix "

@@ -54,7 +54,10 @@ def main():
     def run():
         config = load_config(args.root, args.config)
         context = verify_live_context(args.root, config, Forge(config))
-        head = authorize_push(args.root, config, context, args.remote, args.url, sys.stdin.read())
+        lines = sys.stdin.read()
+        if not lines.strip():  # Git sends no refs when the remote has everything already, so nothing leaves
+            return {**context, "advisories": ["Nothing to push."]}
+        head = authorize_push(args.root, config, context, args.remote, args.url, lines)
         context["advisories"] = collect_coordination_advisories(args.root, config, context["login"], head)
         return context
 

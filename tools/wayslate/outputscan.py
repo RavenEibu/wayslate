@@ -136,11 +136,25 @@ def _hits(text, terms):
     return (drafts.hits(text, terms) if terms else []) + builtin_hits(text)
 
 
+# Git shows no lines of a file that it takes for binary or that .gitattributes marks `-diff`, and the change itself can say so.
+_DIFF = ("-U0", "--no-color", "--no-ext-diff", "--text", "--no-textconv")
+_NAMES = ("--name-only", "--diff-filter=d", "-z")  # the name of a deleted file does not go out
+
+
 def _git(args, root):
     result = subprocess.run(["git", "-C", str(root), "--no-optional-locks", *args], capture_output=True)
     if result.returncode:  # an empty answer would pass for a clean one
         raise ValueError("Git could not read the changes. Check --repo and the revisions of --range")
     return result.stdout
+
+
+def _readable(line):
+    """The parts of a line that hold text. In a binary file, one line can be a megabyte of zeros."""
+    if "\0" not in line and line.count("\ufffd") * 4 < len(line):
+        return line
+    if re.search("[^\0]\0[^\0]\0[^\0]\0", line):  # UTF-16, which Windows PowerShell writes
+        line += "\n" + line.replace("\0", "")
+    return "\n".join(part for part in re.split("[\0-\x1f\x7f\ufffd]+", line) if len(part) > 3)
 
 
 def _added_lines(diff):
@@ -153,7 +167,7 @@ def _added_lines(diff):
     for line in diff.decode("utf-8", errors="replace").split("\n"):
         if left and line.startswith("+"):
             number, left = number + 1, left - 1
-            yield path, number, line[1:]
+            yield path, number, _readable(line[1:])
         elif line.startswith("+++ "):
             path = None if line[4:].strip() == "/dev/null" else line[4:].strip().removeprefix("b/")
         elif line.startswith("@@"):
@@ -195,11 +209,11 @@ def run(args):
         names, diff, message = [], b"", ""
         root = Path(args.repo or ".").resolve()
         if args.staged:
-            names = _git(["diff", "--cached", "--name-only", "-z"], root).decode("utf-8", "replace").split("\0")
-            diff = _git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff"], root)
+            names = _git(["diff", "--cached", *_NAMES], root).decode("utf-8", "replace").split("\0")
+            diff = _git(["diff", "--cached", *_DIFF], root)
         elif args.range:
-            names = _git(["diff", "--name-only", "-z", args.range], root).decode("utf-8", "replace").split("\0")
-            diff = _git(["diff", "-U0", "--no-color", "--no-ext-diff", args.range], root)
+            names = _git(["diff", *_NAMES, args.range], root).decode("utf-8", "replace").split("\0")
+            diff = _git(["diff", *_DIFF, args.range], root)
         if args.message:
             message = args.message.read_text(encoding="utf-8", errors="replace")
         if args.text:

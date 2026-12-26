@@ -1,7 +1,8 @@
 """Commit subject and branch name formats as project data, checked without any regular expression from the project.
 
 A template is literal text plus {field} slots and optional [groups]. Each field has a fixed kind, so a
-project cannot write a pattern that runs away: one_of, word, ticket or text (at most one per template).
+project cannot write a pattern that runs away: one_of, word, ticket or text (at most one per template). Each field
+appears once, and at most three word or text fields follow each other without a character between them that no word has.
 """
 from pathlib import Path
 import re
@@ -13,6 +14,27 @@ CASES = ("any", "lower", "capital")
 SLUG = r"[a-z0-9][a-z0-9-]*"
 TOKEN = re.compile(r"\{([a-z][a-z_]*)\}|(\[)|(\])|([^{}\[\]]+)")
 MAX_TEMPLATE, MAX_SUBJECT_SCAN = 200, 400
+# Fields that can share their text multiply the ways to read a subject. Three take 0.2 seconds at the full length, four take 13.
+MAX_RUN, SEPARATOR = 3, re.compile(r"[^a-z0-9._-]")
+
+
+def _longest_run(tokens, fields):
+    """The most word and text fields in a row that nothing keeps apart. An optional group may be there or not."""
+    longest = run = before = 0
+    ticket = False  # a ticket ends in digits, so whatever is no digit ends it
+    for kind, value in tokens:
+        if kind == "open":
+            before = run
+        elif kind == "close":
+            run, ticket = max(run, before), False
+        elif kind == "literal":
+            run = 0 if SEPARATOR.search(value) or ticket and not value[0].isdigit() else run
+            ticket = False
+        elif fields[value]["kind"] != "one_of":
+            ticket = fields[value]["kind"] == "ticket"  # it starts in upper case, and no word does
+            run = 1 if ticket else run + 1
+            longest = max(longest, run)
+    return longest
 
 
 class Policy:
@@ -24,7 +46,7 @@ class Policy:
     def _compile(self, template, mode):
         if not isinstance(template, str) or not 0 < len(template) <= MAX_TEMPLATE:
             raise ValueError("Invalid commit format")
-        tokens, depth, texts = [], 0, 0
+        tokens, depth, texts, used = [], 0, 0, set()
         for match in TOKEN.finditer(template):
             if match.end() - match.start() == 0:
                 continue
@@ -39,6 +61,9 @@ class Policy:
                 spec = self.fields.get(name)
                 if spec is None:
                     raise ValueError("Invalid commit format")
+                if name in used:
+                    raise ValueError(f"Invalid commit format: {{{name}}} appears twice in one template")
+                used.add(name)
                 texts += spec["kind"] == "text"
                 tokens.append(("field", name))
             else:
@@ -47,6 +72,9 @@ class Policy:
                 raise ValueError("Invalid commit format")
         if depth or texts > 1 or "".join(m.group(0) for m in TOKEN.finditer(template)) != template:
             raise ValueError("Invalid commit format")
+        if _longest_run(tokens, self.fields) > MAX_RUN:
+            raise ValueError(f"Invalid commit format: put a character such as / or : between the fields, because more than "
+                             f"{MAX_RUN} of them follow each other")
         parts = []
         for kind, value in tokens:
             if kind == "open":
@@ -212,6 +240,8 @@ def check_subject(policy, subject, branch=None):
 def check_branch(policy, name):
     if policy is None or policy.branch is None:
         return
+    if len(name) > MAX_SUBJECT_SCAN:
+        raise ValueError("Branch name is too long")
     found = policy.branch[2].fullmatch(name)
     problems = [] if found else [f"branch must follow {policy.branch[0]}"]
     if not problems:

@@ -1,7 +1,9 @@
 """Exercise the team workflow with disposable Git repos and synthetic API responses."""
 
+import contextlib
 from dataclasses import replace
 import hashlib
+import io
 import os
 from pathlib import Path
 import shutil
@@ -16,10 +18,12 @@ from urllib.parse import quote
 MODULE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MODULE / "tools"))
 
+import cooperative_branch_guard
 import cooperative_mr
 import install_cooperative_hooks
 from cooperative_branch_guard import MAINTAINER_AI, SMALLER_TOKEN, authorize_push, verify_live_context
 from forge import Forge
+import pre_push_check
 from pre_push_check import collect_coordination_advisories
 from single_checkout import require_single_checkout
 import team_common
@@ -142,6 +146,18 @@ class CheckoutAndPushTests(RepoCase):
             self.push(line, name=self.config.push_url)
         with self.assertRaises(Blocked):
             self.push(line, url="https://other.example/group/project")
+
+    def test_a_push_with_nothing_to_send_passes_once_the_identity_is_known(self):
+        # Git runs pre-push without refs when the remote has everything already.
+        for module, argv in ((pre_push_check, ["origin", self.config.push_url]), (cooperative_branch_guard, ["--action", "push"])):
+            for forge, code in ((self.forge, 0), (Blocked("No identity"), 2)):
+                shown = io.StringIO()
+                with patch.object(module, "Forge", **({"return_value": forge} if code == 0 else {"side_effect": forge})), \
+                        patch.object(module, "load_config", return_value=self.config), \
+                        patch.object(sys, "argv", ["hook", "--root", str(self.root), *argv]), \
+                        patch.object(sys, "stdin", io.StringIO("")), contextlib.redirect_stdout(shown), \
+                        contextlib.redirect_stderr(shown):
+                    self.assertEqual(module.main(), code, (module.__name__, shown.getvalue()))
 
     def test_config_rejects_weak_or_malformed_inputs(self):
         source = self.config_file.read_text()

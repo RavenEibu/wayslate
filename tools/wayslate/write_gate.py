@@ -89,6 +89,8 @@ def run(args):
             raise ValueError("Missing reviewed updates file")
         updates = args.updates.read_bytes() if args.action == "approve" else sys.stdin.buffer.read()
         if not updates.strip():
+            if args.action == "consume":  # Git runs pre-push without updates when the remote has everything already
+                return 0
             raise ValueError("Missing ref updates")
         refs = args.destination.encode() + b"\0" + updates
     elif args.operation == "merge-request":

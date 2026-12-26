@@ -1,5 +1,6 @@
 # Routing registry: a map, not the truth.
 version = 1
+mode = "GIT_REVIEWED_TEAM"
 project = "Northwind Billing API"
 owner = "Billing Team"
 language = "en-US"

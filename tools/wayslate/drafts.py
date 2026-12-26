@@ -5,6 +5,7 @@ whole words. Card numbers, private keys, tokens and literal passwords are found 
 draft, but at most once per turn, so a reply is never held in a loop.
 """
 from contextlib import suppress
+from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
@@ -23,6 +24,7 @@ TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath")
 MAX_TRANSCRIPT = 20_000_000
 
 
+@lru_cache(maxsize=1)  # a scan asks once for every line
 def _router():
     folder = str(tools_dir())
     if folder not in sys.path:

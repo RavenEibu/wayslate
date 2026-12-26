@@ -278,12 +278,20 @@ def registry_path():
     return home() / "config" / "hooks-installed.json"
 
 
-def _registry():
+def _registry(strict=False):
+    """The client files that `hooks install` wrote. With `strict`, a record that is there and cannot be read is an error."""
     try:
-        data = json.loads(registry_path().read_text(encoding="utf-8"))
-        return data["entries"] if isinstance(data["entries"], list) else []
-    except (OSError, ValueError, KeyError, TypeError):
+        entries = json.loads(registry_path().read_text(encoding="utf-8"))["entries"]
+        if isinstance(entries, list):
+            return entries
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if strict:
+        raise HookError(f"{registry_path()} is damaged, so the client files to protect are unknown. Run "
+                        "`wayslate hooks install` again to write it")
+    return []
 
 
 def _remember(client, path, present):
@@ -296,8 +304,18 @@ def _remember(client, path, present):
 
 
 def installed_paths():
-    """Absolute client files that hold Wayslate hooks, for guards that protect them."""
-    return [Path(e["path"]) for e in _registry() if isinstance(e, dict) and isinstance(e.get("path"), str)]
+    """Absolute client files that hold Wayslate hooks, for guards that protect them.
+
+    The record can be gone, or come from another computer with a cloned home. So each client's usual file counts too, when it
+    holds these hooks.
+    """
+    found = [Path(e["path"]) for e in _registry(strict=True) if isinstance(e, dict) and isinstance(e.get("path"), str)]
+    for name in CLIENTS:
+        with suppress(HookError, OSError):
+            data = load(client_path(name))[0]
+            if strip_owned(data) != data:
+                found.append(client_path(name))
+    return found
 
 
 def clients_with(*names):
@@ -345,7 +363,11 @@ def _apply(args, build):
     plain = text.replace("\r\n", "\n")
     updated = build(data)
     new_text = "" if not updated else render(updated, style)
+    # Resolve the folder, not the file: the file may be gone after a removal, and /var and /private/var are one place.
+    place = path.absolute().parent.resolve() / path.name
     if updated == data:
+        if updated and args.action == "install" and not args.dry_run:
+            _remember(args.client, place, True)  # the record may be gone or damaged
         print(f"{args.client}: no change in {path}")
         return 0
     print(diff(plain, new_text, str(path)) or "(no textual change)", end="")
@@ -360,8 +382,7 @@ def _apply(args, build):
     else:
         from .common import atomic_write
         atomic_write(path, new_text.encode("utf-8"), mode=0o600)
-    # Resolve the folder, not the file: the file may be gone after a removal, and /var and /private/var are one place.
-    _remember(args.client, path.absolute().parent.resolve() / path.name, bool(updated) and args.action == "install")
+    _remember(args.client, place, bool(updated) and args.action == "install")
     print(f"{args.client}: updated {path}")
     return 0
 
@@ -408,6 +429,10 @@ def run_install(args):
         print(f"{note}, so it is left out")
         identifiers = [i for i in identifiers if i not in absent]
     code = _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+    from .common import home
+    if not code and home() != Path("~/.wayslate").expanduser().resolve():
+        print(f"note: WAYSLATE_HOME is set here. {client['label']} must start with the same value, or these hooks read "
+              "~/.wayslate and your rules, cards and protected repositories do not count", file=sys.stderr)
     if not code and not args.dry_run and status(args.client, _target(args))["state"] != "connected":
         print(f"warning: these hooks do not run yet, because `{subprocess_quote(words)}` does not start here. Make that "
               "command work, or install again with --portable PATH", file=sys.stderr)
