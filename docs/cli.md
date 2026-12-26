@@ -93,7 +93,13 @@ wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides.
 
-`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It also turns off `wayslate_route`, `wayslate_check`, `wayslate_doctor` and `wayslate_team_status`, because they report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+
+Three more flags go with `--http`:
+
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403.
+- `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
+- `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
 The server may read its working directory, the Wayslate home, the kit and your configured roots. It ignores the working directory when that is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start it in a project, register the project with `wayslate start`, or list other folders in `WAYSLATE_MCP_ALLOWED_ROOTS`.
 
@@ -393,11 +399,11 @@ context_tokens = 8192
 - `wayslate fleet [--registry FILE] [--check] [--json | --markdown]`: read-only multi-repository Git inventory and disk coverage check (`FETCH != PULL`).
 - `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts. To find conflicts it runs `git merge-tree` in a bare Git folder inside the system's temporary directory. That folder can hold merged copies of your files for a moment, and is then deleted. It never writes to your workspace or its `.git`, apart from the receipt you ask for.
 - `wayslate gov <subcommand>`: grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`); each subcommand also runs directly at the top level.
-- `wayslate onboard`: resumable multi-stage project onboarding emitting `deployment-v2` and deterministic `L0-L4` blueprints (F-015, #15).
+- `wayslate onboard`: sets up a project in stages that you can stop and resume. It writes `deployment.json`, the workspace files and three profiles: methodology, AI collaboration and expert (F-015, #15).
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
-- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. A warning does not make the check fail. From a subfolder, it checks the workspace around it and names it. In a folder where Wayslate was never set up, the result is `NO_CONTEXT` and never `PASS`, because only general checks ran. It names the next step and exits 0.
+- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. The check also warns about a value that looks like a well-known token (`SECRET_LIKE_TOKEN`). A warning does not make the check fail. From a subfolder, it checks the workspace around it and names it. In a folder where Wayslate was never set up, the result is `NO_CONTEXT` and never `PASS`, because only general checks ran. It names the next step and exits 0.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
@@ -405,7 +411,7 @@ context_tokens = 8192
 - `wayslate handoff-check MANIFEST`: four-part active blocker handoff preflight (F-036).
 - `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016). `decide` asks for confirmation, or takes `--yes` in scripts.
 - `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028). Every subcommand requires `--project ID --work-context NAME`. Start with `wayslate thread start --project atlas --work-context rehearsal --title "Book a room"`. Use the returned `thread_id` as a positional argument to pause or resume in that same scope.
-- `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
+- `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033). It reads the files, each with its SHA-256, from `.wayslate-state/ephemeral.json` in your Wayslate home. Nothing writes that list for you, so "No such file" means that the command does not apply.
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
@@ -478,6 +484,7 @@ It exits 1 and reports the kind, the line and a fingerprint, and never the term 
 is withheld too). A card number can be guessed back from a plain hash, so the fingerprints of the built-in list change on
 every run: use them to tell values apart inside one report. Published test card numbers are reported as well, and so can
 be a row of four-digit numbers with single spaces between them. Removed lines do not count.
+Files that Git treats as binary are scanned too.
 
 It exits 2 when it could not check, which is not a clean result: nothing was given to scan, the `--text` file is not UTF-8
 text, `--identifiers` has no text or message to read, the `--project` file does not exist, or no control defines the
@@ -594,7 +601,9 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
   confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
   there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
-  as you wrote it. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  as you wrote it. If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks
+  read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install says so when your home is not
+  that folder. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated*, *unreadable* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
   *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
@@ -637,7 +646,8 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
 - Commit and branch formats are project data. Add a `[commit_format]` table to the `CONTEXT.toml` of the repository or of its companion
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,
-  `text`) and the project never supplies a regular expression. `wayslate gate message FILE`
+  `text`) and the project never supplies a regular expression. Use each field once, and put a character such as `/` or `:`
+  between them: a template with more than three `word` or `text` fields in a row is refused. `wayslate gate message FILE`
   rejects a subject that does not fit and prints the corrected one when it can be built from the
   branch, `wayslate gate branch NAME` checks a branch name, and `gate guard --policy FILE` applies
   both to `git commit -m`, `git switch -c`, `git checkout -b` and `git branch` run by an agent.

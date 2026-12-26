@@ -14,7 +14,7 @@ Another contributor resumes shared work from accepted `WorkContext` without read
 
 ## Operation Routing
 
-The trusted adapter classifies the actual operation *before* any state write (`tools/authority_workspace.py`). Agents may not disable a guard by self-declaring a marker.
+A trusted adapter classifies the actual operation *before* any state write. `tools/authority_workspace.py` is a reference for that, and only `wayslate replay` runs it. The live control is the tool guard (`modules/product-guard/README.md`). Agents may not disable a guard by self-declaring a marker.
 
 | Operation | Minimum Reads | Persist Only on Change | Non-Bypassable Boundary |
 | --- | --- | --- | --- |

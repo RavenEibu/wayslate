@@ -21,7 +21,36 @@ What was looked at for `0.25.0` and left out, with the reason. Nothing here is p
 - **`GEMINI_CLI_HOME`**, which gives Gemini CLI another folder for its settings, is not read by `hooks`, `sync` or `mcp`. `hooks install --config FILE` and `mcp --install gemini-cli --config-path FILE` name it.
 - **`pr-check --merged`** can report a difference after a merge queue that combined several requests. Merge requests from a GitLab fork are not covered, because their pipeline uses the settings of the fork.
 - **Gemini CLI** gives a hook no moment to return text after a compaction.
+- **Large binaries in a commit:** with `scan_output = true`, the commit hook needs about 1 second for each MB. It skips readable parts of three characters or fewer, and a binary can match a card number by chance. After you looked, `git commit --no-verify` lets it pass.
+- **Commit formats:** a policy with dozens of `one_of` fields, whose choices start alike and that nothing separates, can still be slow. Only the person who writes the policy can cause it.
+- **Tokens in a workspace:** `check` warns about them and still passes. An error could break the CI of workspaces that exist today.
+- **A moved Wayslate home:** `hooks install` writes no `WAYSLATE_HOME` into the client, so the client has to start with it. One way out is a `--home` option for `hooks run` in one release, and commands that use it in the next: an older Wayslate refuses every prompt at an option that it does not know.
 - **One client has two names:** `hooks install --client claude` and `mcp --install claude-code`. Renaming one breaks a script, so it needs the notice period in [`releasing.md`](../releasing.md).
+
+## Bugs that wait
+
+Each one was reproduced while this release was prepared.
+
+| Where | What happens | Until it is fixed |
+|---|---|---|
+| `mcp --http` with several clients | A warning with a private path can reach the answer of another client, also with `--shared-only` | Run one server for each client, or use stdio |
+| `mcp --allow-origin` | It only filters. A web page cannot use the server | Use a client that is not a browser |
+| `ask` and `rules scan-output` | They know different token shapes, so one can show what the other refuses | Keep secrets out of indexed files |
+| `check` and tasks | It does not look at the size or the frontmatter of `tasks/<id>/current.md` | Keep task files under 14 KB by hand |
+| `check` and `MANIFEST.toml` | In a repository with such a file from another tool, it scans every file, dependencies included, and a test key in one of them makes it fail | Run `wayslate doctor` there |
+| `plan`, `handoff-check` and `replay` | They accept files that their schemas refuse. `plan` ignores `requires_confirmation`. `replay` does not compare every field that a case declares. `handoff-check` ends with a traceback when `failure_class` has the wrong type | Check the file with a JSON Schema tool |
+| `slice` | Digests and line numbers can differ from the file with Windows line ends, a byte order mark or a form feed | Save the file as UTF-8 with LF |
+| `route --check` | It accepts a `task_glob` that leaves the workspace | Keep the pattern inside |
+| `doctor` | It reports `DUPLICATE_ID` when a project and a source share an ID, which is allowed | Ignore it |
+| `init --adapters` | It ignores a name that it does not know | Compare the list of files that it prints |
+| `lang` | It stops with a traceback when a value in `humans.toml` has the wrong type | Follow the examples in [`i18n.md`](../i18n.md) |
+| `fleet` | It refuses a `projects.toml` with a byte order mark | Save it without one |
+| `gate approve` | After a process was killed at the wrong moment, the same approval says that it is already being claimed | Delete the `.claim` folder in the approval folder |
+| OpenCode with `XDG_CONFIG_HOME` | `sync` writes to that folder and `mcp --install` to `~/.config` | Name the file with `--config-path` |
+| `rollout --check-update` | It reads a release answer over 32 KiB as no update | Look at the releases page |
+| Skill `deep-research` | `check_name.py` can call a name free after a GitHub search that did not finish | Search the name on GitHub too |
+| GenX | A chat drops staged entries when an answer is withheld | Use `genx note` |
+| `source_coherence.py`, `tools/init/`, `seat_state.py` | The first cuts a letter off file names, and the others cannot run with what the kit ships. No command uses them | Do not build on them |
 
 ## Looked at, and nothing to do
 

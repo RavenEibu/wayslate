@@ -259,7 +259,7 @@ wayslate sync --rules --dry-run                                        # preview
 
 - **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all read the same files. Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
 - **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV; other services connect through your own client or MCP server.
-- **Deterministic first.** Routing (`CONTEXT.toml`), freshness, privacy projection, slicing, and replay invariants are code and schemas, not prompts.
+- **Deterministic first.** Routing (`CONTEXT.toml`), privacy projection, slicing and replay are code and schemas, not prompts.
 - **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them. In team mode changes go through review first.
 - **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in). Names work in any script: set `WAYSLATE_HUMAN` to choose who is working ([details](docs/i18n.md)).
 
@@ -285,7 +285,7 @@ Wayslate is the primary generic framework. [Private methods](modules/private-sta
 Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump straight to a guide by experience level:
 
 - **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 39 CLI commands including `wayslate mcp`, `rules`, `gate`, `pr-check`, `journal`, `where`, `fleet`, and `team-status`)
-- **Core architecture:** [`core/CORE_RULES.md`](core/CORE_RULES.md) · [`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md) · [`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md) · [`core/EXECUTION_TOPOLOGY.md`](core/EXECUTION_TOPOLOGY.md)
+- **Core architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`core/CORE_RULES.md`](core/CORE_RULES.md) · [`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md) · [`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md) · [`core/EXECUTION_TOPOLOGY.md`](core/EXECUTION_TOPOLOGY.md)
 - **Retrieval & language:** [`docs/knowledge.md`](docs/knowledge.md) (SQLite FTS5 / BM25 cited packs) · [`docs/i18n.md`](docs/i18n.md)
 - **Teams & modules:** [`modules/team/README.md`](modules/team/README.md) · [`docs/features-matrix.md`](docs/features-matrix.md)
 - **Static docs site:** [`site/`](site/index.html) (GitHub Pages landing and searchable docs)

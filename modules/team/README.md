@@ -6,7 +6,7 @@ The task owner owns the objective, next authorized action, acceptance criteria, 
 
 ## Install in a repository
 
-1. Copy this module into the repository and commit its tools. Use Python 3.11 or newer and Git with support for `git worktree list --porcelain -z`. The installer uses POSIX shell hooks and requires a filesystem that supports hard links.
+1. You need a source checkout of Wayslate, because the packages do not carry `tools/` or `config.example.toml`. From it, copy this module into the repository and commit its tools. Use Python 3.11 or newer and Git with support for `git worktree list --porcelain -z`. The installer uses POSIX shell hooks and requires a filesystem that supports hard links.
 2. From the primary checkout root, copy `modules/team/config.example.toml` to `.git/wayslate-team.toml`. Set the provider API root, full repository path, remote name, exact fetch and push URLs, integration branch, contributor prefix, reviewer logins, and local policy paths. Use the clone URLs returned by the provider. Keep the local policy and its approval files under trusted human control.
 3. Make a human provider credential available in the configured environment variable through your credential manager. Use a credential for the intended repository with permission to read the account, repository, branches, review records, and GitLab membership. Draft creation also needs permission to create a request. Keep credentials out of Git and receipts.
 4. Check out your existing contributor branch. For a newly enrolled contributor, branch from the current integration tip after checking whether your contributor branch already exists on the remote. The API login must match the branch suffix.

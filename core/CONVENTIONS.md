@@ -22,6 +22,9 @@ Never mix private user state or credentials into a shared project repository.
 ## Standard project files
 
 ```text
+AI_BOOTSTRAP.md  # entry point: what to read first, safety mode, automatic triggers
+RULES.md         # standing rules of this workspace, confirmed by a person
+CONTEXT.toml     # routing registry: which file answers for each project and topic
 README.md        # stable agent profile and working rules (short, mostly static)
 context.md       # current compressed project state and real next actions (main handoff)
 decisions.md     # accepted choices, constraints, and closed design decisions
@@ -77,7 +80,7 @@ Rules:
 Normal project startup loads only:
 
 ```text
-README.md + context.md
+AI_BOOTSTRAP.md + RULES.md + context.md
 ```
 
 Every additional file must justify its token cost.

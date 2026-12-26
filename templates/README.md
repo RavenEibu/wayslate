@@ -1,6 +1,8 @@
 # templates
 
-Starter files. `init` and project setup workflows copy the Markdown ones into a new repository or project.
+Starter files. `wayslate init --full` and `wayslate init --mode team` copy the Markdown ones, except this page, to `templates/` in the new repository, and `wayslate onboard` puts `task-context.md` in `tasks/`. Plain `init` and `start` copy none of them, and no command fills them in.
+
+The `projects/<id>/` paths below are an example for a repository with several projects. `init` writes the files of its one project to the root.
 
 ## Files
 

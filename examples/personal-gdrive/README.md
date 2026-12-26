@@ -20,3 +20,5 @@ wayslate check examples/personal-gdrive
 wayslate doctor examples/personal-gdrive
 wayslate slice examples/personal-gdrive/CONTEXT.md --outline
 ```
+
+`check` passes and warns that `AI_BOOTSTRAP.md` does not mention `CONTEXT.toml` (`CRITICAL_MARKER_MISSING`). That is expected: a chat workspace has no such file.

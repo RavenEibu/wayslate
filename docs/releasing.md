@@ -16,7 +16,7 @@ La versión del formato se declara en cada contrato. Solo se cambia cuando evolu
 
 Antes de quitar un comando, opción o formato, anunciá su retiro y documentá el reemplazo. Mantené soporte durante una versión menor completa. Si se anuncia en 0.22.0, se conserva durante toda la serie 0.22.x. Si el retiro rompe compatibilidad, también exige una mayor y una guía de migración.
 
-Cada publicación tiene un único tag `vX.Y.Z` en un commit de `main` con CI verde. No muevas ni recicles tags. Explicá cualquier salto en el historial. Las entradas 0.14.1, 0.15.0, 0.16.0 y 0.20.0 del [historial](../CHANGELOG.md) son versiones no publicadas. No se crean tags retroactivos. Se omitió 0.19.0 y se documentó ese salto en la entrada de 0.20.0. La primera publicación posterior a 0.18.0 fue 0.21.0.
+Cada publicación tiene un único tag `vX.Y.Z` en un commit de `main` con CI verde. No muevas ni recicles tags. Explicá cualquier salto en el historial. Las entradas 0.14.1, 0.15.0, 0.16.0, 0.20.0 y 0.22.0 del [historial](../CHANGELOG.md) son versiones no publicadas. No se crean tags retroactivos. Se omitió 0.19.0 y se documentó ese salto en la entrada de 0.20.0. La primera publicación posterior a 0.18.0 fue 0.21.0.
 
 ## Preparación reversible
 

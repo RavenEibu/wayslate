@@ -1,10 +1,10 @@
 # contracts
 
-JSON Schema (Draft 2020-12) contracts defining the machine-checked structures of Wayslate.
+JSON Schema (Draft 2020-12) contracts that describe the files and records of Wayslate. A schema does not check a file by itself: [Who checks them](#who-checks-them) says what does.
 
 ## Schemas
 
-| File | Validates |
+| File | Describes |
 |---|---|
 | `adoption-registry.schema.json` | Allowlist registry of consumer repositories managed by Wayslate rollout upgrades (`status`, exclusions, merge policies, adopted metadata) |
 | `ai-collaboration-profile.schema.json` | Project AI collaboration preferences, response calibration, and mandatory human-approval flag generated during onboarding |
@@ -32,9 +32,19 @@ JSON Schema (Draft 2020-12) contracts defining the machine-checked structures of
 
 The optional per-user private state contract (`seat-context.schema.json`) lives under `modules/private-state/` because private seat state is an optional adapter, not required by the core kit.
 
+## Who checks them
+
+| Status | Schemas |
+|---|---|
+| Checked on every use | `adoption-registry` (`rollout`), `deployment-v2` (`init --full`, `onboard`, `preflight`), `task-thread` (`thread`), `ephemeral-workspace` (`clean`), `learning-candidate` and `steward-decision` (`review`), `storage-connector` (`doctor`) |
+| Checked only when written, by `onboard` | `upstream-lock`, `work-profile`, `methodology-profile`, `ai-collaboration-profile`, `expert-profile` |
+| The command has its own check, which can accept more than the schema | `execution-policy` (`plan`), `blocker-packet` and `execution-handoff` (`handoff-check`), `replay-case` (`replay`), `hosts` (`where`), `user-receipt` (`team-status`) |
+| No command checks it | `environment`, `evolution`, `benchmark-evaluation` |
+| Older layout only | `work-context`, `durable-delta` |
+
 ## Validation
 
-Check JSON syntax for every contract:
+This checks the JSON syntax of a contract. It does not check your data:
 
 ```bash
 python3 -m json.tool contracts/<name>.schema.json > /dev/null

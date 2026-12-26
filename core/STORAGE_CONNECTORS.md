@@ -2,13 +2,13 @@
 
 Wayslate is **BYO-AI and BYO-Storage**. Your knowledge, rules, decisions, and learning history live in storage **you own**.
 
-**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. **Without commands** (in a chat), the assistant opens it only then, and uses the storage tools your chat already has. With commands, **Wayslate Lite** works on a plain local folder and needs no connector, and **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in all three.
+**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. **Without commands** (in a chat), the assistant opens it only then, and uses the storage tools your chat already has. With commands, **Wayslate Lite** works on a plain local folder and needs no connector, and **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in every case.
 
 - **Git** is the default reference backend for software, infrastructure, and multi-user PR-reviewed workflows.
 - **Other storage backends** (local folders, **Google Drive** for personal finance spreadsheets and receipts, Dropbox, SharePoint, Notion, Confluence, Airtable, Nextcloud/WebDAV, S3-compatible buckets, Obsidian vaults, or custom MCP/CLI drivers) connect to the same Wayslate core through the **Storage Connector Contract** (`contracts/storage-connector.schema.json`).
 
 ```text
-ANY AI (Web Chats · OpenCode · Copilot · OpenRouter · Local 27B+)
+ANY AI (Web Chats · OpenCode · Copilot · OpenRouter · Local models)
         │
         ▼
   WAYSLATE CORE (AI_BOOTSTRAP · CORE_RULES · Router · Gates · Learn/Ask)
@@ -31,9 +31,9 @@ Every storage connector implements six minimal, deterministic operations so Ways
 | `list(root, filter)` | Bounded enumeration of declared surfaces (`CONTEXT.toml`, rules, data artifacts). | No unbounded whole-drive scans. |
 | `read(locator)` | Read text or export structured representation (for example CSV/Markdown view of a Google Sheet) with exact locator and revision token. | Citations carry locator + revision token. |
 | `stat_revision(locator)` | Return current revision token (`git_commit_sha`, `drive_revision_id`, `http_etag`, `s3_version_id`, or `content_sha256`). | Freshness gate blocks stale writes fail-closed. |
-| `stage_proposal(proposal)` | Write a candidate lesson, rule edit, or data patch into the staging surface (`learning/proposals/` or a draft branch/folder) without mutating live canonical truth. | `CANDIDATE != ACCEPTED`; human approves before apply. |
-| `commit_approved(proposal_id, expected_revision)` | Apply a human-approved change with compare-and-swap on `expected_revision` and read back the new revision token. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
-| `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/` so `wayslate ask` runs offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
+| `stage_proposal(proposal)` | Write a candidate lesson, rule edit, or data patch into the staging surface (`proposals/` in the reference drivers, or a draft branch/folder) without mutating live canonical truth. | `CANDIDATE != ACCEPTED`; human approves before apply. |
+| `commit_approved(proposal_id, target, expected_revision)` | Apply a human-approved change to the target path with compare-and-swap on `expected_revision` and read back the new revision token. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
+| `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/`. Register the copy as a search root in `config/knowledge.toml`, and `wayslate ask` finds its text offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
 
 ### Included reference drivers
 

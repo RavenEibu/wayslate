@@ -1,5 +1,7 @@
 # Framework Evolution Channel
 
+> No `wayslate` command reads this channel, and its last generation is from `0.17.0`. To upgrade other repositories, use `wayslate rollout`.
+
 The evolution channel is the semantic discovery surface for downstream consumers. It lets downstream repositories observe what the generic framework has already solved without tracking an upstream development `main` branch as their framework input.
 
 ## Channel Separation
@@ -41,7 +43,7 @@ A downstream consumer must observe `refs/heads/framework-evolution` — not `mai
 `tools/framework_evolution.py` provides an executable, read-only observer that:
 
 - fetches only `refs/heads/framework-evolution` into a temporary bare Git repository;
-- reads only the evolution manifest (`evolution.json`, validated by `contracts/evolution.schema.json`) from that fetched commit;
+- reads only the evolution manifest (`evolution.json`, described by `contracts/evolution.schema.json`; the tool checks less than that schema) from that fetched commit;
 - records the observed ref SHA and semantic generation;
 - never modifies the consumer checkout, remotes, or remote-tracking refs;
 - removes the temporary repository before returning;

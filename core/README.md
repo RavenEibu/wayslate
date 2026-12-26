@@ -1,15 +1,26 @@
 # core
 
-Provider-neutral core policies and templates for an Wayslate repository.
+Provider-neutral core policies and templates for a Wayslate repository.
+
+How the parts of the kit fit together is in [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
 
 ## Files
 
-| File | Role |
-|---|---|
-| `AI_BOOTSTRAP.template.md` | Starter bootstrap written into a new repository by `init` |
-| `DISCOVERY_ROUTING.md` | Deterministic discovery ladder, route selection, and stop conditions |
-| `SAFE_WRITE.md` | Mutation mechanics, format rules, and pre-create hygiene after authorization |
-| `CONVENTIONS.md` | Project layout, durable-memory rules, status vocabularies, and consistency invariants |
+A text here does not enforce itself. The status says what does.
+
+| File | Role | Status |
+|---|---|---|
+| `CORE_RULES.md` | The nine core rules, copied to `rules/core.md` | Followed by the model |
+| `PROACTIVE_LOOP.md` | What to read, save and propose in each turn | Followed by the model |
+| `AI_BOOTSTRAP.template.md` | Bootstrap that `init` and `start` write | Used by commands |
+| `DISCOVERY_ROUTING.md` | Discovery ladder and stop conditions | Partly enforced by `wayslate route` |
+| `STORAGE_CONNECTORS.md` | Storage of your own | Manifest checked by `wayslate doctor` |
+| `PRIVACY_PROJECTION.md` | Sharing evidence without private values | Enforced by `wayslate privacy-check` |
+| `SAFE_WRITE.md` | How to write after authorization | Partly enforced by `wayslate check` |
+| `EVIDENCE.md`, `FRESHNESS.md` | Limits on claims, and on old state | Checked only in `wayslate replay` |
+| `AUTHORITY.md`, `CONVENTIONS.md`, `EXECUTION_TOPOLOGY.md`, `TOOLING_BASELINE.md`, `FRAMEWORK.md` | Reference texts | Guidance |
+| `RESPONSE_CHECKPOINT.md` | Saving state before an answer is shown | Used by the GenX client |
+| `SOURCE_COHERENCE.md`, `EVOLUTION.md`, `BENCHMARK_INTEGRITY.md`, `CONTEXT_COMPILER.md` | Rules with a script, and no command | Library only |
 
 ## `AI_BOOTSTRAP.template.md` placeholders
 

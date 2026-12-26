@@ -2,7 +2,7 @@
 
 Universal baseline rules for any person using Wayslate, across any domain (software, operations, creative work, research, finance, architecture) and any AI provider or local model.
 
-These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). User-specific rules grow in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`): in default solo mode, the agent proposes updates in plain conversation and saves them once you confirm; in advanced or team mode, lessons flow through `wayslate learn` -> `wayslate review` / proposals -> `wayslate apply`. Project-specific rules live inside each project's `AI_BOOTSTRAP.md`; when a project rule is stricter, the stricter rule wins.
+These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). User-specific rules grow in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`): in default solo mode, the agent proposes updates in plain conversation and saves them once you confirm; in advanced or team mode, lessons flow through `wayslate learn` -> `wayslate review` / proposals -> `wayslate apply`. Project-specific rules live in each project's `RULES.md` and `AI_BOOTSTRAP.md`; when a project rule is stricter, the stricter rule wins.
 
 ## 1. Language & Plain Explanation by Default
 
@@ -52,7 +52,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 7. Privacy and secret hygiene
 
 - Never write secrets, tokens, credentials, personal identifiers, or private state into shared or public repositories, lessons, or receipts.
-- Run secret and privacy checks (`wayslate privacy-check`, `wayslate check`) before persisting or sharing artifacts.
+- Before a commit, run `wayslate rules scan-output --staged`. Before you share a text, run `wayslate rules review-draft --file FILE`.
 - Keep private state separated from shared context; never use a shared folder as a privacy boundary.
 - When you withhold a value, name its kind and where it is kept. Never repeat the value later in the reply, not even to explain what you withheld.
 

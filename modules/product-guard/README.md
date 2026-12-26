@@ -16,17 +16,28 @@ Type the branch and operation at separate prompts. The adapter must invoke
 hooks/before-edit with the exact file arguments immediately before one matching
 write, require exit zero, prevent path substitution and reject unknown tools,
 shell writes, directory operations and policy edits. Reads need no approval.
+Use before-edit or the `--protect-repo` of the guard below, not both. Each one
+spends the edit receipt, so the second would refuse the edit you approved.
 
-Integrate commit-msg and pre-push into existing trusted Git hook chains without
-overwriting hooks. For commit, stage and review the diff, then approve commit
-instead of edit (omit paths). The hook checks attribution footers conservatively:
+Integrate pre-commit, commit-msg and pre-push into existing trusted Git hook
+chains without overwriting hooks. pre-commit runs `rules scan-output --staged`
+and refuses a commit that adds a forbidden term, a card number, a private key, a
+well-known token or a literal password. It needs no receipt, and it does nothing
+unless `scan_output` is on in your controls.
+
+For commit, stage and review the diff, then approve commit instead of edit (omit
+paths). The commit-msg hook checks attribution footers conservatively:
 co-author and assisted-by trailers, "Generated with/by" lines, and lines that
-begin with emoji, quote marks, list markers or links before that wording. It
-consumes approval for the staged tree.
+begin with emoji, quote marks, list markers or links before that wording. It also
+checks the subject against the `[commit_format]` of the project, if there is one,
+and scans the message when `scan_output` is on. Then it consumes approval for the
+staged tree.
+
 For push, review the remote URL and exact Git pre-push input lines in a file.
 Approve push with --destination URL --updates FILE. Git supplies identical bytes
-to the hook. Never embed credentials in URLs. The Git hooks alone consume commit
-and push approvals. Do not consume them again at the tool layer.
+to the hook. A push with nothing to send passes without a receipt. Never embed
+credentials in URLs. The Git hooks alone consume commit and push approvals. Do
+not consume them again at the tool layer.
 
 Receipts expire after five minutes. Each is scoped to root, branch, HEAD,
 operation and payload. Failure after consumption requires a new approval.
@@ -130,6 +141,11 @@ itself is gone, which `wayslate hooks status` shows, or an installation with pip
 Then the command of pip fails before any code of Wayslate runs, so reinstall after an upgrade that was cut off. The file
 `wayslate.pyz` does not have this second state.
 
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`,
+and your rules, cards and protected repositories do not count. When the record of the installed hooks
+(`config/hooks-installed.json`) is damaged, the guard lets only reads pass and says so. Run `wayslate hooks install` again to
+write it.
+
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
 by default all four do. It never narrows what another file protects without that key. For `--protect-repo`, your own
 `rules/controls.toml` decides. The steps that no receipt opens stay closed in any case.
@@ -152,7 +168,7 @@ Keep the operating system's permissions, a smaller token and the rules of the fo
 Hooks that `wayslate hooks install` writes live in your user folder, outside the project, so a guard that only
 watched the project would leave them open to a terminal. `gate guard` therefore also protects, by their resolved path:
 the client files that hold Wayslate hooks (the record of which they are is `config/hooks-installed.json` in your
-Wayslate home), that record, and your personal `rules/controls.toml`. Editing them, or removing or moving the folder
+Wayslate home, and the usual settings file of a client counts without it too), that record, and your personal `rules/controls.toml`. Editing them, or removing or moving the folder
 that holds them (`rm -rf ~/.client`, `mv ~/.client ...`), is refused. The match is by path, not by name, so a folder
 with the same name somewhere else is a different place. The agent can still read them with its read tool. Removing the
 hooks yourself with `wayslate hooks remove` releases them.

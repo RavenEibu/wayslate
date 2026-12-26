@@ -14,61 +14,73 @@ Wayslate separates universal baseline rules from rules that grow around each per
 
 ## Planned features (`F-001` to `F-038`)
 
-| ID | Feature | Role in Wayslate | Concrete surfaces | Verification |
-|---|---|---|---|---|
-| F-001 | Persistent SeatContext | Optional private-state adapter | `modules/private-state/seat-context.schema.json`, `seat_state.py` | `tests/framework/test_single_seat_framework.py` |
-| F-002 | Durable WorkContext | Core | `contracts/work-context.schema.json`, `tools/work_context_freshness.py` | `tests/framework/test_work_context_*.py` |
-| F-003 | DurableDelta / WAL / recovery | Core + client | `contracts/durable-delta.schema.json`, `clients/genx/genx_core/host_store.py` | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
-| F-004 | Workspace mapper | Core | `tools/init/workspace_mapper.py`, `tools/init/framework_setup.py` | `tests/framework/test_framework_setup.py` |
-| F-005 | Multi-environment seat | Optional adapter | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_single_seat_framework.py` |
-| F-006 | Capability provider authority | Module | `modules/capabilities/capability_action.py`, `core/AUTHORITY.md` | `tests/framework/test_capability_action.py` |
-| F-007 | Execute-or-handoff progression | Module | `modules/capabilities/capability_action.py`, `tools/handoff_preflight.py` | `tests/framework/test_capability_action.py`, `tests/framework/test_handoff_preflight.py` |
-| F-008 | Source/remote/checkout coherence | Core | `core/SOURCE_COHERENCE.md`, `tools/source_coherence.py` | `tests/framework/test_source_coherence*.py` |
-| F-009 | Evidence-layer claim gate | Core | `core/EVIDENCE.md`, `tools/evidence_claim_gate.py`, `claim-calibrate` skill | `tests/framework/test_evidence_claim_gate.py` |
-| F-010 | Framework evolution + adoption | Core | `core/EVOLUTION.md`, `contracts/evolution.schema.json`, `contracts/upstream-lock.schema.json`, `tools/framework_evolution.py` | `tests/framework/test_framework_evolution.py` |
-| F-011 | Mandatory evolutionary capture | Module | `modules/skills-learning/skills/learn/`, `tools/wayslate/learn.py` | `tests/test_cli.py` |
-| F-012 | Shared/private authority boundary | Core + module | `modules/private-state/`, `modules/knowledge/query.py`, `tools/privacy_project.py` | `modules/knowledge/tests/test_knowledge.py`, `tests/framework/test_privacy_project.py` |
-| F-013 | Private seat cursor | Optional adapter | `modules/private-state/seat_state.py` | `tests/framework/test_single_seat_framework.py` |
-| F-014 | Single-to-multi migration | Optional adapter | `contracts/deployment-v2.schema.json`, `tools/onboarding.py` | `tests/framework/test_onboarding.py` |
-| F-015 | Rich First Run | Core + CLI | `contracts/{work,methodology,ai-collaboration}-profile.schema.json`, `tools/onboarding.py`, `wayslate onboard` | `tests/framework/test_onboarding.py` |
-| F-016 | Shadow learning + steward review | Module + CLI | `contracts/{learning-candidate,steward-decision}.schema.json`, `wayslate review`, `promotion-review` skill | `tests/framework/test_steward_review.py` |
-| F-017 | Semantic context doctor | Core + CLI | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/storage_connector.py`, `wayslate doctor`, `wayslate check` | `tests/framework/test_context_doctor.py`, `tests/framework/test_context_lint.py` |
-| F-018 | Feature genealogy | Docs + manifest | `MANIFEST.toml`, `docs/features-matrix.md` | `tools/manifest_check.py` |
-| F-019 | Provider/domain-neutral extraction | Core | `MANIFEST.toml`, `tools/manifest_check.py`, `examples/` | `tools/manifest_check.py` |
-| F-020 | Environment-scoped capability readiness | Module | `contracts/environment.schema.json`, `modules/capabilities/` | `tests/framework/test_capability_action.py` |
-| F-021 | Shared optimistic reconciliation | Optional adapter | `modules/private-state/reconcile.py` | `modules/private-state/tests/test_optional_adapters.py` |
-| F-022 | Identity/ACL/Gateway | Optional adapter | `modules/private-state/acl_gateway.py`, `modules/team/tools/forge.py` | `modules/private-state/tests/test_optional_adapters.py`, `tests/framework/test_revocation.py` |
-| F-023 | Private seat registry | Optional adapter | `modules/private-state/seat-context.schema.json` | `tests/framework/test_single_seat_framework.py` |
-| F-024 | Progressive context routing | Core + CLI | `core/DISCOVERY_ROUTING.md`, `tools/route_context.py`, `wayslate route` | `tests/framework/test_route_context.py` |
-| F-025 | Bounded evidence contracts | Core | `tools/evidence_contracts.py` | `tests/framework/test_interactive_evidence_contracts.py` |
-| F-026 | Deterministic independent acceptance | Core | `tools/synthetic_answer_citation_gate.py`, `tools/eval_integrity.py` | `tests/framework/test_synthetic_answer_citation_gate.py` |
-| F-027 | Approved-root bounded discovery | Core + CLI | `tools/bounded_discovery.py`, `wayslate discover` | `tests/framework/test_bounded_discovery.py` |
-| F-028 | Task thread lifecycle | Core + CLI | `contracts/task-thread.schema.json`, `tools/task_threads.py`, `wayslate thread` | `tests/framework/test_task_threads.py` |
-| F-029 | Replay & regression harness | Core + CLI | `contracts/replay-case.schema.json`, `tools/replay_harness.py`, `wayslate replay`, `tests/replay_fixtures/` | `tests/framework/test_replay_harness.py` |
-| F-030 | Safe bounded write & receipts | Core + module | `core/SAFE_WRITE.md`, `tools/response_checkpoint.py`, `modules/team/tools/team_receipt.py` | `modules/team/tests/test_team.py`, `tests/framework/test_genx_host.py` |
-| F-031 | Provider adapter replaceability | Core + CLI | Thin `AGENTS.md`/`CLAUDE.md`/`GEMINI.md` adapters, `wayslate init`, `wayslate sync` | `tests/test_cli.py` |
-| F-032 | Branch lifecycle / anti-sprawl | Core + module | `modules/team/tools/cooperative_branch_guard.py`, `tools/peer_drift.py` | `modules/team/tests/test_team.py`, `tests/framework/test_peer_drift.py` |
-| F-033 | Ephemeral workspace lifecycle | Core + CLI | `contracts/ephemeral-workspace.schema.json`, `tools/ephemeral_workspace.py`, `wayslate clean`, `workspace-hygiene` skill | `tests/framework/test_ephemeral_workspace.py` |
-| F-034 | Exact-head human merge gate | Module | `modules/team/tools/cooperative_mr.py`, `cooperative-sync` skill | `modules/team/tests/test_team.py` |
-| F-035 | User-branch cooperative topology | Module | `modules/team/tools/cooperative_branch_guard.py`, `install_cooperative_hooks.py`, `write_authorization_check.py`, `goal_check.py` | `modules/team/tests/test_team.py` |
-| F-036 | Active blocker protocol | Core + CLI | `contracts/{blocker-packet,execution-handoff}.schema.json`, `tools/handoff_preflight.py`, `wayslate handoff-check`, `unblock-handoff` skill | `tests/framework/test_handoff_preflight.py` |
-| F-037 | Cross-platform tooling baseline | Core | `.gitattributes`, `core/TOOLING_BASELINE.md`, UTF-8/LF checks in `tools/context_doctor.py` | `tests/framework/test_context_doctor.py` |
-| F-038 | Derived relationship graph / RAG | Module + CLI | `modules/knowledge/`, `wayslate index`, `wayslate ask`, `docs/knowledge.md` | `modules/knowledge/tests/test_knowledge.py` |
+The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md#enforced-guidance-or-library) has it for each script and schema.
+
+| Status | Meaning |
+|---|---|
+| Live | An everyday or setup command, a hook or the MCP server uses it |
+| Governance | A command that is also under `wayslate gov` uses it |
+| Replay only | Only `wayslate replay` runs it |
+| Library | Runs as a script or an import. No command reaches it |
+| Checkout | Works from a source checkout only. No package carries it |
+| Dormant | Only its test calls it |
+| Legacy | Needs the older layout, which no command creates |
+
+| ID | Feature | Role in Wayslate | Status | Concrete surfaces | Verification |
+|---|---|---|---|---|---|
+| F-001 | Persistent SeatContext | Optional private-state adapter | Legacy | `modules/private-state/seat-context.schema.json`, `seat_state.py` | `tests/framework/test_single_seat_framework.py` |
+| F-002 | Durable WorkContext | Core | Schema: Legacy. Checker: Replay only | `contracts/work-context.schema.json`, `tools/work_context_freshness.py` | `tests/framework/test_work_context_*.py` |
+| F-003 | DurableDelta / WAL / recovery | Optional private-state adapter | Legacy | `contracts/durable-delta.schema.json`, `modules/private-state/seat_state.py` | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
+| F-004 | Workspace mapper | Core | Legacy. Replaced by `start`, `init` and `onboard` | `tools/init/workspace_mapper.py`, `tools/init/framework_setup.py` | `tests/framework/test_framework_setup.py` |
+| F-005 | Multi-environment seat | Optional adapter | Legacy | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_single_seat_framework.py` |
+| F-006 | Capability provider authority | Module | Dormant | `modules/capabilities/capability_action.py`, `core/AUTHORITY.md` | `tests/framework/test_capability_action.py` |
+| F-007 | Execute-or-handoff progression | Module | `handoff-check`: Governance. `capability_action.py`: Dormant | `modules/capabilities/capability_action.py`, `tools/handoff_preflight.py` | `tests/framework/test_capability_action.py`, `tests/framework/test_handoff_preflight.py` |
+| F-008 | Source/remote/checkout coherence | Core | Library | `core/SOURCE_COHERENCE.md`, `tools/source_coherence.py` | `tests/framework/test_source_coherence*.py` |
+| F-009 | Evidence-layer claim gate | Core | Replay only | `core/EVIDENCE.md`, `tools/evidence_claim_gate.py`, `claim-calibrate` skill | `tests/framework/test_evidence_claim_gate.py` |
+| F-010 | Framework evolution + adoption | Core | Library. The live upgrade path is `rollout` | `core/EVOLUTION.md`, `contracts/evolution.schema.json`, `contracts/upstream-lock.schema.json`, `tools/framework_evolution.py` | `tests/framework/test_framework_evolution.py` |
+| F-011 | Mandatory evolutionary capture | Module | Live | `modules/skills-learning/skills/learn/`, `tools/wayslate/learn.py` | `tests/test_cli.py` |
+| F-012 | Shared/private authority boundary | Core + module | `ask`: Live. `privacy-check`: Governance | `modules/private-state/`, `modules/knowledge/query.py`, `tools/privacy_project.py` | `modules/knowledge/tests/test_knowledge.py`, `tests/framework/test_privacy_project.py` |
+| F-013 | Private seat cursor | Optional adapter | Legacy | `modules/private-state/seat_state.py` | `tests/framework/test_single_seat_framework.py` |
+| F-014 | Single-to-multi migration | Optional adapter | Live | `contracts/deployment-v2.schema.json`, `tools/onboarding.py` | `tests/framework/test_onboarding.py` |
+| F-015 | Rich First Run | Core + CLI | Live | `contracts/{work,methodology,ai-collaboration}-profile.schema.json`, `tools/onboarding.py`, `wayslate onboard` | `tests/framework/test_onboarding.py` |
+| F-016 | Shadow learning + steward review | Module + CLI | Live | `contracts/{learning-candidate,steward-decision}.schema.json`, `wayslate review`, `promotion-review` skill | `tests/framework/test_steward_review.py` |
+| F-017 | Semantic context doctor | Core + CLI | Live | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/storage_connector.py`, `wayslate doctor`, `wayslate check` | `tests/framework/test_context_doctor.py`, `tests/framework/test_context_lint.py` |
+| F-018 | Feature genealogy | Docs + manifest | Documentation | `MANIFEST.toml`, `docs/features-matrix.md` | `tools/manifest_check.py` |
+| F-019 | Provider/domain-neutral extraction | Core | Live | `MANIFEST.toml`, `tools/manifest_check.py`, `examples/` | `tools/manifest_check.py` |
+| F-020 | Environment-scoped capability readiness | Module | Dormant | `contracts/environment.schema.json`, `modules/capabilities/` | `tests/framework/test_capability_action.py` |
+| F-021 | Shared optimistic reconciliation | Optional adapter | Replay only | `modules/private-state/reconcile.py` | `modules/private-state/tests/test_optional_adapters.py` |
+| F-022 | Identity/ACL/Gateway | Optional adapter | Gateway: Replay only. `forge.py`: Checkout | `modules/private-state/acl_gateway.py`, `modules/team/tools/forge.py` | `modules/private-state/tests/test_optional_adapters.py`, `tests/framework/test_revocation.py` |
+| F-023 | Private seat registry | Optional adapter | Dormant. `onboard --private-state` writes the file and nothing reads it | `modules/private-state/seat-context.schema.json` | `tests/framework/test_single_seat_framework.py` |
+| F-024 | Progressive context routing | Core + CLI | Live | `core/DISCOVERY_ROUTING.md`, `tools/route_context.py`, `wayslate route` | `tests/framework/test_route_context.py` |
+| F-025 | Bounded evidence contracts | Core | Library | `tools/evidence_contracts.py` | `tests/framework/test_interactive_evidence_contracts.py` |
+| F-026 | Deterministic independent acceptance | Core | Library. Search uses one function of the citation gate | `tools/synthetic_answer_citation_gate.py`, `tools/eval_integrity.py` | `tests/framework/test_synthetic_answer_citation_gate.py` |
+| F-027 | Approved-root bounded discovery | Core + CLI | Governance | `tools/bounded_discovery.py`, `wayslate discover` | `tests/framework/test_bounded_discovery.py` |
+| F-028 | Task thread lifecycle | Core + CLI | Governance | `contracts/task-thread.schema.json`, `tools/task_threads.py`, `wayslate thread` | `tests/framework/test_task_threads.py` |
+| F-029 | Replay & regression harness | Core + CLI | Governance | `contracts/replay-case.schema.json`, `tools/replay_harness.py`, `wayslate replay`, `tests/replay_fixtures/` | `tests/framework/test_replay_harness.py` |
+| F-030 | Safe bounded write & receipts | Core + module | `response_checkpoint.py`: Library, used by GenX. Receipts: Checkout | `core/SAFE_WRITE.md`, `tools/response_checkpoint.py`, `modules/team/tools/team_receipt.py` | `modules/team/tests/test_team.py`, `tests/framework/test_genx_host.py` |
+| F-031 | Provider adapter replaceability | Core + CLI | Live | Thin `AGENTS.md`/`CLAUDE.md`/`GEMINI.md` adapters, `wayslate init`, `wayslate sync` | `tests/test_cli.py` |
+| F-032 | Branch lifecycle / anti-sprawl | Core + module | Guard: Checkout. `peer_drift.py`: Library | `modules/team/tools/cooperative_branch_guard.py`, `tools/peer_drift.py` | `modules/team/tests/test_team.py`, `tests/framework/test_peer_drift.py` |
+| F-033 | Ephemeral workspace lifecycle | Core + CLI | Governance | `contracts/ephemeral-workspace.schema.json`, `tools/ephemeral_workspace.py`, `wayslate clean`, `workspace-hygiene` skill | `tests/framework/test_ephemeral_workspace.py` |
+| F-034 | Exact-head human merge gate | Module | Checkout | `modules/team/tools/cooperative_mr.py`, `cooperative-sync` skill | `modules/team/tests/test_team.py` |
+| F-035 | User-branch cooperative topology | Module | Checkout | `modules/team/tools/cooperative_branch_guard.py`, `install_cooperative_hooks.py`, `write_authorization_check.py`, `goal_check.py` | `modules/team/tests/test_team.py` |
+| F-036 | Active blocker protocol | Core + CLI | Governance | `contracts/{blocker-packet,execution-handoff}.schema.json`, `tools/handoff_preflight.py`, `wayslate handoff-check`, `unblock-handoff` skill | `tests/framework/test_handoff_preflight.py` |
+| F-037 | Cross-platform tooling baseline | Core | Live | `.gitattributes`, `core/TOOLING_BASELINE.md`, UTF-8/LF checks in `tools/context_doctor.py` | `tests/framework/test_context_doctor.py` |
+| F-038 | Derived relationship graph / RAG | Module + CLI | Live | `modules/knowledge/`, `wayslate index`, `wayslate ask`, `docs/knowledge.md` | `modules/knowledge/tests/test_knowledge.py` |
 
 ## Program issues (`#12` to `#46`)
 
-| Issue | Scope | Concrete surfaces | Verification |
-|---|---|---|---|
-| `#12` | Execution plan without mandatory SeatContext | `contracts/execution-policy.schema.json`, `tools/execution_plan.py`, `wayslate plan` | `tests/framework/test_execution_plan.py` |
-| `#13` | Topology-aware new-user preflight | `tools/onboarding.py`, `wayslate preflight` | `tests/framework/test_onboarding.py` |
-| `#15` | Deterministic blueprint/scaffold + expert profile | `contracts/expert-profile.schema.json`, `tools/onboarding.py`, `wayslate init` | `tests/framework/test_onboarding.py`, `tests/test_cli.py` |
-| `#16` | Persistent execution continuity | Offline WAL/checkpoint recovery in `clients/genx/genx_core/host_store.py` (personal host rules intentionally excluded) | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
-| `#17` | Benchmark & evaluation integrity | `core/BENCHMARK_INTEGRITY.md`, `contracts/benchmark-evaluation.schema.json`, `tools/eval_integrity.py` | `tests/framework/test_eval_integrity.py` |
-| `#18` | Provenance-preserving privacy projection | `core/PRIVACY_PROJECTION.md`, `tools/privacy_project.py`, `wayslate privacy-check`, `privacy-gate` skill | `tests/framework/test_privacy_project.py` |
-| `#22` | Sufficient & fresh context retrieval | `modules/knowledge/`, `tools/route_context.py`, `tools/work_context_freshness.py`, `tools/context_compiler.py` | `modules/knowledge/tests/test_knowledge.py` |
-| `#23` | Output token profiles & compaction verifier | `tools/output_profile.py`, `compact-capsule` skill | `tests/framework/test_output_profile.py` |
-| `#33` | Context Epoch (`uint64`) | `tools/context_epoch.py`, `contracts/work-context.schema.json` (`epoch`) | `tests/framework/test_context_epoch.py` |
-| `#46` | Adaptive context compiler + P1 Rule Cards / fidelity / recovery (Python library, not a `wayslate` command) | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
+| Issue | Scope | Status | Concrete surfaces | Verification |
+|---|---|---|---|---|
+| `#12` | Execution plan without mandatory SeatContext | Governance | `contracts/execution-policy.schema.json`, `tools/execution_plan.py`, `wayslate plan` | `tests/framework/test_execution_plan.py` |
+| `#13` | Topology-aware new-user preflight | Live | `tools/onboarding.py`, `wayslate preflight` | `tests/framework/test_onboarding.py` |
+| `#15` | Deterministic blueprint/scaffold + expert profile | Live | `contracts/expert-profile.schema.json`, `tools/onboarding.py`, `wayslate init` | `tests/framework/test_onboarding.py`, `tests/test_cli.py` |
+| `#16` | Persistent execution continuity | Legacy | Offline WAL/checkpoint recovery in `modules/private-state/seat_state.py` (personal host rules intentionally excluded) | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
+| `#17` | Benchmark & evaluation integrity | Library | `core/BENCHMARK_INTEGRITY.md`, `contracts/benchmark-evaluation.schema.json`, `tools/eval_integrity.py` | `tests/framework/test_eval_integrity.py` |
+| `#18` | Provenance-preserving privacy projection | Governance | `core/PRIVACY_PROJECTION.md`, `tools/privacy_project.py`, `wayslate privacy-check`, `privacy-gate` skill | `tests/framework/test_privacy_project.py` |
+| `#22` | Sufficient & fresh context retrieval | Search and routing: Live. Freshness: Replay only. Compiler: Library | `modules/knowledge/`, `tools/route_context.py`, `tools/work_context_freshness.py`, `tools/context_compiler.py` | `modules/knowledge/tests/test_knowledge.py` |
+| `#23` | Output token profiles & compaction verifier | Replay only. The skill: Live | `tools/output_profile.py`, `compact-capsule` skill | `tests/framework/test_output_profile.py` |
+| `#33` | Context Epoch (`uint64`) | Library | `tools/context_epoch.py`, `contracts/work-context.schema.json` (`epoch`) | `tests/framework/test_context_epoch.py` |
+| `#46` | Adaptive context compiler + P1 Rule Cards / fidelity / recovery (Python library, not a `wayslate` command) | Library | `core/CONTEXT_COMPILER.md`, `tools/context_compiler.py` | `tests/framework/test_context_compiler.py` |
 
 ## Adoption, BYO-Storage, diagnostics, and packaging (PR #4)
 
@@ -118,8 +130,8 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Client hooks | Neutral hook definitions (`tool-guard`, `prompt-cards`, `reload-start`, `reload-compact`, `draft-review`), data-driven client adapters, `--dry-run`, `--portable wayslate.pyz`, and user hook-file protection | `tools/wayslate/hooks.py`, `tools/wayslate/hook_clients.py`, `tools/wayslate/agent_guard.py` | `tests/test_hooks.py`, `tests/test_hooks_wiring.py`, `tests/test_adapter_guard.py` |
 | Prompt cards, reload & non-hook fallback | Topic-matched rule cards (`rules card`), start/compaction reload (`rules reload`), and MCP rule cards for clients without hooks | `tools/wayslate/rules.py`, `tools/wayslate/mcp_server.py` | `tests/test_rule_cards.py`, `tests/test_rules_reload.py`, `tests/test_cards_without_hooks.py` |
 | Personal controls, draft & output checks | Hardening-only user controls (`controls.toml`), audience draft review without disclosing terms (`rules review-draft`), and outgoing diff/message scanning (`rules scan-output`) | `tools/wayslate/controls.py`, `tools/wayslate/drafts.py`, `tools/wayslate/outputscan.py` | `tests/test_user_controls.py`, `tests/test_draft_review.py`, `tests/test_output_scan.py` |
-| Protected checkouts, commit format & verified slices | `gate guard --protect-repo` by resolved path and remote, which checks receipts for commits and pushes without spending them, write classes, typed commit/branch format policy, and `slice` source verification | `tools/wayslate/receipts.py`, `tools/wayslate/agent_guard.py`, `tools/wayslate/write_gate.py`, `tools/context_slice.py` | `tests/test_protect_repo.py`, `tests/test_commit_format.py`, `tests/test_write_classes.py`, `tests/test_slice_repo.py` |
-| Command index, symlink sync & diagnostics | Need-to-command index in `route`, `sync --rules` through symlinks with confirmation, `PROFILE_FIT`, `copied/installed/connected` in `doctor`, and `wayslate selfcheck` | `tools/wayslate/command_index.py`, `tools/wayslate/sync.py`, `tools/profile_fit.py`, `tools/context_doctor.py`, `tools/wayslate/selfcheck.py` | `tests/test_command_index.py`, `tests/test_rules_through_links.py`, `tests/test_profile_fit.py`, `tests/test_selfcheck.py` |
+| Protected checkouts, commit format & verified slices | `gate guard --protect-repo` by resolved path and remote, which checks receipts for commits and pushes without spending them, write classes, typed commit/branch format policy, and `slice` source verification | `tools/wayslate/receipts.py`, `tools/wayslate/agent_guard.py`, `tools/wayslate/write_gate.py`, `tools/context_slice.py` | `tests/test_protect_repo.py`, `tests/test_commit_format.py`, `modules/team/tests/test_team.py`, `tests/test_slice_repo.py` |
+| Command index, symlink sync & diagnostics | Need-to-command index in `route`, `sync --rules` through symlinks with confirmation, `PROFILE_FIT`, `copied/installed/connected` in `doctor`, and `wayslate selfcheck` | `tools/wayslate/command_index.py`, `tools/wayslate/sync.py`, `tools/profile_fit.py`, `tools/context_doctor.py`, `tools/wayslate/selfcheck.py` | `tests/test_command_index.py`, `tests/test_closed_loop_rules.py`, `tests/test_sync_links_portable.py`, `tests/test_profile_fit.py`, `tests/test_selfcheck.py` |
 | Two-axis matrix & release policy | Lite/Full × installed/portable test matrix and docs, `docs/releasing.md`, offline `rollout --audit-release`, and published-release rollout gate | `tests/_matrix.py`, `docs/releasing.md`, `tools/wayslate/release_policy.py`, `tools/rollout_upgrade.py` | `tests/test_profile_matrix.py`, `tests/test_release_policy.py`, `tests/test_published_rollout.py` |
 
 ## Added in `0.23.0`
@@ -187,3 +199,27 @@ Wayslate separates universal baseline rules from rules that grow around each per
 | Clearer output | Both streams keep their order in a pipe, Ctrl-C ends a question in one line, and `wayslate` alone shows the guide | `tools/wayslate/__main__.py` | `tests/test_021_rollout_and_cli_hardening.py` |
 | Nothing set up yet | `ask` and `index` name the next step without a home and create none, `check` answers `NO_CONTEXT`, and `start` warns before it creates an empty companion | `tools/wayslate/common.py`, `tools/wayslate/check.py`, `tools/wayslate/start.py` | `tests/test_e2e_journeys.py`, `tests/test_021_release_workspace.py` |
 | Work journal | Optional notes of each turn on this computer, with recovery of a turn that was cut off, and the `[LOG]` line for a chat | `tools/wayslate/journal.py`, `tools/wayslate/hooks.py`, `START_WITH_AI.md` | `tests/test_journal.py` |
+| Literal passwords with a dot | `secret-value` also finds an unquoted value with a dot when the parts on both sides hold a digit. Attributes such as `settings1.value` pass | `tools/wayslate/outputscan.py` | `tests/test_output_scan.py` |
+| Upgrade notes in a rollout | `rollout` shows the notes of every release again, also with a colon in their title | `tools/rollout_upgrade.py` | `tests/test_rollout_upgrade.py` |
+| Binary files in the outgoing scan | `scan-output` reads the text in files that Git treats as binary or that `.gitattributes` marks `-diff`, also in UTF-16. The name of a deleted file does not count | `tools/wayslate/outputscan.py` | `tests/test_025_surgical_fixes.py` |
+| Record of the installed hooks | A damaged record leaves only reads open and says so, a repeated install writes it again, and the usual client file is protected without it. The install names a home that is not the default one | `tools/wayslate/hooks.py`, `tools/wayslate/agent_guard.py` | `tests/test_025_surgical_fixes.py` |
+| Commit formats that end in time | A template uses each field once and has at most three `word` or `text` fields in a row. Branch names stop at 400 characters, and `git branch` options that create nothing are not checked | `tools/wayslate/commit_format.py`, `tools/wayslate/agent_guard.py` | `tests/test_025_surgical_fixes.py` |
+| Tokens in a workspace | `check` warns with `SECRET_LIKE_TOKEN` | `tools/context_lint.py` | `tests/test_025_surgical_fixes.py` |
+| Dates in a question | `route` no longer reads the year of a dated note as a task, and names a routing file only when the registry does | `tools/route_context.py` | `tests/test_025_surgical_fixes.py` |
+| Local model servers | Requests to this computer never use the proxy of the system | `tools/wayslate_http.py` | `tests/test_025_surgical_fixes.py` |
+| A push with nothing to send | It passes in the hooks of the product guard, and in those of the team module after the identity check | `tools/wayslate/write_gate.py`, `modules/team/tools/pre_push_check.py`, `modules/team/tools/cooperative_branch_guard.py` | `tests/test_025_surgical_fixes.py`, `modules/team/tests/test_team.py` |
+| Architecture page | Parts, entry points, state, trust boundaries, status of each script and schema, and what ships. A test compares its tables with the repository | `docs/ARCHITECTURE.md` | `tests/test_proactive_loop_docs.py` |
+
+## Commands without a feature ID
+
+| Command | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| `goal` | A goal tied to a command that proves it, and a stop hook for four clients | `tools/wayslate/goal.py` | `tests/test_cli.py` |
+| `upgrade` | Refreshes the kit files of a Wayslate home and keeps your rules | `tools/wayslate/upgrade.py` | `tests/test_batch3_multiclient_lifecycle.py`, `tests/test_e2e_journeys.py` |
+| `init-home` | Creates a Wayslate home with rules, skills and the catalog | `tools/wayslate/init_home.py` | `tests/test_cli.py` |
+| `where` | Which computer this is, and which others answer | `tools/wayslate/where.py`, `tools/host_awareness.py`, `contracts/hosts.schema.json` | `tests/test_host_awareness.py` |
+| `fleet` | Read-only Git inventory of registered repositories | `tools/wayslate/fleet.py`, `tools/fleet_dashboard.py` | `tests/test_fleet_dashboard.py` |
+| `team-status` | Compares `user/*` branches and reads or writes activity receipts | `tools/wayslate/team_status.py`, `modules/team/git_coordination.py`, `contracts/user-receipt.schema.json` | `tests/test_team_coordination.py` |
+| `route-log` | Logs which model did a task and how it went | `tools/wayslate/route_log.py` | `tests/test_cli.py` |
+| `gov` | One entry point for the ten governance commands | `tools/wayslate/__main__.py` | `tests/test_batch4_connectors_ux_license.py` |
+| `mcp` | The MCP server, and its entry in a client | `tools/wayslate/mcp_server.py`, `tools/wayslate/client_config.py` | `tests/test_mcp_server.py`, `tests/test_mcp_hardening.py` |

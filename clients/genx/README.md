@@ -5,9 +5,12 @@ answer passes through `PreDisplayController`. The controller publishes it after
 a verified compare-and-swap (CAS) and readback, or after verifying that the turn
 requires no writes. This guarantee applies to turns in this CLI.
 
-## Run from an Wayslate checkout
+GenX is a reference client from Generation 10. It is not in any package, needs a
+source checkout and a POSIX system, and is not developed further.
 
-Requirements are Python 3.10 or newer, Git, and the selected adapter's executable
+## Run from a Wayslate checkout
+
+Requirements are Python 3.11 or newer, Git, and the selected adapter's executable
 on `PATH`. Claude Code is the default adapter. Set `GENX_ADAPTER=codex` to select
 Codex. Verify the client files from the repository root with
 `(cd clients/genx && sha256sum -c SHA256SUMS)`.
@@ -31,6 +34,11 @@ clients/genx/genx grant status
 Only operator-supplied entries update the context. `reconcile` completes a partial
 write after the needed grant is restored. Turning off the work grant preserves
 stored context.
+
+A `GATE01_VIOLATION` receipt in `GENX_HOME` blocks every turn until you clear it.
+`genx gate01 status` shows its ID, and `genx gate01 clear RECEIPT_ID` removes it.
+GenX itself never writes one: it is there for a host hook that calls
+`genx_core/gate01.py`.
 
 Exit codes are **0** for success, **2** for usage, identity or permission errors,
 **3** for a withheld response, and **4** for a persisted checkpoint with possibly

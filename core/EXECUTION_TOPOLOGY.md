@@ -36,7 +36,7 @@ Users choose whichever mode matches their workflow and can mix modes across task
 
 ## 3. Privacy and Routing Presets
 
-Execution profiles select a preset (or custom per-task mapping) to govern data exposure and cost:
+A preset is a name for a choice that you make about data exposure and cost, for all tasks or for one kind. No command reads it:
 
 - **`PRIVACY_FIRST`:** Zero cloud exposure for sensitive scopes; forces local or air-gapped execution on protected project data.
 - **`LOCAL_FIRST`:** Uses local runtimes and local scripts first; cloud escalation happens only when explicitly allowed.
@@ -47,7 +47,7 @@ Execution profiles select a preset (or custom per-task mapping) to govern data e
 
 ## 4. Lowest Sufficient Layer (`L0-L4`)
 
-Every task resolves to the lowest layer that can verify and complete it safely (`LOWEST_SUFFICIENT_LAYER_WINS`):
+Every task resolves to the lowest layer that can verify and complete it safely (`LOWEST_SUFFICIENT_LAYER_WINS`). `wayslate plan` has its own names for its layers, from `DIRECT_TOOL` to `REMOTE_ENVIRONMENT`:
 
 | Layer | Executor | Examples |
 |---|---|---|
