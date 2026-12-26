@@ -1333,7 +1333,7 @@ def _split(text, shell="bash"):
 
 
 def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
-    """Check the text of a command as its own shell reads it. With a backslash in it, the other kind of shell can see other
+    """Check the text of a command as its own shell reads it. In a Windows shell with a backslash, POSIX can also see other
     paths, so those are checked too."""
     try:
         tokens = shell_reader.read(text, shell)
@@ -1342,10 +1342,10 @@ def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
             return "Protected command"
         tokens = shell_reader.read_loosely(text, shell)
     reason = _check_command(_segments(tokens), bases, blocked, collect, shell, again)
-    if not reason and "\\" in text:
+    if not reason and shell in WINDOWS_SHELLS and "\\" in text:
         with suppress(ValueError):
-            other = shell_reader.read(text, "bash" if shell in WINDOWS_SHELLS else "powershell")
-            reason = _check_command(_segments(other), bases, blocked, False, shell, again)
+            other = shell_reader.read(text, "bash")
+            reason = _check_command(_segments(other), bases, blocked, False, "bash", again)
     return reason
 
 

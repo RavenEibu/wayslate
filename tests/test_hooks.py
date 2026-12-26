@@ -381,7 +381,8 @@ class Startup(unittest.TestCase):
         for name in ("product", "state", "gone"):
             (self.base / name).mkdir()
         self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base),
-                    "WAYSLATE_HOME": str(self.base / "home"), "PYTHONPATH": str(ROOT / "tools")}
+                    "WAYSLATE_HOME": str(self.base / "home"), "PYTHONPATH": str(ROOT / "tools"),
+                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
         self.folders = ["--root", str(self.base / "product"), "--state", str(self.base / "state")]
 
     def python(self, code, *argv, **options):

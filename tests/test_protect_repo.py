@@ -368,6 +368,8 @@ class Shell(Base):
                         "find /tmp/x -name '*.log' -delete", "find . -exec sed -n 1p {} +", "rsync -an /tmp/x/ ."):
             self.assertIsNone(self.shell(f"cd {p}\n{command}"), command)
         self.assertIsNone(self.shell("ls | xargs rm -f"))  # the folder it runs in is not protected
+        # Escaped parens in a filtered `find -delete` stay a filtered search, even from a parent of the gate state.
+        self.assertIsNone(self.shell(f"cd {self.sh(self.base)} && find . \\( -name a -o -name b \\) -delete"))
 
     def test_a_client_can_split_the_command_by_itself(self):
         p = self.sh(self.product)
