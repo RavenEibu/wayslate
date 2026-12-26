@@ -81,7 +81,8 @@ session cannot:
   authorizes that exact command once. It covers `gh pr ...` and `glab mr ...` (create, merge, close, edit, ready,
   comment...), releases, starting a workflow or a pipeline, the settings of the repository (`gh repo edit`, `gh repo
   delete`), calls that change something through the forge's API (`gh api`, `glab api`, `curl`, `wget`), and sending a
-  package to a registry (`npm publish`, `twine upload`, `cargo publish`, ...).
+  package to a registry (`npm publish`, `twine upload`, `cargo publish`, ...). One receipt opens one run, so the same
+  command twice in one call, or inside a loop or `xargs`, is refused.
 
 A wrapper in front of the command, such as `sudo`, `env`, `timeout` or `xargs`, does not hide it. A forge command counts
 for the repository that it names, also when it runs in another folder.
@@ -107,7 +108,8 @@ Some steps stay with a person, because an agent that runs them would approve its
   `gh pr checkout` or `glab mr checkout`.
 
 Run them yourself in your own terminal or on the website of the forge. The same goes for the tools of a connector (MCP):
-one that merges, approves or starts a manual job is refused, because a receipt covers only a command.
+one that merges, turns on auto-merge, approves, publishes a release or starts a manual job is refused, because a receipt
+covers only a command. The guard knows them by their names.
 
 ### Limits
 

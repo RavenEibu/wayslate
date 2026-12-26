@@ -30,6 +30,7 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
       <ul>
         <li><strong>Edits:</strong> the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as <code>patch -p1</code>, cannot be approved. The agent has to name each file.</li>
         <li><strong>Merges:</strong> the command names the commit you reviewed, as in <code>gh pr merge N --match-head-commit SHA</code> or <code>glab mr merge N --sha SHA</code>. If somebody pushes after your review, the forge refuses the merge.</li>
+        <li><strong>One approval, one run:</strong> the same forge command twice in one call, or in a loop, is refused.</li>
         <li><strong>Only you:</strong> approving a request, starting a manual job, merging with <code>--admin</code> or <code>--auto</code>, and commands that rewrite history or the working tree, such as <code>git reset</code> or <code>git rebase</code>. No approval opens these for an agent.</li>
       </ul>
       <p>Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents">guard module</a> has the details, and <a href="#team-mode/what-stops-whom">What stops whom</a> compares it with the rules of the forge.</p>

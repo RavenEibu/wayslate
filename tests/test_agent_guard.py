@@ -10,7 +10,7 @@ from unittest import mock
 
 from tests._env import isolated_env
 
-from tools.wayslate.agent_guard import decide, in_agent_session, session_sign
+from tools.wayslate.agent_guard import Repo, decide, in_agent_session, session_sign
 from tools.wayslate import write_gate
 
 
@@ -66,6 +66,17 @@ class AgentGuard(unittest.TestCase):
         self.assertIsNone(self.check(call("Edit", file_path=str(self.root / "notes" / "a.md"))))
         self.assertIsNone(self.check(call("Read", file_path=str(self.state / "receipt.json"))))
         self.assertIsNone(self.check(call("Grep", path=str(self.root / ".git"))))
+
+    def test_the_reading_tools_of_every_client_only_read(self):
+        # The names in the documentation of Gemini CLI and pi. A receipt that they spent was missing for the edit itself.
+        product = [Repo(self.root)]
+        for tool in ("read_file", "read_many_files", "list_directory", "glob", "grep_search", "search_file_content", "web_fetch",
+                     "google_web_search", "read_mcp_resource", "find", "ls", "read"):
+            event = call(tool, file_path=str(self.root / "a.md"))
+            self.assertIsNone(decide(event, self.root / "notes", self.state, (), None, product), tool)
+        for tool in ("write_file", "replace", "edit", "write"):
+            event = call(tool, file_path=str(self.root / "a.md"))
+            self.assertTrue(decide(event, self.root / "notes", self.state, (), None, product), tool)
 
     def test_malformed_events_fail_closed(self):
         for event in (None, [], {"tool_name": "Edit", "tool_input": "x"}):
@@ -135,7 +146,7 @@ class AgentGuard(unittest.TestCase):
             return subprocess.run([sys.executable, "-m", "tools.wayslate", "gate", "guard", "--root", str(self.root), "--state",
                                    str(self.state)], input=event, text=True, capture_output=True, env=env)
 
-        write, read = (json.dumps(call(tool, file_path=str(self.root / "a.md"))) for tool in ("Write", "Read"))
+        write = json.dumps(call("Write", file_path=str(self.root / "a.md")))
         for text, hint in (("[controls]\ndeny_term = []\n", "controls.toml: Unknown key 'deny_term'"),
                            ("deny_terms = ['x']\n", "Key 'deny_terms' is outside [controls]"),
                            ("[controls]\nscan_output = 1\n", "`scan_output` must be true or false"),
@@ -145,8 +156,9 @@ class AgentGuard(unittest.TestCase):
             self.assertEqual(refused.returncode, 2, text)
             self.assertIn(hint, refused.stderr)
             self.assertIn("Ask the operator to fix them", refused.stderr)
-            passed = guard(read)
-            self.assertEqual((passed.returncode, passed.stderr), (0, ""), text)
+            for tool in ("Read", "read_file"):
+                passed = guard(json.dumps(call(tool, file_path=str(self.root / "a.md"))))
+                self.assertEqual((passed.returncode, passed.stderr), (0, ""), text)
             self.assertEqual(guard(json.dumps(call("Bash", command="cat a.md"))).returncode, 2)  # a shell can do more than read
         settings.unlink()
         self.assertEqual(guard(write).returncode, 0)

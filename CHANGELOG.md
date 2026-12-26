@@ -8,12 +8,13 @@ A guard that also covers merging, approving and publishing, a check that waits f
 
 - **Tool guard, exact files:** in a protected repository, a refused command names the files that an edit receipt has to list.
   - An option, a mode or a script no longer counts as a file, so a receipt for the right files fits. It also reads the command behind `sudo`, `env`, `timeout`, `xargs` and similar wrappers.
-  - It now sees writes that passed before, such as `git show REV:file > file`, `curl -O`, `curl -fsSLo file` and `wget`.
+  - It now sees writes that passed before, such as `git show REV:file > file`, `curl -O`, `curl -fsSLo file` and `wget`, a file with a number for a name (`> 2026`), and what `eval` or `cmd /c` runs.
+  - The reading tools of Gemini CLI and pi, such as `read_file`, count as reads. They asked for an edit receipt before, and used it up.
   - A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt. The agent has to name each file.
 - **Tool guard, merging, approving and publishing:**
   - A merge needs a receipt for one reviewed commit: `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. Before it asks, `gate approve` shows which files that commit adds to the default branch.
-  - Releases, workflow runs, repository settings (`gh repo edit`), calls that change something through the forge's API, and packages (`npm publish`, `twine upload` and others) need a receipt for the exact command.
-  - Approving a request, starting a manual job, `--admin`, `--auto` and `gh pr checkout` stay with a person. No receipt opens them, also not for the tools of a connector.
+  - Releases, workflow runs, repository settings (`gh repo edit`), calls that change something through the forge's API, and packages (`npm publish`, `twine upload` and others) need a receipt for the exact command. One receipt opens one run: the same command twice in one call, or in a loop, is refused.
+  - Approving a request, starting a manual job, `--admin`, `--auto` and `gh pr checkout` stay with a person. No receipt opens them. The tools of a connector (MCP) that merge, turn on auto-merge, approve or publish a release are refused too.
 - **Mistakes in your controls:** the error names the file and the key, and never a value. Until you fix it, the guard lets only reads pass. The draft review holds a reply once with the reason. Before, it held every reply without an end.
 - **Draft review in every turn:** the hook holds a reply once per turn again. With a client that sends no turn ID, such as Claude Code, it held only the first one of a session. For a day, later replies with a forbidden term or a card number passed with a warning that nobody saw.
 - **`wayslate pr-check`, a new command:** it lists the changed lines of rule files, such as `RULES.md`, `AGENTS.md` and your CI files, so that a person approves them before they merge.

@@ -26,7 +26,9 @@ AGENT_ENV_PREFIXES = tuple(prefix for marker in MARKERS.values() for prefix in m
 STATIC_CONFIG_ENV = {name for marker in MARKERS.values() for name in marker.get("static_env", ())}
 # Directories and files that configure agents or hooks inside a workspace.
 SETTINGS = tuple(dict.fromkeys(name for marker in MARKERS.values() for name in marker.get("settings", ())))
-READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch"}
+READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch", "find",
+             "read_file", "read_many_files", "list_directory", "grep_search", "search_file_content", "web_fetch",
+             "google_web_search", "read_mcp_resource", "list_mcp_resources"}
 SHELL_HINTS = ("bash", "shell", "exec", "command", "terminal", "run")
 # Compared without case or underscores: clients spell the same field as file_path, filePath or TargetFile.
 PATH_KEYS = {"filepath", "path", "notebookpath", "paths", "file", "files", "filename", "targetfile",
@@ -53,6 +55,8 @@ PATCH_PATH = re.compile(
     r"^[ \t]*(?:\*\*\* (?:(?:Add|Update|Delete) File|Move(?: File)? to):|(?:\+\+\+|---) (?:[ab]/)?|rename (?:from|to) )"
     r"[ \t]*([^\t\r\n]+)", re.IGNORECASE | re.MULTILINE)
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "cmd", "eval"}
+WINDOWS_SHELLS, PLAIN_SHELLS = {"pwsh", "powershell", "cmd"}, {"sh", "dash"}
+LOOPS = {"for", "while", "until", "select"}
 WRAPPERS = {"sudo", "doas", "env", "command", "builtin", "exec", "nohup", "time", "nice", "timeout", "xargs", "busybox"}
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
 REMOVERS = {"rm", "rmdir", "unlink", "shred", "del", "erase", "rd", "ri", "remove-item"}
@@ -60,6 +64,8 @@ MOVERS = {"mv", "move", "move-item"}
 PERMISSIONS = {"chmod", "chown", "chgrp"}
 # A search with one of these deletes selected files, not the whole tree.
 FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-wholename", "-regex", "-iregex"}
+DESCRIPTOR = re.compile(r"(?<![^\s;&|()<>])\d+(?=[<>])")
+DISGUISE, SHOW = {60: "\ue000", 62: "\ue001"}, {0xe000: "<", 0xe001: ">"}
 HEREDOC = re.compile(r"""<<-?[ \t]*(["']?)(\w+)\1""")
 REMOVING_TOOLS = ("delete", "remove", "trash")
 MOVING_TOOLS = ("move", "rename")
@@ -149,9 +155,32 @@ def _entries(value, key=""):
             yield from _entries(item, key)
 
 
+def _literal(text, posix=True):
+    """For each character of a command, whether quotes or a backslash take its special meaning away."""
+    marks, quote, escaped = bytearray(len(text)), "", False
+    for position, char in enumerate(text):
+        marks[position] = escaped or bool(quote)
+        if escaped:
+            escaped = False
+        elif posix and char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            quote = "" if char == quote else quote
+        elif char in "\"'":
+            quote = char
+    return marks
+
+
 def _tokens(text, posix=True):
-    """Split a command into words and operators, or return None when its quoting is unusual."""
-    lexer = shlex.shlex(text.replace("\\\r\n", "").replace("\\\n", ""), posix=posix, punctuation_chars="();<>|&\n")
+    """Split a command into words and operators, or return None when its quoting is unusual.
+
+    In a word, a `<` or `>` that redirects nothing, as in `grep ">" FILE`, stays disguised until _segments yields it.
+    """
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    if "<" in text or ">" in text:
+        text = "".join(char.translate(DISGUISE) if mark else char for char, mark in zip(text, _literal(text, posix)))
+        text = DESCRIPTOR.sub("", text)  # the 2 of `2>log`. In `rm 2 >log`, the 2 is a file
+    lexer = shlex.shlex(text, posix=posix, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
@@ -169,17 +198,14 @@ def _segments(tokens):
     separator, words, command, file_next = "", [], [], False
     for token in tokens:
         if token and set(token) <= set("();<>|&\n"):
-            if set(token) & set("<>") and not set(token) & set("();\n"):
-                if command and command[-1].isdigit():
-                    command.pop()  # the 2 of `2>log`
-            else:  # a redirection does not end the command, and anything else does
+            if not set(token) & set("<>") or set(token) & set("();\n"):  # a redirection does not end the command
                 yield separator, words, command
                 separator, words, command = token, [], []
             file_next = bool(re.search(r"[<>][|&]?$", token))
         else:
-            words.append(token)
+            words.append(token.translate(SHOW))
             if not file_next:
-                command.append(token)
+                command.append(words[-1])
             file_next = False
     yield separator, words, command
 
@@ -280,13 +306,14 @@ def _format_problem(words):
 # ---- Protected repositories: a receipt from the operator for writes, commits, pushes and merge requests ----
 
 _REPOS, _REQUIRED, _STATE, _NEEDS = (), receipts.OPERATIONS, None, []
+_WINDOWS = False  # whether the shell of this call reads a backslash as part of a path
 # Programs whose every path argument is something they change.
 WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "truncate", "chmod", "chown", "chgrp",
                   "patch", "ed", "ex", "vi", "vim", "nvim", "nano", "emacs", "shred", "del", "erase", "move",
                   "remove-item", "move-item", "set-content", "add-content", "out-file", "new-item", "ni", "sc", "ac"}
 # Programs that only change their last argument, or the directory named by -t.
 COPY_PROGRAMS = {"cp", "install", "ln", "rsync", "scp", "copy", "copy-item"}
-IN_PLACE = {"sed", "perl", "ruby", "awk", "gawk"}
+IN_PLACE = {"sed": "ef", "perl": "Ee", "ruby": "e", "awk": "f", "gawk": "Eef"}  # and the options that hold the program text
 EDITORS = {"ed", "ex", "vi", "vim", "nvim", "nano", "emacs"}
 # Programs that change nothing when `find -exec` runs them. Any other one that the guard does not know may change files.
 READERS = {"grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "wc", "ls", "stat", "file", "du", "echo", "basename",
@@ -362,6 +389,9 @@ MERGE_MUTATION = re.compile(
     r"\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch|mergeRequestAccept)\b")
 COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 PERSON = "approvals, manual jobs, `--admin` and `--auto` are for a person on the forge, and no receipt opens them"
+RELEASE = "a receipt covers a command and not the tool of a connector. Use `gh release` or `glab release` instead"
+AGAIN = "a receipt covers one run, and this runs the same command more than once. Run it once in each call"
+FORGE_NAME = re.compile(r"github|gitlab|gitea|forgejo|bitbucket|codeberg")
 WORKING_TREE = "changes history or the working tree, so it is refused to agents"
 PIN = "Name the reviewed commit: `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`"
 REMOTE_PATH = re.compile(r"^(?:[\w.-]+@)?[\w.-]{2,}:(?!//)")
@@ -459,7 +489,7 @@ def _unwrapped(words):
                 words = words[1:]  # the duration
             elif name == "env":
                 for text in _values(options, "S", "--split-string"):
-                    words = [*(_tokens(text) or [text]), *words]
+                    words = [*(word.translate(SHOW) for word in _tokens(text) or [text]), *words]
             elif name == "xargs":
                 marks = _values(options, "IJi", "--replace")
                 fed = marks[-1] or "{}" if marks else ""
@@ -482,7 +512,7 @@ def _find_changes(arguments):
         elif word in ("-exec", "-execdir", "-ok", "-okdir"):
             inner, _ = _unwrapped(rest[:next((i for i, a in enumerate(rest) if a in (";", "+")), len(rest))])
             program = _program(inner[0]) if inner else ""
-            known = program in WRITE_PROGRAMS | COPY_PROGRAMS | IN_PLACE | READERS
+            known = program in WRITE_PROGRAMS | COPY_PROGRAMS | IN_PLACE.keys() | READERS
             for name in _changes(program, inner[1:], "{}") if known else ["."]:
                 found += starts if name == "." else [name]
     return found
@@ -506,7 +536,7 @@ def _changes(program, arguments, fed=None):
                  _values(options, "Ii" if program == "sed" else "i", "--in-place"))
         if not edits:
             return []
-        if not _values(options, "Eef", "--expression", "--file", "--source"):
+        if not _values(options, IN_PLACE[program], "--expression", "--file", "--source"):
             names = names[1:]  # the first operand is the program text
     elif program in COPY_PROGRAMS:
         if program == "rsync" and _values(options, "n", "--dry-run"):
@@ -601,6 +631,24 @@ def _api_action(program, arguments):
     return "write", address, None
 
 
+def _publishes(program, arguments):
+    """Whether these words send a package to a registry, whatever options stand before the verb.
+
+    An unknown option can take the next word as its value, so that word does not count as the subcommand.
+    """
+    verb, value = PUBLISHERS.get(program), False
+    for word in arguments if verb else ():
+        if word.startswith(("-", "+")):  # `cargo +nightly publish`
+            value = word.startswith("-") and "=" not in word
+        elif len(word) > 2 and verb.startswith(word):  # npm and gem also take the first letters of a command
+            return True
+        elif value or word == "workspace":  # `yarn workspace NAME publish`
+            value = not value
+        else:
+            return False  # another subcommand, such as `npm install publish`
+    return False
+
+
 def _action(program, arguments):
     """What a command does on a forge or a registry: (kind, the repository it names, the reviewed commit).
 
@@ -608,13 +656,15 @@ def _action(program, arguments):
     """
     if program in API_CLIENTS:
         return _api_action(program, arguments)
-    options, operands = _split_options(program, arguments)
     if program not in FORGES:
-        calls = [(program, operands)]
-        if program in RUNNERS:  # `uv run twine upload`, `yarn npm publish`
-            calls += [(_program(word), operands[i + 1:]) for i, word in enumerate(operands[:3])]
-        publishes = any(rest[:1] == [PUBLISHERS.get(name)] for name, rest in calls)
-        return "write" if publishes and "--dry-run" not in arguments else None, "", None
+        calls = [(program, arguments)]
+        if program in RUNNERS:  # `uv run twine upload`, `yarn npm publish`, `npx npm@11 publish`
+            for position, word in enumerate(arguments, 1):
+                name = "changeset" if word.startswith("@changesets/cli") else _program(word).partition("@")[0]
+                calls.append((name, arguments[position:]))
+        publishes = "--dry-run" not in arguments and any(_publishes(name, rest) for name, rest in calls)
+        return "write" if publishes else None, "", None
+    options, operands = _split_options(program, arguments)
     noun, verb = [*operands, "", ""][:2]
     if noun == "api":
         return _api_action(program, arguments)
@@ -691,18 +741,25 @@ def request_of(words):
 def _forge_tool(name, tool_input):
     """What a connector's tool does on a forge, read from its name and input. Merging and approving stay with a person."""
     last = re.sub(r"(?:merge|pull)[_-]?requests?", "mr", re.split(r"__|[.:/]", name)[-1])
-    last = re.sub(r"^(merge|accept|approve)mr$|^enablemrautomerge$", lambda m: f"{m[1] or 'merge'}_mr", last)  # camelCase
+    last = re.sub(r"auto[_-]?merge", "_automerge_", last)
+    camel = r"^(merge|accept|approve|create|update|edit|delete|publish|upload)(mr|branch|release)"  # mergeBranch, in lower case
+    last = re.sub(camel, r"\1_\2_", last)
     words = set(re.split(r"[_\-\s]+", last))
     if words & {"get", "list", "read", "search", "view", "check", "status", "wait", "watch"}:
         return []
     fields = [(key, value.strip()) for key, value in _entries(tool_input)]
     request = words & {"mr", "pr"}
+    forge = request or FORGE_NAME.search(name)  # `merge_cells` of a spreadsheet is no merge
     approves = any(key in VERDICT_KEYS and re.fullmatch(r"approved?", value, re.I) for key, value in fields)
-    if request and ("approve" in words or "review" in words and approves) or "job" in words and (
-            "play" in words or "pipeline" in words and words & {"save", "run", "trigger"}):
+    if (forge and "approve" in words or request and ("dismiss" in words or "review" in words and approves)
+            or "automerge" in words and not {w for w in words if w.startswith("disable")}
+            or "job" in words and ("play" in words or "pipeline" in words and words & {"save", "run", "trigger"})):
         operation, detail = "refuse", PERSON
-    elif request and words & {"merge", "accept", "automerge"}:
+    elif forge and "merge" in words or request and words & {"accept", "enqueue"}:
         operation, detail = "merge-request", None
+    elif forge and any(word.startswith("release") for word in words) and words & {
+            "create", "new", "publish", "update", "edit", "save", "delete", "upload"}:
+        operation, detail = "refuse", RELEASE
     else:
         return []
     given = dict(fields)
@@ -711,7 +768,7 @@ def _forge_tool(name, tool_input):
     return [(repo, operation, detail) for repo in _REPOS if not places or any(_goes_by(repo, place) for place in places)]
 
 
-def _collect(words, bases, outputs=(), piped=()):
+def _collect(words, bases, outputs=(), piped=(), again=False):
     """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to."""
     environment = [word for word in words if re.match(r"[A-Za-z_]\w*=", word)]
     words, fed = _unwrapped(words)
@@ -729,14 +786,14 @@ def _collect(words, bases, outputs=(), piped=()):
             elif sub and sub not in READ_GIT:
                 _NEEDS.append((repo, "refuse", f"`git {sub}` {WORKING_TREE}"))
     elif program and program not in REMOTE_SHELLS:
-        _NEEDS.extend(_forge_needs(words, bases, environment))
+        for need in _forge_needs(words, bases, environment):  # a loop and xargs can run it any number of times
+            _NEEDS.append((need[0], "refuse", AGAIN) if need[1] == "merge-request" and (again or fed is not None) else need)
         changed = _changes(program, arguments, fed)
     if fed is not None and "." in changed:  # what xargs reads can name files of any repository in the pipeline
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
             if (repo := _repo_of(path)):
                 _NEEDS.append((repo, "edit", "."))
-    written = [name for name in outputs if name not in ("-", "&1", "&2") and not name.isdigit()]
-    for name in dict.fromkeys([*written, *changed]):
+    for name in dict.fromkeys([*outputs, *changed]):
         if not name or len(name) > MAX_PATH_TEXT or name == "/dev/null":
             continue
         if program in ("scp", "rsync") and REMOTE_PATH.match(name):
@@ -764,6 +821,8 @@ def _enforce():
                 if detail is None:
                     return (f"Protected repository {repo.root.name}: a merge needs a merge-request receipt for one reviewed "
                             f"commit. {PIN}")
+                if (repo, tuple(detail)) in merged:
+                    return f"Protected repository {repo.root.name}: {AGAIN}"
                 merged[(repo, tuple(detail))] = detail
             elif not receipts.peek_any(_STATE, repo.root, operation):
                 return f"Protected repository {repo.root.name}: it needs a {operation} receipt from the operator"
@@ -851,15 +910,43 @@ def _hits_parent(raw, bases, blocked):
     return any(_inside(area, path) for path in _resolved(raw, bases) for area in blocked)
 
 
-def _redirect_targets(tokens):
-    """Words that follow an output redirection such as > or >>."""
-    return {tokens[i + 1] for i, token in enumerate(tokens[:-1]) if re.fullmatch(r"[();<>|&\n]*>[|&]?", token)}
+def _redirect_targets(tokens, shell=None):
+    """The files that an output redirection such as > or >> writes, also one with a number for a name.
+
+    There is none in `2>&1` and `>&-`, nor in a comparison: `(( a > 5 ))` and `[[ $a > 5 ]]`. A plain `sh` has no such
+    comparisons, and there both write a file.
+    """
+    found, compares, before = set(), "", ""
+    if shell in PLAIN_SHELLS:
+        tokens = [re.sub(r"\(\(+", "(", token) if token != "[[" else "[" for token in tokens]
+    for position, (token, word) in enumerate(zip(tokens, tokens[1:])):
+        if compares:
+            compares = "" if token.startswith(compares) else compares
+        elif token.endswith("(("):  # a `)` that comes alone closes a subshell
+            closing = next((later for later in tokens[position + 1:] if ")" in later and not later.strip("();<>|&\n")), "")
+            compares = "))" if closing.startswith("))") else ""
+        elif token == "[[" and (before in KEYWORDS or not before.strip("();|&\n")):
+            compares = "]]" if "]]" in tokens[position:] else ""
+        elif re.fullmatch(r"[();<>|&\n]*>[|&]?", token) and not (token.endswith("&") and re.fullmatch(r"\d+-?|-", word)):
+            found.add(word.translate(SHOW))
+        before = token
+    return found
 
 
-def _check_command(tokens, bases, blocked, collect=True):
-    """Follow a command line word by word, including its ``cd`` steps and nested shells."""
-    bases, saved, previous, piped = list(bases), [], [], []
-    redirected = _redirect_targets(tokens)
+def _handed_on(program, arguments):
+    """The words that a Windows shell runs when they are not one quoted text, as in `cmd /c del FILE`."""
+    for position, word in enumerate(arguments):
+        if program == "cmd" and re.match(r"/[ck]", word, re.I):
+            return [*filter(None, [word[2:]]), *arguments[position + 1:]]
+        if program in WINDOWS_SHELLS and re.fullmatch(r"-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?", word, re.I):
+            return arguments[position + 1:]
+    return []
+
+
+def _check_command(tokens, bases, blocked, collect=True, shell=None, again=False):
+    """Follow a command line word by word, including its ``cd`` steps and nested shells. `again`: it can run more than once."""
+    bases, saved, previous, piped, loops = list(bases), [], [], [], 0
+    redirected = _redirect_targets(tokens, shell)
     for separator, words, command in _segments(tokens):
         for symbol in separator:
             if symbol == "(":
@@ -872,6 +959,7 @@ def _check_command(tokens, bases, blocked, collect=True):
             words, command = [*previous, *separator, *words], [*previous, *separator, *command]
         piped = [*piped, *previous] if separator in ("|", "|&") else []
         previous = command
+        loops += sum(word in LOOPS for word in command[:1]) - (command[:1] == ["done"])
         if _commit_skips_hooks(words):
             return "Protected command"
         if _POLICY is not None:
@@ -879,7 +967,7 @@ def _check_command(tokens, bases, blocked, collect=True):
             if problem:
                 return problem
         if _REPOS and collect:
-            _collect(command, bases, [word for word in words if word in redirected], piped)
+            _collect(command, bases, [word for word in words if word in redirected], piped, again or loops > 0)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
@@ -889,10 +977,15 @@ def _check_command(tokens, bases, blocked, collect=True):
         if any(_hits_parent(target, bases, blocked) for target in _destroyed(program, arguments)):
             return "Protected path"
         if program in SHELLS:
-            for argument in words:  # also the text that `<<<` hands to a shell
-                reason = _check_text(argument, bases, blocked) if re.search(r"\s", argument) else None
-                if reason:
+            repeats = again or loops > 0 or _unwrapped(command)[1] is not None  # in a loop, or behind xargs
+            # `eval` joins its words and reads them again. `<<<` hands a text to a shell as well.
+            texts = [" ".join(arguments)] if program == "eval" else [word for word in words if re.search(r"\s", word)]
+            for text in texts:
+                if reason := _check_text(text, bases, blocked, collect, program, repeats):
                     return reason
+            handed_on = _handed_on(program, arguments)
+            if len(handed_on) > 1 and (reason := _check_command(handed_on, bases, blocked, collect, program, repeats)):
+                return reason
         if program in ("cd", "pushd", "chdir", "set-location"):
             target = next((a for a in arguments if not a.startswith("-")), None)
             if target is not None:
@@ -926,27 +1019,36 @@ def _without_documents(text):
     return "\n".join(kept)
 
 
-def _check_text(text, bases, blocked):
+def _check_text(text, bases, blocked, collect=True, shell=None, again=False):
+    """Check the text of a command in both readings of a backslash. Only the one of its own shell says what it changes."""
     text = _without_documents(text)
     tokens = _tokens(text)
+    windows = _tokens(text, posix=False) if "\\" in text else None
+    separates = bool(windows) and (_WINDOWS if shell in (None, "eval") else shell in WINDOWS_SHELLS)
+    inside = _literal(text) if tokens is not None and "$(" in text else None
     if tokens is None:  # unbalanced quotes
         if re.search(r"\bgit\b[^\n;|&]*\bcommit\b[^\n;|&]*\s-[A-Za-z]*n[A-Za-z]*(?!\S)", text):
             return "Protected command"
         tokens = re.sub(r"[\"']", " ", text).replace("\n", " \n ").split(" ")
         tokens = [token for token in tokens if token]
-    reason = _check_command(tokens, bases, blocked)
-    if not reason and "\\" in text:
-        win_tokens = _tokens(text, posix=False)
-        if win_tokens:  # elsewhere a backslash is no part of a path, so this reading names no file to ask for
-            reason = _check_command(win_tokens, bases, blocked, collect=os.name == "nt")
+    reason = _check_command(tokens, bases, blocked, collect and not separates, shell, again)
+    if not reason and windows:
+        reason = _check_command(windows, bases, blocked, collect and separates, shell, again)
+    again = again or any(command[:1] and command[0] in LOOPS for _, _, command in _segments(tokens))
     for match in () if reason else re.finditer(r"\$\(([^()]+)\)|`([^`]+)`", text):
         nested = _tokens(match[1] or match[2])
-        reason = reason or (nested and _check_command(nested, bases, blocked))
+        # Outside quotes, the words of a `$(...)` were among the ones above, and would count twice.
+        seen = inside is not None and match[1] and not inside[match.start()]
+        reason = reason or (nested and _check_command(nested, bases, blocked, collect and not seen, shell, again))
     return reason or None
 
 
 def _commands(tool_input):
     """Yield command text, and word lists for clients that split the command themselves."""
+    command, arguments = tool_input.get("command"), tool_input.get("args")
+    if isinstance(command, str) and isinstance(arguments, list) and arguments and all(isinstance(a, str) for a in arguments):
+        yield [*(_tokens(command) or [command]), *arguments]
+        tool_input = {key: value for key, value in tool_input.items() if key not in ("command", "args")}
     for key, value in tool_input.items():
         if isinstance(value, list) and value and all(isinstance(item, str) for item in value):
             yield value
@@ -954,9 +1056,6 @@ def _commands(tool_input):
             yield value
         elif isinstance(value, dict):
             yield from _commands(value)
-    command, arguments = tool_input.get("command"), tool_input.get("args")
-    if isinstance(command, str) and isinstance(arguments, list) and all(isinstance(a, str) for a in arguments):
-        yield [*(_tokens(command) or [command]), *arguments]
 
 
 def normalize(event):
@@ -1007,6 +1106,8 @@ def _decide(event, root, state, extra=()):
     if name in READ_ONLY:
         return None
     root, tool_input = Path(root).resolve(), event["tool_input"]
+    global _WINDOWS
+    _WINDOWS = os.name == "nt" and "bash" not in name
     if _REPOS:
         _NEEDS.extend(_forge_tool(name, tool_input))
     blocked = protected_paths(root, state, extra)

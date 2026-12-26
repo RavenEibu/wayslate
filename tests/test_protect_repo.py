@@ -6,12 +6,14 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import receipts  # noqa: E402
+from tools.wayslate import agent_guard, receipts  # noqa: E402
 from tools.wayslate.agent_guard import Repo, decide  # noqa: E402
 
 
@@ -118,8 +120,47 @@ class Shell(Base):
                 ("gawk -i inplace '{print}' a.txt", "a.txt"), ("patch a.txt /tmp/x.diff", "a.txt"), ("curl -fsSLo a.txt URL", "a.txt"),
                 ("echo x 2>/dev/null >a.txt", "a.txt"), ("git show HEAD:a.txt > b.txt", "b.txt"), ("(echo x)>b.txt", "b.txt"),
                 ("find sub -name '*.txt' -delete", "sub"), ("find /tmp/x -exec cp {} sub ';'", "sub"),
-                ("echo x > \"$PWD/b.txt\"", "b.txt")):
+                ("echo x > \"$PWD/b.txt\"", "b.txt"),
+                # For sed, -E is only another kind of pattern.
+                ("sed -Ei s/a/b/g a.txt", "a.txt"), ("sed -i -E s/a/b/g a.txt", "a.txt"), ("sed -ni 1p a.txt", "a.txt"),
+                ("sed -Ei -e s/a/b/ a.txt", "a.txt"), ("perl -i -E s/a/b/ a.txt", "a.txt")):
             self.assertEqual(self.named(command), files, command)
+
+    def test_a_file_can_have_a_number_for_a_name(self):
+        for command, files in (
+                ("git show HEAD:a.txt > 2026", "2026"), ("echo x >> 2026", "2026"), ("echo x >| 7", "7"), ("echo x>2026", "2026"),
+                ("echo x &> 2026", "2026"), ("echo x 2>2026", "2026"), ("rm 2026 > /dev/null", "2026"), ("rm 7 2>/dev/null", "7"),
+                ("(( a > 1 )) && echo x > 2026", "2026"), ("[[ a > 5 ]] > 2026", "2026"), ("echo [[ x > 5 ]]", "5"),
+                ("((echo a; echo b) > 2026)", "2026")):
+            self.assertEqual(self.named(command), files, command)
+        # Copies of a stream, comparisons and a quoted sign write nothing.
+        for command in ("ls 2>&1", "ls >&2", "ls 1>&2 2>&-", "ls 3>&1 1>&2 2>&3", "echo 2 > /dev/null", "cat < 2026", "echo $((3 > 2))",
+                        "if (( n > 10 )); then ls; fi", "[[ $a > 5 ]] && ls", 'if [[ "$a" > "5" ]]; then ls; fi', "[ a \\> 5 ]",
+                        "expr 3 \\> 2", 'grep ">" a.txt', "git log --format='%h > %s'", "bash -c '(( n > 5 ))'"):
+            self.assertIsNone(self.named(command), command)
+        for command in ("sh -c '((echo x > 5))'", "dash -c '[[ a > 5 ]]'"):  # a plain shell knows no comparison like that
+            self.assertEqual(self.named(command), "5", command)
+
+    def test_a_shell_that_gets_loose_words_is_followed(self):
+        for command, files in (("eval rm a.txt", "a.txt"), ("eval 'rm a.txt' b.txt", "a.txt, b.txt"), ("eval 'rm a.txt'", "a.txt"),
+                               ("cmd /c del /Q a.txt", "a.txt"), ("cmd /d /C del /Q a.txt", "a.txt"),
+                               ("cmd /cdel a.txt", "a.txt"), ("pwsh -NoProfile -Command Remove-Item a.txt", "a.txt"),
+                               ("powershell -c rm a.txt", "a.txt"), ('cmd /c "del /Q a.txt"', "a.txt")):
+            self.assertEqual(self.named(command), files, command)
+        for command in ("eval ls", "cmd /c dir", "pwsh -c ls", "bash -c ls"):
+            self.assertIsNone(self.named(command), command)
+
+    def test_a_windows_path_is_asked_for_once(self):
+        # Elsewhere, a stand-in for the module lets the guard think that it runs there.
+        there = types.ModuleType("os")
+        there.__dict__.update(os.__dict__, name="nt")
+        path = Path("data\\a.txt").as_posix()
+        for tool, command, files in (("PowerShell", r"del /Q data\a.txt", path), ("shell", r"cmd /c del /Q data\a.txt", path),
+                                     ("run_shell_command", "del /Q a.txt", "a.txt"), ("Bash", r"rm data/a\ b.txt", "data/a b.txt")):
+            event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": str(self.product)}
+            with mock.patch.object(agent_guard, "os", there):
+                reason = decide(event, self.scratch, self.state, (), None, [Repo(self.product)], receipts.OPERATIONS)
+            self.assertEqual((reason or "").partition("receipt for exactly ")[2], files, command)
 
     def test_a_command_behind_a_wrapper_is_read_like_any_other(self):
         for command, answer in (
@@ -268,6 +309,33 @@ class Forge(Base):
         self.mint("merge-request", command=["python3", "-m", "twine", "upload", "dist/*"])
         self.assertIsNone(self.ask(self.product, "python3 -m twine upload dist/*"))
 
+    def test_options_before_the_verb_do_not_hide_a_publication(self):
+        self.refused(self.EXACT, self.product, "npm --loglevel info publish", "npm --userconfig .npmrc publish", "npm pub",
+                     "uv --config-file uv.toml publish", "cargo +nightly publish", "pnpm -r --filter x publish",
+                     "yarn workspace pkg publish", "yarn workspace pkg npm publish", "npx -y npm@latest publish",
+                     "npx @changesets/cli publish", "uv run --with a --with b --with c twine upload dist/*")
+        for command in ("npm --loglevel info install", "npm install publish", "npm view publish", "npm run publish-docs",
+                        "uv --config-file uv.toml sync", "npm --loglevel info publish --dry-run", "cargo +nightly build"):
+            self.assertIsNone(self.ask(self.product, command), command)
+
+    def test_a_receipt_opens_one_run(self):
+        run, again = "gh workflow run deploy.yml", "a receipt covers one run"
+        for command in (f"{run}; {run}", f"{run} && {run}", f'echo "$({run})"; {run}', f"echo $({run}) $({run})",
+                        f"for i in 1 2; do {run}; done", f"while true; do {run}; done", "echo x | xargs gh workflow run deploy.yml",
+                        f"for i in 1 2; do bash -c '{run}'; done", f'for i in 1 2; do echo "$({run})"; done',
+                        f"seq 2 | xargs -n1 bash -c '{run}'", f"bash -c 'for i in 1 2; do {run}; done'"):
+            self.mint("merge-request", command=run.split())
+            self.assertIn(again, self.ask(self.product, command) or "", command)
+        for command in (run, f'echo "$({run})"', f"echo $({run})", f"echo `{run}`", f"for i in 1 2; do ls; done; {run}",
+                        f"bash -c '{run}'", f"if true; then {run} 2>&1 | tail -1; fi"):
+            self.mint("merge-request", command=run.split())
+            self.assertIsNone(self.ask(self.product, command), command)
+            self.assertIn(self.EXACT, self.ask(self.product, command), command)  # spent
+        for given in ({"command": run, "args": []}, {"command": "gh", "args": run.split()[1:]}, {"command": ["bash", "-lc", run]}):
+            self.mint("merge-request", command=run.split())
+            event = {"tool_name": "shell", "tool_input": given, "cwd": str(self.product)}
+            self.assertIsNone(decide(event, self.scratch, self.state, (), None, [Repo(self.product)], receipts.OPERATIONS), given)
+
     def test_reads_other_services_and_other_repositories_pass(self):
         for command in ("gh pr view 5 --json state", "gh pr checks 5", "gh pr diff 5", "gh run list", "gh release view v1", "glab ci status",
                         "gh repo view", "glab repo archive team/product",
@@ -294,13 +362,25 @@ class Forge(Base):
                 (self.PERSON, "mcp__x__approve_merge_request", {"project_id": "team/product"}),
                 (self.PERSON, "mcp__x__save_merge_request_review", {"project_id": "team/product", "method": "approve"}),
                 (self.PERSON, "mcp__x__pull_request_review_write", {**here, "event": "APPROVE"}),
-                (self.PERSON, "mcp__x__save_pipeline_job", {"project_id": "77", "job_id": 3})):
+                (self.PERSON, "mcp__x__save_pipeline_job", {"project_id": "77", "job_id": 3}),
+                # Names that do not say "pull request", some of them in words that a client put together.
+                (self.PERSON, "mcp__codex_apps__github_enable_auto_merge", {"repository_full_name": "team/product", "pr_number": 5}),
+                (self.PERSON, "mcp__github__enableAutoMerge", {"id": "x"}), (self.PERSON, "enable_pr_auto_merge", {"id": "x"}),
+                (self.PERSON, "mcp__github__approve_workflow_run", here), (self.PERSON, "mcp__x__dismiss_pull_request_review", here),
+                (self.MERGE, "mcp__github__merge_branch", here), (self.MERGE, "mcp__github__mergeBranch", here),
+                (self.MERGE, "mcp__gitlab__add_to_merge_train", {"project_id": 77}), (self.MERGE, "mcp__x__enqueue_pull_request", here),
+                ("Use `gh release`", "mcp__github__create_release", here), ("Use `gh release`", "mcp__gitlab__delete_release", {}),
+                ("Use `gh release`", "mcp__github__uploadReleaseAsset", here)):
             self.assertIn(answer, self.call(tool, **given) or "", (tool, given))
         for tool, given in (("mcp__x__get_merge_request", {"project_id": "team/product"}), ("mcp__x__create_pull_request", here),
                             ("mcp__x__save_merge_request_review", {"project_id": "team/product", "method": "create_note", "body": "approve"}),
                             ("mcp__x__merge_pull_request", {"owner": "my-team", "repo": "product"}),
                             ("mcp__x__pull_request_merge", {"url": "https://forge.example/someone/else/pull/5"}),
-                            ("mcp__x__get_pr_merge_status", here), ("mcp__x__list_pipeline_jobs", {"project_id": "77"})):
+                            ("mcp__x__get_pr_merge_status", here), ("mcp__x__list_pipeline_jobs", {"project_id": "77"}),
+                            ("mcp__github__get_latest_release", here), ("mcp__github__list_releases", here),
+                            ("mcp__github__disable_auto_merge", here), ("mcp__sheets__merge_cells", {"range": "A1:B2"}),
+                            ("mcp__pdf__merge_files", {"files": []}), ("mcp__tracker__create_release", {"name": "v1"}),
+                            ("mcp__github__enable_auto_merge", {"owner": "someone", "repo": "else"})):
             self.assertIsNone(self.call(tool, **given), (tool, given))
         self.assertIsNone(self.call("mcp__x__merge_pull_request", repos=[], **here))
 
