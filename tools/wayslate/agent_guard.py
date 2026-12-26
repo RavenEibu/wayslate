@@ -1174,13 +1174,15 @@ def _decide(event, root, state, extra=()):
 PROTECTED = ("Protected path", "Protected command", "Unrecognized tool call")
 
 
-def _repos(args):
-    """The protected repositories with what needs a receipt in each.
+def _repos(args, cwd=None):
+    """The protected repositories with what needs a receipt in each, from the folder that the guard was installed for, the one
+    that the client names and the current one.
 
     Two layers can spell one repository in two ways, and one can lie inside another. What they ask for adds up.
     """
     from . import controls
-    files = getattr(args, "project", None) or controls.project_files()
+    from .common import event_folder
+    files = getattr(args, "project", None) or controls.project_files(args.root, event_folder({"cwd": cwd}, args.root), None)
     found = {}
     for text, required in controls.effective(files, also=getattr(args, "protect_repo", None) or ())["receipts"].items():
         repo = parse_repo(text, set(required))
@@ -1203,7 +1205,7 @@ def _reason(args):
         return None  # a read needs none of the settings below, so a mistake in them does not stop it
     try:
         policy = commit_format.load(args.policy) if getattr(args, "policy", None) else None
-        repos = _repos(args)
+        repos = _repos(args, call["cwd"])
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         why = str(error)
         return (f"The guard's settings cannot be read, so only reads pass. {why[:1].upper()}{why[1:]}. Ask the operator to fix "

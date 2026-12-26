@@ -69,6 +69,28 @@ class Companion(unittest.TestCase):
         self.assertIn("Protected repository app: it needs an edit receipt for exactly src/a.js", refused.stderr)
         self.assertEqual(self.guard("Read", self.code / "src" / "a.js").returncode, 0)
 
+    def test_the_folder_that_the_client_names_counts_wherever_the_hook_runs(self):
+        subprocess.run(["git", "-C", str(self.code), "commit", "-qm", "seed", "--allow-empty"], check=True, env=self.env)
+        write = {"tool_name": "Write", "tool_input": {"file_path": str(self.code / "src/a.js")}}
+        for root, cwd in ((self.code, None), (self.state, str(self.code)), (self.state, str(self.code / "src/gone")), (self.code, "src")):
+            done = self.run_cli("hooks", "run", "tool-guard", "--root", str(root), "--state", str(self.state), cwd=self.state,
+                                stdin=json.dumps({**write, "cwd": cwd}))
+            self.assertEqual((done.returncode, "edit receipt" in done.stderr), (2, True), (root, cwd))
+        # What the call of a tool carries comes from the model. It neither names the project nor hides it.
+        call = {**write, "cwd": str(self.state), "tool_input": {**write["tool_input"], "cwd": "/"}}
+        done = self.run_cli("hooks", "run", "tool-guard", "--root", str(self.code), "--state", str(self.state), cwd=self.state, stdin=json.dumps(call))
+        self.assertEqual(done.returncode, 2)
+        for hook, event, expected in (("prompt-cards", {"prompt": "ready to commit"}, "[team-commit]"),
+                                      ("reload-start", {}, "- Prices are in euros."),
+                                      ("draft-review", {"last_assistant_message": "the moonlight project"}, "1 forbidden term")):
+            for cwd in (str(self.code), str(self.code / "src/gone")):
+                extra = ("--limit", "9000") if hook == "reload-start" else ("--format", "claude") if hook == "draft-review" else ()
+                done = self.run_cli("hooks", "run", hook, *extra, cwd=self.state, stdin=json.dumps({**event, "session_id": cwd, "cwd": cwd}))
+                self.assertIn(expected, done.stdout, (hook, cwd, done.stderr))
+            for cwd in (7, "", "\0", None):  # then the current folder counts, and nothing breaks
+                done = self.run_cli("hooks", "run", hook, *extra, stdin=json.dumps({**event, "session_id": repr(cwd), "cwd": cwd}))
+                self.assertIn(expected, done.stdout, (hook, cwd, done.stderr))
+
     def test_a_client_with_only_mcp_gets_the_same_card(self):
         calls = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}},
                  {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "wayslate_rule_cards",

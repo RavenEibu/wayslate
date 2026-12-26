@@ -128,6 +128,7 @@ def append(directory, state, text, session, where=None, part=None):
 def note(state, raw):
     """Record a hook event. It never raises and never blocks: a missing note costs less than a lost request."""
     from .cards import request_text
+    from .common import event_folder
     from .drafts import DRAFT_KEYS, _last_reply
     try:
         event = json.loads(raw)
@@ -140,7 +141,7 @@ def note(state, raw):
         else:
             text = next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), "") or _last_reply(event)
             part = (LOG_LINE.findall(text) or [None])[-1]
-        where = Path(event.get("cwd") or Path.cwd())
+        where = event_folder(event) or Path.cwd()
         append(workspace(where), state, text, _key(session), where, part)
     except Exception as error:  # noqa: BLE001 - whatever happens here, the person's prompt goes on
         print(f"warning: this turn was not noted in the journal ({type(error).__name__})", file=sys.stderr)

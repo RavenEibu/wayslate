@@ -117,23 +117,23 @@ def request_text(event):
     return re.sub(r"\A\s*<hook_context>.*?</hook_context>\s*", "", text, flags=re.S)
 
 
-def card_files(args):
+def card_files(args, event):
     if args.cards:
         return list(args.cards)
-    from .common import home
+    from .common import event_folder, home
     from .standing_rules import advising_workspace
-    workspace = advising_workspace(Path.cwd())
+    workspace = advising_workspace(event_folder(event) or Path.cwd())
     files = [workspace / "rules" / "cards.toml"] if workspace else []
     return [*files, home() / "rules" / "cards.toml"]
 
 
 def run(args):
+    event = {} if args.query is not None else read_event(sys.stdin)
     try:
-        cards = [card for path in card_files(args) for card in load(path)]
-    except ValueError as error:
+        cards = [card for path in card_files(args, event) for card in load(path)]
+    except (OSError, ValueError) as error:
         print(f"warning: {error}; no cards shown", file=sys.stderr)
         return 0  # advice never blocks a request
-    event = {} if args.query is not None else read_event(sys.stdin)
     text = render(select(cards, request_text(event) if args.query is None else args.query, args.budget))
     if args.format == "json":
         print(json.dumps({"cards": text, **for_model(event, text)}))

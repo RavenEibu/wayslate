@@ -11,7 +11,8 @@ import sys
 
 from . import floor, journal, rule_blocks
 from .cards import for_model, read_event
-from .common import atomic_write, home, warn_missing_companion, workspace_entries, workspace_profile
+from .common import (atomic_write, event_folder, home, warn_missing_companion, workspace_entries,
+                     workspace_profile)
 from .standing_rules import advising_workspace, project_directory, rules_path
 
 EVENTS = {"start": "session start", "compact": "after compaction"}
@@ -147,11 +148,13 @@ def build(event, limit, workspace=None, root=None, changed=()):
     return first + out + block
 
 
-def run(args):
+def run(args, payload=None):
+    """Print the rules. `payload` is the event of a client that runs this as a hook."""
     try:
         if args.workspace:
             warn_missing_companion(args.workspace)
-        workspace = project_directory(args.workspace) if args.workspace else advising_workspace(Path.cwd())
+        folder = args.workspace or event_folder(payload or {}) or Path.cwd()
+        workspace = project_directory(args.workspace) if args.workspace else advising_workspace(folder)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -166,8 +169,8 @@ def run(args):
         print(f"error: {error}", file=sys.stderr)
         return 2
     if args.format == "json":
-        event = {} if sys.stdin.isatty() else read_event(sys.stdin)
-        text = json.dumps(for_model(event, text, "SessionStart")) + "\n"
+        payload = payload if payload is not None else {} if sys.stdin.isatty() else read_event(sys.stdin)
+        text = json.dumps(for_model(payload, text, "SessionStart")) + "\n"
     print(text, end="")
     for path, record in records.items():
         try:

@@ -13,7 +13,7 @@ import sys
 import time
 
 from . import controls
-from .common import tools_dir
+from .common import event_folder, tools_dir
 from .goal import DECISIONS
 
 DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "prompt_response", "draft", "message", "text")
@@ -159,7 +159,7 @@ def run(args):
         text, event = _read(args)
         _begin_turn(event, wayslate_home())
         require_layer(args.project, args.audience)
-        terms = terms_for(args.project or controls.project_files(), args.audience)
+        terms = terms_for(args.project or controls.project_files(event_folder(event), None), args.audience)
         listed = hits(text, terms) if terms else []
         secret = builtin_hits(text)
     except (ValueError, OSError) as error:

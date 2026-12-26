@@ -729,6 +729,18 @@ def require_working_companion(directory: Path) -> None:
         raise ValueError(problem)
 
 
+def event_folder(event: dict, base: str | Path = "") -> Path | None:
+    """The folder that a client names in a hook event, or None. When it is gone, the nearest one around it.
+
+    Only the event itself counts. What the call of a tool carries comes from the model.
+    """
+    named = event.get("cwd")
+    if not isinstance(named, str) or not named.strip():
+        return None
+    folder = Path(os.path.abspath(Path(base, named)))
+    return next((place for place in (folder, *folder.parents) if place.is_dir()), folder)
+
+
 def companion_context_root(directory: Path) -> Path | None:
     """Return the registered companion context root if directory is inside one."""
     directory = directory.expanduser().resolve()

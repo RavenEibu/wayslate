@@ -104,27 +104,29 @@ def merge(*layers):
     return merged
 
 
-def project_files(folder=None):
-    """The files whose [controls] apply in a folder: each CONTEXT.toml from there up to its workspace, and the one of the
-    companion that a code repository has.
+def project_files(*folders):
+    """The files whose [controls] apply in these folders, where None is the current one: each CONTEXT.toml from there up to its
+    workspace, and the one of the companion that a code repository has. More folders only add.
 
     It raises ValueError when the registered companion is gone. Nobody knows then what it protects.
     """
     from .common import companion_for, own_workspace, require_working_companion
+    found = []
     try:
-        folder = Path(folder or Path.cwd()).expanduser().resolve()
+        folders = dict.fromkeys(Path(folder or Path.cwd()).expanduser().resolve() for folder in folders or (None,))
     except FileNotFoundError:
         raise ValueError("The current folder no longer exists") from None
-    require_working_companion(folder)
-    code, companion = companion_for(folder) or (None, None)
-    found = [companion / "CONTEXT.toml"] if companion else []
-    for candidate in (folder, *folder.parents):
-        if (candidate / "CONTEXT.toml").is_file():
-            found.append(candidate / "CONTEXT.toml")
-        if (candidate == code or own_workspace(candidate) or (candidate / "AI_BOOTSTRAP.md").is_file()
-                or (candidate / ".git").exists()):
-            break
-    return found
+    for folder in folders:
+        require_working_companion(folder)
+        code, companion = companion_for(folder) or (None, None)
+        found += [companion / "CONTEXT.toml"] if companion else []
+        for candidate in (folder, *folder.parents):
+            if (candidate / "CONTEXT.toml").is_file():
+                found.append(candidate / "CONTEXT.toml")
+            if (candidate == code or own_workspace(candidate) or (candidate / "AI_BOOTSTRAP.md").is_file()
+                    or (candidate / ".git").exists()):
+                break
+    return list(dict.fromkeys(found))
 
 
 def effective(project=None, home=None, also=()):

@@ -5,7 +5,7 @@ Every installed command is `<launcher> hooks run <id> ...`, where the launcher i
 installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs pip, a network or a model.
 """
 import copy
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, suppress
 import difflib
 import io
 import json
@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import zipfile
 
 from . import agent_guard
@@ -216,11 +217,36 @@ def run_hook(args):
         return _noted(args, cards.run)
     if args.hook in ("reload-start", "reload-compact"):
         args.event = args.hook.split("-")[1]
-        return reload.run(args)
+        return reload.run(args, _event_soon(cards.read_event))
     if args.hook == "draft-review":
         return _noted(args, drafts.run)
     print("Unknown hook", file=sys.stderr)
     return 2
+
+
+def _event_soon(read, seconds=3):
+    """The event that a client sends, or an empty one when it leaves standard input open. The rules matter more than the event,
+    and a client stops waiting for them after a while."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return {}
+    try:
+        source = sys.stdin.fileno()
+    except (OSError, ValueError):  # it is no file, as in a test
+        return read(sys.stdin)
+    data = bytearray()
+
+    def collect():  # not through sys.stdin: a thread that still waits in there makes Python end with an error
+        with suppress(OSError):
+            while part := os.read(source, 65536):
+                data.extend(part)
+                with suppress(ValueError):
+                    json.loads(data)
+                    return  # the whole event is here
+
+    reader = threading.Thread(target=collect, daemon=True)
+    reader.start()
+    reader.join(seconds)
+    return read(io.StringIO(bytes(data).decode("utf-8-sig", "replace")))
 
 
 def _noted(args, work):

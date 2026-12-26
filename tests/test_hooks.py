@@ -434,6 +434,20 @@ class Startup(unittest.TestCase):
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertIn("no answer after 0.5 seconds", run.stderr)
 
+    def test_the_rules_come_although_a_client_leaves_its_end_open(self):
+        (self.base / "product/AI_BOOTSTRAP.md").write_text("x\n", encoding="utf-8")
+        code = ("import sys; from wayslate import __main__, hooks; hooks._event_soon.__defaults__ = ({},)\n"
+                "sys.argv = ['wayslate', 'hooks', 'run', 'reload-start', '--limit', '9000']; sys.exit(__main__.main())")
+        event = json.dumps({"cwd": str(self.base / "product")}).encode()
+        for sent, seconds, folder in ((b"", 0.5, "product"), (event, 30, "state"), (event[:9], 0.5, "product")):
+            with subprocess.Popen([sys.executable, "-c", code.format(seconds)], cwd=self.base / folder, env=self.env, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+                run.stdin.write(sent)
+                run.stdin.flush()  # and it stays open
+                self.assertEqual(run.wait(timeout=20), 0, (sent, run.stderr.read() if run.poll() else ""))
+                self.assertIn("FIRST read `AI_BOOTSTRAP.md`", run.stdout.read().decode("utf-8"), sent)
+                self.assertEqual(run.stderr.read(), b"")
+
     def test_a_guard_with_a_missing_file_refuses_wherever_it_starts(self):
         shutil.copytree(ROOT / "tools", self.base / "tools", ignore=shutil.ignore_patterns("__pycache__"))
         archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
