@@ -4,6 +4,7 @@ Terms come from the merged hardening controls (personal and project). Matching f
 whole words. Card numbers, private keys, tokens and literal passwords are found without any setup. A hook may block a
 draft, but at most once per turn, so a reply is never held in a loop.
 """
+from contextlib import suppress
 import hashlib
 import json
 from pathlib import Path
@@ -104,25 +105,39 @@ def _last_reply(event):
     return ""
 
 
-def _already_blocked(event, text, home):
-    """Record that this turn was blocked. Return True when it already had been."""
-    active = event.get("stop_hook_active")
-    if active is True:
-        return True
-    if active is False and not (event.get("turn_id") or event.get("turnId")):
-        return False  # the client says that this turn was not held yet. Its session ID would count for every later turn
+def _marker(event, text, home):
+    """The file that says that this turn was held, named after what the client tells about the turn."""
     keys = [str(event[k]) for k in TURN_KEYS if event.get(k)]
     basis = ("|".join(keys) or text).encode("utf-8", "replace")  # a client can cut an emoji in half
-    folder = home / ".wayslate-state" / "draft-review"
-    marker = folder / hashlib.sha256(basis).hexdigest()[:32]
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.iterdir():
-        if time.time() - old.stat().st_mtime > 86_400:
-            old.unlink(missing_ok=True)
+    return home / ".wayslate-state" / "draft-review" / hashlib.sha256(basis).hexdigest()[:32]
+
+
+def _begin_turn(event, home):
+    """Forget the hold of the turn before. Without a turn ID, only `stop_hook_active: false` tells that a new one began."""
+    if event.get("stop_hook_active") is False and not (event.get("turn_id") or event.get("turnId")):
+        with suppress(OSError):
+            _marker(event, "", home).unlink(missing_ok=True)
+
+
+def _already_blocked(event, text, home):
+    """Record that this turn was held. Return True when it already had been.
+
+    `stop_hook_active: true` says that some hook made the model go on, and it can have been another one than this.
+    """
+    active = event.get("stop_hook_active")
+    if active is True and not any(event.get(k) for k in TURN_KEYS):
+        return True  # nothing tells one turn from the next
+    marker = _marker(event, text, home)
     try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        for old in marker.parent.iterdir():
+            if time.time() - old.stat().st_mtime > 86_400:
+                old.unlink(missing_ok=True)
         marker.touch(exist_ok=False)
     except FileExistsError:
         return True
+    except OSError:
+        return active is not False  # it cannot remember, so it holds only the first reply of a turn
     return False
 
 
@@ -137,10 +152,12 @@ def _hold(args, event, text, reason):
 
 
 def run(args):
+    from .common import home as wayslate_home
     from .outputscan import builtin_hits  # that module imports this one
     text, event = "", {}
     try:
         text, event = _read(args)
+        _begin_turn(event, wayslate_home())
         require_layer(args.project, args.audience)
         terms = terms_for(args.project or controls.project_files(), args.audience)
         listed = hits(text, terms) if terms else []

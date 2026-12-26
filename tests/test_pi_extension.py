@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 from tests._env import isolated_env
@@ -34,7 +35,7 @@ extension({ on: (name, handler) => (handlers[name] = handler) });
 const sessionManager = { getSessionId: () => "session-1", getBranch: () => branch };
 const ctx = { cwd, sessionManager, hasUI: true, ui: { notify: (text) => notes.push(text) } };
 for (const [name, event] of events) {
-  if (name === "says") branch.push({ type: "message", message: { role: "assistant", content: event } });
+  if (name === "says") branch.push({ type: "message", id: `${branch.length}`, message: { role: "assistant", content: event } });
   else results.push((await handlers[name]?.({ type: name, ...event }, ctx)) ?? null);
 }
 console.log(JSON.stringify({ registered: Object.keys(handlers).sort(), results, notes }));
@@ -131,9 +132,9 @@ class StandIn(Workspace):
         settle = ["agent_before_settle", {"outcome": "completed", "entries": [{"type": "custom", "customType": "other"}], "continue": False}]
         ask = ["before_agent_start", {"prompt": "hello"}]
         clean = ["says", [{"type": "thinking", "thinking": "the moonlight project"}, {"type": "text", "text": "Done."}]]
-        report = self.send(ask, says, settle, settle, ask, settle, clean, settle,
+        report = self.send(ask, says, settle, says, settle, ask, says, settle, ask, clean, settle,
                            ["agent_before_settle", {"outcome": "aborted", "entries": []}])
-        _, held, let_go, _, next_request, passed, stopped = report["results"]
+        _, held, let_go, _, next_request, _, passed, stopped = report["results"]
         for answer in (held, next_request):
             self.assertTrue(answer["continue"])
             self.assertEqual(answer["entries"][0], {"type": "custom", "customType": "other"})  # another extension's entry stays
@@ -142,6 +143,17 @@ class StandIn(Workspace):
             self.assertIn("1 forbidden term(s) found on line(s) 2", message["content"])
             self.assertNotIn("oonlight", message["content"])
         self.assertEqual((let_go, passed, stopped, report["notes"]), (None, None, None, []))
+
+    def test_every_reply_of_a_run_is_reviewed_and_no_older_one(self):
+        self.deny()
+        private, fine = ["says", [{"type": "text", "text": "The moonlight project."}]], ["says", "Fine."]
+        step = ["says", [{"type": "text", "text": "The moonlight project."}, {"type": "toolCall", "name": "read", "arguments": {}}]]
+        ask, settle = ["before_agent_start", {"prompt": "hello"}], ["agent_before_settle", {"outcome": "completed", "entries": []}]
+        # A message that the person queued is answered before pi settles, so the first reply is no longer the last one.
+        report = self.send(ask, private, fine, settle, fine, settle, ask, fine, settle, ask, step, fine, settle)
+        _, held, after, _, next_request, _, only_a_step = report["results"]
+        self.assertIn("1 forbidden term(s) found on line(s) 1", held["entries"][0]["content"])
+        self.assertEqual((after, next_request, only_a_step), (None, None, None))
 
     def test_a_review_that_cannot_answer_lets_the_reply_go_and_says_so(self):
         settle = ["agent_before_settle", {"outcome": "completed", "entries": [], "continue": False}]
@@ -213,7 +225,8 @@ class StandIn(Workspace):
 
 class ScriptedModel(BaseHTTPRequestHandler):
     """An OpenAI-compatible model on localhost. It keeps what pi sent. `WRITE path` makes it ask for that file, `SAY text`
-    makes it answer with that text, and `INSIST text` makes it answer so until the next request, whatever it is told."""
+    makes it answer with that text, and `INSIST text` makes it answer so until the next request, whatever it is told. `WAIT`
+    keeps it busy for a second."""
 
     def log_message(self, *args):
         pass
@@ -225,6 +238,7 @@ class ScriptedModel(BaseHTTPRequestHandler):
         answered = max((i for i, (role, _) in enumerate(said) if role == "assistant"), default=-1)
         new = "\n".join(text for _, text in said[answered + 1:])
         self.server.heard.append(new)
+        time.sleep("WAIT" in new)
         path = re.search(r"WRITE (\S+)", new) if said[-1][0] != "tool" else None
         words = re.search(r"(SAY|INSIST) (.+)", new)
         if words or "forbidden term" not in new:  # otherwise Wayslate asks for the same reply again
@@ -271,11 +285,12 @@ class InsidePi(Workspace):
                          args=(self.pi.stdout, self.events), daemon=True).start()
         self.addCleanup(lambda pi=self.pi: (pi.stdin.close(), pi.wait(20), pi.stdout.close()))
 
-    def ask(self, command, done):
-        """Send one command, wait for it to end and return what the model read meanwhile."""
+    def ask(self, command, done, *queued):
+        """Send one command, and others while it runs. Wait for the end and return what the model read meanwhile."""
         before = len(self.model.heard)
-        self.pi.stdin.write(json.dumps(command).encode() + b"\n")
-        self.pi.stdin.flush()
+        for each in (command, *queued):
+            self.pi.stdin.write(json.dumps(each).encode() + b"\n")
+            self.pi.stdin.flush()
         while True:
             event = self.events.get(timeout=60)
             if event.get("method") == "notify":
@@ -315,6 +330,11 @@ class InsidePi(Workspace):
             row = json.loads(self.cli("journal", "show", "--json", "--last", "1").stdout)[0]
             self.assertEqual((row["s"], row["text"]), ("DONE", last if last == "Done." else None))
         self.assertEqual(len(self.notes), 1, self.notes)
+
+        # pi answers a queued message before it settles, so the reply to review is not the last one.
+        heard = self.ask({"type": "prompt", "message": "WAIT SAY the moonlight project"}, lambda event: event["type"] == "agent_settled",
+                         {"type": "follow_up", "message": "SAY fine"})
+        self.assertLess(heard.index("SAY fine"), heard.index("1 forbidden term(s) found on line(s) 1"))
 
         self.start(WAYSLATE=str(self.base / "missing-command"))
         self.assertIn(NOT_RUN, self.say("WRITE other.md"))

@@ -36,18 +36,21 @@ function hook(args, event, cwd) {
 /** What other clients send with every event. The work journal needs the session to match a start with its end. */
 const about = (ctx) => ({ session_id: ctx.sessionManager?.getSessionId(), cwd: ctx.cwd });
 
-/** The text of the last reply, without its tool calls and its thinking. */
-function lastReply(ctx) {
+/** The finished replies, the oldest first, without their thinking. A message that asks for a tool is a step and no reply. */
+function replies(ctx) {
   const messages = ctx.sessionManager?.getBranch().filter((entry) => entry.type === "message") ?? [];
-  const content = messages.findLast((entry) => entry.message.role === "assistant")?.message.content ?? "";
-  if (typeof content === "string") return content;
-  return content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+  return messages.filter((entry) => entry.message.role === "assistant").flatMap(({ id, message: { content = "" } }) => {
+    if (typeof content === "string") return [{ id, text: content }];
+    if (content.some((part) => part.type === "toolCall")) return [];
+    return [{ id, text: content.filter((part) => part.type === "text").map((part) => part.text).join("\n") }];
+  });
 }
 
 export default function (pi) {
   let reload = "reload-start";
   let warned = false;
   let held = false;
+  let reviewed = new Set(); // the replies from before this request, and the ones that a review has seen
 
   /** Advice: when a hook fails, say so once and let the request go on. */
   async function advice(args, event, ctx, lost = "its rules were not added") {
@@ -94,6 +97,7 @@ export default function (pi) {
   // Rules come back with the next prompt. After a compaction in the middle of a run, that is when the run ends.
   pi.on("before_agent_start", async (event, ctx) => {
     held = false; // a new request
+    reviewed = new Set(replies(ctx).map((reply) => reply.id));
     const parts = [];
     if (reload) {
       parts.push(await advice([reload], {}, ctx));
@@ -108,16 +112,22 @@ export default function (pi) {
   // failed, has no finished reply to review.
   pi.on("agent_before_settle", async (event, ctx) => {
     if (event.outcome !== "completed") return undefined;
-    // Any client's format will do: each one is a line of JSON with the reason, and nothing when the reply may go.
-    const answer = await advice(
-      ["draft-review", "--format", "claude"],
-      { ...about(ctx), stop_hook_active: held, last_assistant_message: lastReply(ctx) },
-      ctx,
-      "this reply was not reviewed",
-    );
-    if (!answer) return undefined;
-    held = true; // once per request, so that a reply never goes in circles
-    const message = { type: "custom_message", customType: "wayslate", content: JSON.parse(answer).reason, display: true };
-    return { entries: [...event.entries, message], continue: true };
+    // A message that the person queued is answered in the same run, so there can be more than one reply.
+    const fresh = replies(ctx).filter((reply) => !reviewed.has(reply.id));
+    for (const { id, text } of fresh.length ? fresh : [{ text: "" }]) {
+      reviewed.add(id);
+      // Any client's format will do: each one is a line of JSON with the reason, and nothing when the reply may go.
+      const answer = await advice(
+        ["draft-review", "--format", "claude"],
+        { ...about(ctx), stop_hook_active: held, last_assistant_message: text },
+        ctx,
+        "this reply was not reviewed",
+      );
+      if (!answer) continue;
+      held = true; // once per request, so that a reply never goes in circles
+      const message = { type: "custom_message", customType: "wayslate", content: JSON.parse(answer).reason, display: true };
+      return { entries: [...event.entries, message], continue: true };
+    }
+    return undefined;
   });
 }

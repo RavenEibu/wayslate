@@ -21,7 +21,7 @@ extension that runs the same `wayslate hooks run ...` commands.
 |---|---|---|
 | `tool_call` | `tool-guard` | Refuses a call that would change the gate, Git hooks, client settings or a protected repository. A failure or a timeout refuses the call too. pi shows a notice each time |
 | `before_agent_start` | `prompt-cards` | Adds the [rule cards](../../docs/cli.md#rule-cards) that apply to the request |
-| `agent_before_settle` | `draft-review` | Reviews the last reply of a request. When it holds a forbidden term, a card number or a secret, the model reads on which lines and writes it again, once |
+| `agent_before_settle` | `draft-review` | Reviews each reply since your request, also when you queued a message meanwhile. When one holds a forbidden term, a card number or a secret, the model reads on which lines and writes it again, once |
 | `session_start`, then the next prompt | `reload-start` | Adds the standing rules |
 | `session_compact`, then the next prompt | `reload-compact` | Adds the standing rules again after a compaction |
 
