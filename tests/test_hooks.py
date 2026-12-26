@@ -168,7 +168,7 @@ class HookInstall(unittest.TestCase):
     def test_the_core_and_the_guard_name_no_client(self):
         names = ("claude", "codex", "gemini", "junie", "cursor", "copilot", "windsurf", "opencode", "antigravity",
                  "t3code", "vscode")
-        for module in ("hooks", "agent_guard", "write_gate", "receipts", "commit_format"):
+        for module in ("hooks", "agent_guard", "shell_reader", "write_gate", "receipts", "commit_format"):
             source = ROOT / "tools" / "wayslate" / f"{module}.py"
             if not source.exists():
                 continue
@@ -452,7 +452,7 @@ class Startup(unittest.TestCase):
         shutil.copytree(ROOT / "tools", self.base / "tools", ignore=shutil.ignore_patterns("__pycache__"))
         archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
         checkout = [str(self.base / "tools/bin/wayslate")]
-        for name in ("common.py", "_version.py", "agent_guard.py", "__main__.py"):
+        for name in ("common.py", "_version.py", "agent_guard.py", "shell_reader.py", "__main__.py"):
             with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
                 for item in whole.infolist():
                     if item.filename != f"wayslate/{name}":

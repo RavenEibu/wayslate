@@ -8,15 +8,16 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 import unicodedata
+from contextlib import suppress
 from functools import lru_cache
 from urllib.parse import unquote
 
-from . import commit_format, receipts
+from . import commit_format, receipts, shell_reader
 from .hook_clients import MARKERS
+from .shell_reader import KEYWORDS, WINDOWS_SHELLS, Operator
 
 # Which environment variables and workspace files belong to which agent client is data: see hook_clients.MARKERS.
 AGENT_ENV = {name for marker in MARKERS.values() for name in marker.get("env", ())}
@@ -55,18 +56,20 @@ PATCH_PATH = re.compile(
     r"^[ \t]*(?:\*\*\* (?:(?:Add|Update|Delete) File|Move(?: File)? to):|(?:\+\+\+|---) (?:[ab]/)?|rename (?:from|to) )"
     r"[ \t]*([^\t\r\n]+)", re.IGNORECASE | re.MULTILINE)
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "cmd", "eval"}
-WINDOWS_SHELLS, PLAIN_SHELLS = {"pwsh", "powershell", "cmd"}, {"sh", "dash"}
-LOOPS = {"for", "while", "until", "select"}
+LOOPS, WINDOWS_LOOPS = {"for", "while", "until", "select"}, {"for", "foreach", "foreach-object", "%", "while", "do"}
+OPENERS, CLOSERS = LOOPS | {"{", "if", "case"}, {"}", "done", "fi", "esac"}
+FOLDER_STEPS = {"cd", "chdir", "sl", "set-location", "pushd", "push-location", "popd", "pop-location"}
+NOWHERE = ([], [], ())  # the place of what cannot run
+# Commands that people put before `&&` to ask something. A group can fail as well. Any other command is taken to succeed.
+QUESTIONS = {"[", "[[", "!", "test", "false", "grep", "egrep", "rg", "which", "command", "type", "diff", "cmp"}
 WRAPPERS = {"sudo", "doas", "env", "command", "builtin", "exec", "nohup", "time", "nice", "timeout", "xargs", "busybox"}
-KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
 REMOVERS = {"rm", "rmdir", "unlink", "shred", "del", "erase", "rd", "ri", "remove-item"}
 MOVERS = {"mv", "move", "move-item"}
 PERMISSIONS = {"chmod", "chown", "chgrp"}
 # A search with one of these deletes selected files, not the whole tree.
 FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-wholename", "-regex", "-iregex"}
-DESCRIPTOR = re.compile(r"(?<![^\s;&|()<>])\d+(?=[<>])")
-DISGUISE, SHOW = {60: "\ue000", 62: "\ue001"}, {0xe000: "<", 0xe001: ">"}
-HEREDOC = re.compile(r"""<<-?[ \t]*(["']?)(\w+)\1""")
+# What makes a word more than a name for the shell that gets it.
+SCRIPT = re.compile(r"[\s<>;|&()`$]")
 REMOVING_TOOLS = ("delete", "remove", "trash")
 MOVING_TOOLS = ("move", "rename")
 MAX_PATH_TEXT = 4096
@@ -155,59 +158,24 @@ def _entries(value, key=""):
             yield from _entries(item, key)
 
 
-def _literal(text, posix=True):
-    """For each character of a command, whether quotes or a backslash take its special meaning away."""
-    marks, quote, escaped = bytearray(len(text)), "", False
-    for position, char in enumerate(text):
-        marks[position] = escaped or bool(quote)
-        if escaped:
-            escaped = False
-        elif posix and char == "\\" and quote != "'":
-            escaped = True
-        elif quote:
-            quote = "" if char == quote else quote
-        elif char in "\"'":
-            quote = char
-    return marks
-
-
-def _tokens(text, posix=True):
-    """Split a command into words and operators, or return None when its quoting is unusual.
-
-    In a word, a `<` or `>` that redirects nothing, as in `grep ">" FILE`, stays disguised until _segments yields it.
-    """
-    text = text.replace("\\\r\n", "").replace("\\\n", "")
-    if "<" in text or ">" in text:
-        text = "".join(char.translate(DISGUISE) if mark else char for char, mark in zip(text, _literal(text, posix)))
-        text = DESCRIPTOR.sub("", text)  # the 2 of `2>log`. In `rm 2 >log`, the 2 is a file
-    lexer = shlex.shlex(text, posix=posix, punctuation_chars="();<>|&\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    try:
-        tokens = list(lexer)
-    except ValueError:
-        return None
-    if posix:
-        return tokens
-    return [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
-
-
 def _segments(tokens):
-    """Yield (separator before it, all its words, its words without redirections) for each simple command."""
-    separator, words, command, file_next = "", [], [], False
+    """Return [(separator before it, all its words, its words without redirections, the files it is redirected to)] for each
+    simple command. A file can have a number for a name. The 1 of `2>&1` and the - of `>&-` are no files."""
+    found, separator, words, command, outputs, sign = [], "", [], [], [], ""
     for token in tokens:
-        if token and set(token) <= set("();<>|&\n"):
-            if not set(token) & set("<>") or set(token) & set("();\n"):  # a redirection does not end the command
-                yield separator, words, command
-                separator, words, command = token, [], []
-            file_next = bool(re.search(r"[<>][|&]?$", token))
-        else:
-            words.append(token.translate(SHOW))
-            if not file_next:
-                command.append(words[-1])
-            file_next = False
-    yield separator, words, command
+        if not isinstance(token, Operator):
+            words.append(token)
+            if not sign:
+                command.append(token)
+            elif ">" in sign and not (sign == ">&" and re.fullmatch(r"\d+-?|-", token)):
+                outputs.append(token)
+            sign = ""
+        elif "<" in token or ">" in token:
+            sign = token
+        elif token != "\n" or words or separator in ("", ")"):  # behind a `|` or `&&`, a new line ends nothing
+            found.append((separator, words, command, outputs))
+            separator, words, command, outputs, sign = token, [], [], [], ""
+    return [*found, (separator, words, command, outputs)]
 
 
 def _program(word):
@@ -306,7 +274,6 @@ def _format_problem(words):
 # ---- Protected repositories: a receipt from the operator for writes, commits, pushes and merge requests ----
 
 _REPOS, _REQUIRED, _STATE, _NEEDS = (), receipts.OPERATIONS, None, []
-_WINDOWS = False  # whether the shell of this call reads a backslash as part of a path
 # Programs whose every path argument is something they change.
 WRITE_PROGRAMS = {"mv", "rm", "rmdir", "unlink", "touch", "mkdir", "tee", "truncate", "chmod", "chown", "chgrp",
                   "patch", "ed", "ex", "vi", "vim", "nvim", "nano", "emacs", "shred", "del", "erase", "move",
@@ -492,7 +459,7 @@ def _unwrapped(words):
                 words = words[1:]  # the duration
             elif name == "env":
                 for text in _values(options, "S", "--split-string"):
-                    words = [*(word.translate(SHOW) for word in _tokens(text) or [text]), *words]
+                    words = [*_split(text), *words]
             elif name == "xargs":
                 marks = _values(options, "IJi", "--replace")
                 fed = marks[-1] or "{}" if marks else ""
@@ -771,8 +738,9 @@ def _forge_tool(name, tool_input):
     return [(repo, operation, detail) for repo in _REPOS if not places or any(_goes_by(repo, place) for place in places)]
 
 
-def _collect(words, bases, outputs=(), piped=(), again=False):
-    """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to."""
+def _collect(words, bases, outputs=(), around=(), piped=(), again=False):
+    """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to, from the
+    folders in `around`."""
     environment = [word for word in words if re.match(r"[A-Za-z_]\w*=", word)]
     words, fed = _unwrapped(words)
     program, arguments = (_program(words[0]), words[1:]) if words else ("", [])
@@ -797,14 +765,19 @@ def _collect(words, bases, outputs=(), piped=(), again=False):
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
             if (repo := _repo_of(path)):
                 _NEEDS.append((repo, "edit", "."))
-    for name in dict.fromkeys([*outputs, *changed]):
-        if not name or len(name) > MAX_PATH_TEXT or name == "/dev/null":
+    for name, folders in [*((name, around) for name in outputs), *((name, bases) for name in changed)]:
+        if not name or len(name) > MAX_PATH_TEXT or name.startswith(("<(", ">(")) or name == "/dev/null":
             continue
         if program in ("scp", "rsync") and REMOTE_PATH.match(name):
             continue  # the other end of a copy lives on another machine
-        for path in dict.fromkeys((base / _expand(name, base)).resolve() for base in bases):  # a shell expands ~ and $HOME
+        # A shell expands ~ and $HOME. What another variable or a command says is no name, and neither is the folder that
+        # `cd $DIR` leads to. In single quotes, a `$` is a letter, and a folder can have one in its name.
+        literal = getattr(name, "exact", False)
+        for path, folder in {(folder / _expand(name, folder)).resolve(): folder for folder in folders}.items():
             if (repo := _repo_of(path)):
-                _NEEDS.append((repo, "edit", path.relative_to(repo.root).as_posix() if path != repo.root else "."))
+                inside = path.relative_to(repo.root).as_posix()
+                known = literal and (folder.is_dir() or not re.search("[$`]", str(folder)))
+                _NEEDS.append((repo, "edit", inside if known or not re.search("[$`]", inside) else "."))
 
 
 def _enforce():
@@ -856,6 +829,8 @@ def _command_word(words):
     """Return (program, arguments) after shell keywords, assignments and wrappers such as sudo."""
     for position, word in enumerate(words):
         name = _program(word)
+        if name in ("builtin", "command") and words[position + 1:] and not words[position + 1].startswith("-"):
+            continue  # it only passes over an alias
         if name in WRAPPERS:
             # Wrapper options can take values, so look for a command that matters further on.
             for later in range(position + 1, len(words)):
@@ -916,56 +891,198 @@ def _hits_parent(raw, bases, blocked):
     return any(_inside(area, path) for path in _resolved(raw, bases) for area in blocked)
 
 
-def _redirect_targets(tokens, shell=None):
-    """The files that an output redirection such as > or >> writes, also one with a number for a name.
-
-    There is none in `2>&1` and `>&-`, nor in a comparison: `(( a > 5 ))` and `[[ $a > 5 ]]`. A plain `sh` has no such
-    comparisons, and there both write a file.
-    """
-    found, compares, before = set(), "", ""
-    if shell in PLAIN_SHELLS:
-        tokens = [re.sub(r"\(\(+", "(", token) if token != "[[" else "[" for token in tokens]
-    for position, (token, word) in enumerate(zip(tokens, tokens[1:])):
-        if compares:
-            compares = "" if token.startswith(compares) else compares
-        elif token.endswith("(("):  # a `)` that comes alone closes a subshell
-            closing = next((later for later in tokens[position + 1:] if ")" in later and not later.strip("();<>|&\n")), "")
-            compares = "))" if closing.startswith("))") else ""
-        elif token == "[[" and (before in KEYWORDS or not before.strip("();|&\n")):
-            compares = "]]" if "]]" in tokens[position:] else ""
-        elif re.fullmatch(r"[();<>|&\n]*>[|&]?", token) and not (token.endswith("&") and re.fullmatch(r"\d+-?|-", word)):
-            found.add(word.translate(SHOW))
-        before = token
-    return found
-
-
-def _handed_on(program, arguments):
-    """The words that a Windows shell runs when they are not one quoted text, as in `cmd /c del FILE`."""
-    for position, word in enumerate(arguments):
+def _scripts(program, words, arguments):
+    """The texts that a shell gets to run. What ran inside a word before, such as `$(...)`, is no part of them."""
+    if program == "eval":
+        return [" ".join(word.rest for word in arguments)]  # it joins its words and reads them again
+    for position, word in enumerate(arguments):  # and so does a Windows shell, as in `cmd /c del FILE`
         if program == "cmd" and re.match(r"/[ck]", word, re.I):
-            return [*filter(None, [word[2:]]), *arguments[position + 1:]]
+            return [" ".join([word[2:], *(word.rest for word in arguments[position + 1:])])]
         if program in WINDOWS_SHELLS and re.fullmatch(r"-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?", word, re.I):
-            return arguments[position + 1:]
-    return []
+            return [" ".join(word.rest for word in arguments[position + 1:])]
+    # `<<<` hands a text to a shell as well.
+    return [word.rest for word, option in zip(words, ["", *words])
+            if SCRIPT.search(word.rest) or re.fullmatch(r"-[A-Za-z]*c", option)]
 
 
-def _check_command(tokens, bases, blocked, collect=True, shell=None, again=False):
-    """Follow a command line word by word, including its ``cd`` steps and nested shells. `again`: it can run more than once."""
-    bases, saved, previous, piped, loops = list(bases), [], [], [], 0
-    redirected = _redirect_targets(tokens, shell)
-    for separator, words, command in _segments(tokens):
-        for symbol in separator:
-            if symbol == "(":
-                saved.append(bases)
-            elif symbol == ")" and saved:
-                bases = saved.pop()
-        if (command and command[0].startswith("-") and set(separator) <= set("();")
-                and any(_program(word) == "find" for word in previous)):
-            # An escaped parenthesis or semicolon looks like the end of a `find`, and here its options go on.
-            words, command = [*previous, *separator, *words], [*previous, *separator, *command]
+class _Walk:
+    """Where each command of a line runs. It follows the `cd` steps through groups, branches, pipes and what `&&` and `||` skip.
+
+    A place is (the folders where a command can run, the ones of the step before it, what `pushd` keeps). It holds more than one
+    folder when a step can fail, or stands in a branch that may not run.
+    """
+
+    def __init__(self, bases, shell):
+        self.shell, self.windows, self.one_process = shell, shell in WINDOWS_SHELLS, shell in ("powershell", "pwsh")
+        self.place = self.before = self.miss = (list(bases), [], ())  # of the next command, the last one, and after it failed
+        self.piped = self.behind_or = self.asks = self.negated = self.loop = False
+        self.last, self.known = [], True  # the words of the last command, and whether `cd` and `exit` do what their names say
+        self.open = []  # what waits behind each `(`, and behind each group that a word such as `if` or `{` opened
+        self.made = set()  # the folders that this line makes, so that a `cd` finds them
+        self.number, self.round = -1, None  # of this command in the line, and where a loop that just ended starts again
+        self.begin()
+
+    def begin(self):
+        """Start a list, such as `a && b || c`: where it began, where it failed so far, where it went on without its next part,
+        where it stopped at a question, and whether what runs now stands behind the `||` of a `cd` that cannot fail."""
+        self.list = {"begun": self.place, "failed": NOWHERE, "passed": NOWHERE, "asked": NOWHERE, "idle": False}
+
+    @staticmethod
+    def both(*places):
+        """The place of a command that can run in any of these."""
+        return (*(list(dict.fromkeys(folder for place in places for folder in place[part])) for part in (0, 1)),
+                max((place[2] for place in places), key=len))
+
+    def enter(self, separator, command):
+        """Go on to the next command. Return the folders where the shell opens the files that it is redirected to."""
+        head = command[0] if command else ""
+        self.piped, self.behind_or, self.round = separator in ("|", "|&"), separator == "||", None
+        self.number += 1
+        defined = command[1:] if head in ("alias", "enable", "function") else self.last if separator == "(" else []
+        if {word.partition("=")[0] for word in defined} & {*FOLDER_STEPS, "exit"}:
+            self.known = False
+            self.place = self.before if separator == "(" else self.place  # `exit() {` does not run it
+        self.last = command
+        self.go_on(separator)
+        group = self.open[-1] if self.open and self.open[-1]["word"] != "(" else None
+        if group and (head in ("elif", "else") or separator in (";;", ";&", ";;&")):
+            # The next branch starts where the first one did.
+            group["ends"], self.place = self.both(group["ends"], self.place), group["start"]
+            self.begin()
+        elif group and head in ("then", "do"):
+            group["start"] = self.both(group["start"], self.place)
+        for word in self.opened(command):
+            # `f() {` only says what `f` is, and a Windows shell also puts a block behind its `if` and its loops.
+            optional = word != "{" or self.piped or self.windows or separator == ")" or head == "function"
+            self.open.append({"word": word, "start": self.place, "ends": self.place, "list": self.list, "optional": optional,
+                              "number": self.number})
+            self.begin()
+        self.before = self.place
+        if group and head in CLOSERS:
+            moved = [folder for folder in self.place[0] if folder not in group["start"][0]]
+            self.round = (group["number"], moved) if moved and group["word"] in LOOPS else None
+            self.open.pop()
+            self.before, self.list = group["start"], group["list"]
+            if group["optional"]:
+                self.place = self.both(self.place, group["ends"], group["start"])
+        first = next((word for word in command if word == "!" or word not in KEYWORDS), "")  # behind a `{` or a `then`
+        self.miss, self.negated = self.place, first == "!"
+        self.asks = _program(first) in QUESTIONS or first[:2] == "((" or first in CLOSERS or separator == ")"
+        return self.before[0]
+
+    def go_on(self, separator):
+        """Leave the last command by this sign."""
+        so_far, here = self.list, NOWHERE if self.list["idle"] else self.place
+        if self.piped:  # each part runs in a process of its own, and a `cd` ends there. In PowerShell, they share one
+            self.place = self.both(here, self.miss) if self.one_process else self.before
+        elif separator == "&&":
+            so_far["failed"] = self.both(so_far["failed"], self.miss)
+            so_far["asked"] = self.both(so_far["asked"], self.miss if self.asks else NOWHERE)
+            self.place = self.both(so_far["passed"], here)
+            so_far.update(passed=NOWHERE, idle=False)
+        elif separator == "||":
+            so_far["passed"] = self.both(so_far["passed"], here)
+            failed = self.both(so_far["failed"], self.miss)
+            self.place = failed if failed[0] else self.before
+            so_far.update(failed=NOWHERE, idle=not failed[0])
+        elif separator == "(":
+            self.open.append({"word": "(", "start": self.place, "list": so_far})
+            self.begin()
+        elif separator == ")":
+            while any(group["word"] == "(" for group in self.open):
+                group = self.open.pop()
+                if group["word"] == "(":  # a Windows shell needs no new process for it, so a `cd` in there goes on
+                    self.place = self.both(self.place, group["start"]) if self.windows else group["start"]
+                    self.list = group["list"]
+                    break
+        elif separator == "&" and self.shell != "cmd":
+            # The list goes to the background: all of it or, in zsh, only its last part.
+            self.place = so_far["begun"] if self.shell in ("sh", "dash") else self.both(so_far["begun"], self.before)
+            self.begin()
+        else:  # the list ends. Behind an `exit`, only what failed before it goes on
+            self.place = self.both(here, self.miss, so_far["passed"], so_far["asked"]) if here[0] else self.both(
+                so_far["passed"], so_far["failed"])
+            self.begin()
+
+    def opened(self, command):
+        """The words that open a group in front of a command, such as `if`, `{` and `for`, behind others such as `then`."""
+        if self.windows:
+            self.loop = self.loop or bool(command) and _program(command[0]) in WINDOWS_LOOPS
+            if command[:1] != ["{"]:
+                return []
+            word, self.loop = "for" if self.loop else "{", False
+            return [word]
+        found = []
+        for word in command[2:] if command[:1] == ["function"] else command:
+            found += [word] if word in OPENERS else []
+            if word not in KEYWORDS | {"time", "-p"}:
+                break
+        return found
+
+    def repeats(self):
+        return any(group["word"] in LOOPS for group in self.open)
+
+    def step(self, program, arguments):
+        """Follow a `cd`, `pushd` or `popd`. A `mkdir` makes sure that a later one works, and an `exit` ends the shell."""
+        bases, last, kept = self.place
+        if program in ("mkdir", "md", "new-item"):
+            unsure = self.behind_or or self.list["asked"][0] or any(group.get("optional") for group in self.open)
+            if unsure or "--help" in arguments:
+                return  # it may not run
+            whole = self.windows or any(re.match("-[a-z]*p|--parents", a) for a in arguments)  # with the folders above it
+            for path in ((base / _expand(name, base)).resolve() for name in arguments for base in bases):
+                if not path.is_file() and (whole or path.parent in self.made or path.parent.is_dir()):
+                    self.made |= {path, *path.parents}
+            return
+        if program == "exit":  # in zsh, `command exit` looks for a program of that name, and `exit 1 2` goes on
+            ends = self.known and not self.piped and "command" not in self.last and len(arguments) < 2
+            self.place = NOWHERE if ends else self.place
+            return
+        target = next((a for a in arguments if a == "-" or not a.startswith("-")
+                       and not (self.shell == "cmd" and re.fullmatch("/d", a, re.I))), None)
+        stuck, self.asks = [], True  # the folders in which the step fails, and the next command still runs there
+        if program.startswith("pop") and not arguments:
+            moved, stuck, kept = kept[-1] if kept else bases, bases if not kept else [], kept[:-1]
+        elif target in ("-", "~-", "$OLDPWD", "${OLDPWD}"):
+            moved = last or bases
+        elif target is None or program.startswith("pop") or program == "pushd" and (target[0] == "+" or "-n" in arguments):
+            # Home, or some other folder of the ones so far.
+            moved = [*bases, *last, *(base for each in kept for base in each), Path.home()]
+        else:
+            steps = {base: (base / _expand(target, base)).resolve() for base in bases}
+            stuck = [base for base, path in steps.items() if path not in self.made and not path.is_dir()]
+            # A folder that is nowhere yet may still be made. One that is there from some places is not made for the others.
+            moved = [path for base, path in steps.items() if base not in stuck or len(stuck) == len(steps)]
+            if program.startswith("push"):
+                kept = (*kept, list(dict.fromkeys([*bases, *(kept[-1] if stuck and kept else ())])))
+        # In a pipe, only some shells keep the step. Behind a `!`, `&&` goes on when it failed. And dash has no `pushd`.
+        if self.piped or self.negated or not self.known or self.shell in ("sh", "dash") and program in ("pushd", "popd"):
+            stuck, moved = bases, [*bases, *moved]
+        self.miss = (stuck, last, self.place[2]) if stuck else NOWHERE
+        # Each folder counts once: in a script that makes a dozen of them, every step would double the work.
+        self.place = (list(dict.fromkeys(moved)), bases, kept)
+
+
+def _check_command(segments, bases, blocked, collect=True, shell="bash", again=False):
+    """Follow a command line word by word, including its ``cd`` steps, nested shells and the commands inside its words. `again`:
+    it can run more than once."""
+    walk, previous, piped, texts = _Walk(bases, shell), [], [], []
+    for number, (separator, words, command, outputs) in enumerate(segments):
+        around = walk.enter(separator, command)
+        if walk.round:  # the next round of a loop starts in the folder where this one ends
+            first, folders = walk.round
+            if reason := _check_command(segments[first:number], folders, blocked, collect, shell, True):
+                return reason
+        command = command[2:] if command[:1] == ["function"] else command  # `function f { git push; }`
+        bases, repeats = walk.place[0], again or walk.repeats()
         piped = [*piped, *previous] if separator in ("|", "|&") else []
         previous = command
-        loops += sum(word in LOOPS for word in command[:1]) - (command[:1] == ["done"])
+        for run in (run for word in words for run in word.runs):
+            if reason := _check_command(_segments(run), bases, blocked, collect, shell, repeats):
+                return reason
+        # A shell further on in the line can get the text of a `<<EOF`: through a pipe, or as a file that it runs.
+        texts = [*(texts if separator != "\n" else ()), *(word.rest for word in words if word.document)]
+        words = [word for word in words if not word.document]
         if _commit_skips_hooks(words):
             return "Protected command"
         if _POLICY is not None:
@@ -973,7 +1090,8 @@ def _check_command(tokens, bases, blocked, collect=True, shell=None, again=False
             if problem:
                 return problem
         if _REPOS and collect:
-            _collect(command, bases, [word for word in words if word in redirected], piped, again or loops > 0)
+            # The shell opens the file of `{ cd DIR; } > FILE` before it runs what is inside.
+            _collect(command, bases, outputs, around, piped, repeats)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
@@ -982,78 +1100,50 @@ def _check_command(tokens, bases, blocked, collect=True, shell=None, again=False
         program, arguments = _command_word(command)
         if any(_hits_parent(target, bases, blocked) for target in _destroyed(program, arguments)):
             return "Protected path"
-        if program in SHELLS:
-            repeats = again or loops > 0 or _unwrapped(command)[1] is not None  # in a loop, or behind xargs
-            # `eval` joins its words and reads them again. `<<<` hands a text to a shell as well.
-            texts = [" ".join(arguments)] if program == "eval" else [word for word in words if re.search(r"\s", word)]
-            for text in texts:
-                if reason := _check_text(text, bases, blocked, collect, program, repeats):
+        # `setsid bash <<EOF`: any word of the command can be the shell that gets the text.
+        inner = next((name for word in command if (name := _program(word)) in SHELLS), "") if texts else ""
+        if program in SHELLS or inner and program not in REMOTE_SHELLS:
+            repeats = repeats or _unwrapped(command)[1] is not None  # behind xargs
+            scripts = _scripts(program, words, arguments) if program in SHELLS else []
+            inner = shell if program == "eval" else inner or program
+            for text in (*scripts, *texts):
+                if reason := _check_text(text, bases, blocked, collect, inner, repeats):
                     return reason
-            handed_on = _handed_on(program, arguments)
-            if len(handed_on) > 1 and (reason := _check_command(handed_on, bases, blocked, collect, program, repeats)):
-                return reason
-        if program in ("cd", "pushd", "chdir", "set-location"):
-            target = next((a for a in arguments if not a.startswith("-")), None)
-            if target is not None:
-                moved = [(base / _expand(target, base)).resolve() for base in bases]
-                # The step fails when the directory is missing, and the next command still runs here. Each place counts once:
-                # in a script that makes a dozen folders, every step would double the work.
-                stay = [] if all(path.is_dir() for path in moved) else bases
-                bases = list(dict.fromkeys([*stay, *moved]))
+        if program in FOLDER_STEPS or program in ("mkdir", "md", "new-item", "exit"):
+            walk.step(program, arguments)
     return None
 
 
-def _without_documents(text):
-    """Drop heredoc bodies, which are data, unless a shell reads them."""
-    lines = text.split("\n")
-    last = {line.strip(): number for number, line in enumerate(lines)}
-    kept, number = [], 0
-    while number < len(lines):
-        line = lines[number]
-        number += 1
-        opening = HEREDOC.search(line)
-        if opening and last.get(opening[2], -1) >= number:
-            line = line[:opening.start()] + line[opening.end():]
-            read_by_shell = any(_program(word) in SHELLS for word in re.split(r"[\s;|&()]+", line))
-            end = number
-            while lines[end].strip() != opening[2]:
-                end += 1
-            kept += [line, *(lines[number:end] if read_by_shell else ())]
-            number = end + 1
-        else:
-            kept.append(line)
-    return "\n".join(kept)
+def _split(text):
+    """The words and operators of a text that arguments follow, such as the `command` of a client that has `args` as well."""
+    try:
+        return shell_reader.read(text) or [text]
+    except ValueError:
+        return [text]
 
 
-def _check_text(text, bases, blocked, collect=True, shell=None, again=False):
-    """Check the text of a command in both readings of a backslash. Only the one of its own shell says what it changes."""
-    text = _without_documents(text)
-    tokens = _tokens(text)
-    windows = _tokens(text, posix=False) if "\\" in text else None
-    separates = bool(windows) and (_WINDOWS if shell in (None, "eval") else shell in WINDOWS_SHELLS)
-    inside = _literal(text) if tokens is not None and "$(" in text else None
-    if tokens is None:  # unbalanced quotes
+def _check_text(text, bases, blocked, collect=True, shell="bash", again=False):
+    """Check the text of a command as its own shell reads it. With a backslash in it, the other kind of shell can see other
+    paths, so those are checked too."""
+    try:
+        tokens = shell_reader.read(text, shell)
+    except ValueError:  # unbalanced quotes
         if re.search(r"\bgit\b[^\n;|&]*\bcommit\b[^\n;|&]*\s-[A-Za-z]*n[A-Za-z]*(?!\S)", text):
             return "Protected command"
-        tokens = re.sub(r"[\"']", " ", text).replace("\n", " \n ").split(" ")
-        tokens = [token for token in tokens if token]
-    reason = _check_command(tokens, bases, blocked, collect and not separates, shell, again)
-    if not reason and windows:
-        reason = _check_command(windows, bases, blocked, collect and separates, shell, again)
-    again = again or any(command[:1] and command[0] in LOOPS for _, _, command in _segments(tokens))
-    for match in () if reason else re.finditer(r"\$\(([^()]+)\)|`([^`]+)`", text):
-        nested = _tokens(match[1] or match[2])
-        # Outside quotes, the words of a `$(...)` were among the ones above, and would count twice.
-        seen = inside is not None and match[1] and not inside[match.start()]
-        reason = reason or (nested and _check_command(nested, bases, blocked, collect and not seen, shell, again))
-    return reason or None
+        tokens = shell_reader.read_loosely(text, shell)
+    reason = _check_command(_segments(tokens), bases, blocked, collect, shell, again)
+    if not reason and "\\" in text:
+        with suppress(ValueError):
+            other = shell_reader.read(text, "bash" if shell in WINDOWS_SHELLS else "powershell")
+            reason = _check_command(_segments(other), bases, blocked, False, shell, again)
+    return reason
 
 
 def _commands(tool_input):
     """Yield command text, and word lists for clients that split the command themselves."""
     command, arguments = tool_input.get("command"), tool_input.get("args")
     if isinstance(command, str) and isinstance(arguments, list) and arguments and all(isinstance(a, str) for a in arguments):
-        yield [*(_tokens(command) or [command]), *arguments]
+        yield [*_split(command), *arguments]
         tool_input = {key: value for key, value in tool_input.items() if key not in ("command", "args")}
     for key, value in tool_input.items():
         if isinstance(value, list) and value and all(isinstance(item, str) for item in value):
@@ -1112,8 +1202,7 @@ def _decide(event, root, state, extra=()):
     if name in READ_ONLY:
         return None
     root, tool_input = Path(root).resolve(), event["tool_input"]
-    global _WINDOWS
-    _WINDOWS = os.name == "nt" and "bash" not in name
+    dialect = "powershell" if os.name == "nt" and "bash" not in name or re.search(r"powershell|pwsh", name) else "bash"
     if _REPOS:
         _NEEDS.extend(_forge_tool(name, tool_input))
     blocked = protected_paths(root, state, extra)
@@ -1160,8 +1249,10 @@ def _decide(event, root, state, extra=()):
             if any(n.search(text) for n in names):
                 return "Protected path"
         for command in _commands(tool_input):
-            reason = (_check_command(command, bases, blocked) if isinstance(command, list)
-                      else _check_text(command, bases, blocked))
+            if isinstance(command, list):
+                reason = _check_command(_segments(shell_reader.typed(command)), bases, blocked, True, dialect)
+            else:
+                reason = _check_text(command, bases, blocked, True, dialect)
             if reason:
                 return reason
     for text in texts:
