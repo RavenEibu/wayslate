@@ -29,7 +29,7 @@ STATIC_CONFIG_ENV = {name for marker in MARKERS.values() for name in marker.get(
 SETTINGS = tuple(dict.fromkeys(name for marker in MARKERS.values() for name in marker.get("settings", ())))
 READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch", "find",
              "read_file", "read_many_files", "list_directory", "grep_search", "search_file_content", "web_fetch",
-             "google_web_search", "read_mcp_resource", "list_mcp_resources"}
+             "google_web_search", "read_mcp_resource", "list_mcp_resources", "view_image", "lsp", "reportfindings"}
 SHELL_HINTS = ("bash", "shell", "exec", "command", "terminal", "run")
 # Compared without case or underscores: clients spell the same field as file_path, filePath or TargetFile.
 PATH_KEYS = {"filepath", "path", "notebookpath", "paths", "file", "files", "filename", "targetfile",
@@ -40,6 +40,8 @@ INPUT_KEYS = ("tool_input", "toolInput", "toolArgs", "tool_info", "arguments", "
 # Where a call says its command runs, in the same normalized spelling.
 CWD_KEYS = {"cwd", "workdir", "workingdir", "workingdirectory", "directory", "dirpath"}
 COMMAND_KEYS = {"command", "commandline", "cmd", "script"}
+# What an editing tool with one name for all its steps has in `command`.
+EDIT_STEPS = {"create", "write", "insert", "str_replace", "undo_edit", "rename", "delete"}
 # Text a tool writes or sends. It may mention any path, so it is not read as a path itself.
 CONTENT_KEYS = {"content", "contents", "text", "oldstring", "newstring", "oldstr", "newstr", "oldtext", "newtext",
                 "filetext", "codecontent", "newsource", "description", "prompt", "message", "query", "pattern",
@@ -52,8 +54,9 @@ DESTINATION_KEYS = {"destination", "newpath", "to", "target"}
 DANGEROUS_COMMAND = re.compile(
     r"\bgate\s+approve\b|hookspath|--no-veri|\.git/hooks|core\.hooks", re.IGNORECASE
 )
-PATCH_PATH = re.compile(
-    r"^[ \t]*(?:\*\*\* (?:(?:Add|Update|Delete) File|Move(?: File)? to):|(?:\+\+\+|---) (?:[ab]/)?|rename (?:from|to) )"
+PATCHERS = {"apply_patch", "applypatch"}  # a client can take these out of a shell command and apply them by itself
+PATCH_PATH = re.compile(  # any kind of space can stand in front of a line
+    r"^[^\S\n]*(?:\*\*\* (?:(?:Add|Update|Delete) File|Move(?: File)? to):|(?:\+\+\+|---) (?:[ab]/)?|rename (?:from|to) )"
     r"[ \t]*([^\t\r\n]+)", re.IGNORECASE | re.MULTILINE)
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "cmd", "eval"}
 LOOPS, WINDOWS_LOOPS = {"for", "while", "until", "select"}, {"for", "foreach", "foreach-object", "%", "while", "do"}
@@ -810,9 +813,9 @@ def _named(program, shell):
     return CMDLETS.get(program, program) if shell in ("powershell", "pwsh") else program
 
 
-def _collect(words, bases, shell, outputs=(), around=(), piped=(), again=False):
+def _collect(words, bases, shell, outputs=(), around=(), piped=(), again=False, texts=()):
     """Append what this command needs from the operator to _NEEDS. `outputs` are the files that it is redirected to, from the
-    folders in `around`."""
+    folders in `around`, and `texts` what a `<<EOF` hands to it."""
     words, fed = _unwrapped(words)
     program, arguments = (_program(words[0]), words[1:]) if words else ("", [])
     changed, places = [], bases
@@ -840,6 +843,9 @@ def _collect(words, bases, shell, outputs=(), around=(), piped=(), again=False):
             many = operation == "merge-request" and (again or fed is not None)
             _NEEDS.append((repo, operation, AGAIN if many else detail))
         changed = _changes(_named(program, shell), arguments, fed)
+        if program in PATCHERS:  # the patch names its files, as it is written
+            changed = [shell_reader.Word(match[1].strip()) for text in (*arguments, *texts, *piped)
+                       for match in PATCH_PATH.finditer(text)] or ["."]
     if fed is not None and "." in changed:  # what xargs reads can name files of any repository in the pipeline
         for path in (p for word in piped if 0 < len(word) <= MAX_PATH_TEXT for p in _resolved(word, bases)):
             if (repo := _repo_of(path)):
@@ -1171,7 +1177,7 @@ def _check_command(segments, bases, blocked, collect=True, shell="bash", again=F
                 return problem
         if _REPOS and collect:
             # The shell opens the file of `{ cd DIR; } > FILE` before it runs what is inside.
-            _collect(command, bases, shell, outputs, around, piped, repeats)
+            _collect(command, bases, shell, outputs, around, piped, repeats, texts)
         for word in dict.fromkeys(words):
             for value in dict.fromkeys((word, word.partition("=")[2])):
                 if value and len(value) <= MAX_PATH_TEXT and any(
@@ -1234,6 +1240,17 @@ def _commands(tool_input):
             yield from _commands(value)
 
 
+def _without_edits(name, tool_input):
+    """Give `command` another name where an editing tool has no shell command in it: a patch, or a step such as `create` next
+    to a path. Then the tool counts as one that edits files."""
+    if any(hint in name for hint in SHELL_HINTS):
+        return tool_input
+    placed = any(_key(key) in PATH_KEYS for key in tool_input)
+    return {f"edit_{key}" if _key(key) in COMMAND_KEYS and isinstance(value, str) and (
+        "patch" in name and "*** Begin Patch" in value or placed and value in EDIT_STEPS) else key: value
+        for key, value in tool_input.items()}
+
+
 def normalize(event):
     """Return {tool_name, tool_input, cwd} from any supported client shape, or None if ambiguous."""
     if not isinstance(event, dict):
@@ -1258,6 +1275,7 @@ def normalize(event):
     if not isinstance(event["tool_input"], dict) or not isinstance(event["cwd"], (str, type(None))):
         return None
     event["tool_name"] = event["tool_name"].strip().lower()
+    event["tool_input"] = _without_edits(event["tool_name"], event["tool_input"])
     return event
 
 

@@ -47,6 +47,8 @@ CLIENTS = {
         "context_limit": 9000,
         "verified": True,
     },
+    # Its `apply_patch` tool has the patch in `command`. It also takes one out of a shell command and applies it by itself. No
+    # hook hears what it types into a program that already runs (`write_stdin`).
     "codex": {
         "label": "Codex",
         "path": _codex_path,

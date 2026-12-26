@@ -68,10 +68,11 @@ class AgentGuard(unittest.TestCase):
         self.assertIsNone(self.check(call("Grep", path=str(self.root / ".git"))))
 
     def test_the_reading_tools_of_every_client_only_read(self):
-        # The names in the documentation of Gemini CLI and pi. A receipt that they spent was missing for the edit itself.
+        # The names in the documentation of Gemini CLI and pi, and what Claude Code and Codex offer their model. A receipt that
+        # they spent was missing for the edit itself.
         product = [Repo(self.root)]
         for tool in ("read_file", "read_many_files", "list_directory", "glob", "grep_search", "search_file_content", "web_fetch",
-                     "google_web_search", "read_mcp_resource", "find", "ls", "read"):
+                     "google_web_search", "read_mcp_resource", "find", "ls", "read", "view_image", "LSP", "ReportFindings"):
             event = call(tool, file_path=str(self.root / "a.md"))
             self.assertIsNone(decide(event, self.root / "notes", self.state, (), None, product), tool)
         for tool in ("write_file", "replace", "edit", "write"):

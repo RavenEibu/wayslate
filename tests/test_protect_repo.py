@@ -182,6 +182,31 @@ class Shell(Base):
         self.mint("commit")  # how agents write a message of several lines
         self.assertIsNone(self.shell(f"cd {self.product}\ngit commit -m \"$(cat <<'EOF'\nFix `rm a.txt` (it's \"odd\") > b\n\nBody\nEOF\n)\""))
 
+    def test_every_patch_of_codex_names_its_files(self):
+        # Codex 0.179.0 sends its own tool the patch as `command`. It also takes one out of its shell tool, applies it by itself
+        # and asks no hook again. test_live_clients.py tries both inside Codex.
+        patch = "*** Begin Patch\n*** Update File: a.txt\n@@\n-a\n+rm z.txt\n*** Add File: app/$id.tsx\n+x\n*** Update File: b.txt\n*** Move to: c.txt\n*** End Patch"
+        for tool, command in (("apply_patch", patch), ("apply_patch", f"<<'EOF'\n{patch}\nEOF"), ("shell", ["apply_patch", patch]),
+                              ("apply_patch", patch.replace("\n***", "\n\u00a0***")),
+                              ("Bash", f"apply_patch <<'EOF'\n{patch}\nEOF"), ("Bash", f"cat <<EOF | applypatch\n{patch}\nEOF"),
+                              ("Bash", f"cd {self.product} && apply_patch <<'EOF'\n{patch}\nEOF")):
+            self.assertEqual(self.named(command, tool), "a.txt, app/$id.tsx, b.txt, c.txt", command)
+            if "cd " not in command:
+                self.assertIsNone(self.named(command, tool, self.scratch), command)
+        self.assertIn("does not name", self.named("apply_patch < /tmp/x.diff"))
+        self.assertIsNone(self.named(f"cat > /tmp/x <<'EOF'\n{patch}\nEOF"))
+        self.mint("edit", ["a.txt", "app/$id.tsx", "b.txt", "c.txt"])
+        self.assertIsNone(self.named(patch, "apply_patch"))
+        self.assertIn("a.txt", self.named(patch, "apply_patch"))  # spent
+
+    def test_a_step_of_an_editing_tool_is_no_shell_command(self):
+        target = str(self.product / "a.txt")
+        for step in ("create", "str_replace", "insert", "undo_edit"):
+            self.assertIn("exactly a.txt", self.call("str_replace_based_edit_tool", command=step, path=target, file_text="x") or "", step)
+        self.assertIsNone(self.call("str_replace_based_edit_tool", command="view", path=target))
+        self.assertIsNone(self.call("terminal", command="ls", path=str(self.product)))
+        self.assertIn("exactly b.txt", self.call("run", command=f"touch {self.product}/b.txt", path=str(self.scratch)))
+
     def test_a_part_that_the_shell_fills_in_does_not_hide_the_rest(self):
         (self.product / "app/$id").mkdir(parents=True)  # some web frameworks name a folder like this
         for command, answer in (("git -C $(git rev-parse --show-toplevel) push", "push receipt"), ("git -C `pwd` commit -m x", "commit receipt"),

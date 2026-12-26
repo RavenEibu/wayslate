@@ -111,6 +111,20 @@ class Live:
         self.run_in(self.work, *self.program, *self.request(text, *options))
         return self.model.heard[before:]
 
+    def test_a_protected_repository_needs_a_receipt(self):
+        """The client's own editing tool, whatever fields it sends. Without a protected repository, the same call writes."""
+        self.edits_need_a_receipt("tool.md")
+
+    def edits_need_a_receipt(self, name, *options):
+        controls, file = Path(self.env["WAYSLATE_HOME"]) / "rules/controls.toml", self.work / name
+        self.say(f"WRITE {file}", *options)
+        self.assertTrue(file.exists(), "this client did not run the call of the scripted model")
+        file.unlink()
+        self.write({controls: f"[controls]\nprotect_repos = [{json.dumps(str(self.work))}]\n"})
+        self.assertIn("Protected repository", self.say(f"WRITE {file}", *options)[1][0])
+        self.assertFalse(file.exists())
+        self.write({controls: CONTROLS})
+
     def check_all_but_the_compaction(self, *again):
         (first, _), = self.say("ready to commit?")
         self.assertIn("(session start)", first)  # reload-start
@@ -207,15 +221,22 @@ env_key = "SCRIPTED_KEY"
         return path.endswith("/responses")
 
     def said(self, body):
-        return [("assistant" if item.get("type") == "function_call" else item.get("role", ""),
+        return [("assistant" if item.get("type") in ("function_call", "custom_tool_call") else item.get("role", ""),
                  texts(item.get("content") or item.get("output") or [])) for item in body["input"]]
 
     def reply(self, text, write, body):
         item = {"type": "message", "id": "m", "role": "assistant", "status": "completed",
                 "content": [{"type": "output_text", "text": text, "annotations": []}]}
-        if write:
+        patch = f"*** Begin Patch\n*** Add File: {write}\n+x\n*** End Patch"
+        if write and write.endswith("tool.md"):
+            item = {"type": "custom_tool_call", "id": "f", "call_id": "c", "name": "apply_patch", "input": patch,
+                    "status": "completed"}
+        elif write:
+            command = f"mkdir -p {Path(write).parent} && echo x > {write}"
+            if write.endswith("shell.md"):  # Codex takes this out of the command, applies it by itself and asks no hook again
+                command = f"apply_patch <<'EOF'\n{patch}\nEOF"
             item = {"type": "function_call", "id": "f", "call_id": "c", "name": "exec_command",
-                    "arguments": json.dumps({"cmd": f"mkdir -p {Path(write).parent} && echo x > {write}"})}
+                    "arguments": json.dumps({"cmd": command})}
         usage = {"input_tokens": self.tokens, "output_tokens": 5, "total_tokens": self.tokens + 5}
         return [{"type": "response.created", "response": {"id": "r"}},
                 {"type": "response.output_item.done", "output_index": 0, "item": item},
@@ -228,6 +249,10 @@ env_key = "SCRIPTED_KEY"
         self.say("one more", "resume", "--last")
         self.tokens = 50
         self.assertIn("(after compaction)", self.say("and again", "resume", "--last")[-1][1])  # reload-compact
+
+    def test_a_protected_repository_needs_a_receipt(self):
+        self.edits_need_a_receipt("shell.md")
+        self.edits_need_a_receipt("tool.md", "-c", 'model="gpt-5.5"')  # only a model that Codex knows gets this tool
 
 
 @unittest.skipUnless(os.environ.get("WAYSLATE_LIVE_GEMINI"), "a run inside Gemini CLI is opt-in: WAYSLATE_LIVE_GEMINI=gemini")
