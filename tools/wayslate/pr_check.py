@@ -102,9 +102,9 @@ def _link_targets(repo, base, patterns, globs=()):
     def below(place):
         return re.compile(re.escape(_fold(place)) + "(?:/.*)?" if place else ".*", re.S)
 
-    def walk(path):
-        """Follow a path part by part, as a file system does. Return (a pattern for each step, where it ends or None)."""
-        done, left, steps, followed = [], path.split("/"), {}, 0
+    def walk(path, used=0):
+        """Follow a path part by part, as a file system does. Return (step patterns, (end, hops) or None)."""
+        done, left, steps, followed = [], path.split("/"), {}, used
         while left:
             part = left.pop(0)
             if part == ".." and done:
@@ -123,22 +123,83 @@ def _link_targets(repo, base, patterns, globs=()):
                 left, followed = target(here).split("/") + left, followed + 1
                 if followed > MAX_LINKS:
                     return list(steps.values()), None  # it goes round in a circle
-        return list(steps.values()), "/".join(done)
+        return list(steps.values()), ("/".join(done), followed)
 
-    crossed, found, followed = [], [], set()
-    for glob in globs:
-        head = re.split(r"[^/]*[*?]", glob.strip("/"))[0].rstrip("/")  # what comes before the first wildcard
-        steps, end = walk(head) if head and "/" in glob.rstrip("/") else ([], head)
-        rest = glob.strip("/")[len(head):]
-        crossed += steps  # they count, and what else lies behind them does not
-        if end is not None and _fold(end) != _fold(head):
-            found.append(_pattern(f"/{end}{rest}") if rest else below(end))
-    # A folder behind one link can hold more of them.
-    while new := {path for path in links if path not in followed and any(p.fullmatch(_fold(path)) for p in (*patterns, *found))}:
-        followed |= new
-        for path in sorted(new):
-            steps, end = walk(path)
-            found += steps + ([] if end is None else [below(end)])
+    @lru_cache(maxsize=None)
+    def seg_re(segment):
+        return re.compile("".join({"*": "[^/]*", "?": "[^/]"}.get(p, re.escape(p)) for p in re.split(r"(\*|\?)", segment)), re.S)
+
+    def prefix_rests(glob, path):
+        """Remaining suffix globs when `path` matches a strict directory prefix of `glob` (handles `*`, `?`, `**`)."""
+        g_parts, p_parts = _fold(glob.strip("/")).split("/"), _fold(path).split("/")
+        G, P = len(g_parts), len(p_parts)
+        states, seen, rests = [(0, 0)], {(0, 0)}, []
+        while states:
+            gi, pi = states.pop()
+            if pi == P:
+                if gi < G:
+                    rests.append("/".join(g_parts[gi:]))
+                continue
+            if gi >= G:
+                continue
+            nxt = ((gi + 1, pi), (gi, pi + 1)) if g_parts[gi] == "**" else (
+                ((gi + 1, pi + 1),) if seg_re(g_parts[gi]).fullmatch(p_parts[pi]) else ())
+            for state in nxt:
+                if state not in seen:
+                    seen.add(state)
+                    states.append(state)
+        return list(dict.fromkeys(rests))
+
+    # `crossed` protects traversed links/submodules directly without seeding further walks (preserving the 40-hop cap).
+    crossed, found = [], []
+    active = [(p, 0) for p in patterns]  # (pattern, hops already spent reaching it)
+    queue = [(glob, 0) for glob in globs if "/" in glob.rstrip("/")]
+    seen_globs, best_hops = {}, {}  # folded glob / link path -> minimum hops already expanded with
+
+    while True:
+        progressed = False
+        while queue:
+            glob, used = queue.pop(0)
+            gkey = _fold(glob.strip("/"))
+            if used >= seen_globs.get(gkey, MAX_LINKS + 1):
+                continue
+            seen_globs[gkey] = used
+            for path in sorted(links):
+                rests = prefix_rests(glob, path)
+                if not rests:
+                    continue
+                steps, landed = walk(path, used)
+                crossed += steps
+                if landed is None:
+                    continue
+                end, hops = landed
+                for rest in rests:
+                    new_glob = f"/{end}/{rest}" if end else f"/{rest}"
+                    if _fold(new_glob.strip("/")) != gkey:
+                        pat = _pattern(new_glob)
+                        found.append(pat)
+                        active.append((pat, hops))
+                        queue.append((new_glob, hops))
+                        progressed = True
+        for path in sorted(links):
+            folded = _fold(path)
+            matching = [used for pat, used in active if pat.fullmatch(folded)]
+            if not matching:
+                continue
+            used = min(matching)
+            if used >= best_hops.get(path, MAX_LINKS + 1):
+                continue
+            best_hops[path] = used
+            steps, landed = walk(path, used)
+            crossed += steps
+            if landed is not None:
+                end, hops = landed
+                pat = below(end)
+                found.append(pat)
+                active.append((pat, hops))
+                progressed = True
+        if not progressed:
+            break
     return crossed + found
 
 

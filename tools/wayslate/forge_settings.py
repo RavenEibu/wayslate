@@ -75,14 +75,20 @@ def github(repo):
         yield (job in set().union(*checks.values()), f"`{job}` is a required check on {name}",
                f"`{job}` is not a required check on {name}")
 
-    def firm(ruleset):
-        if ruleset is None:
-            return older["enforcement_level"] == "everyone" or (classic.get("enforce_admins") or {}).get("enabled") is True
-        return (read(repo, "gh", f"{base}/rulesets/{ruleset}") or {}).get("current_user_can_bypass") == "never"
+    firm_cache = {}
 
-    # One rule that this login may not skip is enough, whatever the other ones allow.
-    yield (any(found.issuperset(JOBS) and firm(ruleset) for ruleset, found in checks.items())
-           and (not pulls or any(map(firm, pulls))),
+    def firm(ruleset):
+        if ruleset not in firm_cache:
+            if ruleset is None:
+                firm_cache[ruleset] = (older["enforcement_level"] == "everyone"
+                                       or (classic.get("enforce_admins") or {}).get("enabled") is True)
+            else:
+                firm_cache[ruleset] = (read(repo, "gh", f"{base}/rulesets/{ruleset}") or {}).get("current_user_can_bypass") == "never"
+        return firm_cache[ruleset]
+
+    # Each required check needs at least one rule that this login may not skip, even when they live in separate rules.
+    firm_checks = set().union(*(found for ruleset, found in checks.items() if firm(ruleset)))
+    yield (firm_checks.issuperset(JOBS) and (not pulls or any(map(firm, pulls))),
            "This login cannot skip those rules", "This login may skip those rules, and so may an AI that uses it")
 
 

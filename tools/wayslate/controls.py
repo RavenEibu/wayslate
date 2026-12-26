@@ -84,11 +84,19 @@ def path_is_user_file(path):
     return Path(path).name == "controls.toml"
 
 
+def _repo_parts(text):
+    """Normalized path components of a `PATH[=REMOTE]` entry, for parent-to-nested inheritance."""
+    raw = text.partition("=")[0]
+    path = PureWindowsPath(raw) if PureWindowsPath(raw).is_absolute() and not PurePosixPath(raw).is_absolute() else PurePosixPath(raw)
+    return tuple(part.casefold() for part in path.parts)
+
+
 def merge(*layers):
     """Union of every layer. Nothing a layer holds can be taken away by another.
 
     `receipts` says which operations need one in each repository. A layer that protects a repository and names no operation
-    means all of them there, so what another layer names adds to that and never takes its place.
+    means all of them there, so what another layer names adds to that and never takes its place. A repository nested inside
+    another inherits every operation of the outer one.
     """
     merged = empty()
     for layer in layers:
@@ -101,6 +109,11 @@ def merge(*layers):
         needed = merged["require_receipt"] if layer["require_receipt"] else OPERATIONS
         for repo in layer["protect_repos"]:
             merged["receipts"][repo] = sorted({*merged["receipts"].get(repo, []), *needed})
+    parts = {repo: _repo_parts(repo) for repo in merged["receipts"]}
+    for repo, child in parts.items():
+        merged["receipts"][repo] = sorted({
+            op for outer, parent in parts.items() if child[:len(parent)] == parent for op in merged["receipts"][outer]
+        })
     return merged
 
 

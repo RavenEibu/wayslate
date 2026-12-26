@@ -113,6 +113,14 @@ class Controls(unittest.TestCase):
         for secret in ("synthetic-term-one", "internal-codename"):
             self.assertNotIn(secret, text)
 
+    def test_nested_repo_inherits_parent_operations_in_summary(self):
+        outer = {"deny_terms": [], "protect_repos": ["/srv/product"], "require_receipt": [], "receipts": {},
+                 "scan_output": False, "audience": {}}
+        inner = {"deny_terms": [], "protect_repos": ["/srv/product/sub"], "require_receipt": ["push"], "receipts": {},
+                 "scan_output": False, "audience": {}}
+        self.assertEqual(controls.summary(controls.merge(outer, inner))["receipts"]["/srv/product/sub"],
+                         list(sorted(controls.OPERATIONS)))
+
     def test_cli_in_a_clean_environment_from_the_archive(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()

@@ -225,6 +225,29 @@ protect = ["./guides/*.md", "win\\path\\**", "Charter.txt", "a/**/b.md", "policy
             self.git("commit", "-qm", "pin")
         self.assertEqual(self.files("at-2", base="at-1"), ["vendor/shared"])
 
+    def test_wildcards_follow_links_and_submodules_and_stop_after_40_links(self):
+        self.write("CONTEXT.toml", '[pr_check]\nprotect = ["modules/*/guide.md", "area/*/guide.md"]\n')
+        for name in ("book/guide.md", "book/other.md", "target.txt"):
+            self.write(name, "one\n")
+        self.commit()
+        self.link("modules/a", "../book")
+        self.link("RULES.md", "l01")
+        for i in range(1, 40):
+            self.link(f"l{i:02d}", f"l{i + 1:02d}")
+        self.link("l40", "target.txt")  # 41 links: Linux stops at 40
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},area/sub")
+        self.git("commit", "-qm", "sub")
+        for name, expected in (("book/guide.md", ["book/guide.md"]), ("book/other.md", []), ("target.txt", [])):
+            branch = "wc-" + name.replace("/", "-")
+            self.git("checkout", "-qfb", branch, "main")
+            self.write(name, "two\n")
+            self.git("commit", "-qm", "edit", "--", name)
+            self.assertEqual(self.files(branch), expected, name)
+        self.git("checkout", "-qfb", "wc-sub", "main")
+        self.git("update-index", "--cacheinfo", f"160000,{'2' * 40},area/sub")
+        self.git("commit", "-qm", "bump")
+        self.assertEqual(self.files("wc-sub"), ["area/sub"])
+
     def test_a_subfolder_gives_the_answer_of_the_whole_repository(self):
         self.write("docs/guide.md", "one\n")
         self.commit()
@@ -487,6 +510,13 @@ class Audit(unittest.TestCase):
         self.assertEqual(self.audit("github", answers)[0], 0)
         answers[f"{base}/branches/main/protection"] = {}
         self.assertIn("missing  This login may skip those rules", self.audit("github", answers)[1])
+        # Two separate firm rulesets, each requiring one of the two checks, together cover both.
+        split = {**self.github, f"{base}/rules/branches/main": [
+            {"type": "pull_request", "ruleset_id": 7},
+            {"type": "required_status_checks", "ruleset_id": 7, "parameters": {"required_status_checks": [{"context": forge_settings.JOBS[0]}]}},
+            {"type": "required_status_checks", "ruleset_id": 8, "parameters": {"required_status_checks": [{"context": forge_settings.JOBS[1]}]}},
+        ], f"{base}/rulesets/7": {"current_user_can_bypass": "never"}, f"{base}/rulesets/8": {"current_user_can_bypass": "never"}}
+        self.assertEqual(self.audit("github", split)[0], 0)
 
     def test_a_repository_without_a_commit_says_so(self):
         for forge, path in (("github", "repos/{owner}/{repo}"), ("gitlab", "projects/:id")):

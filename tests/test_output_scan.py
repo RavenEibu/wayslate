@@ -271,8 +271,9 @@ class BuiltIn(unittest.TestCase):
                 text = shape.format(name, LITERAL)
                 self.assertEqual(self.kinds(text), ["secret-value"], shape + " " + name)
         plain = "Abcd" + "ef12"  # letters and digits alone, and a sentence that ends right behind them
-        for text in (f"The password: {plain}.", f"password: {plain}. Use it today", f"password: {plain}, thanks"):
+        for text in (f"The password: {plain}.", f"password: {plain}. Use it today", f"password: {plain}, thanks", f"password = {plain}..."):
             self.assertEqual(self.kinds(text), ["secret-value"], text.replace(plain, "VALUE"))
+        self.assertEqual(self.kinds("pass" + "word = " + "abc" + "1234."), [])  # 7 chars before the dot: too short
         one, two = outputscan.builtin_hits(f"password={LITERAL}\napi_key: '{LITERAL}'\n")
         self.assertEqual((one[0], one[1], two[1]), (two[0], 1, 2))  # one value is one fingerprint, whatever its name
         dotted = "abcd" + "." + "1234"

@@ -816,9 +816,17 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
             return _text_result("workspace outside allowed workspace roots", is_error=True)
         workspace = advising_workspace(folder) if folder else None
         file = workspace / "rules" / "cards.toml" if workspace else None
-        # The workspace can lie above the folder. Then it counts only around the one that this server runs in.
-        if file and not _resolve_allowed_path(str(file)) and not (_working_root() or Path("/")).is_relative_to(workspace):
-            file = None
+        # The workspace can lie above the folder. Then it counts only around the one that this server runs in,
+        # and a symlinked cards file may never escape the workspace or the allowed roots.
+        if file and not _resolve_allowed_path(str(file)):
+            cwd_root = _working_root()
+            try:
+                within_workspace = bool(cwd_root and cwd_root.is_relative_to(workspace)
+                                        and file.resolve().is_relative_to(workspace.resolve()))
+            except (OSError, RuntimeError):
+                within_workspace = False
+            if not within_workspace:
+                file = None
         files = [*filter(None, [file]), home() / "rules" / "cards.toml"]
         try:
             text = cards.for_request(query, files)

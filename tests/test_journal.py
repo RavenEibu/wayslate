@@ -173,9 +173,11 @@ class Turns(Base):
                                        f"the client secret is: {'abcd' * 2}", f"la contrase\u00f1a es {'abcd' * 2}",
                                        f'"{name}" : "abcd"', f"API key = `{'x9-y' * 2}`",
                                        f'[LOG] IN_PROGRESS: {phrase} = "red blue yellow green"', f"{phrase}: red blue yellow",
-                                       f"the {phrase} is 'red blue yellow'")):
+                                       f'[LOG] IN_PROGRESS: {phrase} = "it\'s a sunny day"',
+                                       f"the {phrase} is 'red blue yellow'", f'the {phrase} is "it\'s a sunny day"')):
             self.prompt(text, session=f"n{number}")
             self.assertEqual([row["text"] for row in self.rows(f"n{number}")], [None], text)
+        self.assertEqual(self.cli("journal", "add", f'[LOG] IN_PROGRESS: {phrase} = "it\'s a sunny day"')[0], 3)
         for number, text in enumerate(("Add a password field to the form", "Rename the secret santa list", "Where do API keys go?",
                                        "The password is not in the file")):
             self.prompt(text, session=f"p{number}")

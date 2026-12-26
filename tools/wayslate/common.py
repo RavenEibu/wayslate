@@ -433,7 +433,9 @@ def git(root, *args, check=True, input=None, env=None):
     """Run Git in root. An explicit env is used as given, so build it from clean_git_env()."""
     return subprocess.run(
         ["git", "--literal-pathspecs", "-C", str(root), *args],
-        capture_output=True, check=check, input=input, env=clean_git_env() if env is None else env,
+        capture_output=True, check=check, input=input,
+        stdin=None if input is not None else subprocess.DEVNULL,
+        env=clean_git_env() if env is None else env,
     )
 
 

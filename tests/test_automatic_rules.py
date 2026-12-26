@@ -1,5 +1,6 @@
 """Rules, cards, controls and the bootstrap reach a session without anyone asking for them, also from a code repository."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 
 from tests._env import isolated_env
 
@@ -338,6 +340,28 @@ class Adapters(unittest.TestCase):
         self.assertIn("In a folder with `AI_BOOTSTRAP.md`, read that file before your first answer and again after compaction, "
                       "without being asked.\n", block)
         self.assertLess(len(block), 6_000)  # what Windsurf reads
+
+    @unittest.skipUnless(os.name == "posix", "POSIX symlinks")
+    def test_mcp_rule_cards_does_not_follow_a_symlink_outside_allowed_roots(self):
+        from tools.wayslate import mcp_server
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder).resolve()
+            home, ws, outside = base / "home", base / "ws", base / "outside"
+            (home / "rules").mkdir(parents=True)
+            (ws / "rules").mkdir(parents=True)
+            outside.mkdir()
+            (ws / "CONTEXT.toml").write_text('version = 1\n[[projects]]\nid = "w"\n', encoding="utf-8")
+            (outside / "cards.toml").write_text('[[card]]\nid = "x"\ntopics = ["commit"]\ntext = "OUTSIDE_CARDS"\n', encoding="utf-8")
+            (ws / "rules" / "cards.toml").symlink_to(outside / "cards.toml")
+            before = os.getcwd()
+            os.chdir(ws)
+            try:
+                with mock.patch.dict(os.environ, isolated_env(base), clear=True):
+                    mcp_server.set_policy(read_only=True, shared_only=False)
+                    result = mcp_server.call_tool("wayslate_rule_cards", {"query": "commit"})
+            finally:
+                os.chdir(before)
+            self.assertNotIn("OUTSIDE_CARDS", result["content"][0]["text"])
 
 
 if __name__ == "__main__":

@@ -25,8 +25,10 @@ NO_TEXT = "no-text"  # a file with this name in the folder: note times and branc
 # they read code. Here a note that is left out costs nothing.
 NAMED_VALUE = re.compile(
     r"(?:passw(?:or)?d|pwd|passphrase|contrase(?:ñ|n)a|secret|credentials?|(?:api|access|private)[_ -]?key)"
-    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:][*"'` \t]{0,9}[^\s"'`][^"'`\n]{3}"""  # a passphrase has spaces
-    r"""|(?:is|es)\b[ \t]{0,9}:?[* \t]{0,9}(?:["'`]{1,3}[^\s"'`][^"'`\n]{3}|[^\s"'`]{4}))""", re.IGNORECASE)
+    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:][* \t]{0,9}(?:(?P<q1>["'`])(?!(?P=q1))[^\s\n](?:(?!(?P=q1))[^\n]){3}"""
+    r"""|[^\s"'`][^"'`\n]{3})"""  # a passphrase has spaces, and may hold an apostrophe inside double quotes
+    r"""|(?:is|es)\b[ \t]{0,9}:?[* \t]{0,9}(?:(?P<q2>["'`])(?!(?P=q2))[^\s\n](?:(?!(?P=q2))[^\n]){3}"""
+    r"""|[^\s"'`]{4}))""", re.IGNORECASE)
 LOG_LINE = re.compile(r"^\W*\[LOG\][ \t]*(?!DONE\b)(\S.*)$", re.M)
 NOTICE = ("JOURNAL != CONTEXT. JOURNAL != ACCEPTED_DECISION. These are notes of work, not proof that anything was saved.\n"
           "Before you continue: read CONTEXT, run `git status`, open the files, and redo only what is missing.\n")
