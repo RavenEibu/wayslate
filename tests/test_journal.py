@@ -171,10 +171,13 @@ class Turns(Base):
         name, phrase = "secret" + "_key", "pass" + "phrase"
         for number, text in enumerate((f"{name}=demo123.sample456", f"{phrase}=sample123.dotted", f"{phrase}: settings.value",
                                        f"the client secret is: {'abcd' * 2}", f"la contrase\u00f1a es {'abcd' * 2}",
-                                       f'"{name}" : "abcd"', f"API key = `{'x9-y' * 2}`")):
+                                       f'"{name}" : "abcd"', f"API key = `{'x9-y' * 2}`",
+                                       f'[LOG] IN_PROGRESS: {phrase} = "red blue yellow green"', f"{phrase}: red blue yellow",
+                                       f"the {phrase} is 'red blue yellow'")):
             self.prompt(text, session=f"n{number}")
             self.assertEqual([row["text"] for row in self.rows(f"n{number}")], [None], text)
-        for number, text in enumerate(("Add a password field to the form", "Rename the secret santa list", "Where do API keys go?")):
+        for number, text in enumerate(("Add a password field to the form", "Rename the secret santa list", "Where do API keys go?",
+                                       "The password is not in the file")):
             self.prompt(text, session=f"p{number}")
             self.assertEqual([row["text"] for row in self.rows(f"p{number}")], [text])
 
@@ -224,6 +227,24 @@ class Turns(Base):
         self.prompt("new session")
         self.assertEqual({path.stem for path in self.folder.glob("*.jsonl")}, {"recent", journal._key("s1")})
 
+    def test_a_session_that_comes_back_does_not_show_what_was_due_to_go(self):
+        self.prompt("an old request")
+        path = self.folder / f"{journal._key('s1')}.jsonl"
+        os.utime(path, (time.time() - 15 * 86_400,) * 2)
+        self.prompt("a new request")
+        self.assertEqual([row["text"] for row in self.rows()], ["a new request"])
+
+    def test_the_terms_of_a_code_repository_count_for_a_line_added_by_hand(self):
+        code, registry = self.base / "code", self.home / ".wayslate-state/companions.toml"
+        code.mkdir()
+        (code / "CONTEXT.toml").write_text('[controls]\ndeny_terms = ["harbor hall"]\n', encoding="utf-8")
+        (self.ws / "CONTEXT.toml").write_text('[[projects]]\nid = "x"\n', encoding="utf-8")
+        (self.home / "config/knowledge.toml").write_text(f"[roots.x]\npath = {json.dumps(str(self.ws))}\n", encoding="utf-8")
+        registry.write_text(f"[companions]\n{json.dumps(str(code))} = {json.dumps(str(self.ws))}\n", encoding="utf-8")
+        self.assertEqual(self.cli("journal", "add", "[LOG] IN_PROGRESS: meet at Harbor Hall", cwd=code)[0], 3)
+        self.assertEqual(self.cli("journal", "add", "[LOG] IN_PROGRESS: meet", "--workspace", str(code), cwd=self.base)[0], 0)
+        self.assertIn("meet", self.cli("journal")[1])  # the note is the companion's
+
     def test_a_line_added_by_hand(self):
         self.assertEqual(self.cli("journal", "add", "[LOG] IN_PROGRESS: tax form; done: page 1; next: page 2")[1], "noted: IN_PROGRESS\n")
         self.assertIn("tax form", self.cli("journal", "show", "--open")[1])
@@ -254,6 +275,16 @@ class Recovery(Base):
             self.stop("Checked: 2 of 3 sheets were renamed. I finished the third.", "s2")
         self.assertNotIn("no end in the journal", self.start())
         self.assertIn("rename the sheets", self.cli("journal", "show", "--open")[1])  # still listed on request
+
+    def test_a_folder_without_a_context_is_told_too_and_the_command_can_be_copied(self):
+        bare = self.base / "bare"
+        subprocess.run(["git", "init", "-q", str(bare)], check=True, env=self.env)
+        self.prompt("sort the photos", cwd=bare)
+        event = json.dumps({"cwd": str(bare), "hook_event_name": "SessionStart"})
+        with mock.patch.object(hooks, "launcher", lambda: ["python3", "/my tools/wayslate.pyz"]):
+            out = self.cli("hooks", "run", "reload-start", stdin=event, cwd=self.base)[1]
+        self.assertIn("A turn here has no end in the journal", out)
+        self.assertIn('"/my tools/wayslate.pyz" journal`' if os.name == "nt" else "`python3 '/my tools/wayslate.pyz' journal`", out)
 
     def test_a_turn_that_is_due_to_go_is_not_announced(self):
         self.prompt("rename the sheets")

@@ -163,9 +163,15 @@ ANSWER_WITHIN = 7  # seconds. A client waits 10 for its guard, and then it lets 
 
 
 def _refuse_late_call():
-    print(f"The guard has no answer after {ANSWER_WITHIN} seconds, so it refuses. Try again, or split a long command into "
-          "smaller steps.\nThe call did not run. Say so in your reply.", file=sys.stderr, flush=True)
-    os._exit(2)
+    """End with 2, which is what refuses. The reason may find a full disk, a closed stream or a pipe that nobody empties."""
+    try:
+        end = threading.Timer(1, os._exit, (2,))
+        end.daemon = True
+        end.start()
+        print(f"The guard has no answer after {ANSWER_WITHIN} seconds, so it refuses. Try again, or split a long command into "
+              "smaller steps.\nThe call did not run. Say so in your reply.", file=sys.stderr, flush=True)
+    finally:
+        os._exit(2)
 
 
 def main():

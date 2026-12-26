@@ -268,6 +268,14 @@ class Clients(unittest.TestCase):
             self.assertIn("claude: unreadable", shown.getvalue())
             self.assertIn("codex: ", shown.getvalue())
 
+    def test_a_client_file_whose_hooks_are_null_has_none_yet(self):
+        (self.base / ".claude").mkdir(exist_ok=True)
+        path = self.base / ".claude/settings.json"
+        path.write_text('{\n  "hooks": null\n}\n', encoding="utf-8")
+        self.assertEqual(hooks.status("claude", path)["state"], "not-installed")
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        self.assertIn("UserPromptSubmit", json.loads(path.read_text(encoding="utf-8"))["hooks"])
+
     def test_an_install_that_cannot_start_says_so_at_once(self):
         self.env["PATH"] = str(self.base / "nothing here")
         shown = io.StringIO()
@@ -420,6 +428,20 @@ class Startup(unittest.TestCase):
         self.assertIn("The call did not run. Say so in your reply.", run.stderr)
         # What is left of the client's time is for Python to start.
         self.assertLessEqual(ANSWER_WITHIN + 3, hooks.DEFINITIONS["tool-guard"]["timeout"])
+        # The reason can find nobody: a full disk, or a pipe that is closed or that nobody empties.
+        command = [sys.executable, "-c", code, *self.GUARD, *self.folders]
+        for stream in ("full", "closed", "stuck") if os.path.exists("/dev/full") else ("closed",):
+            reader, writer = os.pipe()
+            self.addCleanup(os.close, reader) if stream != "closed" else os.close(reader)
+            if stream == "stuck":
+                os.set_blocking(writer, False)
+                with contextlib.suppress(BlockingIOError):
+                    while os.write(writer, b"x" * 4096):
+                        pass
+                os.set_blocking(writer, True)
+            with open("/dev/full", "w") if stream == "full" else open(writer, "w", closefd=True) as errors:
+                done = subprocess.run(command, input="{}", env=self.env, stdout=subprocess.DEVNULL, stderr=errors, text=True, timeout=15)
+            self.assertEqual(done.returncode, 2, stream)
 
     def test_the_time_that_the_archive_waits_for_its_files_counts_too(self):
         # Another process can hold the lock of the extracted files, and the guard then waited past the client's patience.

@@ -82,6 +82,12 @@ class Review(unittest.TestCase):
             self.assertEqual(json.loads(stop(False))["decision"], "block", f"turn {turn}")
             self.assertEqual(stop(True), "", f"turn {turn}")  # it goes on after one hold
 
+    def test_a_client_that_sends_no_id_at_all_is_held_in_every_turn(self):
+        for turn in (1, 2):
+            shown = [self.run_cli(json.dumps({"stop_hook_active": active, "last_assistant_message": "the moonlight project"}),
+                                  "--format", "claude").stdout for active in (False, True)]
+            self.assertEqual([bool(text) for text in shown], [True, False], f"turn {turn}")
+
     def test_a_turn_that_another_hook_kept_going_is_still_reviewed_once(self):
         def stop(active, text, **turn):
             event = {"session_id": "s3", "stop_hook_active": active, "last_assistant_message": text, **turn}

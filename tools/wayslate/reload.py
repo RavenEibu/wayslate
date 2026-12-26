@@ -11,7 +11,7 @@ import sys
 
 from . import floor, journal, rule_blocks
 from .cards import for_model, read_event
-from .common import (atomic_write, event_folder, home, warn_missing_companion, workspace_entries,
+from .common import (atomic_write, event_folder, git_root, home, warn_missing_companion, workspace_entries,
                      workspace_profile)
 from .standing_rules import advising_workspace, project_directory, rules_path
 
@@ -57,16 +57,22 @@ def _state_file(workspace):
 
 def _first_reads(event, workspace, state=None):
     """Name the files that a session starts from, so that nobody has to ask for them."""
-    names = [f"`{path.name}`" for path in (workspace / "AI_BOOTSTRAP.md", state) if path is not None and path.is_file()]
-    if not names:
+    if workspace is None:
         return ""
+    names = [f"`{path.name}`" for path in (workspace / "AI_BOOTSTRAP.md", state) if path is not None and path.is_file()]
     start, end = ("FIRST read", ", unless you already see") if event == "start" else ("Read", " again, unless you still see")
-    line = f"{start} {' and '.join(names)} in {workspace}{end} the text. Do it before you answer, without being asked.\n"
-    if event == "start" and journal.pending(workspace):
-        from .hooks import launcher
-        line += ("A turn here has no end in the journal: it was cut off, or another session still works on it. Run "
-                 f"`{' '.join(launcher())} journal`, check the files, and ask before you continue that work.\n")
-    return line + "\n"
+    return (f"{start} {' and '.join(names)} in {workspace}{end} the text. Do it before you answer, without being asked.\n"
+            if names else "")
+
+
+def _cut_off(event, workspace, folder):
+    """Tell a new session about a turn without an end, also in a folder that has no context."""
+    if event != "start" or not (workspace or folder) or not journal.enabled() or not journal.pending(
+            workspace or git_root(folder) or folder.resolve()):
+        return ""
+    from .hooks import launcher, subprocess_quote
+    return ("A turn here has no end in the journal: it was cut off, or another session still works on it. Run "
+            f"`{subprocess_quote([*launcher(), 'journal'])}`, check the files, and ask before you continue that work.\n")
 
 
 def _state(path, room):
@@ -118,7 +124,7 @@ def changes(workspace, root):
     return changed, records
 
 
-def build(event, limit, workspace=None, root=None, changed=()):
+def build(event, limit, workspace=None, root=None, changed=(), folder=None):
     root = root or home()
     profile = (workspace_profile(workspace) or "full") if workspace else "full"
     invariant = floor.render(workspace, root=root, profile=profile)
@@ -127,10 +133,12 @@ def build(event, limit, workspace=None, root=None, changed=()):
     if used > limit:
         raise ValueError(f"The invariant floor needs {used} bytes; raise --limit")
     state = _state_file(workspace) if workspace else None
-    first = _first_reads(event, workspace, state) if workspace else ""
-    if used + len(first.encode("utf-8")) > limit:
+    first, cut_off = _first_reads(event, workspace, state), _cut_off(event, workspace, folder)
+    if used + len(first.encode("utf-8")) + 1 > limit:
         first, state = "", None
-    used += len(first.encode("utf-8"))
+    if used + len((first + cut_off).encode("utf-8")) + 1 > limit:
+        cut_off = ""
+    used += len((first + cut_off).encode("utf-8")) + bool(first + cut_off)
     notice = (f"Changed since the last session: {', '.join(changed)}. Tell the person which, in one line.\n\n"
               if changed else "")
     if used + len(notice.encode("utf-8")) > limit:
@@ -145,7 +153,7 @@ def build(event, limit, workspace=None, root=None, changed=()):
     block = _state(state, limit - used)
     if block:  # it comes along, so the line above it need not name it
         first = _first_reads(event, workspace)
-    return first + out + block
+    return first + cut_off + "\n" * bool(first + cut_off) + out + block
 
 
 def run(args, payload=None):
@@ -164,7 +172,7 @@ def run(args, payload=None):
     except OSError:  # a file that cannot be read now. The rules matter more than this comparison
         changed, records = (), {}
     try:
-        text = build(args.event, args.limit, workspace, changed=changed)
+        text = build(args.event, args.limit, workspace, changed=changed, folder=folder)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

@@ -165,8 +165,9 @@ def install_plan(client_name, data, identifiers, options, words):
     if present == wanted and all(len(g["hooks"]) == 1 for groups in present.values() for g in groups):
         return copy.deepcopy(data)  # already installed as asked
     result = strip_owned(data)
+    result["hooks"] = result.get("hooks") or {}  # a client can write `"hooks": null`
     for event, groups in wanted.items():
-        result.setdefault("hooks", {}).setdefault(event, []).extend(groups)
+        result["hooks"].setdefault(event, []).extend(groups)
     return result
 
 

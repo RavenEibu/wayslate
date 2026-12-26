@@ -59,14 +59,18 @@ _SECRETS = (
         rf"|(?:AKIA|ASIA)(?!X{{16}}|[0-9A-Z]{{9}}EXAMPLE)[0-9A-Z]{{16}}(?![A-Za-z0-9]))")),
     # A literal value next to its name. It needs a letter and a digit, and must not go on like code or a file name, so
     # `password = read_password()`, `password = settings1.value` and `password: ask the owner` pass. A quoted value can hold
-    # dots. Without quotes, a dot goes on when a digit follows it, or when the parts on both sides hold a digit.
+    # dots. Without quotes, a dot at the end closes a sentence. Another one goes on when a digit follows it, or when the parts
+    # on both sides hold a digit. There, a part of 4 or 5 characters counts only next to a capital letter or a sign, because
+    # `s3.key1` is how code names an attribute.
     ("secret-value", re.compile(
         r"""(?<![A-Za-z0-9])(?:password|passwd|pwd|passphrase|contrase(?:ñ|n)a|api[_-]?key|access[_-]?key"""
         r"""|client[_-]?secret|secret[_-]?key)[*_"'`]{0,3}[ \t]*[=:][*_ \t]*"""
         r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
         r"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=[A-Za-z0-9.!@#%^&+/=_~-]{8,})"""
-        rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
-        r"""(?![\w.(\[{]))""", re.I)),
+        rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+"""
+        rf"""|(?=[^\s"'`]*(?-i:[A-Z!@#%^&+/=~-]))(?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{4,}})+"""
+        rf"""|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
+        r"""(?!\w|\.[\w.]|[(\[{]))""", re.I)),
 )
 
 

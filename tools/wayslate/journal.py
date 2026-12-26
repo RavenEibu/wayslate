@@ -25,7 +25,8 @@ NO_TEXT = "no-text"  # a file with this name in the folder: note times and branc
 # they read code. Here a note that is left out costs nothing.
 NAMED_VALUE = re.compile(
     r"(?:passw(?:or)?d|pwd|passphrase|contrase(?:ñ|n)a|secret|credentials?|(?:api|access|private)[_ -]?key)"
-    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:]|(?:is|es)\b[ \t]{0,9}:?)[*"'` \t]{0,9}[^\s"'`]{4}""", re.IGNORECASE)
+    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:][*"'` \t]{0,9}[^\s"'`][^"'`\n]{3}"""  # a passphrase has spaces
+    r"""|(?:is|es)\b[ \t]{0,9}:?[* \t]{0,9}(?:["'`]{1,3}[^\s"'`][^"'`\n]{3}|[^\s"'`]{4}))""", re.IGNORECASE)
 LOG_LINE = re.compile(r"^\W*\[LOG\][ \t]*(?!DONE\b)(\S.*)$", re.M)
 NOTICE = ("JOURNAL != CONTEXT. JOURNAL != ACCEPTED_DECISION. These are notes of work, not proof that anything was saved.\n"
           "Before you continue: read CONTEXT, run `git status`, open the files, and redo only what is missing.\n")
@@ -106,7 +107,7 @@ def append(directory, state, text, session, where=None, part=None):
     entry = {"v": 1, "t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "s": state, "at": _revision(where or directory),
              "text": excerpt(text, where or directory, part), "ws": str(directory)}
     path = folder() / f"{session}.jsonl"
-    new = not path.exists()
+    new = _expired(path)  # also one that is due to go: a session that comes back would show its old turns again
     if new:
         _prune()
     with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
@@ -254,12 +255,13 @@ def _status():
     return 0
 
 
-def _add(args, directory):
-    state = DONE if re.match(r"\W*(?:\[LOG\]\s*)?DONE\b", args.text) else OPEN
-    if excerpt(args.text, directory) is None and not (folder() / NO_TEXT).exists():
+def _add(args, where):
+    """Note a line about the work in a folder. Its own controls say what is private, and not only the ones of its companion."""
+    directory, state = workspace(where), DONE if re.match(r"\W*(?:\[LOG\]\s*)?DONE\b", args.text) else OPEN
+    if excerpt(args.text, where) is None and not (folder() / NO_TEXT).exists():
         print("REJECTED: possible secret or private term. Remove it and retry.", file=sys.stderr)
         return 3
-    append(directory, state, args.text, "manual-" + _key(directory))
+    append(directory, state, args.text, "manual-" + _key(directory), where)
     print(f"noted: {state}")
     return 0
 
@@ -273,9 +275,10 @@ def run(args):
     _prune()
     if args.action == "status":
         return _status()
-    directory = workspace(args.workspace or Path.cwd())
+    where = args.workspace or Path.cwd()
     if args.action == "add":
-        return _add(args, directory)
+        return _add(args, where)
+    directory = workspace(where)
     here = [row for rows in sessions() for row in rows if row["ws"] == str(directory)]
     rows = unfinished() if args.open else sorted(here, key=lambda row: row["t"])[-args.last:]
     if args.json:

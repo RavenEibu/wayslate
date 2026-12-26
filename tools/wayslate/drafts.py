@@ -112,11 +112,11 @@ def _marker(event, text, home):
     return home / ".wayslate-state" / "draft-review" / hashlib.sha256(basis).hexdigest()[:32]
 
 
-def _begin_turn(event, home):
+def _begin_turn(event, text, home):
     """Forget the hold of the turn before. Without a turn ID, only `stop_hook_active: false` tells that a new one began."""
     if event.get("stop_hook_active") is False and not (event.get("turn_id") or event.get("turnId")):
         with suppress(OSError):
-            _marker(event, "", home).unlink(missing_ok=True)
+            _marker(event, text, home).unlink(missing_ok=True)
 
 
 def _already_blocked(event, text, home):
@@ -157,7 +157,7 @@ def run(args):
     text, event = "", {}
     try:
         text, event = _read(args)
-        _begin_turn(event, wayslate_home())
+        _begin_turn(event, text, wayslate_home())
         require_layer(args.project, args.audience)
         terms = terms_for(args.project or controls.project_files(event_folder(event), None), args.audience)
         listed = hits(text, terms) if terms else []

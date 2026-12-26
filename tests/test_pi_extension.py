@@ -169,6 +169,16 @@ class StandIn(Workspace):
         self.assertEqual([(row["s"], row["text"]) for row in rows],
                          [("IN_PROGRESS", "draw a map"), ("DONE", "The map is ready."), ("IN_PROGRESS", "colour it")])
 
+    def test_a_reply_that_is_held_after_a_clean_one_leaves_the_turn_open(self):
+        self.deny()
+        self.cli("journal", "on", "--yes")
+        ask = ["before_agent_start", {"prompt": "draw a map"}]
+        report = self.send(ask, ["says", "Fine."], ["says", "The moonlight project."], ["agent_before_settle", {"outcome": "completed", "entries": []}],
+                           ["agent_before_settle", {"outcome": "aborted", "entries": []}])
+        self.assertIn("1 forbidden term(s) found on line(s) 2", report["results"][1]["entries"][0]["content"])
+        rows = json.loads(self.cli("journal", "show", "--open", "--json").stdout)
+        self.assertEqual([(row["s"], row["text"]) for row in rows], [("IN_PROGRESS", "draw a map")])
+
     def test_the_guard_refuses_what_it_protects_and_lets_the_rest_through(self):
         agent = self.base / "agent"
         calls = [("write", {"path": ".git/hooks/test", "content": "x"}, "Protected path"),
@@ -322,6 +332,13 @@ class InsidePi(Workspace):
         self.assertEqual(len(self.notes), 1, self.notes)
         self.say("WRITE notes.md")
         self.assertTrue((self.work / "notes.md").exists())  # the refusal above came from the guard, not from the tool
+        controls = Path(self.env["WAYSLATE_HOME"]) / "rules/controls.toml"
+        before = controls.read_text(encoding="utf-8")
+        controls.write_text(f"{before}protect_repos = [{json.dumps(str(self.work))}]\n", encoding="utf-8")
+        self.assertIn("Protected repository", self.say("WRITE tool.md"))
+        self.assertFalse((self.work / "tool.md").exists())
+        controls.write_text(before, encoding="utf-8")
+        self.notes.pop()
 
         for words, last in (("SAY the moonlight project", "Done."), ("INSIST the moonlight project", "the moonlight project")):
             requests = len(self.model.heard)

@@ -113,21 +113,19 @@ export default function (pi) {
   pi.on("agent_before_settle", async (event, ctx) => {
     if (event.outcome !== "completed") return undefined;
     // A message that the person queued is answered in the same run, so there can be more than one reply.
+    // One review reads them together, because the journal takes a review that holds nothing as the end of the turn.
     const fresh = replies(ctx).filter((reply) => !reviewed.has(reply.id));
-    for (const { id, text } of fresh.length ? fresh : [{ text: "" }]) {
-      reviewed.add(id);
-      // Any client's format will do: each one is a line of JSON with the reason, and nothing when the reply may go.
-      const answer = await advice(
-        ["draft-review", "--format", "claude"],
-        { ...about(ctx), stop_hook_active: held, last_assistant_message: text },
-        ctx,
-        "this reply was not reviewed",
-      );
-      if (!answer) continue;
-      held = true; // once per request, so that a reply never goes in circles
-      const message = { type: "custom_message", customType: "wayslate", content: JSON.parse(answer).reason, display: true };
-      return { entries: [...event.entries, message], continue: true };
-    }
-    return undefined;
+    fresh.forEach((reply) => reviewed.add(reply.id));
+    // Any client's format will do: each one is a line of JSON with the reason, and nothing when the replies may go.
+    const answer = await advice(
+      ["draft-review", "--format", "claude"],
+      { ...about(ctx), stop_hook_active: held, last_assistant_message: fresh.map((reply) => reply.text).join("\n") },
+      ctx,
+      "this reply was not reviewed",
+    );
+    if (!answer) return undefined;
+    held = true; // once per request, so that a reply never goes in circles
+    const message = { type: "custom_message", customType: "wayslate", content: JSON.parse(answer).reason, display: true };
+    return { entries: [...event.entries, message], continue: true };
   });
 }
