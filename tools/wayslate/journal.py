@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import time
 
 from .common import git, git_root, home, positive_int
 
@@ -20,6 +21,11 @@ from modules.knowledge.secrets import has_secret
 OPEN, DONE = "IN_PROGRESS", "DONE"
 KEEP_DAYS, EXCERPT, MAX_TEXT = 14, 240, 200_000
 NO_TEXT = "no-text"  # a file with this name in the folder: note times and branches only
+# A value next to the name of a secret, whatever it looks like. Other checks let `password = settings.value` pass, because
+# they read code. Here a note that is left out costs nothing.
+NAMED_VALUE = re.compile(
+    r"(?:passw(?:or)?d|pwd|passphrase|contrase(?:ñ|n)a|secret|credentials?|(?:api|access|private)[_ -]?key)"
+    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:]|(?:is|es)\b[ \t]{0,9}:?)[*"'` \t]{0,9}[^\s"'`]{4}""", re.IGNORECASE)
 LOG_LINE = re.compile(r"^\W*\[LOG\][ \t]*(?!DONE\b)(\S.*)$", re.M)
 NOTICE = ("JOURNAL != CONTEXT. JOURNAL != ACCEPTED_DECISION. These are notes of work, not proof that anything was saved.\n"
           "Before you continue: read CONTEXT, run `git status`, open the files, and redo only what is missing.\n")
@@ -43,8 +49,9 @@ def workspace(directory):
 
 # ---- Writing ----
 
-def excerpt(text, directory):
-    """One short line, or None when any part of the whole text could be a secret, a card number or a term you listed."""
+def excerpt(text, directory, part=None):
+    """One short line of a text, or of a part of it. None when anything in the whole text could be a secret, a card number or a
+    term you listed."""
     from . import controls, drafts, outputscan
     if (folder() / NO_TEXT).exists() or len(text) > MAX_TEXT:
         return None
@@ -53,10 +60,12 @@ def excerpt(text, directory):
         listed = controls.effective(controls.project_files(directory))
         terms = {*listed["deny_terms"], *(term for terms in listed["audience"].values() for term in terms)}
         for form in (text, line):  # joined into one line, a value that a line break split becomes whole
-            if has_secret(form) or outputscan.builtin_hits(form) or terms and drafts.hits(form, terms):
+            if (NAMED_VALUE.search(form) or has_secret(form) or outputscan.builtin_hits(form)
+                    or terms and drafts.hits(form, terms)):
                 return None
     except ValueError:  # controls with a mistake, or a companion folder that is gone, cannot say which terms are private
         return None
+    line = " ".join((part or text).split())
     return line if len(line) <= EXCERPT else line[:EXCERPT - 1] + "\u2026"
 
 
@@ -75,24 +84,31 @@ def _key(text):
     return hashlib.sha256(str(text).encode("utf-8")).hexdigest()[:16]
 
 
-def _prune(now):
+def _expired(path):
+    try:
+        return time.time() - path.stat().st_mtime > KEEP_DAYS * 86_400
+    except FileNotFoundError:  # another session removed it just now
+        return True
+
+
+def _prune():
     for old in folder().glob("*.jsonl"):
-        if now.timestamp() - old.stat().st_mtime > KEEP_DAYS * 86_400:
+        if _expired(old):
             old.unlink(missing_ok=True)
 
 
-def append(directory, state, text, session, where=None):
-    """Add one line to this session's file and wait until it is on the disk.
+def append(directory, state, text, session, where=None, part=None):
+    """Add one line to this session's file and wait until it is on the disk. `part` is what to keep of the text.
 
     Each session has its own file, so a session that moves to another folder still closes the turn that it opened.
     """
     now = datetime.now(timezone.utc)
     entry = {"v": 1, "t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "s": state, "at": _revision(where or directory),
-             "text": excerpt(text, where or directory), "ws": str(directory)}
+             "text": excerpt(text, where or directory, part), "ws": str(directory)}
     path = folder() / f"{session}.jsonl"
     new = not path.exists()
     if new:
-        _prune(now)
+        _prune()
     with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
         # A power cut can leave half a line. Start a new one, so that it costs one entry and not two.
         if stream.tell() and (stream.seek(-1, os.SEEK_END), stream.read(1))[1] != b"\n":
@@ -118,13 +134,14 @@ def note(state, raw):
         session = event.get("session_id") or event.get("sessionId")
         if not isinstance(session, str) or not session:
             return  # without a session, nothing could tell which start an end belongs to
+        part = None
         if state == OPEN:
             text = request_text(event)
         else:
             text = next((event[k] for k in DRAFT_KEYS if isinstance(event.get(k), str)), "") or _last_reply(event)
-            text = (LOG_LINE.findall(text) or [text])[-1]
+            part = (LOG_LINE.findall(text) or [None])[-1]
         where = Path(event.get("cwd") or Path.cwd())
-        append(workspace(where), state, text, _key(session), where)
+        append(workspace(where), state, text, _key(session), where, part)
     except Exception as error:  # noqa: BLE001 - whatever happens here, the person's prompt goes on
         print(f"warning: this turn was not noted in the journal ({type(error).__name__})", file=sys.stderr)
 
@@ -132,8 +149,10 @@ def note(state, raw):
 # ---- Reading ----
 
 def sessions():
-    """The readable lines of each session, oldest first. A damaged line is skipped."""
+    """The readable lines of each session, oldest first. A damaged line is skipped, and so is a session that is due to go."""
     for path in sorted(folder().glob("*.jsonl")):
+        if _expired(path):
+            continue
         rows = []
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
@@ -250,7 +269,7 @@ def run(args):
     if not enabled():
         print(OFF, file=sys.stderr if args.action == "add" else sys.stdout)
         return int(args.action == "add")
-    _prune(datetime.now(timezone.utc))
+    _prune()
     if args.action == "status":
         return _status()
     directory = workspace(args.workspace or Path.cwd())

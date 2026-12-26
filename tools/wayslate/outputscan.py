@@ -47,6 +47,7 @@ _ISSUERS = (
 # Only prefixes that name their issuer, so ordinary code such as `token = read()` passes. A body of nothing but x is a
 # placeholder.
 _START, _BODY = r"(?<![A-Za-z0-9])", r"(?![xX]+(?![A-Za-z0-9]))"
+_CHUNK = "[A-Za-z0-9!@#%^&+/=_~-]"
 _SECRETS = (
     ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("secret-token", re.compile(
@@ -57,13 +58,15 @@ _SECRETS = (
         rf"|AIza{_BODY}[A-Za-z0-9_-]{{35}}(?![A-Za-z0-9_-])"
         rf"|(?:AKIA|ASIA)(?!X{{16}}|[0-9A-Z]{{9}}EXAMPLE)[0-9A-Z]{{16}}(?![A-Za-z0-9]))")),
     # A literal value next to its name. It needs a letter and a digit, and must not go on like code or a file name, so
-    # `password = read_password()` and `password: ask the owner` pass. Quoted values and dot-digit parts count too.
+    # `password = read_password()`, `password = settings1.value` and `password: ask the owner` pass. A quoted value can hold
+    # dots. Without quotes, a dot goes on when a digit follows it, or when the parts on both sides hold a digit.
     ("secret-value", re.compile(
         r"""(?<![A-Za-z0-9])(?:password|passwd|pwd|passphrase|contrase(?:ñ|n)a|api[_-]?key|access[_-]?key"""
         r"""|client[_-]?secret|secret[_-]?key)[*_"'`]{0,3}[ \t]*[=:][*_ \t]*"""
         r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
         r"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=[A-Za-z0-9.!@#%^&+/=_~-]{8,})"""
-        r"""([A-Za-z0-9!@#%^&+/=_~-]+(?:\.[0-9][A-Za-z0-9!@#%^&+/=_~-]*)*)(?![\w.(\[{]))""", re.I)),
+        rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
+        r"""(?![\w.(\[{]))""", re.I)),
 )
 
 

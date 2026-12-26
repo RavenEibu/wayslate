@@ -278,6 +278,15 @@ class BuiltIn(unittest.TestCase):
         q1, q2 = outputscan.builtin_hits(f'password = "{dotted}"\npassword = {dotted}\n')
         self.assertEqual(q1[0], q2[0])
 
+    def test_a_value_with_dots_counts_when_the_parts_look_like_one(self):
+        name, parts = "secret" + "_key", ("demo" + "123", "sample" + "456", "ghi" + "7890")
+        for value in (".".join(parts[:2]), ".".join(parts)):
+            for shape in ("{}={}", "{}: {}", '{} = "{}"'):
+                self.assertEqual(self.kinds(shape.format(name, value)), ["secret-value"], shape)
+        # Attributes, methods and file names, which have a digit on one side or little behind the dot.
+        for rest in (" = self.icinga2_secret", " = settings1.secret", " = backup1.p12", " = config1.read22222()", ": see page12.section"):
+            self.assertEqual(self.kinds(name + rest), [], rest)
+
     def test_code_and_prose_about_passwords_pass(self):
         name = "pass" + "word"
         for rest in (" = read_secret1()", " = settings1.value", " = config2[key]", "=$DB_PASS1", "=${DB_PASS1}", ": ask the owner",

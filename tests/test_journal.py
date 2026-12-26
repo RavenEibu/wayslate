@@ -161,6 +161,23 @@ class Turns(Base):
         for part in ("ghp_", "tr0ub4dor", "miie", "4111", "moonlight", "harbor", "anything"):
             self.assertNotIn(part, stored)
 
+    def test_the_whole_reply_is_checked_before_its_log_line_is_kept(self):
+        for number, secret in enumerate((*SECRETS.values(), "the client secret is " + "abcd" * 2)):
+            self.stop(f"[LOG] IN_PROGRESS: safe note\n\nIt is {secret}\n", session=f"r{number}")
+            self.assertEqual([row["text"] for row in self.rows(f"r{number}") if row["text"]], [], number)
+        self.assertEqual([row["text"] for row in self.rows(f"r{number}")], [None])  # the review does not hold this one
+
+    def test_a_value_next_to_the_name_of_a_secret_is_left_out_whatever_it_looks_like(self):
+        name, phrase = "secret" + "_key", "pass" + "phrase"
+        for number, text in enumerate((f"{name}=demo123.sample456", f"{phrase}=sample123.dotted", f"{phrase}: settings.value",
+                                       f"the client secret is: {'abcd' * 2}", f"la contrase\u00f1a es {'abcd' * 2}",
+                                       f'"{name}" : "abcd"', f"API key = `{'x9-y' * 2}`")):
+            self.prompt(text, session=f"n{number}")
+            self.assertEqual([row["text"] for row in self.rows(f"n{number}")], [None], text)
+        for number, text in enumerate(("Add a password field to the form", "Rename the secret santa list", "Where do API keys go?")):
+            self.prompt(text, session=f"p{number}")
+            self.assertEqual([row["text"] for row in self.rows(f"p{number}")], [text])
+
     def test_no_text_keeps_only_the_time_and_the_branch(self):
         self.on("--no-text")
         self.prompt("quiet")
@@ -237,6 +254,15 @@ class Recovery(Base):
             self.stop("Checked: 2 of 3 sheets were renamed. I finished the third.", "s2")
         self.assertNotIn("no end in the journal", self.start())
         self.assertIn("rename the sheets", self.cli("journal", "show", "--open")[1])  # still listed on request
+
+    def test_a_turn_that_is_due_to_go_is_not_announced(self):
+        self.prompt("rename the sheets")
+        path = self.folder / f"{journal._key('s1')}.jsonl"
+        for days, told in ((13, True), (15, False)):
+            os.utime(path, (time.time() - days * 86_400,) * 2)
+            self.assertEqual("no end in the journal" in self.start(), told, days)
+            self.assertTrue(path.exists())  # a session start removes nothing
+        self.assertEqual(json.loads(self.cli("journal", "show", "--open", "--json")[1]), [])
 
     def test_a_clean_end_is_not_announced_and_another_folder_is_not_mentioned(self):
         self.prompt("rename")

@@ -17,6 +17,7 @@ A guard that also covers merging, approving and publishing, a check that waits f
   - Approving a request, starting a manual job, `--admin`, `--auto` and `gh pr checkout` stay with a person. No receipt opens them. The tools of a connector (MCP) that merge, turn on auto-merge, approve or publish a release are refused too.
 - **Mistakes in your controls:** the error names the file and the key, and never a value. Until you fix it, the guard lets only reads pass. The draft review holds a reply once with the reason. Before, it held every reply without an end.
 - **Draft review in every turn:** the hook holds a reply once per turn again. With a client that sends no turn ID, such as Claude Code, it held only the first one of a session. For a day, later replies with a forbidden term or a card number passed with a warning that nobody saw.
+- **Literal passwords with a dot:** `rules scan-output`, `rules review-draft` and the draft review also find an unquoted value with a dot when the parts on both sides hold a digit. An attribute such as `password = settings1.value` still passes.
 - **`wayslate pr-check`, a new command:** it lists the changed lines of rule files, such as `RULES.md`, `AGENTS.md` and your CI files, so that a person approves them before they merge.
   - The list comes from the branch that receives the change. Add your own paths with `[pr_check]` in `CONTEXT.toml`. Hidden characters are shown by their number.
   - `--workflow github` and `--workflow gitlab` print an example check, and `--merged` compares what landed with what was approved.
