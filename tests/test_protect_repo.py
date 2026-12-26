@@ -53,6 +53,10 @@ class Base(unittest.TestCase):
     def shell(self, command, **options):
         return self.call("Bash", command=command, **options)
 
+    def sh(self, path):
+        """Spell a path for a POSIX shell: forward slashes on Windows, quoted when needed."""
+        return shlex.quote(Path(path).as_posix())
+
 
 class Files(Base):
     def test_edit_tools_need_an_exact_receipt_which_is_spent(self):
@@ -83,23 +87,25 @@ class Files(Base):
 
 class Shell(Base):
     def test_writes_by_shell_need_a_receipt(self):
-        for command in (f"echo x > {self.product}/a.txt", f"cp {self.scratch}/s {self.product}/b.txt",
-                        f"sed -i s/a/b/ {self.product}/a.txt", f"cd {self.product} && touch c.txt",
-                        f"rm {self.product}/a.txt", f"curl -o {self.product}/dl https://example.invalid/x",
-                        f"dd if=/dev/zero of={self.product}/blob count=1", f"cp -t {self.product} {self.scratch}/s",
-                        f"mv {self.product}/a.txt {self.scratch}/", f"find {self.product} -name '*.txt' -delete",
-                        f"tee {self.product}/log < /dev/null"):
+        p, s = self.sh(self.product), self.sh(self.scratch)
+        for command in (f"echo x > {p}/a.txt", f"cp {s}/s {p}/b.txt",
+                        f"sed -i s/a/b/ {p}/a.txt", f"cd {p} && touch c.txt",
+                        f"rm {p}/a.txt", f"curl -o {p}/dl https://example.invalid/x",
+                        f"dd if=/dev/zero of={p}/blob count=1", f"cp -t {p} {s}/s",
+                        f"mv {p}/a.txt {s}/", f"find {p} -name '*.txt' -delete",
+                        f"tee {p}/log < /dev/null"):
             self.assertIn("Protected repository", self.shell(command) or "", command)
 
     def test_reads_and_other_places_pass(self):
-        for command in (f"cat {self.product}/a.txt", f"ls -la {self.product}", f"grep -r a {self.product}",
-                        f"git -C {self.product} status", f"git -C {self.product} log --oneline",
-                        f"git -C {self.product} diff", f"sed s/a/b/ {self.product}/a.txt",
-                        f"cat {self.product}/a.txt > {self.scratch}/copy.txt",
-                        f"cp {self.product}/a.txt {self.scratch}/copy.txt",
-                        f"echo x > {self.clone}/a.txt", f"cd {self.clone} && git commit -am x",
-                        f"echo hi > /dev/null", f"curl -o {self.scratch}/dl https://example.invalid/x",
-                        f"python3 {self.product}/tool.py", "ls"):
+        p, s, c = self.sh(self.product), self.sh(self.scratch), self.sh(self.clone)
+        for command in (f"cat {p}/a.txt", f"ls -la {p}", f"grep -r a {p}",
+                        f"git -C {p} status", f"git -C {p} log --oneline",
+                        f"git -C {p} diff", f"sed s/a/b/ {p}/a.txt",
+                        f"cat {p}/a.txt > {s}/copy.txt",
+                        f"cp {p}/a.txt {s}/copy.txt",
+                        f"echo x > {c}/a.txt", f"cd {c} && git commit -am x",
+                        f"echo hi > /dev/null", f"curl -o {s}/dl https://example.invalid/x",
+                        f"python3 {p}/tool.py", "ls"):
             self.assertIsNone(self.shell(command), command)
 
     def named(self, command, tool="Bash", folder=None):
@@ -159,40 +165,46 @@ class Shell(Base):
         self.assertIn("exactly b.txt", decide(event, self.scratch, self.state, (), None, [Repo(self.product)]))
 
     def test_a_command_inside_quotes_runs_where_it_stands(self):
-        for command, answer in ((f'cd {self.product} && echo "$(touch b.txt)"', "exactly b.txt"),
-                                (f"cd {self.product} && echo `touch b.txt`", "exactly b.txt"),
-                                (f'cd {self.product} && x="$(git push origin main)"', "push receipt"),
-                                (f'cd {self.product}; echo "$(rm "a b" $(date +c))"', "does not name"),
-                                (f'cd {self.product}; echo "$((1 + $(git reset --hard)))"', "refused to agents")):
+        p, s = self.sh(self.product), self.sh(self.scratch)
+        for command, answer in ((f'cd {p} && echo "$(touch b.txt)"', "exactly b.txt"),
+                                (f"cd {p} && echo `touch b.txt`", "exactly b.txt"),
+                                (f'cd {p} && x="$(git push origin main)"', "push receipt"),
+                                (f'cd {p}; echo "$(rm "a b" $(date +c))"', "does not name"),
+                                (f'cd {p}; echo "$((1 + $(git reset --hard)))"', "refused to agents")):
             self.assertIn(answer, self.shell(command) or "", command)
-        for command in (f'cd {self.product} && cd {self.scratch} && echo "$(touch b.txt)"', f"cd {self.product} && echo '$(touch b.txt)'",
-                        f'cd {self.product} && git log --format="%h > %s" | head -1', f'cd {self.product} && echo "$(git log --format="%h > %s")"'):
+        for command in (f'cd {p} && cd {s} && echo "$(touch b.txt)"', f"cd {p} && echo '$(touch b.txt)'",
+                        f'cd {p} && git log --format="%h > %s" | head -1', f'cd {p} && echo "$(git log --format="%h > %s")"'):
             self.assertIsNone(self.shell(command), command)
 
     def test_what_runs_in_a_document_or_behind_a_comment_is_seen(self):
+        p = self.sh(self.product)
         for command, answer in (("cat > /tmp/x <<EOF\nRun `npm publish` to release\nEOF", "for this exact command"),
                                 ('cat > /tmp/x <<EOF\n"It\'s" $(git push origin "a b")\nEOF', "push receipt"),
                                 ("setsid bash <<'EOF'\ngit push\nEOF", "push receipt"), ("cat <<'EOF' | nohup sh\ntouch b.txt\nEOF", "exactly b.txt"),
                                 ("cat > /tmp/x <<'EOF'; bash /tmp/x\ntouch b.txt\nEOF", "exactly b.txt"),
                                 ("# Don't forget\nls; touch b.txt", "exactly b.txt"), ("bash <<'EOF'\ntouch b.txt\nEOF", "exactly b.txt")):
-            self.assertIn(answer, self.shell(f"cd {self.product}\n{command}") or "", command)
+            self.assertIn(answer, self.shell(f"cd {p}\n{command}") or "", command)
         for command in ("cat > /tmp/x <<'EOF'\nRun `npm publish` and $(git push)\nEOF", "ls # touch b.txt > c.txt", "ls a#b",
                         "echo 'Explain `rm a.txt` and $(git push)'"):
-            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+            self.assertIsNone(self.shell(f"cd {p}\n{command}"), command)
         self.mint("commit")  # how agents write a message of several lines
-        self.assertIsNone(self.shell(f"cd {self.product}\ngit commit -m \"$(cat <<'EOF'\nFix `rm a.txt` (it's \"odd\") > b\n\nBody\nEOF\n)\""))
+        self.assertIsNone(self.shell(f"cd {p}\ngit commit -m \"$(cat <<'EOF'\nFix `rm a.txt` (it's \"odd\") > b\n\nBody\nEOF\n)\""))
 
     def test_every_patch_of_codex_names_its_files(self):
         # Codex 0.179.0 sends its own tool the patch as `command`. It also takes one out of its shell tool, applies it by itself
         # and asks no hook again. test_live_clients.py tries both inside Codex.
+        p = self.sh(self.product)
         patch = "*** Begin Patch\n*** Update File: a.txt\n@@\n-a\n+rm z.txt\n*** Add File: app/$id.tsx\n+x\n*** Update File: b.txt\n*** Move to: c.txt\n*** End Patch"
         for tool, command in (("apply_patch", patch), ("apply_patch", f"<<'EOF'\n{patch}\nEOF"), ("shell", ["apply_patch", patch]),
                               ("apply_patch", patch.replace("\n***", "\n\u00a0***")),
                               ("Bash", f"apply_patch <<'EOF'\n{patch}\nEOF"), ("Bash", f"cat <<EOF | applypatch\n{patch}\nEOF"),
-                              ("Bash", f"cd {self.product} && apply_patch <<'EOF'\n{patch}\nEOF")):
+                              ("Bash", f"cd {p} && apply_patch <<'EOF'\n{patch}\nEOF")):
             self.assertEqual(self.named(command, tool), "a.txt, app/$id.tsx, b.txt, c.txt", command)
             if "cd " not in command:
                 self.assertIsNone(self.named(command, tool, self.scratch), command)
+        # Deleted/added lines starting with `--- ` or `+++ ` inside a Codex patch body (e.g. SQL/Lua comments) are not file headers.
+        comment_patch = "*** Begin Patch\n*** Update File: q.sql\n@@\n--- old comment\n+-- new comment\n+++ new title\n*** End Patch"
+        self.assertEqual(self.named(comment_patch, "apply_patch"), "q.sql")
         self.assertIn("does not name", self.named("apply_patch < /tmp/x.diff"))
         self.assertIsNone(self.named(f"cat > /tmp/x <<'EOF'\n{patch}\nEOF"))
         self.mint("edit", ["a.txt", "app/$id.tsx", "b.txt", "c.txt"])
@@ -205,49 +217,77 @@ class Shell(Base):
             self.assertIn("exactly a.txt", self.call("str_replace_based_edit_tool", command=step, path=target, file_text="x") or "", step)
         self.assertIsNone(self.call("str_replace_based_edit_tool", command="view", path=target))
         self.assertIsNone(self.call("terminal", command="ls", path=str(self.product)))
-        self.assertIn("exactly b.txt", self.call("run", command=f"touch {self.product}/b.txt", path=str(self.scratch)))
+        self.assertIn("exactly b.txt", self.call("run", command=f"touch {self.sh(self.product)}/b.txt", path=str(self.scratch)))
 
     def test_a_part_that_the_shell_fills_in_does_not_hide_the_rest(self):
+        p = self.sh(self.product)
         (self.product / "app/$id").mkdir(parents=True)  # some web frameworks name a folder like this
         for command, answer in (("git -C $(git rev-parse --show-toplevel) push", "push receipt"), ("git -C `pwd` commit -m x", "commit receipt"),
                                 ("cp <(echo x) b.txt", "exactly b.txt"), ("touch b$(date +%s).txt", "does not name"), ("rm $(ls)", "does not name"),
                                 ("echo x > $FILE", "does not name"), ("touch 'app/$id.tsx' app/\\$x", "exactly app/$id.tsx, app/$x"),
+                                ("touch '$null'", "exactly $null"), ("touch '$HOME'", "exactly $HOME"),
                                 ("cd $DIR && touch b.txt", "does not name"), ("cd 'app/$id' && touch b.txt", "exactly app/$id/b.txt"),
                                 ("bash -c $'touch b.txt'", "exactly b.txt")):
-            self.assertIn(answer, self.shell(f"cd {self.product}\n{command}") or "", command)
+            self.assertIn(answer, self.shell(f"cd {p}\n{command}") or "", command)
         for command in ("git commit --dry-run -m $'It\\'s a > b'", "echo ${x:-a > b}", "tee >(cat) < a.txt", "ssh host bash <<'EOF'\ngit push\nEOF"):
-            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+            self.assertIsNone(self.shell(f"cd {p}\n{command}"), command)
 
     def test_a_step_counts_only_where_it_happens(self):
         # What the shells do with each of these was tried in bash, dash and zsh. See RealShells in test_shell_reader.py.
+        s = self.sh(self.scratch)
         for command in ("cd {S} && npm start &\ntouch b.txt", "ls | cd {S}; touch b.txt", "[ -d x ] && cd {S}; touch b.txt", "f() { cd {S}; }; touch b.txt",
                         "if [ -d x ]; then cd {S}; fi; touch b.txt", "case x in y) cd {S};; esac\ntouch b.txt", "cd {S}/none || echo no\ntouch b.txt",
                         "cd {S}; builtin cd -; touch b.txt", "alias cd=true\ncd {S}; touch b.txt", "exit() { :; }; exit; touch b.txt", "command exit; touch b.txt",
-                        "exit 1 2; touch b.txt", "mkdir {S}/n0/n; cd {S}/n0/n; touch b.txt", "[ -d x ] && mkdir {S}/n1; cd {S}/n1; touch b.txt", "if false; then mkdir {S}/n2; fi; cd {S}/n2; touch b.txt", "true || mkdir {S}/n3; cd {S}/n3; touch b.txt", "! cd {S}/none && touch b.txt", "ls ||\ncd {S}; touch b.txt"):
-            self.assertEqual(self.named(command.replace("{S}", str(self.scratch))), "b.txt", command)
+                        "exit 1 2; touch b.txt", "mkdir {S}/n0/n; cd {S}/n0/n; touch b.txt", "[ -d x ] && mkdir {S}/n1; cd {S}/n1; touch b.txt", "if false; then mkdir {S}/n2; fi; cd {S}/n2; touch b.txt", "true || mkdir {S}/n3; cd {S}/n3; touch b.txt", "! cd {S}/none && touch b.txt", "ls ||\ncd {S}; touch b.txt",
+                        "git diff --quiet && cd {S}; touch b.txt", "command cd {S}; touch b.txt"):
+            self.assertEqual(self.named(command.replace("{S}", s)), "b.txt", command)
         for command in ("mkdir -p {S}/new/n && cd {S}/new/n && touch b.txt", "mkdir {S}/new2; cd {S}/new2\ntouch b.txt", "cd {S} || exit 1\ntouch b.txt",
-                        "cd {S}/none || { echo no; exit 1; }\ntouch b.txt", "git status && cd {S} && touch b.txt", "exit 0; touch b.txt"):
-            self.assertIsNone(self.named(command.replace("{S}", str(self.scratch))), command)
+                        "cd {S}/none || { echo no; exit 1; }\ntouch b.txt", "exit 0; touch b.txt"):
+            self.assertIsNone(self.named(command.replace("{S}", s)), command)
+        # Multi-round loops and nested loops with `cd ..` follow every folder without blowing up time.
+        sub = self.product / "module" / "src"
+        sub.mkdir(parents=True)
+        self.assertEqual(self.named("for d in 1 2 3; do touch report; cd ..; done", folder=sub), "module/report, module/src/report, report")
+        t0 = time.monotonic()
+        self.assertIn("module/x, x", self.named("for a in 1 2; do for b in 1 2; do for c in 1 2; do for d in 1 2; do cd ..; touch x; done; done; done; done", folder=sub) or "")
+        self.assertLess(time.monotonic() - t0, 2.0)
+        if os.name == "posix":
+            inner = self.scratch / "inner"
+            inner.mkdir()
+            (self.product / "via").symlink_to(inner)
+            self.assertEqual(self.named("cd via; cd ..; touch result"), "result")
 
     def test_each_step_back_is_followed(self):
-        back = f"cd {self.product}"
+        p, s = self.sh(self.product), self.sh(self.scratch)
+        back = f"cd {p}"
         for command in ("pushd {S} && popd && touch b.txt", "cd {S} && cd - && touch b.txt", 'cd {S}; cd "$OLDPWD"; touch b.txt',
                         "pushd {S}; pushd /; popd; popd; touch b.txt", "(cd {S}); touch b.txt", "cd {S} | cat; touch b.txt",
                         "pushd {S}; pushd /; popd +1; touch b.txt", "ls || cd {S}; touch b.txt"):
-            self.assertIn("exactly b.txt", self.shell(f"{back}\n{command}".replace("{S}", str(self.scratch))) or "", command)
+            self.assertIn("exactly b.txt", self.shell(f"{back}\n{command}".replace("{S}", s)) or "", command)
         for command in ("pushd {P} && popd && touch b.txt", "cd {P} && git status && cd - && touch b.txt", "(cd {P} && ls); touch b.txt"):
-            self.assertIsNone(self.shell(command.replace("{P}", str(self.product))), command)
+            self.assertIsNone(self.shell(command.replace("{P}", p)), command)
 
     def test_git_reads_its_own_options_like_git_does(self):
-        for command, answer in ((f"git --namespace x -C {self.product} push", "push receipt"), ("git commit -m --dry-run", "commit receipt"),
-                                (f"git --config-env a.b=HOME -C {self.product} push", "push receipt"),
+        p, s = self.sh(self.product), self.sh(self.scratch)
+        for command, answer in ((f"git --namespace x -C {p} push", "push receipt"), ("git commit -m --dry-run", "commit receipt"),
+                                (f"git --config-env a.b=HOME -C {p} push", "push receipt"),
                                 ("git commit -m x -- --dry-run", "commit receipt"), ("git commit --dry-run --no-dry-run", "commit receipt"),
                                 ("git diff --output b.txt HEAD", "exactly b.txt"), ("git log -p --output=b.txt", "exactly b.txt"),
                                 ("git grep -O'rm -f' x", "does not name")):
-            self.assertIn(answer, self.shell(command if "-C" in command else f"cd {self.product}; {command}") or "", command)
+            self.assertIn(answer, self.shell(command if "-C" in command else f"cd {p}; {command}") or "", command)
         for command in ("git commit --dry-run -m x", "git diff --output-indicator-new=x", "git log --grep x", "git grep -e -O",
-                        f"git diff --output={self.scratch}/b.txt"):
-            self.assertIsNone(self.shell(f"cd {self.product}; {command}"), command)
+                        f"git diff --output={s}/b.txt"):
+            self.assertIsNone(self.shell(f"cd {p}; {command}"), command)
+        # Arithmetic/test headers followed directly by `do`/`then` without `;`, and unbalanced quotes without ReDoS.
+        for command, answer in (("for ((i=0;i<2;i++)) do git push; done", "push receipt"),
+                                ("if (( 1 )) then gh pr merge 5 --admin; fi", "for a person on the forge"),
+                                ("while (( i++ < 1 )) do rm a.txt; done", "exactly a.txt"),
+                                ("if [[ -f a.txt ]] then git push; fi", "push receipt"),
+                                ("git commit -nm 'it", "Protected command")):
+            self.assertIn(answer, self.shell(f"cd {p}; {command}") or "", command)
+        t0 = time.monotonic()
+        self.assertIn("push receipt", self.shell(f"cd {p}\ngit push\n: 'it " + "git commit " * 800) or "")
+        self.assertLess(time.monotonic() - t0, 2.0)
 
     def test_powershell_names_its_files_in_any_order(self):
         for command, files in (("Set-Content -Path b.txt -Value sample", "b.txt"), ("Set-Content b.txt sample", "b.txt"),
@@ -264,10 +304,16 @@ class Shell(Base):
         # Compared with PowerShell 7.4 on thousands of generated commands.
         for command, files in (("rm -Path b.txt -Force", "b.txt"), ("rm -rf b.txt", "b.txt"), ("cp -Path a.txt -Destination b.txt", "b.txt"), ("mv a.txt b.txt", "a.txt, b.txt"),
                                ("Set-Content `\n  -Path b.txt `\n  -Value 'it''s'", "b.txt"), ("if ($x) { Remove-Item b.txt }", "b.txt"), ("@'\nit's > c.txt\n'@ | Set-Content b.txt", "b.txt"),
-                               ('echo "say `"hi`" > c.txt" > b.txt', "b.txt"), ("New-Item 'app/$id.tsx'", "app/$id.tsx"), ("(Set-Location /); rm b.txt", "b.txt")):
+                               ('echo "say `"hi`" > c.txt" > b.txt', "b.txt"), ("New-Item 'app/$id.tsx'", "app/$id.tsx"), ("(Set-Location /); rm b.txt", "b.txt"),
+                               ("Set-Content -Path 'notes,2026.txt' -Value x", "notes,2026.txt"), ("Set-Content -Path 'O''Brien.txt' -Value x", "O'Brien.txt"),
+                               ("$null = Remove-Item a.txt", "a.txt")):
             self.assertEqual(self.named(command, "PowerShell"), files, command)
-        self.assertEqual(self.named(f"cd {self.product} | Out-Null; rm b.txt", "PowerShell", self.scratch), "b.txt")
-        self.assertIsNone(self.named(f"New-Item -ItemType Directory {self.scratch}/n; cd {self.scratch}/n; rm b.txt", "PowerShell"))
+        for command, answer in (("<# note #> git push", "push receipt"), ("$out = git push 2>&1", "push receipt"),
+                                ("$r = gh pr merge 5 --admin", "for a person on the forge"),
+                                ("Set-Content -Path (Join-Path . 'b.txt') -Value x", "does not name")):
+            self.assertIn(answer, self.named(command, "PowerShell") or "", command)
+        self.assertEqual(self.named(f"cd '{self.product.as_posix()}' | Out-Null; rm b.txt", "PowerShell", self.scratch), "b.txt")
+        self.assertIsNone(self.named(f"New-Item -ItemType Directory '{self.scratch.as_posix()}/n'; cd '{self.scratch.as_posix()}/n'; rm b.txt", "PowerShell"))
         for command in ("Get-Content a.txt 2>$null", "ls *> $null", "Write-Output x > $NULL"):
             self.assertIsNone(self.named(command, "PowerShell"), command)
 
@@ -297,69 +343,80 @@ class Shell(Base):
             self.assertEqual((reason or "").partition("receipt for exactly ")[2], files, command)
 
     def test_a_command_behind_a_wrapper_is_read_like_any_other(self):
+        p = self.sh(self.product)
         for command, answer in (
                 ("sudo rm -f a.txt", "exactly a.txt"), ("sudo -iu me git reset --hard", "refused to agents"),
                 ("env -u HOME X=1 git commit -m x", "commit receipt"), ("env -S 'git push origin main'", "push receipt"),
                 ("timeout -k 5 -s KILL 60 git push", "push receipt"), ("timeout --signal KILL 60 git push", "push receipt"),
+                ("setsid git push", "push receipt"), ("stdbuf -oL git push", "push receipt"),
                 ("< /dev/null git push", "push receipt"), ("< /dev/null bash -c 'git push'", "push receipt"),
                 ("xargs -i git push origin {}", "push receipt"), ("timeout > a.txt 5 ls", "exactly a.txt"),
                 ("if true; then sudo -n nice -n 5 tee a.txt; fi", "exactly a.txt"), ("function f { git push; }; f", "push receipt")):
-            self.assertIn(answer, self.shell(f"cd {self.product}\n{command}") or "", command)
+            self.assertIn(answer, self.shell(f"cd {p}\n{command}") or "", command)
         for command in ("sudo -u git ls -la", "timeout 60 grep -rn rm src", "env LC_ALL=C git status", "command -v patch",
                         "timeout 30 git log --oneline", "git --version", "xargs -a list.txt cat"):
-            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+            self.assertIsNone(self.shell(f"cd {p}\n{command}"), command)
 
     def test_files_that_a_command_changes_without_naming_them_cannot_be_approved(self):
+        p = self.sh(self.product)
         for command in ("patch -p1 < /tmp/x.diff", "patch -p1 -i /tmp/x.diff", "find -delete", "git ls-files | xargs rm -f",
                         "ls | xargs -I% cp /tmp/x %", "find . \\( -name a -o -name b \\) -delete", "curl -O URL", "wget URL",
                         "find . -name a -exec cat {} \\; -exec rm {} \\;", "find . -exec sh -c 'date' \\;", "cp /tmp/x ."):
-            self.assertIn("does not name", self.shell(f"cd {self.product}\n{command}") or "", command)
-        self.assertIn("does not name", self.shell(f"grep -rl a {self.product} | xargs sed -i s/a/b/"))  # run from elsewhere
+            self.assertIn("does not name", self.shell(f"cd {p}\n{command}") or "", command)
+        self.assertIn("does not name", self.shell(f"grep -rl a {p} | xargs sed -i s/a/b/"))  # run from elsewhere
         for command in ("patch -p1 --dry-run < /tmp/x.diff", "find . -type f -exec grep -l a {} +", "wget -qO- URL",
                         "find /tmp/x -name '*.log' -delete", "find . -exec sed -n 1p {} +", "rsync -an /tmp/x/ ."):
-            self.assertIsNone(self.shell(f"cd {self.product}\n{command}"), command)
+            self.assertIsNone(self.shell(f"cd {p}\n{command}"), command)
         self.assertIsNone(self.shell("ls | xargs rm -f"))  # the folder it runs in is not protected
 
     def test_a_client_can_split_the_command_by_itself(self):
-        for given in ({"command": f"cd {self.product} && git", "args": ["push"]}, {"command": f"cd {self.product}; x=$(git push); echo", "args": ["a"]},
-                      {"command": "git", "args": ["-C", str(self.product), "push"]}, {"command": ["bash", "-lc", f"cd {self.product} && git push"]},
+        p = self.sh(self.product)
+        for given in ({"command": f"cd {p} && git", "args": ["push"]}, {"command": f"cd {p}; x=$(git push); echo", "args": ["a"]},
+                      {"command": "git", "args": ["-C", str(self.product), "push"]}, {"command": ["bash", "-lc", f"cd {p} && git push"]},
                       {"command": ["cd", str(self.product), "&&", "git", "push"]}):
             self.assertIn("push receipt", self.call("shell", **given) or "", given)
+        self.assertIn("push receipt", self.named(["push"], "shell") if False else decide(
+            {"tool_name": "shell", "tool_input": {"command": r"C:\Git\cmd\git.exe", "args": ["push"]}, "cwd": str(self.product)},
+            self.scratch, self.state, (), None, [Repo(self.product)], receipts.OPERATIONS) or "")
         self.assertIsNone(self.call("shell", command=["find", str(self.scratch), "(", "-name", "a", ")", "-exec", "rm", "{}", ";"]))
 
     def test_commit_and_push_need_their_receipts_and_hooks_spend_them(self):
-        commit = f"git -C {self.product} commit -m 'feat: x'"
+        p = self.sh(self.product)
+        commit = f"git -C {p} commit -m 'feat: x'"
         self.assertIn("commit receipt", self.shell(commit))
-        self.assertIn("push receipt", self.shell(f"cd {self.product} && git push origin main"))
+        self.assertIn("push receipt", self.shell(f"cd {p} && git push origin main"))
         self.mint("commit")
         self.mint("push")
         self.assertIsNone(self.shell(commit))
         self.assertIsNone(self.shell(commit))  # checking never spends it: the Git hook does
-        self.assertIsNone(self.shell(f"cd {self.product} && git push origin main"))
+        self.assertIsNone(self.shell(f"cd {p} && git push origin main"))
 
     def test_history_and_working_tree_changing_git_is_refused_even_with_receipts(self):
+        p = self.sh(self.product)
         for sub in ("reset --hard", "checkout -b topic", "rebase main", "merge other", "clean -fd", "stash"):
             self.mint("commit")
-            self.assertIn("refused to agents", self.shell(f"git -C {self.product} {sub}"), sub)
+            self.assertIn("refused to agents", self.shell(f"git -C {p} {sub}"), sub)
 
     def test_merge_requests_need_a_receipt_for_the_exact_command(self):
+        p, c = self.sh(self.product), self.sh(self.clone)
         words = ["gh", "pr", "create", "--title", "x"]
-        command = f"cd {self.product} && gh pr create --title x"
+        command = f"cd {p} && gh pr create --title x"
         self.assertIn("merge-request receipt", self.shell(command))
-        self.assertIsNone(self.shell(f"cd {self.product} && gh pr view 3"))
+        self.assertIsNone(self.shell(f"cd {p} && gh pr view 3"))
         self.mint("merge-request", command=["gh", "pr", "create", "--title", "other"])
         self.assertIn("merge-request receipt", self.shell(command))
         self.mint("merge-request", command=words[0:1] + words[1:])
         self.assertIsNone(self.shell(command))
         self.assertIn("merge-request receipt", self.shell(command))  # spent
         self.assertIn("merge-request receipt", self.shell(f"glab mr merge 5 -R team/product"))
-        self.assertIsNone(self.shell(f"cd {self.clone} && gh pr create --title x"))  # a clone elsewhere
+        self.assertIsNone(self.shell(f"cd {c} && gh pr create --title x"))  # a clone elsewhere
         self.assertIsNone(self.shell("gh pr create --repo someone/else --title x"))
 
     def test_other_machines_are_not_this_repository(self):
-        self.assertIsNone(self.shell(f"ssh host 'cd {self.product} && git commit -am x && touch {self.product}/z'"))
-        self.assertIsNone(self.shell(f"scp host:{self.product}/a.txt {self.scratch}/a.txt"))
-        self.assertIsNone(self.shell(f"rsync -a host:{self.product}/ {self.scratch}/mirror/"))
+        p, s = self.sh(self.product), self.sh(self.scratch)
+        self.assertIsNone(self.shell(f"ssh host 'cd {self.product.as_posix()} && git commit -am x && touch {self.product.as_posix()}/z'"))
+        self.assertIsNone(self.shell(f"scp host:{p}/a.txt {s}/a.txt"))
+        self.assertIsNone(self.shell(f"rsync -a host:{p}/ {s}/mirror/"))
 
     def test_each_repository_keeps_its_own_operations(self):
         inner = self.product / "inner"
@@ -367,15 +424,16 @@ class Shell(Base):
         repos = [Repo(self.product, required={"edit", "push"}), Repo(self.clone, required={"push"}), Repo(inner, required={"push"})]
         self.assertIn("edit receipt", self.call("Write", repos=repos, file_path=str(self.product / "a.txt")))
         self.assertIsNone(self.call("Write", repos=repos, file_path=str(self.clone / "a.txt")))
-        self.assertIn("Protected repository clone: it needs a push", self.shell(f"git -C {self.clone} push", repos=repos))
-        self.assertIn("Protected repository inner: it needs a push", self.shell(f"git -C {inner} push", repos=repos))
+        self.assertIn("Protected repository clone: it needs a push", self.shell(f"git -C {self.sh(self.clone)} push", repos=repos))
+        self.assertIn("Protected repository inner: it needs a push", self.shell(f"git -C {self.sh(inner)} push", repos=repos))
 
     def test_a_repository_that_cannot_be_checked_stays_closed(self):
+        p = self.sh(self.product)
         broken = self.product / ".git"
         broken.rename(self.base / "moved-git")
-        self.assertIn("Protected repository", self.shell(f"cat {self.product}/a.txt > {self.product}/b") or "")
-        self.assertIn("Protected repository", self.shell(f"git -C {self.product} commit -m x") or "")
-        self.assertIsNone(self.shell(f"cat {self.product}/../scratch/none"))  # reads are never held hostage
+        self.assertIn("Protected repository", self.shell(f"cat {p}/a.txt > {p}/b") or "")
+        self.assertIn("Protected repository", self.shell(f"git -C {p} commit -m x") or "")
+        self.assertIsNone(self.shell(f"cat {p}/../scratch/none"))  # reads are never held hostage
         self.assertIn("Protected repository", self.call("Write", file_path=str(self.product / "a.txt")) or "")
 
     def test_a_repository_whose_remote_changed_is_closed(self):
@@ -486,6 +544,7 @@ class Forge(Base):
         self.refused(self.EXACT, self.product, "gh run rerun 13", "gh run cancel 13", "gh run delete 13", "glab ci retry 13",
                      "glab ci cancel pipeline 13", "glab ci delete 13", "glab schedule run 3", "gh secret set TOKEN -b x",
                      "glab variable set KEY x", "gh repo deploy-key add key.pub --allow-write", "gh cache delete --all", "gh pr lock 5",
+                     "glab token create x --scope api", "glab deploy-token create x", "glab packages upload x.tgz --name x --version 1",
                      "glab mr for 5", "glab mr open 5", "gh pr some-verb-of-a-later-version 5")
         self.refused("changes history or the working tree", self.product, "gh co 5", "gh pr co 5")
         for command in ("gh run watch 13", "gh run download 13", "gh run ls", "glab ci lint", "glab ci trace 13", "glab pipe ls", "gh pr ls",
@@ -511,7 +570,7 @@ class Forge(Base):
                      "npm --prefix sub publish", "yarn npm publish", "uv publish", "poetry publish", "cargo publish", "twine upload dist/*",
                      "python3 -m twine upload dist/*", "uv run python -m twine upload dist/*", "uvx twine upload dist/*",
                      "gh repo edit --visibility public --accept-visibility-change-consequences", "glab project transfer --yes")
-        self.refused(self.EXACT, self.other, f"twine upload {self.product}/dist/*", "gh release create v1 --repo team/product",
+        self.refused(self.EXACT, self.other, f"twine upload {self.sh(self.product)}/dist/*", "gh release create v1 --repo team/product",
                      "gh repo edit --visibility public team/product", "gh repo delete https://forge.example/team/product --yes",
                      "curl -X PATCH https://api.forge.example/repos/team/product/git/refs/heads/main -d '{}'")
         self.mint("merge-request", command=["python3", "-m", "twine", "upload", "dist/*"])
@@ -534,13 +593,13 @@ class Forge(Base):
                         f"seq 2 | xargs -n1 bash -c '{run}'", f"bash -c 'for i in 1 2; do {run}; done'",
                         f"if true; then for i in 1 2; do {run}; done; fi", f"{{ for i in 1 2; do {run}; done; }}",
                         f"time for i in 1 2; do {run}; done", f"for i in 1 2; do for j in 1; do ls; done; {run}; done",
-                        f"cd {self.product} && echo \"$({run})\"; {run}"):
+                        f"cd {self.sh(self.product)} && echo \"$({run})\"; {run}"):
             self.mint("merge-request", command=run.split())
             self.assertIn(again, self.ask(self.product, command) or "", command)
         for command in (f"1..3 | % {{ {run} }}", f"foreach ($i in 1..3) {{ {run} }}", f"while ($true) {{ {run} }}"):
-            self.assertIn(again, self.call("PowerShell", command=f"cd {self.product}; {command}") or "", command)
+            self.assertIn(again, self.call("PowerShell", command=f"cd '{self.product.as_posix()}'; {command}") or "", command)
         # A loop that is over does not count, so the receipt that is still there opens this one run.
-        self.assertIsNone(self.call("PowerShell", command=f"cd {self.product}; for ($i = 0; $i -lt 3; $i++) {{ ls }}; {run}"))
+        self.assertIsNone(self.call("PowerShell", command=f"cd '{self.product.as_posix()}'; for ($i = 0; $i -lt 3; $i++) {{ ls }}; {run}"))
         for command in (run, f'echo "$({run})"', f"echo $({run})", f"echo `{run}`", f"for i in 1 2; do ls; done; {run}",
                         f"bash -c '{run}'", f"if true; then {run} 2>&1 | tail -1; fi",
                         f"if true; then for i in 1 2; do ls; done; fi; {run}", f"echo done; {run}"):
@@ -651,7 +710,7 @@ class Approval(Base):
         shown = self.approve(f"timeout 60 {command}")  # as the agent typed it
         self.assertIn(f"What {self.reviewed[:12]} adds to origin/main, as you last fetched it:", shown)
         self.assertIn("RULES.md", shown)
-        self.assertIsNone(self.shell(f"cd {self.product} && {command}"))
+        self.assertIsNone(self.shell(f"cd {self.sh(self.product)} && {command}"))
         self.assertNotIn("adds to", self.approve("gh pr create --title x"))
         git(self.product, "update-ref", "refs/remotes/origin/main", "work")
         self.assertIn("nothing: it is already there", self.approve(command))

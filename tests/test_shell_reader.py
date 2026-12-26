@@ -60,7 +60,7 @@ class Split(unittest.TestCase):
 
     def test_the_shells_of_windows_have_their_own_signs(self):
         self.check(
-            ("Set-Content `\n  -Path a\\b.txt `\n  'it''s'", "Set-Content -Path a\\b.txt its"), ('echo "a `"b` c" # it\'s\nls', 'echo a "b c [NL] ls'),
+            ("Set-Content `\n  -Path a\\b.txt `\n  'it''s'", "Set-Content -Path a\\b.txt it's"), ('echo "a `"b` c" # it\'s\nls', 'echo a "b c [NL] ls'),
             ("if ($x) {rm b} else {ls}", "if [(] $x [)] [;] { rm b [;] } else [;] { ls [;] }"), ("@'\nit's > x\n'@ | sc b", "it's > x [|] sc b"),
             ('x "$(rm b)"', "x $(rm b){rm b}"), ("((a > b))", "[(] [(] a [>] b [)] [)]"), shell="powershell")
         self.check(("del /q it's a^&b & dir", "del /q it's a&b [&] dir"), ('del "a b" # c', "del a b # c"), shell="cmd")

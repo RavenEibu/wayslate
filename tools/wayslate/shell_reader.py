@@ -7,13 +7,19 @@ from contextlib import suppress
 import re
 
 WINDOWS_SHELLS, PLAIN_SHELLS = {"pwsh", "powershell", "cmd"}, {"sh", "dash", "fish"}  # a plain one has no `[[`, `((` or `<(`
-KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
+KEYWORDS, CLOSERS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}, {"}", "done", "fi", "esac"}
 OPERATOR = re.compile(r"&>>|&>|<<<|<<-|<<|<&|<>|<|>>|>&|>\||>|\|\||\|&|\||&&|&|;;&|;;|;&|;|[()\n]")
 PLAIN = re.compile(r"[\w./:=,+%@~*?\[\]-]+")  # nothing in here is special inside a word
 COMMENT, LINE_END = re.compile(r"#[^\n]*"), re.compile(r"\r?\n")
 BACKQUOTED = re.compile(r"`((?:\\.|[^`\\])*)`", re.S)
 ESCAPED_TEXT = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
 HERE_STRING = re.compile(r"@([\"'])[ \t]*\r?\n(.*?)\r?\n\1@", re.S)  # PowerShell
+SINGLE_QUOTED = re.compile(r"'((?:[^']|'')*)'")  # there, `''` is one quote inside the text
+# In PowerShell, a command can stand behind `$x =`, `return` and the key of a table. A text or a number is none.
+VARIABLE = r"\$(?:\{[^}\n]*\}|[\w:?]+)(?:\.\w+|\[[^\[\](){}`\n]*\])*"
+TARGET = rf"(?:(?:\[[\w.\[\], ]+\][ \t]*)?{VARIABLE}(?:[ \t]*,[ \t]*{VARIABLE})*[ \t]*|\w+[ \t]+)(?:[-+*/%]|\?\?)?=(?!=)"
+ASSIGNED = re.compile(rf"(?:{TARGET}|(?:return|throw)\b(?=[ \t]))(?!\s*(?:[\"'\d]|@[\"']))\s*", re.I)
+CALL = re.compile(r"&(?![&>])|\.(?=[ \t{(])")  # it runs what follows, as in `& git push`
 TEST_END = re.compile(r"\s\]\](?![^\s;|&()<>])")
 
 
@@ -24,36 +30,49 @@ class Operator(str):
 class Word(str):
     """A word without its quotes. What the shell puts into it stays as it is written, such as `$x` and `$(date)`."""
 
-    def __new__(cls, text, rest=None, runs=(), exact=True, document=False):
+    def __new__(cls, text, rest=None, runs=(), exact=True, document=False, signs=None):
         word = super().__new__(cls, text)
         word.runs = tuple(runs)  # the commands inside it, each as a list of words and operators
         word.rest = text if rest is None else rest  # the word without them: what a shell that gets it still has to run
         word.exact = exact  # whether the shell puts nothing into it
         word.document = document  # whether it is the text of a `<<EOF`
+        word.signs = text if signs is None else signs  # the word with a space for each letter that stands in quotes
         return word
+
+    def part(self, start, end=None):
+        """The word from one letter to another, with all that is known about it."""
+        return Word(self[start:end], runs=self.runs, exact=self.exact, signs=self.signs[start:end])
+
+    def items(self):
+        """What a list of PowerShell names, such as `a.txt,'b,c.txt'`. A comma in quotes belongs to a name."""
+        ends = [*(at for at, sign in enumerate(self.signs) if sign == ","), len(self)]
+        return [self.part(start, end) for start, end in zip([0, *(at + 1 for at in ends)], ends) if start < end]
 
 
 class _Draft:
     """A word that is being read."""
 
     def __init__(self):
-        self.text, self.rest, self.runs, self.exact = "", "", [], True
+        self.text, self.rest, self.runs, self.exact, self.signs = "", "", [], True, ""
 
-    def add(self, text, runs=None):
-        """Add a part. With `runs`, the shell puts something else in its place, and may run these commands to get it."""
+    def add(self, text, runs=None, bare=False):
+        """Add a part. With `runs`, the shell puts something else in its place, and may run these commands to get it. `bare`: it
+        stands in no quotes."""
         self.text += text
+        self.signs += text if bare else " " * len(text)
         self.rest += "" if runs else text
         self.runs += runs or ()
         self.exact = self.exact and runs is None
 
     def word(self, document=False):
-        return Word(self.text, self.rest, self.runs, self.exact, document)
+        return Word(self.text, self.rest, self.runs, self.exact, document, self.signs)
 
 
 class _Reader:
     def __init__(self, text, shell, loose=False):
         self.text, self.shell, self.loose, self.at = text, shell, loose, 0
         self.windows, self.full = shell in WINDOWS_SHELLS, shell not in WINDOWS_SHELLS | PLAIN_SHELLS
+        self.powershell = self.windows and shell != "cmd"
         self.escape = None if loose else "^" if shell == "cmd" else "`" if self.windows else "\\"
         self.quotes = '"' if shell == "cmd" else "\"'"
         self.no_sums = set()  # where a `((` turned out to open two groups
@@ -67,6 +86,7 @@ class _Reader:
         found, documents = [], []
         opened = []  # each open group, "(", and for each open `case` what comes next: its "word", a "pattern" or a "command"
         start, test, target = True, False, False  # a command can start here. Inside `[[ ]]`. The next word is a file or a text
+        closed = False  # a `[[ ]]`, a `(( ))` or a group such as `{ }` just ended. Behind it, `then` or `do` needs no `;`
         while self.at < len(self.text):
             begin, char, state = self.at, self.text[self.at], opened[-1] if opened else ""
             sign = OPERATOR.match(self.text, begin)
@@ -77,16 +97,30 @@ class _Reader:
             elif char == "#" and self.shell != "cmd" and not (  # behind a `(`, zsh can mean something else by `(#x)`
                     self.text[begin - 1:begin] == "(" and self.text[begin + 1:begin + 2].strip()):
                 self.at = COMMENT.match(self.text, begin).end()
-            elif not sign or self.full and self.text.startswith(("<(", ">("), begin):
+            elif self.powershell and self.text.startswith("<#", begin):
+                end = self.text.find("#>", begin + 2)
+                if end < 0:
+                    self.missing("a comment")
+                self.at = end + 2 if end >= 0 else len(self.text)
+            elif self.powershell and start and not target and (
+                    match := ASSIGNED.match(self.text, begin) or CALL.match(self.text, begin)):
+                self.at = match.end()
+            elif (not sign or self.full and self.text.startswith(("<(", ">("), begin)
+                  or self.powershell and char == "(" and (target or not start)):  # `Remove-Item (Join-Path . x)`: an argument
                 word = self.word()
                 if word is None:
                     continue
                 bare = self.text[begin:self.at] == word
+                if closed and bare and not (target or self.windows) and word in KEYWORDS | CLOSERS:
+                    found.append(Operator(";"))
+                    start = True
+                ended = bare and (word == "]]" if test else start and word in CLOSERS)
+                closed = closed if target else ended  # zsh also takes `[[ a ]] > f then`
                 if target:
                     if found[-1] in ("<<", "<<-") and not self.windows:
                         documents.append((len(found), found[-1] == "<<-", not bare))
                 elif test:
-                    test = not (bare and word == "]]")
+                    test = not ended
                 elif bare and start and word == "[[" and self.full and TEST_END.search(self.text, self.at):
                     test = True
                 elif bare and start and word == "case" and not self.windows:
@@ -97,11 +131,11 @@ class _Reader:
                     opened.pop()
                 elif state == "pattern" and not word.runs:
                     continue
-                if char in "{}" and self.windows and self.shell != "cmd":
+                if char in "{}" and self.powershell:
                     found.append(Operator(";"))  # a block needs no `;` around it there
                     start = True
                 # A command can still start behind a word such as `if`. Behind a `>f`, bash no longer knows `[[`.
-                start = start and not target and bare and (word in KEYWORDS or word == "time")
+                start = start and not target and bare and (word in KEYWORDS or word == "time" or word == "}" and self.powershell)
                 target = False
                 found.append(word)
             elif test:
@@ -110,7 +144,7 @@ class _Reader:
             elif self.full and self.text.startswith("((", begin) and (start or found[-1:] == ["for"]) and (
                     word := self.sum(begin)):
                 found.append(word)
-                start = False
+                start, closed = False, True
             else:
                 self.at, sign = sign.end(), sign[0]
                 if state == "pattern" and sign in ("(", "|"):
@@ -131,7 +165,7 @@ class _Reader:
                     sign = sign[1:]
                 found.append(Operator(sign))
                 target = "<" in sign or ">" in sign
-                start = start or not target
+                start, closed = start or not target, closed and target
                 if sign == "\n" and documents:
                     self.documents(found, documents, inner)
                     documents = []
@@ -146,9 +180,11 @@ class _Reader:
             char = self.text[self.at]
             if self.full and self.text.startswith(("<(", ">("), self.at):
                 self.command(draft)
+            elif char == "(" and self.at == begin:  # read() comes here with one only for an argument of PowerShell
+                self.command(draft, 1)
             elif char in " \t\r" or OPERATOR.match(self.text, self.at):
                 break
-            elif char in "{}" and self.windows and self.shell != "cmd":
+            elif char in "{}" and self.powershell:
                 if self.at == begin:
                     self.at += 1
                     draft.add(char)
@@ -161,6 +197,8 @@ class _Reader:
                 self.part(draft)
         if self.text[begin:self.at].isdigit() and self.text[self.at:self.at + 1] in ("<", ">"):
             return None
+        if self.powershell and draft.text[:1] == "~":  # there, it is the home folder also in quotes
+            draft.signs = "~" + draft.signs[1:]
         return draft.word()
 
     def part(self, draft, inside=""):
@@ -169,7 +207,7 @@ class _Reader:
         char = text[begin]
         if plain := PLAIN.match(text, begin):
             self.at = plain.end()
-            draft.add(plain[0])
+            draft.add(plain[0], bare=not inside)
         elif char == self.escape and not (inside and self.shell == "cmd"):
             taken = text[begin + 1:begin + 2]
             self.at += 2
@@ -177,6 +215,9 @@ class _Reader:
                 self.at += 1
             elif taken != "\n":
                 draft.add(char + taken if inside and not self.windows and taken not in '$`"\\' else taken)
+        elif char == "'" and self.powershell and not inside and (match := SINGLE_QUOTED.match(text, begin)):
+            self.at = match.end()
+            draft.add(match[1].replace("''", "'"))
         elif char == "'" and char in self.quotes and not inside:
             end = text.find(char, begin + 1)
             if end < 0:
@@ -186,6 +227,10 @@ class _Reader:
         elif char == '"':
             self.at += 1
             self.until(char, draft, char)
+            while self.powershell and text.startswith(char, self.at):  # there, `""` is one quote inside the text
+                self.at += 1
+                draft.add(char)
+                self.until(char, draft, char)
         elif char == "$" and self.shell != "cmd":
             self.dollar(draft, inside)
         elif char == "`" and not self.windows:
@@ -196,7 +241,7 @@ class _Reader:
             draft.add(match[0], [_Reader(command, self.shell, self.loose).read()])
         else:
             self.at += 1
-            draft.add(char)
+            draft.add(char, bare=not inside)
 
     def until(self, stop, draft, inside=""):
         while not self.text.startswith(stop, self.at):
@@ -224,12 +269,12 @@ class _Reader:
             if not (self.full and not inside and text.startswith('$"', begin)):  # bash can translate such a text
                 draft.add("$", [] if re.match(r"[\w@*#?!$-]", text[begin + 1:begin + 2]) else None)
 
-    def command(self, draft):
-        """Read a `$(...)`, `<(...)` or `>(...)`."""
+    def command(self, draft, sign=2):
+        """Read a `$(...)`, `<(...)` or `>(...)`. In PowerShell, an argument in parentheses has a sign of one letter."""
         begin = self.at
-        self.at += 2
+        self.at += sign
         run = self.read(inner=True)
-        draft.add(self.text[begin:self.at], [run])
+        draft.add("$" * (2 - sign) + self.text[begin:self.at], [run])  # what `(...)` says is as little known as `$(...)`
 
     def sum(self, begin):
         """Read the calculation `((...))` that starts here as one word. Return None for a group in a group, such as
@@ -292,6 +337,17 @@ def read_loosely(text, shell="bash"):
     """The same for a text that no shell would take. Its quotes count as spaces, so that no word goes unseen."""
     text = re.sub("[\"']", " ", text).replace("`", " " if shell in WINDOWS_SHELLS else "\n")
     return _Reader(text, shell, loose=True).read()
+
+
+def joined(words):
+    """The words of a PowerShell command, with each list such as `a.txt, 'b,c.txt'` in one of them."""
+    found = []
+    for word in words:
+        if found and (found[-1].signs.endswith(",") or word.signs.startswith(",")):
+            one = found.pop()
+            word = Word(one + word, runs=one.runs + word.runs, exact=one.exact and word.exact, signs=one.signs + word.signs)
+        found.append(word)
+    return found
 
 
 def typed(items):
