@@ -138,7 +138,7 @@ deny_terms = ["internal-budget"]
 
 `wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a [companion folder](storage-git.md#companion-vs-inline-layout), the table of the companion counts, and so does one in the repository's own `CONTEXT.toml`. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.
 
-A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below `[controls]`: a key above it is an error since `0.25.0`, because it protected nothing.
+A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below `[controls]`. A file without that line was ignored before `0.25.0`, so it protected nothing. It is an error now.
 
 ### Commit and branch format
 

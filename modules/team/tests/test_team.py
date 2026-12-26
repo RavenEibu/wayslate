@@ -18,7 +18,7 @@ sys.path.insert(0, str(MODULE / "tools"))
 
 import cooperative_mr
 import install_cooperative_hooks
-from cooperative_branch_guard import MAINTAINER_AI, authorize_push, verify_live_context
+from cooperative_branch_guard import MAINTAINER_AI, SMALLER_TOKEN, authorize_push, verify_live_context
 from forge import Forge
 from pre_push_check import collect_coordination_advisories
 from single_checkout import require_single_checkout
@@ -198,7 +198,10 @@ class RoleTests(RepoCase):
             with patch.dict(os.environ, {"PATH": os.environ["PATH"], **environment}, clear=True):
                 context = self.context()
             self.assertEqual(context["decision"], "ALLOW")
-            self.assertEqual(context.get("warnings", []), [MAINTAINER_AI] if warned else [], environment)
+            self.assertEqual(context.get("warnings", []), [MAINTAINER_AI.format(SMALLER_TOKEN[True])] if warned else [], environment)
+        # What core/AUTHORITY.md says: pushing includes merging on GitHub, and GitLab has a right of its own for it.
+        self.assertIn("It can still merge", SMALLER_TOKEN[True])
+        self.assertIn("without the rights to merge", SMALLER_TOKEN[False])
 
     def test_an_ai_session_is_recognized_as_in_the_command_line_tools(self):
         source = MODULE.parents[1] / "tools" / "wayslate" / "hook_clients.py"

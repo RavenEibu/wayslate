@@ -488,8 +488,8 @@ of terms. It works from `wayslate.pyz`.
 
 **A mistake in these files opens nothing.** The error names the file and the key, and never a value. Until you fix it,
 the tool guard lets only reads pass, and the draft review holds a reply once with the reason and then lets it go. In
-`rules/controls.toml`, write every key below `[controls]` or one of its tables. A key above it used to be ignored, so it
-looked set and protected nothing. Since `0.25.0` it is an error.
+`rules/controls.toml`, write every key below `[controls]` or one of its tables. A file without that line used to be ignored,
+so it looked set and protected nothing. Since `0.25.0` it is an error.
 
 ## Rule cards
 
