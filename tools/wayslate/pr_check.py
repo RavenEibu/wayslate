@@ -4,6 +4,7 @@ The list of rule files comes from the base commit, never from the change under r
 here uses a model or the network, and nothing from the reviewed change is run.
 """
 from contextlib import contextmanager
+from functools import lru_cache
 import json
 from pathlib import Path
 import posixpath
@@ -28,6 +29,7 @@ FOLDERS = ("/rules", "/skills", ".agents", "/.gitlab",
            *(f"/.github/{name}" for name in ("workflows", "actions", "instructions", "prompts", "agents", "skills")),
            *(name for name in _SETTINGS if not posixpath.splitext(name)[1]))
 FORGES = ("github", "gitlab")
+MAX_LINKS = 40  # on the way to one file, as in Linux. More than that is a circle
 MAX_FILES, MAX_LINES, MAX_WIDTH = 100, 400, 500
 GITLAB_PATHS = 50  # in one `rules:changes`
 # Characters that show nothing and are not in Unicode's control and format categories.
@@ -81,38 +83,63 @@ def project_globs(text):
     return globs
 
 
-def _link_targets(repo, base, patterns):
-    """What a rule file reaches when it is a link: that text is the rule. Every step on the way counts, whether a file, a
-    folder or one more link, because a change of any of them changes the rule."""
-    links = {}  # path -> the object that holds its target
+def _link_targets(repo, base, patterns, globs=()):
+    """What a rule file reaches through links: that text is the rule. Every step on the way counts, whether a file, a folder,
+    a submodule or one more link, because a change of any of them changes the rule. The same goes for a path in `globs` that
+    leads through a link."""
+    links, spelled = {}, {}  # path -> the object that holds its target, or None for a submodule. Folded path -> path
     for entry in _git(repo, "ls-tree", "-r", "-z", base).split(b"\0"):
         meta, _, raw = entry.partition(b"\t")
-        if meta.startswith(b"120000 "):
-            links[_fold(raw.decode("utf-8", "surrogateescape"))] = meta.split()[2].decode()
+        if meta.startswith((b"120000 ", b"160000 ")):
+            path = raw.decode("utf-8", "surrogateescape")
+            links[path] = meta.split()[2].decode() if meta.startswith(b"12") else None
+            spelled[_fold(path)] = path
 
-    def follow(path):
-        """Yield each place behind a path, until it is no link, leaves the repository or comes back to where it was."""
-        seen = set()
-        while path not in seen:
-            seen.add(path)
-            parts = path.split("/")
-            link = next((name for end in range(1, len(parts) + 1) if (name := "/".join(parts[:end])) in links), None)
-            if link is None:
-                return
-            yield link  # it can be a folder on the way
-            target = _fold(_git(repo, "cat-file", "blob", links[link]).decode("utf-8", "surrogateescape"))
-            path = posixpath.normpath(posixpath.join(posixpath.dirname(link), target, *path[len(link):].strip("/").split("/")))
-            if path.startswith(("/", "..")):
-                return
-            yield path
+    @lru_cache(maxsize=None)
+    def target(path):
+        return _git(repo, "cat-file", "blob", links[path]).decode("utf-8", "surrogateescape")
 
-    found, followed = [], set()
+    def below(place):
+        return re.compile(re.escape(_fold(place)) + "(?:/.*)?" if place else ".*", re.S)
+
+    def walk(path):
+        """Follow a path part by part, as a file system does. Return (a pattern for each step, where it ends or None)."""
+        done, left, steps, followed = [], path.split("/"), {}, 0
+        while left:
+            part = left.pop(0)
+            if part == ".." and done:
+                steps["/".join(done)] = re.compile(re.escape(_fold("/".join(done))))  # what is there decides what is above it
+                done.pop()
+            elif part not in ("", "."):
+                here = "/".join([*done, part])
+                here = here if here in links else spelled.get(_fold(here), here)  # some file systems ignore letter case
+                if here in links:
+                    steps[here] = below(here)
+                if part == ".." or here in links and (links[here] is None or target(here).startswith("/")):
+                    return list(steps.values()), None  # it leaves the repository
+                if here not in links:
+                    done.append(part)
+                    continue
+                left, followed = target(here).split("/") + left, followed + 1
+                if followed > MAX_LINKS:
+                    return list(steps.values()), None  # it goes round in a circle
+        return list(steps.values()), "/".join(done)
+
+    crossed, found, followed = [], [], set()
+    for glob in globs:
+        head = re.split(r"[^/]*[*?]", glob.strip("/"))[0].rstrip("/")  # what comes before the first wildcard
+        steps, end = walk(head) if head and "/" in glob.rstrip("/") else ([], head)
+        rest = glob.strip("/")[len(head):]
+        crossed += steps  # they count, and what else lies behind them does not
+        if end is not None and _fold(end) != _fold(head):
+            found.append(_pattern(f"/{end}{rest}") if rest else below(end))
     # A folder behind one link can hold more of them.
-    while new := {path for path in links if path not in followed and any(p.fullmatch(path) for p in (*patterns, *found))}:
+    while new := {path for path in links if path not in followed and any(p.fullmatch(_fold(path)) for p in (*patterns, *found))}:
         followed |= new
-        found += [re.compile(".*" if place == "." else re.escape(place) + "(?:/.*)?", re.S)
-                  for path in sorted(new) for place in follow(path)]
-    return found
+        for path in sorted(new):
+            steps, end = walk(path)
+            found += steps + ([] if end is None else [below(end)])
+    return crossed + found
 
 
 def _of_companion(repo):
@@ -136,8 +163,9 @@ def policy(repo, base):
         except ValueError as error:  # also a TOML mistake or a text that is not UTF-8
             extra, problem = ["**"], f"Every file counts, because {name} has a mistake: {error}"
             break
-    patterns = [_pattern(glob) for glob in (*FILES, *FOLDERS, *extra)]
-    return patterns + _link_targets(repo, base, patterns), problem
+    globs = (*FILES, *FOLDERS, *extra)
+    patterns = [_pattern(glob) for glob in globs]
+    return patterns + _link_targets(repo, base, patterns, globs), problem
 
 
 # ---- What changed ----

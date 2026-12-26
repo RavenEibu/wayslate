@@ -196,6 +196,35 @@ protect = ["./guides/*.md", "win\\path\\**", "Charter.txt", "a/**/b.md", "policy
         self.git("commit", "-qm", "edit", "--", "free/z.md")
         self.assertEqual(self.files("free"), [])
 
+    def test_a_path_is_followed_part_by_part_as_a_file_system_does(self):
+        self.policy_paths = '[pr_check]\nprotect = ["manual/policy.md", "prompts/*.md", "same.md/"]\n'
+        self.write("CONTEXT.toml", self.policy_paths)
+        counted = ("docs/charter", "docs/one.md", "docs/two.md", "book/policy.md", "ci/prompts/a.md", "deep/z/r.md")
+        free = ("packages/app/x.js", "book/other.txt", "charter", "a.txt")
+        for name in (*counted, *free, "docs/subdir/k"):
+            self.write(name, "one\n")
+        self.commit()
+        for name, target in (("current", "docs/subdir"), ("AGENTS.md", "current/../charter"),  # `..` starts from where the link leads
+                             ("CLAUDE.md", "docs/one.md"), ("claude.md", "docs/two.md"),  # two files where letter case counts
+                             ("manual", "book"), ("prompts", "ci/prompts"),  # a path that you protect can lead through a link
+                             ("GEMINI.md", "Way/r.md"), ("way", "deep/z"),  # another letter case is the same place for some systems
+                             ("packages/app/AGENTS.md", "../../RULES.md"), ("self", "."), (".cursorrules", "../../outside"),
+                             (".windsurfrules", "/etc/hosts"), ("rules", "rules/sub")):  # it never comes back to a path, and never ends
+            self.link(name, target)
+        for name in (*counted, *free):
+            self.git("checkout", "-qfb", "at-" + name.replace("/", "-"), "main")
+            self.write(name, "two\n")
+            self.git("commit", "-qm", "edit", "--", name)
+            self.assertEqual(self.files("at-" + name.replace("/", "-")), [name] if name in counted else [], name)
+
+    def test_a_submodule_on_the_way_counts(self):
+        self.link("RULES.md", "vendor/shared/rules.md")
+        for number in "12":
+            self.git("checkout", "-qfB", f"at-{number}", "main" if number == "1" else "at-1")
+            self.git("update-index", "--add", "--cacheinfo", f"160000,{number * 40},vendor/shared")
+            self.git("commit", "-qm", "pin")
+        self.assertEqual(self.files("at-2", base="at-1"), ["vendor/shared"])
+
     def test_a_subfolder_gives_the_answer_of_the_whole_repository(self):
         self.write("docs/guide.md", "one\n")
         self.commit()
@@ -414,9 +443,21 @@ class Audit(unittest.TestCase):
                                  ({"allow_merge_on_skipped_pipeline": True}, "A skipped pipeline counts")):
             code, out, _ = self.audit("gitlab", {**self.gitlab, "projects/:id": {**project, **change}})
             self.assertEqual((code, expected in out), (1, True), expected)
-        for config in ("rules.yml@team/ci:main", "rules.yml@team/product-ci", "https://forge.example/ci/rules.yml"):
+        project |= {"id": 7, "web_url": "https://forge.example/team/product"}
+        for config in ("https://forge.example/team/product/-/raw/main/.gitlab-ci.yml", "https://FORGE.example:443/Team//Product/raw/x.yml",
+                       "https://forge.example/api/v4/projects/7/repository/files/x.yml/raw", "https://forge.example/x/../team/product/x.yml",
+                       "https://forge.example/api/v4/projects/team%2Fproduct/repository/files/x.yml/raw"):
+            answers = {**self.gitlab, "projects/:id": {**project, "ci_config_path": config}}
+            self.assertIn("can edit its own check", self.audit("gitlab", answers)[1], config)
+        for config in ("rules.yml@team/ci:main", "rules.yml@team/product-ci", "https://forge.example/ci/rules.yml",
+                       "https://forge.example/team/product-ci/-/raw/main/x.yml", "https://elsewhere.example/team/product/x.yml"):
             answers = {**self.gitlab, "projects/:id": {**project, "ci_config_path": config}}
             self.assertEqual(self.audit("gitlab", answers)[0], 0, config)
+        project |= {"web_url": "https://forge.example/git/team/product"}  # GitLab can live in a folder of its host
+        for config, code in (("https://forge.example/git/api/v4/projects/7/repository/files/x.yml/raw", 1), ("https://forge.example/git/team/product/raw/x.yml", 1),
+                             ("https://forge.example/team/product/raw/x.yml", 0)):
+            answers = {**self.gitlab, "projects/:id": {**project, "ci_config_path": config}}
+            self.assertEqual(self.audit("gitlab", answers)[0], code, config)
         path = "projects/:id/protected_branches/release%2Fnext"
         for levels in ([{"access_level": 40}], [{"access_level": 0}, {"access_level": None, "user_id": 5}], []):
             code, out, _ = self.audit("gitlab", {**self.gitlab, path: {"push_access_levels": levels}})
@@ -436,6 +477,21 @@ class Audit(unittest.TestCase):
             code, out, _ = self.audit("github", {**answers, path: {"protection": {"required_status_checks": {
                 "enforcement_level": "everyone", "contexts": list(forge_settings.JOBS)}}}, f"{path}/protection": protection})
             self.assertEqual((code, "missing  No rule requires a pull request" in out), (1, True))
+
+    def test_a_firm_rule_counts_next_to_one_that_this_login_may_skip(self):
+        base = "repos/{owner}/{repo}"
+        answers = {**self.github, f"{base}/rulesets/7": {"current_user_can_bypass": "always"},
+                   f"{base}/branches/main": {"protection": {"required_status_checks": {"enforcement_level": "everyone",
+                                                                                       "contexts": list(forge_settings.JOBS)}}},
+                   f"{base}/branches/main/protection": {"required_pull_request_reviews": {}, "enforce_admins": {"enabled": True}}}
+        self.assertEqual(self.audit("github", answers)[0], 0)
+        answers[f"{base}/branches/main/protection"] = {}
+        self.assertIn("missing  This login may skip those rules", self.audit("github", answers)[1])
+
+    def test_a_repository_without_a_commit_says_so(self):
+        for forge, path in (("github", "repos/{owner}/{repo}"), ("gitlab", "projects/:id")):
+            code, _, err = self.audit(forge, {path: {"default_branch": None}})
+            self.assertEqual((code, "has no default branch on the forge yet" in err), (2, True), forge)
 
     def test_the_names_are_the_ones_of_the_example(self):
         text = cli("--workflow", "github")[1]

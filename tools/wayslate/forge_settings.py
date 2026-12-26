@@ -4,9 +4,10 @@ The forge's own command line makes the requests, with the login it has. So this 
 setting that it may not see counts as missing.
 """
 import json
+import posixpath
 import re
 import subprocess
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 from .common import clean_git_env
 
@@ -34,6 +35,8 @@ def _project(repo, program, path):
     project = read(repo, program, path)
     if not project:
         raise ValueError(f"the login of `{program}` cannot see this repository on the forge")
+    if not project.get("default_branch"):
+        raise ValueError("this repository has no default branch on the forge yet. Push a first commit, and then run this again")
     return project, quote(project["default_branch"], safe="")
 
 
@@ -63,7 +66,7 @@ def github(repo):
     older = older.get("required_status_checks") or {"enforcement_level": "off"}
     if older["enforcement_level"] != "off":
         checks[None] = set(older["contexts"])
-    classic = {} if pulls else read(repo, "gh", f"{base}/branches/{branch}/protection") or {}
+    classic = read(repo, "gh", f"{base}/branches/{branch}/protection") or {}  # both kinds of rule can hold at once
     if classic.get("required_pull_request_reviews") is not None:
         pulls.add(None)
     yield (bool(pulls), f"A change of {name} needs a pull request",
@@ -83,14 +86,26 @@ def github(repo):
            "This login cannot skip those rules", "This login may skip those rules, and so may an AI that uses it")
 
 
+def _elsewhere(project, config):
+    """Whether the CI file of a project lies in another one. In doubt it does not, so that the audit says so."""
+    own = (project.get("path_with_namespace") or "").casefold()
+    if not config.startswith(("https://", "http://")):
+        place = config.partition("@")[2].partition(":")[0].strip("/")
+        return bool(place and own) and place.casefold() != own
+    address, home = urlsplit(config), urlsplit(project.get("web_url") or f"//{urlsplit(config).netloc}/{own}")
+    path = posixpath.normpath("/" + unquote(address.path).strip("/")).casefold() + "/"  # the API writes a / in a name as %2F
+    root = home.path.casefold().strip("/").removesuffix(own).strip("/")  # GitLab can live in a folder of its host
+    inside = tuple(posixpath.join("/", root, place, "") for place in (
+        own, f"api/v4/projects/{own}", f"api/v4/projects/{project.get('id')}"))
+    return bool(own) and (address.hostname != home.hostname or not path.startswith(inside))
+
+
 def gitlab(repo):
     """The same for GitLab. Who can press the button is not in here: in a Free project, every developer can."""
     project, branch = _project(repo, "glab", "projects/:id")  # glab fills in the project of the folder
-    name, own = project["default_branch"], project.get("path_with_namespace") or ""
+    name = project["default_branch"]
     config = project.get("ci_config_path") or ""  # FILE, FILE@GROUP/PROJECT, FILE@GROUP/PROJECT:REF or an address
-    place = config.partition("@")[2].partition(":")[0].strip("/")
-    yield (config.startswith(("https://", "http://")) or bool(place and own) and place.casefold() != own.casefold(),
-           "The CI file is outside this project",
+    yield (_elsewhere(project, config), "The CI file is outside this project",
            "The CI file is in this project, so a merge request can edit its own check")
     yield (project.get("only_allow_merge_if_pipeline_succeeds") is True, "A merge waits for a pipeline that succeeded",
            "`Pipelines must succeed` is off, so a merge does not wait for the button")
