@@ -64,8 +64,12 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.25.0`**, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.26.0`**, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
+- **Search that follows your notes.** [`ask`](knowledge.md#links-aliases-and-tags-of-your-notes) understands `[[wikilinks]]`, aliases and tags, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. [An Obsidian vault](storage-local.md#search-an-obsidian-vault) needs three steps.
+- **Ranking by meaning, if you want it.** Name a model server in [`[embeddings]`](knowledge.md#optional-rank-by-meaning-too), and `wayslate index embed` prepares every passage. Without it, search stays on your computer.
+- **Your files from another device.** The [MCP guide](mcp-integration.md#reach-your-files-from-other-devices) covers Tailscale, ZeroTier and a plain LAN.
+- **One list of secrets.** Search, the scan of a commit, lessons and the journal look for the same tokens, cards and [addresses with a password](gates.md#before-something-leaves-your-computer).
 - **A person approves rule changes.** [`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) lists the lines that change your rules, and a check on GitHub or GitLab waits for your yes before they merge.
 - **A guard for the last steps too.** In a [protected repository](gates.md#protected-repositories), an agent needs your approval to merge or publish, a merge names the commit you reviewed, and approving stays with you.
 - **Rules without asking.** The [hooks](client-hooks.md) tell each session what to read first, and bring your rules back after a long chat is compacted.
@@ -75,7 +79,7 @@ The current version is **`0.25.0`**, with 39 CLI commands, 36 active skills and 
 - **A smaller first read.** The 102 optional skills have [their own catalog page](skills-catalog.md), so a web chat starts without them.
 - **Checks that do not pass by accident.** A check that read nothing, or could not find a file, now [ends with an error](gates.md#before-something-leaves-your-computer) instead of a clean result.
 - **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
-- **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.
+- **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys, well-known tokens, addresses with a password and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.
 - **Two choices, one file format.** [Lite or Full](quickstart.md#choose-a-size-and-a-way-to-run-it) follows the project and the model. You run it **without commands**, from a prompt in a chat, or **with commands**: installed, or portable (no install, no network, no local AI). Every combination shares the same files, and moving up keeps them.
 - **Hooks for your AI client.** [`wayslate hooks install`](client-hooks.md) connects a tool guard, rule cards, a rules reload and a draft review, from the installed command or from `wayslate.pyz`.
 - **Search that updates itself.** [`ask`](knowledge.md) reads your latest edits before it answers. You can turn that off, and `--read-only` writes nothing.
@@ -88,7 +92,7 @@ The current version is **`0.25.0`**, with 39 CLI commands, 36 active skills and 
 - **Clients found for you.** Wayslate detects the clients you have and links your skills into them. [The MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
 - **Names in any script.** [`WAYSLATE_HUMAN`](i18n.md) accepts any alphabet.
 
-The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
+The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes, and [the architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md#what-changes-in-0270) names the old parts that leave in `0.27.0`. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
 
 ## Support and enterprise contact
 

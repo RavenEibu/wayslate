@@ -21,7 +21,7 @@ Every setup uses the same files. You can start with one, add another later and k
 | **Several AI chats at the same time** | Two or more chats, apps or computers on one project. | The optional skill `peer-threads`. | [Name one writer per file](parallel-chats.md) |
 | **Cheap first, stronger when needed** | Saving money, quota, memory or energy. | Core rule 9, and the skills `local-model-run` and `providers`. | [Sort your tasks](choose-your-setup.md#cheap-first-stronger-when-needed) |
 
-The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see [a team or a company](choose-your-setup.md#a-team-or-a-company).
+The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see [a team or a company](choose-your-setup.md#a-team-or-a-company). A second computer fits any of them too: see [several devices or remote agents](choose-your-setup.md#several-devices-or-remote-agents).
 
 ## One AI in a web chat
 
@@ -85,6 +85,28 @@ Core rule 9 says it in one line: use the lowest layer and model that can do the 
 1. **Write down what worked.** `wayslate route-log summary --days 14` compares the results you logged, so the next choice rests on them.
 
 The skill [providers](skills-active.md#providers) matches kinds of task to model tiers, [local-model-run](skills-active.md#local-model-run) covers small models, and [the five layers of work](execution-modes.md#five-execution-layers) explain the idea. For scripts, [`wayslate plan`](cli-reference.md) picks a layer from files that describe your policy and your task. It has its own names for the layers, from `DIRECT_TOOL` to `REMOTE_ENVIRONMENT`.
+
+## Several devices or remote agents
+
+Your files are on one computer, and you want to ask them from a laptop, or from an agent that runs on another machine. That computer runs the MCP server, and a private network such as Tailscale, ZeroTier or your LAN carries the questions.
+
+| Network | How the server listens | Encryption |
+| --- | --- | --- |
+| **Tailscale**<br>Recommended | On `127.0.0.1`, with `tailscale serve` in front | HTTPS |
+| **ZeroTier** | On the ZeroTier address of the computer | By ZeroTier, between its members |
+| **Plain LAN** | On `127.0.0.1`, behind an HTTPS proxy or an SSH tunnel | Only what you add |
+
+- **Start here:** [Reach your files from other devices](mcp-integration.md#reach-your-files-from-other-devices). Always set a token (`--token-env`) and the name of the server (`--allow-host`), and add `--shared-only` for an agent that should not read your private notes.
+- **Your notes are in Obsidian?** [Register the vault](storage-local.md#search-an-obsidian-vault) first.
+- **You want to edit on both devices?** The server answers questions and takes lessons. To change files, sync the folder or use [Git](storage-git.md).
+
+## What about an automatic memory server?
+
+Hindsight, Mem0 and Zep (Graphiti) let a model extract facts from your conversations, store them in a database or a graph, and bring them back later. That needs little from you. Wayslate keeps plain files, and a rule or a skill changes only after your yes, so you can trace an answer to a line and undo a mistake with an editor.
+
+- **Take a memory server** to recall a lot from many conversations without deciding what to keep.
+- **Take Wayslate** for decisions, rules and notes that must stay exact, readable and yours.
+- **Both work together.** [The comparison in the README](https://github.com/RavenEibu/wayslate#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) has six points side by side.
 
 ## A team or a company
 

@@ -64,10 +64,10 @@
           </tbody>
         </table>
       </div>
-      <p>Measured on 0.25.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
+      <p>Measured on 0.26.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
       <ul>
         <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
-        <li><strong>The MCP server</strong> describes its 16 tools in about 8,400 bytes, some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>
+        <li><strong>The MCP server</strong> sends 8,408 bytes: 6,628 for the list of its 16 tools and 1,780 of instructions. That is some 2,100 to 2,800 tokens. Most apps send that with every request. With a small window, use the command line or hooks instead.</li>
       </ul>
       <p>Tell Wayslate your window, and <code>wayslate doctor</code> says whether the first read fits (<code>PROFILE_FIT</code>) or not (<code>PROFILE_TOO_LARGE</code>). It measures size. It cannot tell how well a model follows what it reads.</p>
       <div class="code-block">

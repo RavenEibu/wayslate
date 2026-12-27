@@ -67,13 +67,18 @@
           <li><a href="#sec-choosing-a-non-git-storage-backend" data-toc="sec-choosing-a-non-git-storage-backend">Choosing a non-Git storage backend</a></li>
           <li><a href="#sec-example-local-folder-or-obsidian-vault" data-toc="sec-example-local-folder-or-obsidian-vault">Example: local folder or Obsidian vault</a></li>
           <li><a href="#sec-validating-any-connector-manifest" data-toc="sec-validating-any-connector-manifest">Validating any connector manifest</a></li>
+          <li><a href="#sec-search-an-obsidian-vault" data-toc="sec-search-an-obsidian-vault">Search an Obsidian vault</a></li>
+          <li class="sub"><a href="#sec-1-create-the-companion-folder" data-toc="sec-1-create-the-companion-folder">1. Create the companion folder</a></li>
+          <li class="sub"><a href="#sec-2-register-the-vault-as-a-search-root" data-toc="sec-2-register-the-vault-as-a-search-root">2. Register the vault as a search root</a></li>
+          <li class="sub"><a href="#sec-3-ask-from-the-vault-or-from-the-companion" data-toc="sec-3-ask-from-the-vault-or-from-the-companion">3. Ask from the vault or from the companion</a></li>
+          <li class="sub"><a href="#sec-how-it-reads-your-links" data-toc="sec-how-it-reads-your-links">How it reads your links</a></li>
         </ul>
       </nav>
     </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.25.0</p>
+      <p class="side-version">Wayslate 0.26.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -203,6 +208,49 @@ wayslate doctor ~/Documents/studio-context</code></pre>
       </div>
       <p><strong>Security note:</strong> Never embed passwords, WebDAV tokens, or S3 secret keys inside <code>storage-connector.json</code>. Reference an OS keyring entry or environment variable via <code>auth.credential_ref</code>; inline secrets fail <code>wayslate doctor</code> automatically.</p>
 
+      <h2 id="sec-search-an-obsidian-vault" data-slug="search-an-obsidian-vault">Search an Obsidian vault <a class="anchor" href="#sec-search-an-obsidian-vault" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>For a vault on this computer you need no connector. Keep the vault as it is, put the files of Wayslate in a folder next to it, and register the vault as a place to search. Then no <code>AI_BOOTSTRAP</code> or <code>RULES</code> note shows up in your Graph View.</p>
+      <h3 id="sec-1-create-the-companion-folder">1. Create the companion folder <a class="anchor" href="#sec-1-create-the-companion-folder" aria-hidden="true" tabindex="-1">#</a></h3>
+      <div class="code-block" data-shell><div class="code-head"><span>Your vault is ~/Notes</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Your vault is ~/Notes">Copy</button></div><pre tabindex="0" role="group" aria-label="Your vault is ~/Notes" data-scroller><code><span class="note"># Creates ~/Notes-context next to the vault and writes nothing into the vault</span>
+wayslate start ~/Notes <span class="nw">--layout</span> companion</code></pre>
+      </div>
+      <p>The new folder has a <code>CONTEXT.toml</code> that names the vault as a source. The role says <code>code_repository</code>, because the same layout serves code projects. It changes nothing for notes:</p>
+      <div class="code-block"><div class="code-head"><span>TOML: ~/Notes-context/CONTEXT.toml (already written)</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/Notes-context/CONTEXT.toml (already written)">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/Notes-context/CONTEXT.toml (already written)" data-scroller><code>[[sources]]
+id = "notes-code"
+project = "notes"
+repository = "Notes"
+path = "../Notes"
+role = "code_repository"</code></pre>
+      </div>
+      <h3 id="sec-2-register-the-vault-as-a-search-root">2. Register the vault as a search root <a class="anchor" href="#sec-2-register-the-vault-as-a-search-root" aria-hidden="true" tabindex="-1">#</a></h3>
+      <p>Add this table to <code>config/knowledge.toml</code> in your Wayslate home, with the name of your login on this computer as <code>owner</code>. The source above only names the folder. This table is what makes it searchable.</p>
+      <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/knowledge.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/knowledge.toml" data-scroller><code>[roots.vault]
+path = "~/Notes"
+visibility = "private"
+owner = "sam"
+exclude_tags = ["private", "draft"]</code></pre>
+      </div>
+      <ul>
+        <li><strong><code>.obsidian/</code> and <code>.trash/</code> stay out by themselves.</strong> Wayslate skips every folder whose name starts with a dot.</li>
+        <li><strong><code>exclude_tags</code></strong> leaves out notes with one of these tags in their properties (<code>tags</code> in the frontmatter). <code>private</code> also covers <code>private/diary</code>. A <code>#private</code> in the text of a note does not count. Wayslate <code>0.25.0</code> and older ignore this key, so upgrade every copy that uses the same home first.</li>
+        <li><strong>To leave out a folder,</strong> add <code>exclude = ["Templates/*"]</code>.</li>
+      </ul>
+      <h3 id="sec-3-ask-from-the-vault-or-from-the-companion">3. Ask from the vault or from the companion <a class="anchor" href="#sec-3-ask-from-the-vault-or-from-the-companion" aria-hidden="true" tabindex="-1">#</a></h3>
+      <div class="code-block" data-shell><div class="code-head"><span>Accept the new root once, then ask</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Accept the new root once, then ask">Copy</button></div><pre tabindex="0" role="group" aria-label="Accept the new root once, then ask" data-scroller><code>cd ~/Notes
+wayslate index update
+wayslate ask "When do we plant the tomatoes?"
+wayslate ask "What did I decide about the garden?" <span class="nw">--since</span> 7d</code></pre>
+      </div>
+      <p>An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as <code>vault:Garden%20plan.md:L5-L7</code>.</p>
+      <h3 id="sec-how-it-reads-your-links">How it reads your links <a class="anchor" href="#sec-how-it-reads-your-links" aria-hidden="true" tabindex="-1">#</a></h3>
+      <ul>
+        <li><strong><code>[[Suppliers]]</code>, <code>[[garden/Suppliers]]</code> and <code>[[Suppliers#Seeds]]</code></strong> bring the linked note or the passage below that heading along with a hit. <code>[[Suppliers|our shops]]</code> and <code>![[Suppliers]]</code> work too.</li>
+        <li><strong>An alias counts as a name.</strong> With <code>aliases: [Spring plan]</code> in the properties of a note, <code>[[Spring plan]]</code> leads there.</li>
+        <li><strong>Backlinks:</strong> up to two notes that link to a hit come along, marked <code>BACKLINK</code>, when the budget has room.</li>
+        <li><strong>Two notes with the same name</strong> are no link. Write the folder, as in <code>[[garden/Suppliers]]</code>.</li>
+      </ul>
+      <p>Wayslate only reads the vault. It does not edit notes, and it does not run plugins or Dataview queries. <a href="knowledge.html">Local search and citations</a> has the details, and <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">the MCP guide</a> shows how to reach the vault from your other devices. A server with <code><span class="nw">--shared-only</span></code> serves the vault only after you change its table to <code>visibility = "shared"</code> and run <code>wayslate index update</code>. The notes with an excluded tag stay out there too.</p>
+
       </div>
       <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/storage-local.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="storage-overview.html"><span>Previous</span> Storage overview</a><a class="pager-next" rel="next" href="storage-gdrive.html"><span>Next</span> Google Drive</a></nav>
@@ -215,6 +263,11 @@ wayslate doctor ~/Documents/studio-context</code></pre>
           <li><a href="#sec-choosing-a-non-git-storage-backend" data-toc="sec-choosing-a-non-git-storage-backend">Choosing a non-Git storage backend</a></li>
           <li><a href="#sec-example-local-folder-or-obsidian-vault" data-toc="sec-example-local-folder-or-obsidian-vault">Example: local folder or Obsidian vault</a></li>
           <li><a href="#sec-validating-any-connector-manifest" data-toc="sec-validating-any-connector-manifest">Validating any connector manifest</a></li>
+          <li><a href="#sec-search-an-obsidian-vault" data-toc="sec-search-an-obsidian-vault">Search an Obsidian vault</a></li>
+          <li class="sub"><a href="#sec-1-create-the-companion-folder" data-toc="sec-1-create-the-companion-folder">1. Create the companion folder</a></li>
+          <li class="sub"><a href="#sec-2-register-the-vault-as-a-search-root" data-toc="sec-2-register-the-vault-as-a-search-root">2. Register the vault as a search root</a></li>
+          <li class="sub"><a href="#sec-3-ask-from-the-vault-or-from-the-companion" data-toc="sec-3-ask-from-the-vault-or-from-the-companion">3. Ask from the vault or from the companion</a></li>
+          <li class="sub"><a href="#sec-how-it-reads-your-links" data-toc="sec-how-it-reads-your-links">How it reads your links</a></li>
         </ul>
       </nav>
     </div>

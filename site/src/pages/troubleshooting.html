@@ -14,12 +14,15 @@ wayslate route --root . --check</code></pre>
       <ol>
         <li>Look at the first lines of the answer. <code>Index: STALE</code> means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in <code>knowledge.toml</code> run <code>wayslate index update</code>.</li>
         <li>Check that automatic updates are on: no <code>auto_update = false</code> in <code>config/knowledge.toml</code>, and no <code>--no-auto-update</code> or <code>--read-only</code> in the command or in your AI app's MCP entry.</li>
-        <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
-        <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
+        <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root. A note with a tag from <code>exclude_tags</code> stays out on purpose.</li>
+        <li>Try one distinctive word and <code>--budget 8192 --json</code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports. <code>--since</code> leaves out older files.</li>
+        <li>A passage that looks like it holds a secret is left out, and so is a placeholder or a test key. <code>ask</code> says how many. Write the example in another way, such as <code>PASSWORD_HERE</code> without a name in front of it.</li>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
       </ol>
       <h2>STALE or citations_valid is false</h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code>--shared</code> on both commands if you used it on the first. See the <a href="#first-answer">failure and recovery exercise</a>.</p>
+      <h2 data-slug="index-predates-the-policy">The knowledge index predates the current retrieval policy</h2>
+      <p>Wayslate was upgraded, and the index is from before. An ordinary <code>wayslate ask</code> rebuilds it by itself. With <code>--read-only</code> nothing may be written, so run <code>wayslate index update</code> once and start the server again.</p>
       <h2>The knowledge index file is damaged</h2>
       <p>A crash or a full disk can leave the index file unreadable. Older versions said <code>file is not a database</code>. Run <code>wayslate index rebuild</code>. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.</p>
       <h2 data-slug="no-saved-evidence-pack">No saved evidence pack</h2>

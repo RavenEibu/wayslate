@@ -110,4 +110,4 @@ For a worked example of proposing and applying a skill, see [skill management](s
 
 ## Secret scanning on lesson capture
 
-`wayslate learn` checks the text before it writes anything. Suspected tokens, API keys or private keys stop it with exit code `3` and the line numbers.
+`wayslate learn` checks the text before it writes anything. Suspected tokens, API keys, private keys, card numbers or addresses with a password stop it with exit code `3` and the line numbers. It uses the same list as [search](knowledge.md), the work journal and [the scan of a commit](gates.md#before-something-leaves-your-computer).

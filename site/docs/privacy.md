@@ -20,7 +20,7 @@ Most people can skip this section. The default `INDIVIDUAL_WORK` and `GIT_REVIEW
 - `seat-context.schema.json`: the format of one person's private state, a `SeatContext` (JSON Schema, Draft 2020-12).
 - `reconcile.py` (`F-021`): merges changes from several writers. If one started from old data (`STALE_BASE`), changes to different fields merge by themselves, and changes to the same field stop with an explicit `STALE_BASE_CONFLICT`.
 - `acl_gateway.py` (`F-022`): a reference for deciding who may read what, for any provider. It shows the rule `CROSS_USER_PRIVATE_ISOLATION`: nobody reads another person's private state. No real access goes through it.
-- `seat_state.py`: a library for the older layout, which no command creates. It also needs the `jsonschema` package.
+- `seat_state.py`: a library for the older layout, which no command creates. It also needs the `jsonschema` package. It is removed in `0.27.0`.
 
 `seat_state.py` writes each change to a log under `seat/wal/` before the state itself, in this order: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.
 
@@ -42,7 +42,7 @@ This works on structured records. For the text of a document, use [the five phas
 
 - **`wayslate ask --shared`:** answers from shared folders only. It leaves out private roots and any passage that mentions a folder the others cannot open. Private words do not even influence the order of the results.
 - **`wayslate learn`:** looks for API keys, tokens and private markers before it saves a lesson. If it finds one, it stops with exit code `3` and gives the line numbers.
-- **`wayslate rules scan-output --staged`:** Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens and literal passwords. It runs when you call it. To run it in every commit, add the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) and set `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format). It is [not a full secret scanner](gates.md).
+- **`wayslate rules scan-output --staged`:** Checks what a commit adds for your forbidden terms, card numbers, private keys, well-known tokens, addresses with a password and literal passwords. It runs when you call it. To run it in every commit, add the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) and set `scan_output = true` in your [controls](configuration.md#4-model-controls-and-commit_format). It is [not a full secret scanner](gates.md).
 - **`python3 tools/manifest_check.py`:** Scans every file of the Wayslate repository, not only what changed. Run it from a checkout, as Wayslate's own CI does. `wayslate check` also runs it in a repository that has a `MANIFEST.toml`. No commit starts it for you.
 
 ## 4. Files outside your workspace

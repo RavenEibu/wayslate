@@ -69,7 +69,7 @@ wayslate rules scan-output --identifiers --text scrubbed.md --audience cloud --p
 | --- | --- | --- |
 | **1. The original** | Exit code 1 and a count of forbidden terms | Your list is loaded, because the check finds the names in the original. A card or password alone also gives exit code 1. |
 | **2. The copy** | Exit code 0 | None of the listed names, card numbers or secrets it knows is left. |
-| **3. Other identifiers** | Exit code 0 | Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name. |
+| **3. Other identifiers** | Exit code 0 | Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token, address with a password or password next to its name. |
 
 **Exit code 2 means that the check could not run,** for example because a file name was wrong or no control defines that audience. It is never a clean result. In most shells, `echo $?` right after a command shows its exit code.
 

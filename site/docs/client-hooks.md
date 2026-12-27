@@ -18,9 +18,9 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 
 | Client | Hooks | How to connect it |
 | --- | --- | --- |
-| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`, or the one in `CLAUDE_CONFIG_DIR` if you set that variable. |
+| **Claude Code** | Verified | `--client claude` or `claude-code`. Writes `~/.claude/settings.json`, or the one in `CLAUDE_CONFIG_DIR` if you set that variable. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
-| **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`. Its model reads the text of a hook as information, so also run `wayslate sync --rules`. |
+| **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`, or the one below `GEMINI_CLI_HOME` if you set that variable. Its model reads the text of a hook as information, so also run `wayslate sync --rules`. |
 | **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
 | Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
@@ -43,7 +43,7 @@ A hook without its data does nothing: no cards file means no cards. The core rul
 
 Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
 
-If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you.
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you. `wayslate hooks run HOOK --home PATH` names a home directly. From `0.27.0` on, the install writes that option for a home that you moved. An older Wayslate refuses every prompt at an option it does not know, so upgrade each copy that shares these settings to `0.26.0` first.
 
 ```text
 # Shows the exact change and writes nothing

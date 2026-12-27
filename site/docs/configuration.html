@@ -69,6 +69,7 @@
           <li class="sub"><a href="#sec-code-repository-and-its-companion-folder" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
           <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
           <li><a href="#sec-3-knowledge-toml-humans-toml" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
+          <li class="sub"><a href="#sec-embeddings" data-toc="sec-embeddings">[embeddings] in knowledge.toml</a></li>
           <li><a href="#sec-model-controls-and-commit-format" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
           <li class="sub"><a href="#sec-your-model-s-window" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
           <li class="sub"><a href="#sec-controls-that-only-add" data-toc="sec-controls-that-only-add">Controls that only add</a></li>
@@ -80,7 +81,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.25.0</p>
+      <p class="side-version">Wayslate 0.26.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -179,7 +180,7 @@
             <tr role="row"><th scope="row" role="rowheader"><code>storage-connector.json</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>RULES.md</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">Rules for this project, in plain Markdown. Add one with <code>wayslate rules add "RULE" <span class="nw">--workspace</span> DIR</code>.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>deployment.json</code></th><td role="cell" data-label="Location">Project root</td><td role="cell" data-label="Purpose">Optional (<code><span class="nw">--full</span></code> or team mode). Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>config/knowledge.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Indexed repository roots, glob includes/excludes, <code>shared</code>/<code>private</code> visibility, and <code>auto_update</code>.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>config/knowledge.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Indexed repository roots, glob includes/excludes, <code>exclude_tags</code>, <code>shared</code>/<code>private</code> visibility, <code>auto_update</code>, and the optional <a href="configuration.html#sec-embeddings"><code>[embeddings]</code></a>.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>config/autonomy.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Skills that should <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>config/humans.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>config/providers.toml</code></th><td role="cell" data-label="Location"><code>$WAYSLATE_HOME</code></td><td role="cell" data-label="Purpose">Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
@@ -228,16 +229,16 @@ role = "code_repository"</code></pre>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Client</th><th scope="col" role="columnheader">Skills folder</th><th scope="col" role="columnheader">Global rules file (<code>sync <span class="nw">--rules</span></code>)</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><code>antigravity</code></th><td role="cell" data-label="Skills folder"><code>~/.gemini/config/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.gemini/GEMINI.md</code> (shared with <code>gemini-cli</code>)</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>claude</code></th><td role="cell" data-label="Skills folder"><code>~/.claude/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.claude/CLAUDE.md</code></td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>codex</code></th><td role="cell" data-label="Skills folder"><code>~/.codex/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.codex/AGENTS.md</code></td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>copilot</code></th><td role="cell" data-label="Skills folder"><code>~/.copilot/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.copilot/copilot-instructions.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>claude</code> or <code>claude-code</code></th><td role="cell" data-label="Skills folder"><code>~/.claude/skills</code>, or below <code>CLAUDE_CONFIG_DIR</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.claude/CLAUDE.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>codex</code></th><td role="cell" data-label="Skills folder"><code>~/.codex/skills</code>, or below <code>CODEX_HOME</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.codex/AGENTS.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>copilot</code></th><td role="cell" data-label="Skills folder"><code>~/.copilot/skills</code>, or below <code>COPILOT_HOME</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.copilot/copilot-instructions.md</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>cursor</code></th><td role="cell" data-label="Skills folder"><code>~/.cursor/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)">None. Set user rules inside Cursor.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>gemini-cli</code></th><td role="cell" data-label="Skills folder"><code>~/.gemini/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>opencode</code></th><td role="cell" data-label="Skills folder"><code>~/.config/opencode/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.config/opencode/AGENTS.md</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>gemini-cli</code></th><td role="cell" data-label="Skills folder"><code>~/.gemini/skills</code>, with <code>.gemini</code> below <code>GEMINI_CLI_HOME</code> if you set it</td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>opencode</code></th><td role="cell" data-label="Skills folder"><code>~/.config/opencode/skills</code>, with <code>opencode</code> below <code>XDG_CONFIG_HOME</code> if you set it</td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.config/opencode/AGENTS.md</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>windsurf</code></th><td role="cell" data-label="Skills folder"><code>~/.codeium/windsurf/skills</code></td><td role="cell" data-label="Global rules file (sync --rules)"><code>~/.codeium/windsurf/memories/global_rules.md</code></td></tr>
           </tbody>
         </table></div>
-      <p>Zed and other MCP clients connect through <a href="mcp-integration.html">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
+      <p>When you set one of these variables, the rules file moves with it. <code>hooks</code> follows those of Claude Code, Codex and Gemini CLI, and <code>mcp <span class="nw">--install</span></code> also the one of OpenCode. Zed and other MCP clients connect through <a href="mcp-integration.html">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
       <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/providers.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/providers.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/providers.toml" data-scroller><code><span class="note"># Move one client's skills folder</span>
 [providers.codex]
 skills_dir = "~/agents/codex/skills"
@@ -256,6 +257,16 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
 
       <h2 id="sec-3-knowledge-toml-humans-toml" data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code> <a class="anchor" href="#sec-3-knowledge-toml-humans-toml" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>See <a href="knowledge.html">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a href="i18n.html">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a href="proactive-loop.html#sec-choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+
+      <h3 id="sec-embeddings" data-slug="embeddings"><code>[embeddings]</code> in <code>knowledge.toml</code> <a class="anchor" href="#sec-embeddings" aria-hidden="true" tabindex="-1">#</a></h3>
+      <p>Optional. It names a model server that ranks passages by meaning, next to the word search. Without <code>url</code>, nothing changes. <a href="knowledge.html#sec-rank-by-meaning-too">What it does and what it sends</a>.</p>
+      <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/knowledge.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/knowledge.toml" data-scroller><code>[embeddings]
+url = "http://127.0.0.1:11434"
+model = "nomic-embed-text"      <span class="note"># the default</span>
+api_key_env = "MY_EMBED_KEY"    <span class="note"># the name of a variable, never the key</span>
+timeout = 5                     <span class="note"># seconds for one question, at most 3600</span>
+max_uncached = 64               <span class="note"># new passages that one question may embed</span></code></pre>
+      </div>
 
       <h2 id="sec-model-controls-and-commit-format" data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code> <a class="anchor" href="#sec-model-controls-and-commit-format" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
@@ -279,7 +290,7 @@ deny_terms = ["internal-budget"]</code></pre>
         <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
         <li><code>protect_repos</code>: absolute paths of <a href="gates.html#sec-protected-repositories">repositories that need your approval</a>.</li>
         <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do for the repositories in this file, whatever another file names.</li>
-        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="gates.html">What it finds and misses</a>.</li>
+        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token, an address with a password in it or a literal password, even one made up for a test. <a href="gates.html">What it finds and misses</a>.</li>
       </ul>
       <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="client-hooks.html">connect the hooks</a>. In a code repository with a <a href="storage-git.html#sec-companion-vs-inline-layout">companion folder</a>, the table of the companion counts, and so does one in the repository's own <code>CONTEXT.toml</code>. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.</p>
       <p>A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below <code>[controls]</code>. A file without that line was ignored before <code>0.25.0</code>, so it protected nothing. It is an error now.</p>
@@ -317,6 +328,7 @@ protect = ["docs/policy.md", "prompts/**", "*.rules"]</code></pre>
           <li class="sub"><a href="#sec-code-repository-and-its-companion-folder" data-toc="sec-code-repository-and-its-companion-folder">Code repository and its companion folder</a></li>
           <li><a href="#sec-2-providers-toml-ai-client-skill-mounts" data-toc="sec-2-providers-toml-ai-client-skill-mounts">2. providers.toml (AI client skill mounts)</a></li>
           <li><a href="#sec-3-knowledge-toml-humans-toml" data-toc="sec-3-knowledge-toml-humans-toml">3. knowledge.toml, humans.toml and autonomy.toml</a></li>
+          <li class="sub"><a href="#sec-embeddings" data-toc="sec-embeddings">[embeddings] in knowledge.toml</a></li>
           <li><a href="#sec-model-controls-and-commit-format" data-toc="sec-model-controls-and-commit-format">4. [model], [controls] and [commit_format]</a></li>
           <li class="sub"><a href="#sec-your-model-s-window" data-toc="sec-your-model-s-window">Your model&#x27;s window</a></li>
           <li class="sub"><a href="#sec-controls-that-only-add" data-toc="sec-controls-that-only-add">Controls that only add</a></li>

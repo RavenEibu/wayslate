@@ -8,7 +8,7 @@
             <tr><td><code>storage-connector.json</code></td><td>Project root</td><td>BYO-Storage backend descriptor (<code>wayslate-storage-connector/v1</code>).</td></tr>
             <tr><td><code>RULES.md</code></td><td>Project root</td><td>Rules for this project, in plain Markdown. Add one with <code>wayslate rules add "RULE" --workspace DIR</code>.</td></tr>
             <tr><td><code>deployment.json</code></td><td>Project root</td><td>Optional (<code>--full</code> or team mode). Deployment topology (<code>INDIVIDUAL_WORK</code> vs. <code>GIT_REVIEWED_TEAM</code>) and per-user language settings.</td></tr>
-            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, <code>shared</code>/<code>private</code> visibility, and <code>auto_update</code>.</td></tr>
+            <tr><td><code>config/knowledge.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Indexed repository roots, glob includes/excludes, <code>exclude_tags</code>, <code>shared</code>/<code>private</code> visibility, <code>auto_update</code>, and the optional <a href="#configuration/embeddings"><code>[embeddings]</code></a>.</td></tr>
             <tr><td><code>config/autonomy.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Skills that should <a href="#proactive-loop/choose-what-runs-on-its-own">not start on their own</a>. Everything is on by default.</td></tr>
             <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
             <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
@@ -64,17 +64,17 @@ role = "code_repository"</code></pre>
           <thead><tr><th>Client</th><th>Skills folder</th><th>Global rules file (<code>sync --rules</code>)</th></tr></thead>
           <tbody>
             <tr><td><code>antigravity</code></td><td><code>~/.gemini/config/skills</code></td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>gemini-cli</code>)</td></tr>
-            <tr><td><code>claude</code></td><td><code>~/.claude/skills</code></td><td><code>~/.claude/CLAUDE.md</code></td></tr>
-            <tr><td><code>codex</code></td><td><code>~/.codex/skills</code></td><td><code>~/.codex/AGENTS.md</code></td></tr>
-            <tr><td><code>copilot</code></td><td><code>~/.copilot/skills</code></td><td><code>~/.copilot/copilot-instructions.md</code></td></tr>
+            <tr><td><code>claude</code> or <code>claude-code</code></td><td><code>~/.claude/skills</code>, or below <code>CLAUDE_CONFIG_DIR</code></td><td><code>~/.claude/CLAUDE.md</code></td></tr>
+            <tr><td><code>codex</code></td><td><code>~/.codex/skills</code>, or below <code>CODEX_HOME</code></td><td><code>~/.codex/AGENTS.md</code></td></tr>
+            <tr><td><code>copilot</code></td><td><code>~/.copilot/skills</code>, or below <code>COPILOT_HOME</code></td><td><code>~/.copilot/copilot-instructions.md</code></td></tr>
             <tr><td><code>cursor</code></td><td><code>~/.cursor/skills</code></td><td>None. Set user rules inside Cursor.</td></tr>
-            <tr><td><code>gemini-cli</code></td><td><code>~/.gemini/skills</code></td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
-            <tr><td><code>opencode</code></td><td><code>~/.config/opencode/skills</code></td><td><code>~/.config/opencode/AGENTS.md</code></td></tr>
+            <tr><td><code>gemini-cli</code></td><td><code>~/.gemini/skills</code>, with <code>.gemini</code> below <code>GEMINI_CLI_HOME</code> if you set it</td><td><code>~/.gemini/GEMINI.md</code> (shared with <code>antigravity</code>)</td></tr>
+            <tr><td><code>opencode</code></td><td><code>~/.config/opencode/skills</code>, with <code>opencode</code> below <code>XDG_CONFIG_HOME</code> if you set it</td><td><code>~/.config/opencode/AGENTS.md</code></td></tr>
             <tr><td><code>windsurf</code></td><td><code>~/.codeium/windsurf/skills</code></td><td><code>~/.codeium/windsurf/memories/global_rules.md</code></td></tr>
           </tbody>
         </table>
       </div>
-      <p>Zed and other MCP clients connect through <a href="#mcp-integration">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
+      <p>When you set one of these variables, the rules file moves with it. <code>hooks</code> follows those of Claude Code, Codex and Gemini CLI, and <code>mcp --install</code> also the one of OpenCode. Zed and other MCP clients connect through <a href="#mcp-integration">the MCP server</a>. Web chats and local models without file access work from the files you paste or attach.</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: ~/.wayslate/config/providers.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Move one client's skills folder
@@ -95,6 +95,18 @@ rules_file = "~/.my-client/RULES.md"</code></pre>
 
       <h2 data-slug="3-knowledge-toml-humans-toml">3. <code>knowledge.toml</code>, <code>humans.toml</code> and <code>autonomy.toml</code></h2>
       <p>See <a href="#knowledge">Cited Retrieval</a> for full <code>knowledge.toml</code> root configuration and <a href="#i18n">Multi-Language (i18n)</a> for <code>humans.toml</code> precedence rules. <code>autonomy.toml</code> is explained under <a href="#proactive-loop/choose-what-runs-on-its-own">Choose what runs on its own</a>.</p>
+
+      <h3 data-slug="embeddings"><code>[embeddings]</code> in <code>knowledge.toml</code></h3>
+      <p>Optional. It names a model server that ranks passages by meaning, next to the word search. Without <code>url</code>, nothing changes. <a href="#knowledge/rank-by-meaning-too">What it does and what it sends</a>.</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>[embeddings]
+url = "http://127.0.0.1:11434"
+model = "nomic-embed-text"      # the default
+api_key_env = "MY_EMBED_KEY"    # the name of a variable, never the key
+timeout = 5                     # seconds for one question, at most 3600
+max_uncached = 64               # new passages that one question may embed</code></pre>
+      </div>
 
       <h2 data-slug="model-controls-and-commit-format">4. <code>[model]</code>, <code>[controls]</code> and <code>[commit_format]</code></h2>
       <p>Three optional tables for <code>CONTEXT.toml</code>. Without them, nothing changes.</p>
@@ -122,7 +134,7 @@ deny_terms = ["internal-budget"]</code></pre>
         <li><code>deny_terms</code>: words to refuse in drafts and commits, from 3 to 64 characters each.</li>
         <li><code>protect_repos</code>: absolute paths of <a href="#gates/protected-repositories">repositories that need your approval</a>.</li>
         <li><code>require_receipt</code>: which of <code>edit</code>, <code>commit</code>, <code>push</code> and <code>merge-request</code> need it. Without this key, all four do for the repositories in this file, whatever another file names.</li>
-        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. <a href="#gates">What it finds and misses</a>.</li>
+        <li><code>scan_output</code>: turns on the scan in the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">product guard's Git hooks</a>. A commit then stops when it adds one of your terms, a card number, a private key, a well-known token, an address with a password in it or a literal password, even one made up for a test. <a href="#gates">What it finds and misses</a>.</li>
       </ul>
       <p><code>wayslate rules controls</code> shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you <a href="#client-hooks">connect the hooks</a>. In a code repository with a <a href="#storage-git/companion-vs-inline-layout">companion folder</a>, the table of the companion counts, and so does one in the repository's own <code>CONTEXT.toml</code>. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.</p>
       <p>A mistake in these files opens nothing. The error names the file and the key. Until you fix it, the guard lets only reads pass, and a reply is held once with the reason. In your own file, write every key below <code>[controls]</code>. A file without that line was ignored before <code>0.25.0</code>, so it protected nothing. It is an error now.</p>
