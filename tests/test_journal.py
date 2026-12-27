@@ -313,6 +313,8 @@ class KeepDays(Base):
                                    ("HOME_JOURNAL_INVALID", "ERROR", "unknown key 'keep': the only one is keep_days")])
         self.configure("keep_days = \n")
         self.assertEqual([(code, severity) for code, severity, _ in found()], [("HOME_CONFIG_INVALID", "ERROR")])
+        self.configure(f"keep_days = {'[' * 5000}{']' * 5000}\n")  # deeper than the parser goes
+        self.assertEqual([(code, severity) for code, severity, _ in found()], [("HOME_CONFIG_INVALID", "ERROR")])
 
 
 class Search(Base):
@@ -392,6 +394,19 @@ class Search(Base):
         self.assertEqual({path: (path.read_bytes(), path.stat().st_mtime_ns) for path in self.home.rglob("*") if path.is_file()}, before)
         self.assertEqual(self.cli("journal", "off", "--yes")[0], 0)
         self.assertEqual(self.find("roses"), [])
+
+    @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "needs a file that this account cannot read")
+    def test_a_file_that_nobody_can_read_is_named_and_hides_no_other(self):
+        self.store({"text": "roses now"})
+        self.store({"text": "roses in a locked file"}, name="locked")
+        (self.folder / "locked.jsonl").chmod(0)
+        self.assertEqual(self.find("roses"), ["roses now"])
+        for arguments, code in (((), 0), (("show", "--open"), 0), (("show", "--json"), 0), (("status",), 0)):
+            found, out, err = self.cli("journal", *arguments)
+            self.assertEqual((found, "locked" in out), (code, False), out + err)
+            self.assertIn("warning: 1 session of the journal cannot be read and is left out", err)
+        self.assertEqual([row["text"] for row in json.loads(self.cli("journal", "show", "--json")[1])], ["roses now"])
+        self.assertIn(": 1 session(s)", self.cli("journal", "status")[1])
 
 
 class InAnAnswer(Base):

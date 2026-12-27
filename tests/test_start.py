@@ -140,6 +140,37 @@ class Vault(Fixture):
         self.write({"mono/package.json": "{}\n", "mono/docs/.obsidian/app.json": "{}\n", "mono/docs/garden/a.md": "Roses.\n"})
         self.assertEqual(start.project_folder(self.base / "mono/docs/garden"), self.base / "mono/docs")
 
+    def test_a_folder_inside_a_vault_without_git_leaves_the_vault_clean(self):
+        self.write({"Notes/.obsidian/app.json": "{}\n", "Notes/Ideas/one.md": "The lanternfish has an idea.\n"})
+        vault, before = self.base / "Notes", tree(self.base / "Notes")
+        self.assertEqual(start.project_folder(vault / "Ideas"), vault)
+        shown = self.cli("start", vault / "Ideas", "--owner", "Sam", "--yes", "--no-sync")
+        self.assertIn(f"Using the project folder that contains this one: {vault}", shown)
+        self.assertEqual(tree(vault), before)
+        source, = self.toml("Notes-context/CONTEXT.toml")["sources"]
+        self.assertEqual((source["path"], source["role"]), ("../Notes", "obsidian_vault"))
+        self.assertEqual(set(self.toml("home/config/knowledge.toml")["roots"]), {"notes", "notes-vault"})
+        with contextlib.chdir(vault / "Ideas"):
+            self.cli("start", "--owner", "Sam", "--yes", "--no-sync")
+        self.assertEqual(tree(vault), before)
+        self.assertEqual({path.name for path in self.base.iterdir() if path.name.startswith("Notes")}, {"Notes", "Notes-context"})
+
+    def test_a_folder_inside_a_vault_that_the_person_chose_is_taken_as_it_is(self):
+        for number, flags in enumerate((["--layout", "inline"], ["--context-repo", self.base / "ideas"])):
+            self.write({f"Notes{number}/.obsidian/app.json": "{}\n", f"Notes{number}/Ideas/one.md": "One.\n"})
+            self.cli("start", self.base / f"Notes{number}/Ideas", *flags, "--owner", "Sam", "--yes", "--no-sync")
+            self.assertFalse((self.base / f"Notes{number}-context").exists())
+        self.assertTrue((self.base / "Notes0/Ideas/AI_BOOTSTRAP.md").is_file())
+        self.assertEqual(self.toml("ideas/CONTEXT.toml")["sources"][0]["path"], "../Notes1/Ideas")
+
+    def test_projects_and_whole_accounts_belong_to_no_vault(self):
+        self.write({"Notes/.obsidian/app.json": "{}\n", "Notes/app/package.json": "{}\n", "Notes/app/src/a.js": "x\n",
+                    "Notes/ideas/CONTEXT.toml": "", "account/.obsidian/app.json": "{}\n", "account/garden/a.md": "Roses.\n"})
+        subprocess.run(["git", "init", "-q", str(self.base / "Notes/code")], check=True)
+        for name in ("Notes/app", "Notes/app/src", "Notes/ideas", "Notes/code", "account/garden", "elsewhere"):
+            self.assertIsNone(start.vault_around(self.base / name), name)
+        self.assertEqual(start.vault_around(self.base / "Notes/new/deep"), self.base / "Notes")  # it need not exist yet
+
     def test_a_code_project_is_still_one(self):
         self.write({"app/package.json": "{}\n", "app/src/a.js": "x\n"})
         self.cli("start", self.base / "app", "--name", "App", "--owner", "Sam", "--yes", "--no-sync")

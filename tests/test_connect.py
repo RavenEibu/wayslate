@@ -256,6 +256,14 @@ class WhatWasChosenBefore(Fixture):
         self.assertEqual(self.json(".cursor/mcp.json"), works)
         self.assertEqual(self.json(".claude.json")["mcpServers"]["wayslate"], {"command": "wayslate", "args": ["mcp", "--shared-only"]})
 
+    def test_an_entry_with_a_mistake_is_repaired_and_stops_no_other_client(self):
+        for wrong in (7, True, "mcp", {"mcp": 1}, ["mcp", 7]):
+            with self.subTest(wrong):
+                self.write({".cursor/mcp.json": {"mcpServers": {"wayslate": {"command": "wayslate", "args": wrong}}}})
+                self.assertRegex(self.connect("--status"), r"(?s)claude .*cursor +\d of 2 +- +program missing")
+                self.connect("--client", "cursor", "--yes")
+                self.assertEqual(self.json(".cursor/mcp.json")["mcpServers"]["wayslate"], {"command": "wayslate", "args": ["mcp"]})
+
     def test_a_server_elsewhere_stays_until_somebody_changes_it(self):
         self.connect("--client", "cursor", "--url", URL, "--token-env", "NOTES_TOKEN", "--yes")
         entry = self.json(".cursor/mcp.json")

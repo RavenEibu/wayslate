@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -494,6 +495,23 @@ class HomeOfTheHooks(ClientFiles):
         self.assertEqual({hook["home"] for hook in report["hooks"].values()}, {str(self.moved)})
         self.assertEqual(self.run_cli("uninstall", "--client", "claude", "--yes"), 0)
         self.assertFalse(self.file.exists())
+
+    def test_a_command_for_windows_quotes_what_its_shell_would_read(self):
+        words = ["python", r"C:\Users\R&D\wayslate.pyz", "hooks", "run", "prompt-cards", "--home"]
+        for home in (r"C:\Users\R&D\.wayslate", r"C:\a^b", "C:\\a|b", "C:\\a<b>c", r"C:\notes(1)", r"C:\100%\home", r"C:\O'Brien",
+                     r"C:\R&D notes\.wayslate", "R&D\\", r"C:\plain\.wayslate"):
+            with self.subTest(home), mock.patch.object(hooks.os, "name", "nt"):
+                command = hooks.subprocess_quote([*words, home])
+                self.assertEqual(hooks.owner(command), "prompt-cards")
+                read = hooks._words(command)
+                self.assertEqual(read[:-1], words)
+                # Backslashes before the closing quote are doubled, as the C runtime of the program expects them.
+                self.assertEqual(read[-1], home + "\\" * (home.endswith("\\") and " " not in home))
+                outside = re.sub('"[^"]*"', "", command)
+                self.assertNotRegex(outside, "[&^|<>()%']")
+        with mock.patch.object(hooks.os, "name", "nt"):
+            self.assertEqual(hooks.subprocess_quote(["wayslate", "--home", r"C:\plain"]), r"wayslate --home C:\plain")
+            self.assertEqual(hooks.subprocess_quote(["", 'a"&b', r"C:\my home"]), r'"" "a\"&b" "C:\my home"')
 
     def test_commands_of_0_26_are_still_known_and_get_the_home_with_the_next_install(self):
         self.env["WAYSLATE_HOME"] = str(self.moved)

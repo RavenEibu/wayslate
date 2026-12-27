@@ -117,12 +117,15 @@ def _lessons(root, screen):
     """The pending lessons, the largest topic first and the oldest lesson of it first, as (topic, keywords, long and short form)."""
     found = []
     for path in sorted(_inbox(root).glob("*.md")):
-        if common.is_link(path) or not path.is_file():
-            continue
-        if path.stat().st_size > MAX_FILE:
+        try:
+            if common.is_link(path) or not path.is_file():
+                continue
+            data = path.read_bytes() if path.stat().st_size <= MAX_FILE else None
+        except OSError:  # one file that nobody can read hides no other
+            data = None
+        if data is None:
             screen.withheld += 1
             continue
-        data = path.read_bytes()
         lesson = parse_lesson(data)
         meta, body = (lesson.meta, lesson.body) if lesson else ({}, data)
         slug = re.sub(r"^\d{8}T\d{6}Z-[0-9a-f]{64}-", "", path.stem)
@@ -142,10 +145,12 @@ def _lessons(root, screen):
 
 
 def _journal(folder, since_ns, screen):
-    for note in journal.search(folder, "", since_ns=since_ns, limit=50):
+    unread = []
+    for note in journal.search(folder, "", since_ns=since_ns, limit=50, unread=unread):
         text = screen(note["text"], journal.EXCERPT)
         if text is not None:
             yield {"at": note["t"], "state": note["s"], "branch": note["at"], "text": text}
+    screen.withheld += len(unread)
 
 
 def _handoffs(root, place, since_ns, screen):
@@ -161,20 +166,31 @@ def _handoffs(root, place, since_ns, screen):
     found = []
     for folder in folders:
         for path in folder.rglob("*.md"):
-            # A link could lead to the handoffs of another project.
-            if path.is_file() and path.resolve() == folder.resolve() / path.relative_to(folder) and path.stat().st_size <= MAX_FILE:
-                changed = path.stat().st_mtime_ns
-                if changed >= since_ns:
-                    found.append((-changed, path.relative_to(root).as_posix(), path))
+            try:
+                # A link could lead to the handoffs of another project.
+                if path.is_file() and path.resolve() == folder.resolve() / path.relative_to(folder) and path.stat().st_size <= MAX_FILE:
+                    changed = path.stat().st_mtime_ns
+                    if changed >= since_ns:
+                        found.append((-changed, path.relative_to(root).as_posix(), path))
+            except OSError:
+                screen.withheld += 1
     for changed, name, path in sorted(found)[:20]:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            screen.withheld += 1
+            continue
         if screen(name, MAX_FILE) and (shown := screen(text, 240)) is not None:
             yield {"file": name, "day": datetime.fromtimestamp(-changed / 1e9, timezone.utc).strftime("%Y-%m-%d"), "text": shown}
 
 
 def _routing(since_ns, screen):
     """What `wayslate route-log summary` counts, the most used pair first."""
-    found = route_log.collect(datetime.fromtimestamp(since_ns / 1e9, timezone.utc))
+    try:
+        found = route_log.collect(datetime.fromtimestamp(since_ns / 1e9, timezone.utc))
+    except OSError:
+        screen.withheld += 1
+        return
     for (kind, model), counts in sorted(found[0].items(), key=lambda item: (-item[1]["n"], item[0])) if found else ():
         if screen(model, MAX_FILE):
             yield {"type": kind, "model": model, "tasks": counts["n"], "first_try": counts["first"],
@@ -331,7 +347,7 @@ def render(packet):
     if left:
         lines.append(f"\nNo room for: {left}. Raise --budget.")
     if packet["withheld"]:
-        lines.append(f"\nLeft out, because they could be private or are too long: {packet['withheld']} texts.")
+        lines.append(f"\nLeft out, because they could be private, are too long or cannot be read: {packet['withheld']} texts.")
     return "\n".join(lines)
 
 
@@ -402,6 +418,37 @@ def _starting_point(root, source, head):
                      "use a folder that only has the files you changed")
 
 
+def _refuse_reserved(name):
+    parts = tuple(part.casefold() for part in Path(name).parts)
+    # A file with the name `learning` would take the place of all four folders.
+    if parts == ("learning",) or parts[:2] in RESERVED or parts[:1] in ((".wayslate-state",), (".git",)):
+        raise ValueError(f"a proposal cannot change {name}. Only `wayslate learn`, `review` and `apply` write there")
+
+
+def _refuse_side_effects(source, home, staged, deleted, cloned):
+    """Check what the patch really does, as {path: status of Git}. A file of the draft with the name of a folder of the home takes
+    the place of everything in that folder, and so does a folder with the name of a file."""
+    for name in sorted(staged):
+        _refuse_reserved(name)
+    lost = sorted(name for name, status in staged.items() if status == "D" and name not in deleted)
+    if lost and cloned:
+        raise ValueError(f"{lost[0]} changed in your Wayslate home after this draft was made. Clone the home again")
+    if lost:
+        raise ValueError(f"{lost[0]} would be deleted, because {source} has a file in the place of a folder, or a folder in the place "
+                         "of a file. Only a clone of the home can delete")
+    for name in () if cloned else sorted(staged):
+        # Files that Git does not know in the home are in no status, and `git apply --check` does not see them either.
+        if (home / name).is_dir() or any((home / part).is_file() for part in Path(name).parents):
+            raise ValueError(f"{name} does not fit into your Wayslate home, where a file and a folder would need the same name")
+
+
+def _alternate(folder):
+    """One folder for GIT_ALTERNATE_OBJECT_DIRECTORIES, which is a list. In double quotes, Git reads the sign between two as text."""
+    if os.pathsep not in folder and '"' not in folder:
+        return folder
+    return '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _changed_files(git, source, home, base, cloned):
     """Return (new and edited files, deleted ones) of a draft, or stop at one that a patch must not carry."""
     git("read-tree", base)
@@ -412,9 +459,7 @@ def _changed_files(git, source, home, base, cloned):
            if not ((home / name).is_file() and (source / name).is_file() and (home / name).read_bytes() == (source / name).read_bytes())}
     deleted = deleted if cloned else []
     for name in sorted({*edited, *new, *deleted}):
-        parts = tuple(part.casefold() for part in Path(name).parts)
-        if parts[:2] in RESERVED or parts[:1] in ((".wayslate-state",), (".git",)):
-            raise ValueError(f"a proposal cannot change {name}. Only `wayslate learn`, `review` and `apply` write there")
+        _refuse_reserved(name)
         if name not in deleted and (common.is_link(source / name) or not (source / name).is_file()):
             raise ValueError(f"{name} is not a regular file in {source}")
     return sorted(edited | new), sorted(deleted)
@@ -434,7 +479,7 @@ def _difference(root, source):
         (temporary / "objects").mkdir()
         env = {**common.clean_git_env(), "GIT_DIR": git_dir, "GIT_WORK_TREE": str(source),
                "GIT_INDEX_FILE": str(temporary / "index"), "GIT_OBJECT_DIRECTORY": str(temporary / "objects"),
-               "GIT_ALTERNATE_OBJECT_DIRECTORIES": str((root / objects).resolve())}
+               "GIT_ALTERNATE_OBJECT_DIRECTORIES": _alternate(str((root / objects).resolve()))}
 
         def git(*words, paths=None):
             given = None if paths is None else b"".join(os.fsencode(path) + b"\0" for path in paths)
@@ -451,9 +496,12 @@ def _difference(root, source):
             git("add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", paths=changed)
         if deleted:
             git("update-index", "--force-remove", "-z", "--stdin", paths=deleted)
+        rows = _names(git("diff", "--cached", "--name-status", "--no-renames", "-z", head))
+        staged = dict(zip(rows[1::2], rows[::2]))
+        _refuse_side_effects(source, root, staged, deleted, cloned)
         patch = git("diff", "--cached", "--binary", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
                     "--src-prefix=a/", "--dst-prefix=b/", head)
-        return patch, _names(git("diff", "--cached", "--name-only", "--no-renames", "-z", head))
+        return patch, list(staged)
 
 
 def _refuse_secrets(patch):

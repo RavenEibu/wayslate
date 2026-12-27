@@ -97,17 +97,40 @@ PACKAGE_FILES = ("pyproject.toml", "setup.py", "package.json", "Cargo.toml", "go
                  "build.gradle.kts", "composer.json", "Gemfile")
 
 
+def _owns(folder: Path) -> bool:
+    """Whether a folder is a project of its own, whatever lies around it."""
+    return detect_obsidian_vault(folder) or any((folder / name).is_file() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", *PACKAGE_FILES))
+
+
+def _account() -> Path | None:
+    try:
+        return Path.home().resolve()
+    except (OSError, RuntimeError):
+        return None
+
+
+def vault_around(directory: Path) -> Path | None:
+    """The Obsidian vault that a folder is part of, with or without Git. A project or a repository inside a vault is no part of it."""
+    account = _account()
+    for candidate in (directory, *directory.parents):
+        # Obsidian can also open a whole account or disk. That does not make it a project.
+        if candidate == account or candidate.parent == candidate:
+            return None
+        if detect_obsidian_vault(candidate):
+            return candidate
+        if _owns(candidate) or (candidate / ".git").exists():
+            return None
+    return None
+
+
 def project_folder(directory: Path) -> Path:
     """Climb from a plain subfolder, such as src/, to the project that owns it."""
-    def owns(folder):
-        return detect_obsidian_vault(folder) or any((folder / name).is_file() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", *PACKAGE_FILES))
-
     top = git_root(directory)
     # Some people keep their whole home folder in Git. That does not make it a project.
-    if top is None or top == Path.home().resolve() or not directory.is_relative_to(top):
-        return directory
+    if top is None or top == _account() or not directory.is_relative_to(top):
+        return vault_around(directory) or directory
     for candidate in (directory, *directory.parents):
-        if candidate == top or owns(candidate):
+        if candidate == top or _owns(candidate):
             return candidate
     return directory
 
@@ -121,10 +144,7 @@ def refuse_home(folder: Path) -> None:
         raise ValueError(f"{folder} is your Wayslate home. It is already searched in every project, and registering it "
                          "again would stop `wayslate ask`. Choose a project folder, "
                          "for example `wayslate start ~/my-project`")
-    try:
-        account = Path.home().resolve()
-    except (OSError, RuntimeError):
-        account = None
+    account = _account()
     if account is not None and same(account):
         raise ValueError(f"{folder} is your home folder. Wayslate would treat your whole account as one project. "
                          "Choose or create a folder inside it, for example `wayslate start ~/my-project`")
@@ -481,9 +501,14 @@ def run(args):
     match = companion_for(repo) if args.layout != "inline" else None
     if match:
         repo = match[0]
-    elif repo == Path.cwd().resolve():
-        repo = project_folder(repo)
-        if repo != Path.cwd().resolve():
+    else:
+        named, here = repo, repo == Path.cwd().resolve()
+        if here:
+            repo = project_folder(repo)
+        elif args.layout == "auto" and getattr(args, "context_repo", None) is None:
+            # A folder that somebody names is taken as it is, but nothing is written into a vault that nobody chose to change.
+            repo = vault_around(repo) or repo
+        if repo != named:
             print(f"Using the project folder that contains this one: {repo}")
     refuse_home(repo)
     default_owner = human()

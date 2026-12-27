@@ -14,7 +14,7 @@ import stat
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from . import _ensure_runtime_paths, common, hook_clients
 
@@ -51,6 +51,8 @@ def check_remote(url: str, token_env: str | None = None) -> str:
     from .client_config import names_variable
 
     _ensure_runtime_paths()
+    from modules.knowledge.secrets import has_secret
+
     address = url.strip()
     try:
         if re.search(r"""[\s\x00-\x1f\x7f\\"'`<>{}|^$]""", address):  # urlsplit would drop some of these without a word
@@ -66,6 +68,10 @@ def check_remote(url: str, token_env: str | None = None) -> str:
     if parts.query or parts.fragment or "?" in address or "#" in address:
         raise ValueError("--url takes no ?query and no #fragment, because a token there would end up in the client's file. "
                          "Use --token-env VAR")
+    # Only the path, because in `https://token:8443` a check for secrets would take the port for a value.
+    if has_secret(parts.path) or has_secret(unquote(parts.path)):
+        raise ValueError("--url must not hold a token or another secret in its path, because it would end up in the client's file. "
+                         "Use --token-env VAR, and keep the token in that variable")
     if token_env is not None and not names_variable(token_env):
         raise ValueError("--token-env takes the name of an environment variable, such as WAYSLATE_MCP_TOKEN, never the token itself")
     return address
@@ -144,12 +150,13 @@ def installed_entry(client: str) -> Any:
 def _entry_words(entry: Any) -> list[str]:
     """The command line of a server that the client starts. Each client writes it in its own form."""
     command = entry.get("command") if isinstance(entry, dict) else None
-    if isinstance(command, dict):
-        words = [command.get("path"), *(command.get("args") or ())]
-    elif isinstance(command, list):
+    if isinstance(command, list):
         words = command
     else:
-        words = [command, *(entry.get("args") or ())] if command else []
+        program, place = (command.get("path"), command) if isinstance(command, dict) else (command, entry)
+        args = place.get("args") if program else None
+        # Somebody can have written anything there, such as a number. A client cannot start that either.
+        words = [program, *(args or ())] if program and (args is None or isinstance(args, list)) else []
     return words if all(isinstance(word, str) for word in words) else []
 
 

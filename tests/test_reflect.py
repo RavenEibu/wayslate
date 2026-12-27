@@ -185,6 +185,23 @@ class Packet(Fixture):
         self.assertEqual((packet["pending"], packet["withheld"]), (1, 1))
         self.assertNotIn("huge", reflect.encoded(packet))
 
+    @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "needs a file that this account cannot read")
+    def test_a_file_that_nobody_can_read_is_counted_and_stops_nothing(self):
+        self.fill()
+        self.write({"home/learning/inbox/locked.md": "LESSONCANARY\n", "home/handoffs/garden/locked.md": "HANDOFFCANARY\n",
+                    "home/.wayslate-state/journal/locked.jsonl": "NOTECANARY\n"})
+        whole = self.packet()
+        self.assertEqual((whole["pending"], len(whole["handoffs"]), whole["withheld"]), (5, 2, 0))
+        for name in ("learning/inbox/locked.md", "handoffs/garden/locked.md", ".wayslate-state/journal/locked.jsonl"):
+            (self.home / name).chmod(0)
+        packet = self.packet()
+        self.assertEqual((packet["pending"], len(packet["handoffs"]), len(packet["journal"]), packet["withheld"]), (4, 1, 1, 3))
+        self.assertNotIn("CANARY", reflect.encoded(packet))
+        self.assertIn("or cannot be read: 3 texts.", self.cli("reflect"))
+        (self.home / "learning/routing.jsonl").chmod(0)
+        packet = self.packet()
+        self.assertEqual((packet["routing"], packet["withheld"]), ([], 4))
+
     def test_escape_codes_of_a_terminal_are_shown_by_number(self):
         self.write({"home/learning/inbox/a.md": "red \x1b[31m text\n"})
         self.assertIn("red <U+001B>[31m text", reflect.render(self.packet()))
@@ -339,6 +356,37 @@ class Patch(Fixture):
                 self.write({f"draft/{name}": "forged\n"})
                 self.refused("a proposal cannot change")
                 shutil.rmtree(self.draft / name.split("/")[0])
+
+    def test_a_file_in_the_place_of_a_folder_deletes_nothing(self):
+        """What a plain folder does not have stays as it is, also when one of its names hides a folder or a file of the home."""
+        self.write({"home/handoffs/garden/one.md": "Git does not know this file.\n", "home/loose.md": "Nor this one.\n"})
+        for name, message in (("learning", "a proposal cannot change learning"), ("Learning", "a proposal cannot change Learning"),
+                              ("skills", "skills/learn/SKILL.md would be deleted"), ("skills/learn", "skills/learn/SKILL.md would be deleted"),
+                              ("rules/user.md/more.md", "rules/user.md is not a regular file"),
+                              ("handoffs", "handoffs does not fit"), ("loose.md/more.md", "loose.md/more.md does not fit")):
+            with self.subTest(name):
+                shutil.rmtree(self.draft)
+                self.write({f"draft/{name}": "Not a folder.\n"})
+                self.refused(message)
+        self.assertTrue((self.inbox / self.lesson).is_file())
+
+    def test_a_clone_deletes_no_file_that_it_never_had(self):
+        clone = self.base / "clone"
+        self.git("clone", "-q", str(self.home), str(clone), at=self.base)
+        shutil.rmtree(clone / "skills")
+        self.write({"clone/skills": "Not a folder.\n"})
+        self.patch(source=clone, output="own.patch")  # it had every file that this deletes
+        self.write({"home/skills/beds/SKILL.md": "---\nname: beds\n---\nDig.\n"})
+        self.git("add", "skills")
+        self.git("commit", "-qm", "a skill that came later")
+        self.refused("skills/beds/SKILL.md changed in your Wayslate home after this draft", source=clone)
+
+    def test_a_home_whose_path_has_the_sign_between_two_paths(self):
+        moved = self.base / (f'my{os.pathsep}"home"\\' if os.name == "posix" else f"my{os.pathsep}home")
+        self.home.rename(moved)
+        with mock.patch.dict(os.environ, WAYSLATE_HOME=str(moved)):
+            self.assertIn("changes: rules/user.md\n", self.patch())
+            self.assertTrue((moved / "learning/proposals/index.patch").is_file())
 
     def test_a_draft_without_a_change_or_in_the_wrong_place(self):
         shutil.rmtree(self.draft)

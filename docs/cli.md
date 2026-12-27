@@ -99,7 +99,7 @@ needs `--yes` with `--all` or `--client NAME`, after a person saw the preview.
 - **Again and again.** A second run changes only what is missing. An entry of the server that works stays as it is, also one
   with `--read-only` or one that calls another computer. The tool guard and its folders stay in the hooks.
 - **A server elsewhere.** `--url https://NAME/mcp --token-env VAR` connects the clients to it, and works without a Wayslate home
-  on this computer. The file gets the name of the variable, never the token.
+  on this computer. The file gets the name of the variable, never the token. An address with a token in it is refused.
 - **Nothing installed.** `--portable PATH` starts the hooks and the server from that `wayslate.pyz`.
 - **In an agent session,** the hooks are left out and reported, because only you connect or disconnect them. Everything else goes on.
 - **One file with a mistake** is named and stops no other. The command then ends with 1.
@@ -206,7 +206,9 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 
 An Obsidian vault (a folder with `.obsidian/`) gets a companion as well, also when it holds scripts. `start` writes nothing into
 the vault, names it in the companion's `[[sources]]` with `role = "obsidian_vault"`, and registers it as a knowledge root, so
-`ask` finds your notes from both folders. `--layout inline` puts the files into the vault instead.
+`ask` finds your notes from both folders. `--layout inline` puts the files into the vault instead. For a folder inside a vault,
+`start` takes the whole vault, unless the folder is a project or a repository of its own, or you name it together with `--layout`
+or `--context-repo`.
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
@@ -342,7 +344,7 @@ wayslate sync --rules --dry-run
 default): the pending lessons by topic, each with its file and digest, and then recent journal notes and handoffs of this
 project, model routing, skill use and the first words of the rules that exist. `--since` (30 days by default) limits the recent
 work and never the lessons, and `--json` prints it as data. It only reads and asks no model. A text that could hold a secret or
-one of your `deny_terms` is left out and counted. What had no room is counted too.
+one of your `deny_terms` is left out and counted, and so is a file that cannot be read. What had no room is counted too.
 
 To build the proposal, copy the files that you want to change from your Wayslate home into an empty folder, at the same paths,
 and edit the copies:
@@ -356,6 +358,7 @@ wayslate apply index-rule.patch
   and apply it. In a team, those are `review nominate`, `review decide` and `apply --candidate`.
 - **The lessons are linked with their digests,** so `apply` archives exactly those. Each one has to be in `learning/inbox/`.
 - **What the folder does not have stays as it is.** In a clone of your home, a file that you deleted is deleted by the patch.
+  Without a clone, a draft that would delete something is refused, such as one with a file named `skills`.
 - **It refuses** a possible secret (exit 3), a file that is no text, a link, a name that is taken, a change to lessons,
   proposals or decisions, and a patch that does not apply.
 

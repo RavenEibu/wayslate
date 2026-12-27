@@ -446,8 +446,12 @@ def _text(args: dict[str, Any], key: str) -> str | None:
 
 def _count(args: dict[str, Any], key: str) -> int | None:
     value = args.get(key)
+    if value is None:
+        return None
     try:
-        return common.positive_int(value) if value else None
+        if isinstance(value, bool):  # Python counts True as 1
+            raise TypeError
+        return common.positive_int(value)
     except (TypeError, ValueError):
         raise _Refused(f"{key} must be a positive integer") from None
 
@@ -503,14 +507,16 @@ def _ask(args: dict[str, Any]) -> dict[str, Any]:
     budget, notes = _count(args, "budget"), bool(args.get("include_journal"))
     if notes and (args.get("shared") or policy().shared_only):
         raise _Refused(ask.NO_SHARED_JOURNAL)
-    if notes and (project := _text(args, "project")) and not _text(args, "workspace"):
-        for root in index.sources():
-            if root.name == project:
-                _check_notes(root.path)
-    elif notes:
+    project = _text(args, "project") if notes and not _text(args, "workspace") else None
+    if notes and not project:
         _check_notes(_allowed(args, "workspace"))
 
     def answer(options):
+        if project:
+            common.require_home()  # without one, there are no roots to read
+            for root in index.sources():
+                if root.name == project:
+                    _check_notes(root.path)
         return ask.render(ask.ask_pack(question=question, budget=budget, since=_text(args, "since"), include_journal=notes,
                                        no_auto_update=not policy().auto_update, **options)), False
     return _evidence(args, answer)
@@ -726,8 +732,10 @@ def _journal(args: dict[str, Any]) -> dict[str, Any]:
         except (OSError, ValueError) as error:
             return _text_result(failure_text(error, policy().shared_only), is_error=True)
         return _text_result(f"noted: {state}") if state else _text_result(journal.REJECTED, is_error=True)
-    notes = journal.recent(folder, since_ns=_moment(args), limit=min(_count(args, "limit") or 6, 50))
-    return _text_result(journal.NOTICE + "\n" + ("\n".join(map(journal.shown, notes)) or "No turns noted here."))
+    unread = []
+    notes = journal.recent(folder, since_ns=_moment(args), limit=min(_count(args, "limit") or 6, 50), unread=unread)
+    return _text_result(_with_notes(journal.NOTICE + "\n" + ("\n".join(map(journal.shown, notes)) or "No turns noted here."),
+                                    journal.unread_note(unread)))
 
 
 def _reflect(args: dict[str, Any]) -> dict[str, Any]:

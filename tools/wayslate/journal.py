@@ -182,14 +182,25 @@ def note(state, raw):
 
 # ---- Reading ----
 
-def sessions():
-    """The readable lines of each session, oldest first. A damaged line is skipped, and so is a session that is due to go."""
+def sessions(unread=None):
+    """The readable lines of each session, oldest first. A damaged line is skipped, and so is a session that is due to go.
+
+    A file that this account cannot read is skipped as well. Its path goes into the list ``unread``, for a caller that tells.
+    """
     days = keep_days()
     for path in sorted(folder().glob("*.jsonl")):
         if _expired(path, days):
             continue
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except FileNotFoundError:  # another session removed it just now
+            continue
+        except OSError:
+            if unread is not None:
+                unread.append(path)
+            continue
         rows = []
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        for line in lines:
             try:
                 row = json.loads(line)
             except ValueError:
@@ -200,9 +211,17 @@ def sessions():
             yield rows
 
 
-def unfinished():
+def unread_note(unread):
+    """What to tell about the sessions that `sessions` could not read, or an empty text."""
+    if not unread:
+        return ""
+    count, one = len(unread), len(unread) == 1
+    return f"warning: {count} {'session' if one else 'sessions'} of the journal cannot be read and {'is' if one else 'are'} left out"
+
+
+def unfinished(unread=None):
     """The last line of each session that was opened and not closed. A session that is still running looks the same."""
-    return sorted((rows[-1] for rows in sessions() if rows[-1]["s"] == OPEN), key=lambda row: row["t"])
+    return sorted((rows[-1] for rows in sessions(unread) if rows[-1]["s"] == OPEN), key=lambda row: row["t"])
 
 
 def pending(directory):
@@ -220,7 +239,7 @@ def pending(directory):
                for last in (rows[-1] for rows in everyone))
 
 
-def _screened(directory, since_ns):
+def _screened(directory, since_ns, unread=None):
     """The notes of the workspace around a folder, oldest first, each checked again as if it were written now.
 
     A term that somebody listed since then, or the wish to keep no text, counts for the older notes too. It reads and prints
@@ -232,7 +251,7 @@ def _screened(directory, since_ns):
         terms = private_terms(directory, place, *(code for code in companion_code_folders(place) if code.is_dir()))
     except (OSError, ValueError):
         terms = None  # nobody knows what is private there, so only times and states are left
-    for row in sorted((row for rows in sessions() for row in rows if row["ws"] == str(place)), key=lambda row: row["t"]):
+    for row in sorted((row for rows in sessions(unread) for row in rows if row["ws"] == str(place)), key=lambda row: row["t"]):
         try:
             moment = datetime.fromisoformat(row["t"])
             if moment.tzinfo is None or since_ns is not None and moment.timestamp() * 1e9 < since_ns:
@@ -244,9 +263,9 @@ def _screened(directory, since_ns):
                "text": excerpt(text, place, terms=terms) or None if text else None}
 
 
-def recent(directory, *, since_ns=None, limit=6):
+def recent(directory, *, since_ns=None, limit=6, unread=None):
     """The last notes about a folder, oldest first. A text that is not to be shown is None."""
-    return list(_screened(directory, since_ns))[-limit:] if enabled() else []
+    return list(_screened(directory, since_ns, unread))[-limit:] if enabled() else []
 
 
 def _words(text):
@@ -262,7 +281,7 @@ def _hits(wanted, grams, text):
     return found | {gram for gram in grams if gram in plain}
 
 
-def search(directory, terms, *, since_ns=None, limit=5):
+def search(directory, terms, *, since_ns=None, limit=5, unread=None):
     """The notes about a folder that share words with ``terms``, a text or a list of them, best first. Without words, the newest.
 
     Only notes with a text that may be shown count, see `_screened`. A note is a hint for the person and never evidence.
@@ -270,7 +289,7 @@ def search(directory, terms, *, since_ns=None, limit=5):
     from modules.knowledge.query import cjk_grams
     if not enabled():
         return []
-    notes = [note for note in _screened(directory, since_ns) if note["text"]][::-1]
+    notes = [note for note in _screened(directory, since_ns, unread) if note["text"]][::-1]
     asked = terms if isinstance(terms, str) else " ".join(terms)
     words, grams = _words(asked)[0], cjk_grams(asked)
     if not words:
@@ -347,8 +366,15 @@ def _turn_off(args):
     return 0
 
 
+def _warn_unread(unread):
+    if unread:
+        print(unread_note(unread), file=sys.stderr)
+
+
 def _status():
-    count = sum(1 for _ in sessions())
+    unread = []
+    count = sum(1 for _ in sessions(unread))
+    _warn_unread(unread)
     text = "times and branches, and no text" if (folder() / NO_TEXT).exists() else "short excerpts of requests and replies"
     print("\n".join(filter(None, [
         f"The journal is on. It keeps {text}.",
@@ -392,9 +418,10 @@ def run(args):
     where = args.workspace or Path.cwd()
     if args.action == "add":
         return _add(args, where)
-    directory = workspace(where)
-    here = [row for rows in sessions() for row in rows if row["ws"] == str(directory)]
-    rows = unfinished() if args.open else sorted(here, key=lambda row: row["t"])[-args.last:]
+    directory, unread = workspace(where), []
+    here = [] if args.open else [row for rows in sessions(unread) for row in rows if row["ws"] == str(directory)]
+    rows = unfinished(unread) if args.open else sorted(here, key=lambda row: row["t"])[-args.last:]
+    _warn_unread(unread)
     if args.json:
         print(json.dumps(rows, indent=2, ensure_ascii=False))
         return 0

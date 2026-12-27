@@ -52,9 +52,22 @@ class LayoutError(HookError):
     """A client file that can only be saved in another layout than it has."""
 
 
+# What cmd.exe reads as its own outside double quotes, and the single quote, at which `_words` would look for another one.
+_WINDOWS_SIGNS = re.compile(r"[&^|<>()%']")
+
+
+def _windows_word(word):
+    """One word as list2cmdline writes it, which thinks of spaces and quotes, and not of the shell."""
+    quoted = subprocess.list2cmdline([word])
+    if quoted.startswith('"') or not _WINDOWS_SIGNS.search(quoted):
+        return quoted
+    # A backslash before the closing quote would make it part of the word, so each one there counts twice.
+    return '"' + quoted + "\\" * (len(quoted) - len(quoted.rstrip("\\"))) + '"'
+
+
 def subprocess_quote(words):
     if os.name == "nt":
-        return subprocess.list2cmdline(words)
+        return " ".join(map(_windows_word, words))
     return shlex.join(words)
 
 

@@ -584,7 +584,7 @@ def diagnose_home(home_path=None, *, workspace=None):
         if cfg_file.is_file():
             try:
                 config = tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
-            except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+            except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError) as exc:  # the last for deep nesting
                 report_rel("HOME_CONFIG_INVALID", "home", f"home/config/{cfg_name}",
                            f"Invalid {cfg_name} configuration", str(exc), "ERROR")
                 continue

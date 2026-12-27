@@ -601,6 +601,36 @@ class JournalAndReflect(Fixture):
         self.assertTrue(self.call("reflect", workspace=self.garden, budget=50)[0])
         self.assertTrue(self.call("reflect", workspace=self.garden, since="soon")[0])
 
+    def test_a_question_without_a_home_says_how_to_start(self):
+        with mock.patch.dict(os.environ, WAYSLATE_HOME=str(self.base / "gone")), contextlib.chdir(self.garden):
+            for arguments in ({"project": "garden"}, {"workspace": self.garden}, {}):
+                reply = mcp_server.handle_rpc(tool_call("ask", question="hi", include_journal=True, **arguments))
+                self.assertNotIn("error", reply, arguments)
+                self.assertTrue(reply["result"]["isError"], arguments)
+                self.assertIn("there is no Wayslate home on this machine yet", reply["result"]["content"][0]["text"], arguments)
+        self.assertFalse((self.base / "gone").exists())
+
+    def test_a_number_has_to_be_a_positive_one(self):
+        for tool, name in (("journal", "limit"), ("reflect", "budget"), ("ask", "budget")):
+            arguments = {"workspace": self.garden, **({"question": "needle"} if tool == "ask" else {})}
+            for value in (0, False, True, -1, "0", "many", [], {}):
+                self.assertEqual(self.call(tool, **arguments, **{name: value}), (True, f"{name} must be a positive integer"), (tool, value))
+            for value in (None, 4000, "4000"):
+                self.assertFalse(self.call(tool, **arguments, **{name: value})[0], (tool, value))
+
+    @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "needs a file that this account cannot read")
+    def test_a_session_that_nobody_can_read_hides_no_other(self):
+        self.call("journal", action="add", workspace=self.garden, text="water the roses")
+        self.write({"home/.wayslate-state/journal/locked.jsonl": "NOTECANARY\n", "home/learning/inbox/locked.md": "LESSONCANARY\n"})
+        for name in (".wayslate-state/journal/locked.jsonl", "learning/inbox/locked.md"):
+            (self.home / name).chmod(0)
+        error, text = self.call("journal", workspace=self.garden)
+        self.assertEqual((error, "water the roses" in text, "1 session of the journal cannot be read" in text), (False, True, True), text)
+        self.assertNotIn(str(self.base), text)
+        error, text = self.call("reflect", workspace=self.garden)
+        self.assertEqual((error, "water the roses" in text, "cannot be read: 2 texts." in text), (False, True, True), text)
+        self.assertFalse(self.call("ask", question="needle", include_journal=True, workspace=self.garden)[0])
+
     def test_a_journal_that_is_off_says_so(self):
         (self.state / "journal").rmdir()
         self.assertEqual(self.call("journal", workspace=self.garden), (False, journal.OFF))
@@ -734,7 +764,7 @@ class RemoteInstall(Fixture):
     def test_an_address_with_a_credential_or_a_token_instead_of_a_name_is_refused(self):
         file = self.base / "x.json"
         token = "ghp_" + "a1B2" * 9
-        for url in ("notes-pc", "ftp://a.example/mcp", "https://", "https:///mcp", "https://sam:CANARY@a.example/mcp",
+        for url in ("notes-pc", "ftp://a.example/mcp", "https://", "https:///mcp", "https://sam:" + "CANARY@a.example/mcp",
                     "https://CANARY@a.example/mcp", "https://a.example/mcp?token=CANARY", "https://a.example/mcp#CANARY",
                     "https://a.example/mcp?", "https://a.example:99999/mcp", "https://a.exa\nmple/mcp", "https://a b/mcp",
                     "https://${HOST}/mcp", ""):
@@ -749,6 +779,22 @@ class RemoteInstall(Fixture):
         for url in (URL, "http://127.0.0.1:8765/mcp", "http://[::1]:8765", "HTTPS://Nas.home.arpa/mcp"):
             self.assertEqual(mcp_install.check_remote(f" {url} "), url)
 
+    def test_an_address_with_a_secret_in_its_path_is_refused(self):
+        """The path would stand in the client's file, and on the screen."""
+        self.clients(".cursor")
+        token = "gh" + "p_" + "A1b2" * 9
+        for place in (f"/{token}/mcp", f"/mcp/{token}", "/" + token.replace("_", "%5F") + "/mcp", "/s" + "k-" + "a1B2" * 6 + "/mcp",
+                      "/mcp;tok" + "en=" + "a1B2c3"):
+            url = f"https://h.example{place}"
+            with self.subTest(place[:6]):
+                for words in (["mcp", "--install", "cursor", "--url", url], ["connect", "--client", "cursor", "--url", url, "--dry-run"]):
+                    code, out, err = self.main(words)
+                    self.assertEqual((code, "--url must not hold a token" in err), (2, True), err)
+                    self.assertNotIn("1b2", (out + err).lower())
+        self.assertEqual(tree(self.base / "account"), {})
+        for url in ("https://token:8443/mcp", "https://my-secret:8443/a/mcp", "http://192.168.100.200:8765/v1/mcp"):  # names of hosts
+            self.assertEqual(mcp_install.check_remote(url), url)
+
     def test_the_preview_shows_the_address_and_the_variable_and_no_secret(self):
         for client, (_, entry) in self.ENTRIES.items():
             if entry:
@@ -758,7 +804,8 @@ class RemoteInstall(Fixture):
                 self.assertIn(URL, shown, client)
                 reference = entry.get("bearer_token_env_var") or entry["headers"]["Authorization"]
                 self.assertIn(json.dumps(reference), shown, client)
-        secrets = {"url": "https://sam:CANARY@a.example/mcp?key=CANARY", "headers": {"Authorization": "Bearer CANARY", "X": "${env:OK_NAME}"},
+        secrets = {"url": "https://sam:" + "CANARY@a.example/mcp?key=CANARY",
+                   "headers": {"Authorization": "Bearer CANARY", "X": "${env:OK_NAME}"},
                    "env": {"KEY": "CANARY", "REF": "$OTHER_NAME"}, "bearer_token_env_var": "ghp_" + "CANARY" * 6, "extra": "CANARY",
                    "http_headers": "CANARY", "httpUrl": 5}
         view = client_config.entry_view(json.dumps({"s": {"wayslate": secrets}}), "s", fmt="json")
