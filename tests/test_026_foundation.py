@@ -39,9 +39,11 @@ BOM = b"\xef\xbb\xbf"
 class Base(unittest.TestCase):
     def setUp(self):
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base),
+        # What Windows needs to find programs and a place for temporary files. Nothing about any client is passed on.
+        keep = ("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR")
+        self.env = {**{key: os.environ[key] for key in keep if key in os.environ}, "HOME": str(self.base), "USERPROFILE": str(self.base),
                     "WAYSLATE_HOME": str(self.base / "home"), "WAYSLATE_HUMAN": "sam", "GIT_CONFIG_GLOBAL": os.devnull,
-                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""), "PYTHONUTF8": "1"}
+                    "GIT_CONFIG_NOSYSTEM": "1", "PYTHONUTF8": "1"}
         self.enterContext(mock.patch.dict(os.environ, self.env, clear=True))
 
     def write(self, name, text):
@@ -101,7 +103,14 @@ ONLY_IN_THE_INDEX = {
     "the user again": "postgres" + "://postgres:postgres@localhost:5432/test", "a variable": "https" + "://sam:${TOKEN}@example.invalid",
     "an example": "https" + "://a:b@example.invalid",
 }
-HARMLESS = ("max_tokens=4096", "https://example.invalid:8443/a@b", "The bearer of good news", "asia" + "PacificSoutheast1",
+# A port, and an address of a person somewhere behind it. Each one was taken for a user name and a password.
+PORTS = ("http://localhost:8080?email=alice@example.com", "https://api.example.com:8443?user=me@example.com",
+         "https://example.com:443#sec@1", '{"url":"http://localhost:8080","email":"a@b.com"}',
+         '<a href="http://localhost:8080">alice@example.com</a>', "dev,http://localhost:8080,alice@example.com",
+         "[docs](http://localhost:8080),alice@example.com", "[http://localhost:8080];alice@example.com",
+         "`http://localhost:8080`,alice@example.com", "{'url':'http://localhost:8080','mail':'alice@example.com'}",
+         "https://example.com?next=mailto:alice@example.com", "https://example.com?at=12:3000&mail=alice@example.com")
+HARMLESS = (*PORTS, "max_tokens=4096", "https://example.invalid:8443/a@b", "The bearer of good news", "asia" + "PacificSoutheast1",
             "1766534400000", "550e8400-4111-1111-1111-111111111111", "+1 415 555 0100", "task-" + "a1" * 12)
 
 
@@ -114,6 +123,28 @@ class OneListOfSecrets(Base):
                     self.assertTrue(outputscan.builtin_hits(text), "a commit would publish it")
         for text in HARMLESS:
             self.assertEqual((secrets.has_secret(text), outputscan.builtin_hits(text)), (False, []), text)
+
+    def test_a_port_is_no_password_and_a_password_still_counts(self):
+        real = [scheme + rest for scheme, rest in (
+            ("postgres" + "://app:", "s3cr3t!@db.internal:5432/prod"), ("https" + "://user:", "token_123@api.example.com/v1"),
+            ("postgres" + "://user:", "hunter2@host/db"), ("https" + "://alice:", "secret123@example.com"),
+            ("http" + "://user:", "p!ss$word@127.0.0.1:8080"), ("https" + "://alice:", "12345678@example.com"))]
+        real += [f'{{"url":"{real[1]}"}}', f"<{real[1]}>", f"[x]({real[1]})", f"dev,{real[1]},alice@example.com"]
+        for text in (*PORTS, *real):
+            self.write("ws/notes.md", f"see {text}\n")
+            found = [bool(outputscan.builtin_hits(text)), secrets.has_secret(text), journal.excerpt(text, self.base) is None,
+                     [item["code"] for item in context_lint.check_secrets(self.base / "ws")]]
+            self.assertEqual(found, [True, True, True, ["CREDENTIAL_URI"]] if text in real else [False, False, False, []], text)
+
+    def test_a_long_value_counts_in_both(self):
+        for length in (7, 100, 399, 400, 405, 999, 1000, 1001, 5000):
+            for name, sign in (("**pass" + "word**: ", ""), ("**pass" + "word**: ", '"'), ("`pass" + "word`: ", ""),
+                               ("__api" + "_key__ = ", ""), ("pass" + "word=", "'"), ("client" + "_secret: ", "`")):
+                for value in ("a" * length + "1", "1" * length + "a", "a" * length + ".b1c2d3e4", "Ab-" * (length // 3) + "1."):
+                    text = name + sign + value + sign
+                    found = bool(outputscan.builtin_hits(text)), secrets.has_secret(text)
+                    if found[0] or length == 405 and value[-2:] == "a1":
+                        self.assertEqual(found, (True, True), (name, sign, length, value[-9:]))
 
     def test_placeholders_and_test_keys_stop_no_commit(self):
         for name, value in ONLY_IN_THE_INDEX.items():
@@ -171,12 +202,16 @@ class OneListOfSecrets(Base):
 
     def test_a_line_of_many_beginnings_is_read_in_time(self):
         started = time.monotonic()
-        for piece in ("-eyJaaaaaaaa", "postgres://", "https://a:", "Bearer ", "4111 ", "**password**: "):
-            self.assertIn(secrets.has_secret(piece * (60_000 // len(piece))), (True, False))
+        for piece in ("-eyJaaaaaaaa", "postgres://", "https://a:", "Bearer ", "4111 ", "**password**: ", "**password**:", "password=",
+                      "`password`:x.", "password:*", "password.a="):
+            for text in (piece * (60_000 // len(piece)), piece + "a" * 60_000, piece + "*" * 15_000 + "("):
+                self.assertIn(secrets.has_secret(text), (True, False))
+                self.assertIsInstance(outputscan.builtin_hits(text), list)
         self.assertLess(time.monotonic() - started, 20)  # it took minutes without the limits
 
     def test_no_source_file_holds_a_value(self):
-        for path in (Path(__file__), ROOT / "tools/secret_patterns.py", ROOT / "modules/knowledge/secrets.py"):
+        for path in (Path(__file__), ROOT / "tests/test_026_retrieval.py", ROOT / "tools/secret_patterns.py",
+                     ROOT / "modules/knowledge/secrets.py"):
             self.assertEqual(outputscan.builtin_hits(path.read_text(encoding="utf-8")), [], path.name)
 
 
@@ -198,6 +233,32 @@ class TextFiles(Base):
         for text in ("", "Text\n---\na: b\n---\n", "---\nnever closed: yes\n", "--- \n"):
             self.assertEqual(text_files.split_frontmatter(text), (None, 0), text)
         self.assertEqual(text_files.parse_frontmatter("---\n---\nBody\n"), {})
+
+    def test_lists_and_pairs_in_brackets(self):
+        for text, expected in {
+                "tags: [\n  a,\n  b\n]\nlast: c": {"tags": ["a", "b"], "last": "c"}, "tags: [a,\nb]": {"tags": ["a", "b"]},
+                "tags:\n  # why\n  [a, b]  # those": {"tags": ["a", "b"]}, "tags: [a, # why\n  b,\n]": {"tags": ["a", "b"]},
+                "related: [[Rose]]": {"related": ["Rose"]}, "tags:\n  - [a, b]\n  -\n    c\n  - #d": {"tags": ["a", "b", "c", "#d"]},
+                "{\"tags\": [\"a\", \"b:c\"], 'x': y}": {"tags": ["a", "b:c"], "x": "y"},
+                "{\n  \"tags\":[\n    \"a\"\n  ]\n}": {"tags": ["a"]}, "tags: #a #b": {"tags": "#a #b"},
+                "tags: [\"\\xF1\", \"\\u00f1\", \"\\U000000f1\", \"\\ud83c\\udf39\"]": {"tags": [*["\u00f1"] * 3, "\U0001f339"]}}.items():
+            found = text_files.read_frontmatter(f"---\n{text}\n---\nBody\n")
+            self.assertEqual((found.data, found.unread), (expected, frozenset()), text)
+
+    def test_what_could_not_be_read_is_said(self):
+        for text in ("tags: [a, b", "tags: &x [a]", "tags: *x", "tags: !!str a", "<<: {tags: [a]}", "tags:\n  &x\n  - a", "  tags: [a]", "tags",
+                     "tags:[a]", "- a", "? tags\n: a", "title: b\n  tags: [a]", "tags: b\ntags: a", 'tags: "b", "a"', 'tags: "a', "tags: 'a",
+                     "tags: [b], [a]", "tags: [b [a]]", "tags: [b\ntitle: c]", "tags:\n    - b\n  - a", "tags:\n- b\n a: c", "{tags: [a]",
+                     "{tags: [a]} b", "{? tags : [a]}", "{x: b\ntags: a}", "tags: {{x}}", 'tags: "\\q"', "tags: |x\n  a", "tags:\n  |\n  a",
+                     "x: |\n    b\n  tags: a", "tags: #b\n  [a]", "tags: " + "[" * 5000):
+            self.assertIn("", text_files.read_frontmatter(f"---\n{text}\n---\n").unread, text)
+        for text in ("---\ntags: a\n", "\n---\ntags: a\n---\n", " ---\ntags: a\n---\n", "--- # x\ntags: a\n---\n", "+++\ntags = ['a']\n+++\n"):
+            self.assertEqual(text_files.read_frontmatter(text), (None, 0, {""}), text)
+        for text, key in (("tags: {a: b}", "tags"), ("tags: [a: b]", "tags"), ("tags:\n  - a: b", "tags"), ("tags:\n  - - a", "tags"),
+                          ("tags:\n  a: b", "tags"), ("tags:\n  - |\n    a", "tags"), ("sam:\n  - name: b\n    role: c\ntags: [a]", "sam")):
+            self.assertEqual(text_files.read_frontmatter(f"---\n{text}\n---\n").unread, {key}, text)
+        for text in ("", "Text\n---\na: b\n---\n", "----\n", "# ---\n", "---\n---\n", self.NOTE.replace("nested:\n  inner: 1\n", "")):
+            self.assertEqual(text_files.read_frontmatter(text).unread, set(), text)
 
     def test_a_list_can_be_written_in_three_ways(self):
         for value in ("garden, notes", ["garden", "notes"], ["garden", "", "notes"]):
@@ -241,6 +302,7 @@ class CleanGit(Base):
         # `git commit FILE` prepares its own index and names it in this variable.
         (self.mine / "part.txt").write_text(WELL_KNOWN["GitHub ghr_"] + "\n", encoding="utf-8")
         own = {"GIT_INDEX_FILE": str(self.base / "next-index")}
+        self.enterContext(contextlib.chdir(self.mine))  # where Git runs its hooks
         self.git("read-tree", "HEAD", at=self.mine, env=own)
         self.git("add", "part.txt", at=self.mine, env=own)
         tree = self.git("write-tree", at=self.mine, env=own)
@@ -249,6 +311,39 @@ class CleanGit(Base):
             self.assertEqual(self.cli("rules", "scan-output", "--staged", "--repo", str(self.mine))[0], 1)
             self.assertEqual(receipts.intent(self.mine, "commit", [])[4], tree)
         self.assertNotEqual(receipts.intent(self.mine, "commit", [])[4], tree)
+
+
+    def test_the_index_of_a_hook_is_not_read_for_another_worktree(self):
+        linked = self.base / "linked"
+        self.git("worktree", "add", "-q", "-b", "side", str(linked), at=self.mine)
+        folders = {self.mine: self.mine / ".git", linked: self.mine / ".git" / "worktrees" / "linked"}
+        for here, there in ((self.mine, linked), (linked, self.mine)):
+            (there / "new.txt").write_text(WELL_KNOWN["GitHub ghr_"] + "\n", encoding="utf-8")
+            self.git("add", ".", at=there)
+            index = str(folders[here] / "index")
+            # A hook of the main worktree gets a relative path and no GIT_DIR. One of a linked worktree gets both, in full.
+            hooks_of = [{"GIT_DIR": str(folders[here]), "GIT_INDEX_FILE": index}]
+            hooks_of += [{"GIT_INDEX_FILE": index}, {"GIT_INDEX_FILE": ".git/index"}] if here == self.mine else []
+            for exported in hooks_of:
+                with contextlib.chdir(here), mock.patch.dict(os.environ, exported):
+                    self.assertEqual(self.cli("rules", "scan-output", "--staged")[0], 0, exported)
+                    code, _, err = self.cli("rules", "scan-output", "--staged", "--repo", str(there))
+                    self.assertEqual((code, "new.txt:1" in err), (1, True), (exported, err))
+                    self.assertEqual(receipts.intent(there, "commit", [])[4], self.git("write-tree", at=there, env={
+                        "GIT_DIR": str(folders[there]), "GIT_INDEX_FILE": str(folders[there] / "index")}))
+            self.git("reset", "-q", "--hard", at=there)
+
+    def test_a_bare_repository_with_a_work_tree_elsewhere(self):
+        bare, account = self.base / "dot.git", self.base / "account"
+        account.mkdir()
+        self.git("init", "-q", "--bare", str(bare), at=self.base)
+        (account / "rc.txt").write_text(WELL_KNOWN["GitHub ghr_"] + "\n", encoding="utf-8")
+        exported = {"GIT_DIR": str(bare), "GIT_WORK_TREE": str(account)}
+        self.git("add", "rc.txt", at=account, env=exported)
+        with contextlib.chdir(account), mock.patch.dict(os.environ, {**exported, "GIT_INDEX_FILE": str(bare / "index")}):
+            self.assertEqual(self.cli("rules", "scan-output", "--staged")[0], 2)  # it says so, and never passes as clean
+            code, _, err = self.cli("rules", "scan-output", "--staged", "--repo", str(bare))
+        self.assertEqual((code, "rc.txt:1" in err), (1, True), err)
 
 
 class OneTableOfClients(Base):

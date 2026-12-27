@@ -11,11 +11,12 @@ from datetime import datetime
 from pathlib import Path
 
 from . import index, learn
-from .common import (atomic_write, companion_context_root, companion_for, home, positive_int, require_home,
-                     require_working_companion, workspace_profile)
+from .common import (atomic_write, companion_code_folders, companion_context_root, companion_for, home, positive_int,
+                     require_home, require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, citation_problem, current, declared_sources, pack, projection, short_citation
 from modules.knowledge.embeddings import CachedEmbeddings
+from modules.knowledge.relations import fold
 from modules.knowledge.store import WORD_TABLES, database, word_tables
 
 
@@ -52,6 +53,23 @@ def scoped_roots(context, configured, shared=False):
     """
     folders = {context, *(path.resolve() for path in declared_sources(context))}
     return [root.name for root in configured if root.path in folders and (not shared or root.visibility == "shared")]
+
+
+def _project_key(name):
+    return re.sub(r"[\W_]+", "-", fold(name)).strip("-")
+
+
+def handoff_projects(context, configured):
+    """The folder names below `handoffs/` that belong to a companion context: its root, its own folder and its code folders."""
+    names = {context.name, re.sub(r"-context$", "", context.name, flags=re.IGNORECASE), *(folder.name for folder in companion_code_folders(context)),
+             *(root.name for root in configured if root.path == context)}
+    return {_project_key(name) for name in names} - {""}
+
+
+def _foreign_handoff(path, projects):
+    """Whether a file of the home is a handoff of another project, or of none that is known."""
+    first, _, rest = path.partition("/")
+    return first == "handoffs" and not ("/" in rest and _project_key(rest.partition("/")[0]) in projects)
 
 
 def register(commands):
@@ -160,7 +178,14 @@ def run(args):
                 raise ValueError("companion not indexed; rerun wayslate start")
             db.execute("CREATE TEMP TABLE scope(repo TEXT)")
             db.executemany("INSERT INTO scope VALUES (?)", ((name,) for name in ("home", *scoped)))
-            db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope")
+            # The home also keeps the handoffs of every other project, and those stay out of this one.
+            projects = handoff_projects(scoped_context, configured)
+            db.execute("CREATE TEMP TABLE elsewhere(path TEXT PRIMARY KEY)")
+            db.executemany("INSERT INTO elsewhere VALUES (?)", [
+                (path,) for path, in db.execute("SELECT DISTINCT path FROM main.chunks WHERE repo='home'").fetchall()
+                if _foreign_handoff(path, projects)])
+            db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope "
+                       "AND NOT (repo='home' AND path IN elsewhere)")
             for table in word_tables(db) if not args.check else ():
                 db.execute(f"CREATE VIRTUAL TABLE temp.{table} USING fts5(text{WORD_TABLES[table]})")
                 db.execute(f"INSERT INTO temp.{table}(rowid,text) SELECT id,text FROM chunks")
@@ -227,8 +252,8 @@ def run(args):
     if embedder and embedder.failed:
         print("warning: embedding endpoint did not answer; used word search only", file=sys.stderr)
     if embedder and embedder.partial:
-        print("warning: embedding deadline reached; ranked cached passages only (run wayslate index embed to pre-warm)",
-              file=sys.stderr)
+        print("warning: embedding incomplete (deadline or endpoint error); ranked cached passages only "
+              "(run wayslate index embed to pre-warm)", file=sys.stderr)
     if stale and args.json:
         print(STALE, file=sys.stderr)
     if args.json:

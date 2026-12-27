@@ -41,13 +41,17 @@ PRIVATE_KEY = r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"
 # ---- Addresses that carry a password ----
 
 _DATABASES = r"(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|oracle|mssql)(?:\+[a-z0-9]+)?"
-ANY_CREDENTIAL_URI = rf"(?i:(?:https?://[^\s/:@]+|{_DATABASES}://[^\s/:@]*):[^\s/@]+@)"
+# A user name and a password end where the host part of an address ends, and at the signs that close an address in JSON, HTML,
+# Markdown or a table. So the port in `http://localhost:8080?mail=sam@example.invalid` is no password.
+_END = r"""\s/@?#"'`<>)\],;"""
+USER, PASSWORD = f"[^:{_END}]", f"[^{_END}]"
+ANY_CREDENTIAL_URI = rf"(?i:(?:https?://{USER}+|{_DATABASES}://{USER}*):{PASSWORD}+@)"
 # The same address without the ones that only show where a password goes: `a:b`, a variable, a word such as `password`, or
 # the user name again, as in the `postgres:postgres` of a test database.
 CREDENTIAL_URI = (
-    rf"(?i:(?:https?://(?=[^\s/:@])|{_DATABASES}://)(?P<user>[^\s/:@]*):"
+    rf"(?i:(?:https?://(?={USER})|{_DATABASES}://)(?P<user>{USER}*):"
     r"(?![$<{%*\[]|(?:pass(?:word|wd)?|pwd|secret|token|changeme|example|redacted|x+|your[\w-]*|(?P=user))@)"
-    r"(?P<password>[^\s/@]{4,})@)")
+    rf"(?P<password>{PASSWORD}{{4,}})@)")
 
 # ---- A value next to its name ----
 
@@ -57,12 +61,14 @@ _CHUNK = "[A-Za-z0-9!@#%^&+/=_~-]"
 # `password = settings1.value` and `password: ask the owner` pass. A quoted value can hold dots. Without quotes, a dot at the
 # end closes a sentence. Another one goes on when a digit follows it, or when the parts on both sides hold a digit. There, a
 # part of 4 or 5 characters counts only next to a capital letter or a sign, because `s3.key1` is how code names an attribute.
+# The letter and the digit have to come soon, because a line of many names would take minutes without that limit.
+_SOON = r"""[^\s"'`]{0,1000}"""
 LITERAL_VALUE = (
     rf"""(?i:{START}(?:{NAMES})[*_"'`]{{0,3}}[ \t]*[=:][*_ \t]*"""
-    r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
-    rf"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=(?:{_CHUNK}|\.(?={_CHUNK})){{8,}})"""
+    rf"""(?:(?P<q>["'`])(?={_SOON}[A-Za-z])(?={_SOON}\d)([A-Za-z0-9.!@#%^&+/=_~-]{{8,}})(?P=q)"""
+    rf"""|(?={_SOON}[A-Za-z])(?={_SOON}\d)(?=(?:{_CHUNK}|\.(?={_CHUNK})){{8,}})"""
     rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+"""
-    rf"""|(?=[^\s"'`]*(?-i:[A-Z!@#%^&+/=~-]))(?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{4,}})+"""
+    rf"""|(?={_SOON}(?-i:[A-Z!@#%^&+/=~-]))(?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{4,}})+"""
     rf"""|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
     r"""(?!\w|\.\w|[(\[{])))""")
 # For a private note, where a text that is left out costs nothing: whatever the value looks like, also in a sentence.

@@ -34,7 +34,7 @@ Wayslate takes identity from the OS login running the CLI (session display names
 
 Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, `proposals/` and `candidates/` folders and a root `PROPOSALS.md` in projects, and every `*.patch` file. A project's own `decisions/` folder stays searchable.
 
-`exclude_tags` leaves out each note whose frontmatter has one of these tags. `private` also covers `private/diary`, and a `#private` in the text of a note does not count. A server that runs with `--shared-only` does not read such a file directly either. After you change the list, run `wayslate index update`. Wayslate `0.25.0` and older ignore this key and show those notes, so upgrade every copy that uses the same home first.
+`exclude_tags` leaves out each note whose frontmatter has one of these tags. `private` also covers `private/diary`, and a `#private` in the text of a note does not count. A server that runs with `--shared-only` does not read such a file directly either. A note whose frontmatter cannot be read in full, for example without its closing `---`, stays out too, and the command names it. After you change the list, run `wayslate index update`. Wayslate `0.25.0` and older ignore this key and show those notes, so upgrade every copy that uses the same home first.
 
 ## 2. Build, query, and check answers
 
@@ -93,11 +93,11 @@ The step to `0.26.0` rebuilds the index once, by itself, with your next question
 
 Wayslate reads the links that Obsidian and other note apps write. When a passage matches, the notes it links to come along.
 
-- **By name:** `[[Suppliers]]` finds the note with that file name in any folder, `[[garden/Suppliers]]` the one at the end of that path, and `[[Suppliers#Seeds]]` the passage below that heading. Letter case does not matter.
+- **By name:** `[[Suppliers]]` finds the note with that file name in any folder, `[[garden/Suppliers]]` the one at the end of that path, `[[../garden/Suppliers]]` the one at that path from the folder of your note, and `[[Suppliers#Seeds]]` the passage below that heading. Letter case does not matter.
 - **By alias:** `aliases: [Spring plan]` in the frontmatter makes `[[Spring plan]]` lead to that note.
 - **Backlinks:** up to two notes that link to a hit come along, marked `BACKLINK`, when the budget has room.
 - **Only inside one root, and only when it is clear.** When two notes fit, Wayslate follows neither. For another root write `manual:guide.md`.
-- **From a companion folder:** a question also covers each folder that `[[sources]]` in its `CONTEXT.toml` names, once you registered that folder as a root.
+- **From a companion folder:** a question also covers each folder that `[[sources]]` in its `CONTEXT.toml` names, once you registered that folder as a root. Of your handoffs, it sees only those of that project.
 
 [Set up an Obsidian vault](storage-local.md#search-an-obsidian-vault) in three steps.
 

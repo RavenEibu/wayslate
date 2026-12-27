@@ -15,10 +15,10 @@ from pathlib import Path
 
 try:
     from tools.synthetic_answer_citation_gate import MAX_BYTES, _read
-    from tools.text_files import BOM, as_list, parse_frontmatter, read_utf8_bom_safe
+    from tools.text_files import BOM, as_list, read_frontmatter, read_utf8_bom_safe
 except ModuleNotFoundError:
     from synthetic_answer_citation_gate import MAX_BYTES, _read
-    from text_files import BOM, as_list, parse_frontmatter, read_utf8_bom_safe
+    from text_files import BOM, as_list, read_frontmatter, read_utf8_bom_safe
 
 from .embeddings import EMBED_CHARS, text_key
 from .relations import extract, fold, rebuild_edges
@@ -95,17 +95,20 @@ class Root:
     def omits(self, path):
         return self._matches(path, self.exclude)
 
-    def withholds(self, meta):
-        """Whether the frontmatter carries a tag that the owner left out. `private` also covers `private/diary`."""
-        return any(kind == "tag" and (value == tag or value.startswith(tag + "/"))
-                   for kind, value in meta for tag in self.exclude_tags)
+    def withholds(self, meta, complete):
+        """Whether the frontmatter carries a tag that the owner left out. `private` also covers `private/diary`.
+
+        Without ``complete``, a tag may be hidden in what could not be read, so the note stays out as well.
+        """
+        return bool(self.exclude_tags) and (not complete or any(
+            kind == "tag" and (value == tag or value.startswith(tag + "/")) for kind, value in meta for tag in self.exclude_tags))
 
     def withholds_file(self, file):
         """The same for a file that is read directly. What cannot be read cannot be cleared either."""
         if not self.exclude_tags:
             return False
         try:
-            return self.withholds(file_meta(read_utf8_bom_safe(file)))
+            return self.withholds(*file_meta(read_utf8_bom_safe(file)))
         except (OSError, ValueError):
             return True
 
@@ -124,16 +127,22 @@ def tag_name(text):
 
 
 def file_meta(text):
-    """The aliases and tags in the frontmatter of a note, as a set of (kind, value) for lookups in any letter case."""
+    """The aliases and tags in the frontmatter of a note, as a set of (kind, value) for lookups in any letter case.
+
+    The second value says whether these are all of its tags. It is False when a part could not be read.
+    """
+    data, _, unread = read_frontmatter(text)
     found = set()
-    for key, value in (parse_frontmatter(text) or {}).items():
+    for key, value in (data or {}).items():
         kind = _META.get(fold(key))
         if kind == "alias":
             found.update((kind, fold(alias)) for alias in as_list(value))
         elif kind == "tag":
             # `tags: garden roses` is two tags. A list says itself where each one ends.
-            found.update((kind, tag_name(tag)) for tag in [*as_list(value), *(value.split() if isinstance(value, str) else ())])
-    return {(kind, value) for kind, value in found if value and not has_secret(value)}
+            words = re.split(r"[\s,]+", value) if isinstance(value, str) else ()
+            found.update((kind, tag_name(tag)) for tag in [*as_list(value), *words])
+    complete = "" not in unread and not any(_META.get(fold(key)) == "tag" for key in unread)
+    return {(kind, value) for kind, value in found if value and not has_secret(value)}, complete
 
 
 def home_root(home, owner=""):
@@ -614,7 +623,8 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
     """Apply every difference in one transaction. ``names`` limits the comparison to those roots.
 
     The result counts ``withheld`` passages, left out because they look like secrets, and ``unread`` files,
-    which are indexed or were before this rebuild but cannot be inspected now.
+    which are indexed or were before this rebuild but cannot be inspected now. ``unclear_files`` names those that stay out
+    because the root excludes tags and their frontmatter could not be read.
     """
     # A spilled page cache would lock readers out for the whole build instead of the final commit.
     db.execute("PRAGMA cache_spill=OFF")
@@ -658,6 +668,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             root = next(root for root in by_depth if absolute.is_relative_to(root.path))
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
     changed = removed = withheld = unread = 0
+    unclear = []
     relink = reset
     whole = all(available(root) for root in sources)
     for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
@@ -728,8 +739,10 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                 relink = True
                 if lines:
                     lines[0] = lines[0].removeprefix(BOM)  # it would hide the first heading and the frontmatter
-                meta = file_meta("".join(lines))
-                if root.withholds(meta):
+                meta, complete = file_meta("".join(lines))
+                if root.withholds(meta, complete):
+                    if not complete:
+                        unclear.append(f"{root.name}:{path}")
                     lines, meta = [], ()  # its row in `files` still says that it was compared
                 db.executemany("INSERT INTO file_meta VALUES(?,?,?,?)", ((*key, *item) for item in sorted(meta)))
                 kind = evidence(path, root.name == "home")
@@ -761,4 +774,4 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
         db.execute("DELETE FROM settings")
         db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
     return {"backend": backend, "updated_files": changed, "removed_files": removed,
-            "withheld_passages": withheld, "unread_files": unread}
+            "withheld_passages": withheld, "unread_files": unread, "unclear_files": unclear}

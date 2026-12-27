@@ -743,7 +743,7 @@ def check_secrets(root: Path) -> list[dict[str, str]]:
     assignment = re.compile(
         r"(?i)\b(password|passwd|token|api[_-]?key|secret)\b\s*[:=]\s*[\"']?([^\s\"']{6,})"
     )
-    uri = re.compile(r"(?i)\b(?:https?|mysql|postgres(?:ql)?|oracle)://[^\s/:@]+:[^\s/@]+@")
+    uri = re.compile(rf"(?i)\b(?:https?|mysql|postgres(?:ql)?|oracle)://{secret_patterns.USER}+:{secret_patterns.PASSWORD}+@")
     # Well-known shapes only. The search index and the outgoing scan, which read the same list, also look for literal values.
     shapes = [secret_patterns.refused()[kind] for kind in ("secret-token", "credential-uri")]
     placeholders = {"<secret>", "<password>", "<token>", "changeme", "example", "redacted", "***"}

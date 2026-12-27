@@ -42,7 +42,7 @@ def intent(root, operation, files, refs=b""):
             paths.append(target.as_posix())
         scope = sorted(set(paths))
     elif operation == "commit":
-        scope = git(root, "write-tree", env=staged_git_env()).decode().strip()
+        scope = git(root, "write-tree", env=staged_git_env(root)).decode().strip()
     elif operation in ("push", "merge-request") and refs.strip():
         scope = hashlib.sha256(refs).hexdigest()
     else:

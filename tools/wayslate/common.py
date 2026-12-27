@@ -41,15 +41,26 @@ def clean_git_env():
     return {key: value for key, value in os.environ.items() if key.upper() not in GIT_LOCATION_VARS}
 
 
-def staged_git_env():
-    """clean_git_env() for a hook that reads what is being committed.
+def _git_dir(*location, env=None):
+    """The Git folder of one worktree, or None. Each linked worktree has its own."""
+    found = subprocess.run(["git", *location, "rev-parse", "--absolute-git-dir"], capture_output=True,
+                           stdin=subprocess.DEVNULL, env=env)
+    return None if found.returncode else Path(os.fsdecode(found.stdout.rstrip(b"\r\n"))).resolve()
+
+
+def staged_git_env(root):
+    """clean_git_env() for a hook that reads what is being committed in `root`.
 
     `git commit FILE` and `git commit -a` prepare that in an index of their own, which only GIT_INDEX_FILE names. Without
-    it, a check would read the usual index and approve something else than what is committed.
+    it, a check would read the usual index and approve something else than what is committed. That index belongs to one
+    worktree. For any other, also one of the same repository, it would hide what is staged there.
     """
     env = clean_git_env()
-    if os.environ.get("GIT_INDEX_FILE"):
-        env["GIT_INDEX_FILE"] = os.environ["GIT_INDEX_FILE"]
+    index = os.environ.get("GIT_INDEX_FILE")
+    if index:
+        asked = _git_dir("-C", str(root), env=env)
+        if asked and asked in (_git_dir(), Path(index).resolve().parent):
+            env["GIT_INDEX_FILE"] = index
     return env
 
 
@@ -706,6 +717,12 @@ def event_folder(event: dict, base: str | Path = "") -> Path | None:
         return None
     folder = Path(os.path.abspath(Path(base, named)))
     return next((place for place in (folder, *folder.parents) if place.is_dir()), folder)
+
+
+def companion_code_folders(context: Path) -> list[Path]:
+    """The code folders that are registered for this companion context."""
+    return [Path(code) for code, value in _companions(home() / ".wayslate-state/companions.toml").items()
+            if Path(value).is_absolute() and Path(value).resolve() == context]
 
 
 def companion_context_root(directory: Path) -> Path | None:

@@ -53,12 +53,14 @@ exclude_tags = ["private", "draft"]
 - Only `tags` or `tag` in the frontmatter count. A `#private` in the text of a note does not.
 - `private` also covers `private/diary`. Letter case and a `#` in front make no difference.
 - A server that runs with `--shared-only` does not read such a file directly either.
+- The frontmatter is the part between two `---` lines at the top. Lists can stand on one line or on several, with or without brackets, and the whole part can be written like JSON.
+- When Wayslate cannot read all of it, a tag may be hidden there, so the note stays out as well. That covers a missing `---`, `]` or quote, a key that comes twice, an indented key, `&names` and `*names`, and `+++` instead of `---`. `ask` and `index update` name such notes, except in a `--shared` answer. A root without `exclude_tags` keeps them.
 - After you change the list, run `wayslate index update`. Until then, `ask` stops and names that command.
 - Wayslate `0.25.0` and older do not know this key. If one of them uses the same home, it puts these notes back into the index and shows them. Upgrade every copy first, and restart the servers that are still open.
 
 ### Search from a companion folder
 
-In a code repository with a `<project>-context` folder, or inside that folder, `ask` searches your home, the context folder and every folder that its `[[sources]]` name, as long as you registered that folder as a root too. A source alone makes nothing searchable. That is how one question covers the context and, for example, [an Obsidian vault](../site/docs/storage-local.md#search-an-obsidian-vault).
+In a code repository with a `<project>-context` folder, or inside that folder, `ask` searches your home, the context folder and every folder that its `[[sources]]` name, as long as you registered that folder as a root too. A source alone makes nothing searchable. Of the handoffs in your home, it searches only `handoffs/<project>/`, where the project is the name of the root, of the context folder with or without `-context`, or of a code folder registered for it. That is how one question covers the context and, for example, [an Obsidian vault](../site/docs/storage-local.md#search-an-obsidian-vault).
 
 ## Source selection and updates
 
@@ -108,13 +110,15 @@ Wayslate reads the links that Obsidian and other note apps write, inside one roo
 |---|---|
 | `[[Suppliers]]`, `![[Suppliers]]` | The note with that file name, in any folder |
 | `[[garden/Suppliers]]` | The note at the end of that path |
+| `[[../garden/Suppliers]]`, `[[./Suppliers]]` | The note at that path, from the folder of the note that you write in |
 | `[[Suppliers#Seeds]]` | The passage below that heading |
 | `[[Suppliers\|our shops]]` | The same note. The text behind the bar is only shown |
 | `[[Spring plan]]`, with `aliases: [Spring plan]` in a note | The note with that alias |
 
 - Letter case does not matter. The path goes first, then the file name, then the alias.
 - When two notes fit, Wayslate follows neither. A wrong link would bring wrong evidence.
-- A link never leaves its root. For a file in another root write `manual:guide.md`, and for a skill `skill:diagnose`, as before.
+- A link never leaves its root. For a file in another root write `manual:guide.md`, and for a skill `[skill:diagnose]`, as before.
+- A path with `../` that climbs out of the root is no link, and it hides the passage like any other relative path that leaves its root.
 - Up to two notes that link to a hit come along as well, marked `BACKLINK from [...]`. They enter last and only when the budget has room, and one that does not fit is not listed as omitted.
 - A target in a folder that the reader may not see hides the passage, as with any other reference.
 
@@ -158,7 +162,7 @@ model = "nomic-embed-text"
 
 `WAYSLATE_EMBED_URL`, `WAYSLATE_EMBED_MODEL`, `WAYSLATE_EMBED_API_KEY_ENV`, `WAYSLATE_EMBED_TIMEOUT` and `WAYSLATE_EMBED_MAX_UNCACHED` win over the file. `WAYSLATE_EMBED_API_KEY` still holds a key directly. A key written into the file (`api_key`), an unknown name or a wrong type stops `ask` with an error that never repeats the value, and `wayslate doctor --home` reports it as `HOME_EMBEDDINGS_INVALID`.
 
-**What is ranked.** Every passage that has a vector and that the question may show, with no limit on their number. Vectors are kept in the index by content, so an edited passage only needs a new one. A question also embeds up to `max_uncached` passages that have none yet, those that match its words first. When the time is up, `ask` ranks what it has and says so. When the endpoint does not answer at all, word search answers alone and a warning says so.
+**What is ranked.** Every passage that has a vector and that the question may show, with no limit on their number. Vectors are kept in the index by content, so an edited passage only needs a new one. A question also embeds up to `max_uncached` passages that have none yet, those that match its words first. When the time is up or the endpoint fails on the way, `ask` ranks what it has and says so. When the endpoint does not answer at all, word search answers alone and a warning says so.
 
 **Prepare every passage at once.** This makes the first questions complete:
 

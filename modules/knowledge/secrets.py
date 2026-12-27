@@ -23,7 +23,8 @@ SECRET = re.compile(
     # Between Markdown marks, as in `**Password**: value`, a name is often a heading. There the value needs a digit.
     r"|" + _START + rf"""(?:{shapes.NAMES})[*_"'`]{{0,3}}[ \t]*[:=][*_ \t]*["'`]?(?=[^\s"'`]{{0,400}}\d)[^\s"'`]{{8,}}"""
     r"|BEGIN (?:[A-Z0-9-]+ )*PRIVATE KEY"
-    rf"|(?-i:{shapes.TOKENS})|{shapes.ANY_CREDENTIAL_URI}"
+    # What the outgoing scan refuses, word for word, so that a long value cannot pass here and stop a commit there.
+    rf"|(?-i:{shapes.TOKENS})|(?-i:{shapes.LITERAL_VALUE})|{shapes.ANY_CREDENTIAL_URI}"
     # Shorter tokens, test keys and placeholders, in any case. The limits keep a line of many beginnings from taking minutes.
     r"|" + _START + r"(?:"
     r"(?:glpat|glrt|gldt|ghp|gho|ghs|ghu|github_pat|xox[abp])[-_][A-Za-z0-9_.-]{12,}"

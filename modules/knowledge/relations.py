@@ -41,10 +41,24 @@ def split_wikilink(raw):
     return target.strip(), heading.strip()
 
 
-def parse_wikilink(raw):
-    """Return (target, heading or None), or None for what names no note below the same root."""
+def relative_wikilink(target):
+    """Whether a target is a path from the folder of its own note, such as `../garden/Rose` or `./Rose`."""
+    return target.startswith("./") or ".." in target.split("/")
+
+
+def _from_folder(folder, target):
+    return posixpath.normpath(posixpath.join(folder, target))
+
+
+def parse_wikilink(raw, folder=""):
+    """Return (target, heading or None), or None for what names no note below the same root.
+
+    `folder` is the one of the note with the link. A path that climbs out of the root from there names nothing.
+    """
     target, heading = split_wikilink(raw)
-    if not target or "://" in target or target.startswith("/") or ".." in target.split("/"):
+    if not target or "://" in target or target.startswith("/"):
+        return None
+    if relative_wikilink(target) and _from_folder(folder, target).split("/")[0] == "..":
         return None
     return target, heading or None
 
@@ -119,16 +133,23 @@ class Notes:
                 self.aliases[repo, alias].add(path)
         self.leads = {}
 
-    def files(self, repo, target):
-        """By path, then by the end of the path (for a bare name that is the file name), then by alias."""
+    def files(self, repo, target, folder=""):
+        """By path, then by the end of the path (for a bare name that is the file name), then by alias.
+
+        `../garden/Rose` counts only as the path from `folder`, that of the note with the link.
+        """
+        if relative_wikilink(target):
+            found = self.exact.get((repo, _note(_from_folder(folder, target))), ())
+            if found or ".." in target.split("/"):
+                return found
         note = _note(target)
         return (self.exact.get((repo, note))
                 or {path for path in self.named.get((repo, note.rpartition("/")[2]), ()) if f"/{_note(path)}".endswith(f"/{note}")}
                 or self.aliases.get((repo, fold(target)), ()))
 
-    def chunk(self, repo, raw):
-        parsed = parse_wikilink(raw)
-        files = self.files(repo, parsed[0]) if parsed else ()
+    def chunk(self, repo, raw, folder=""):
+        parsed = parse_wikilink(raw, folder)
+        files = self.files(repo, parsed[0], folder) if parsed else ()
         if len(files) != 1:
             return None
         key = repo, next(iter(files))
@@ -174,7 +195,7 @@ def rebuild_edges(db, names=()):
             "SELECT repo,path,src,kind,raw FROM refs JOIN chunks ON chunks.id=refs.src"):
         line = end_line = revision = None
         if kind == "wikilink":
-            dst = notes.chunk(repo, raw)
+            dst = notes.chunk(repo, raw, posixpath.dirname(path))
             if dst not in (None, src):
                 edges.add((src, dst))
             continue

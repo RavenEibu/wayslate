@@ -76,7 +76,7 @@ _NAMES = ("--name-only", "--diff-filter=d", "-z")  # the name of a deleted file 
 
 def _git(args, root):
     """Read the repository in `root`, whichever one the hook that calls this belongs to."""
-    env = staged_git_env() if "--cached" in args else clean_git_env()
+    env = staged_git_env(root) if "--cached" in args else clean_git_env()
     result = subprocess.run(["git", "-C", str(root), "--no-optional-locks", *args], capture_output=True, env=env)
     if result.returncode:  # an empty answer would pass for a clean one
         raise ValueError("Git could not read the changes. Check --repo and the revisions of --range")

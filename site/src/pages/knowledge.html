@@ -18,7 +18,7 @@ exclude_tags = ["private", "draft"]</code></pre>
       </div>
       <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>rules/core.md</code>, <code>rules/user.md</code>, <code>skills/</code>, <code>learning/applied/</code>, <code>handoffs/</code> and <code>library.md</code> under <code>$WAYSLATE_HOME</code>. It is private, so none of it appears in a <code>--shared</code> answer. Rules appear as <code>standing rule</code> evidence and lead the pack when they match the question.</p>
       <p>Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, <code>proposals/</code> and <code>candidates/</code> folders and a root <code>PROPOSALS.md</code> in projects, and every <code>*.patch</code> file. A project's own <code>decisions/</code> folder stays searchable.</p>
-      <p><code>exclude_tags</code> leaves out each note whose frontmatter has one of these tags. <code>private</code> also covers <code>private/diary</code>, and a <code>#private</code> in the text of a note does not count. A server that runs with <code>--shared-only</code> does not read such a file directly either. After you change the list, run <code>wayslate index update</code>. Wayslate <code>0.25.0</code> and older ignore this key and show those notes, so upgrade every copy that uses the same home first.</p>
+      <p><code>exclude_tags</code> leaves out each note whose frontmatter has one of these tags. <code>private</code> also covers <code>private/diary</code>, and a <code>#private</code> in the text of a note does not count. A server that runs with <code>--shared-only</code> does not read such a file directly either. A note whose frontmatter cannot be read in full, for example without its closing <code>---</code>, stays out too, and the command names it. After you change the list, run <code>wayslate index update</code>. Wayslate <code>0.25.0</code> and older ignore this key and show those notes, so upgrade every copy that uses the same home first.</p>
 
       <h2 data-slug="2-build-query-and-check-answers">2. Build, query, and check answers</h2>
       <div class="code-block" data-shell>
@@ -73,11 +73,11 @@ wayslate index stats</code></pre>
       <h2 data-slug="links-aliases-and-tags">Links, aliases and tags of your notes</h2>
       <p>Wayslate reads the links that Obsidian and other note apps write. When a passage matches, the notes it links to come along.</p>
       <ul>
-        <li><strong>By name:</strong> <code>[[Suppliers]]</code> finds the note with that file name in any folder, <code>[[garden/Suppliers]]</code> the one at the end of that path, and <code>[[Suppliers#Seeds]]</code> the passage below that heading. Letter case does not matter.</li>
+        <li><strong>By name:</strong> <code>[[Suppliers]]</code> finds the note with that file name in any folder, <code>[[garden/Suppliers]]</code> the one at the end of that path, <code>[[../garden/Suppliers]]</code> the one at that path from the folder of your note, and <code>[[Suppliers#Seeds]]</code> the passage below that heading. Letter case does not matter.</li>
         <li><strong>By alias:</strong> <code>aliases: [Spring plan]</code> in the frontmatter makes <code>[[Spring plan]]</code> lead to that note.</li>
         <li><strong>Backlinks:</strong> up to two notes that link to a hit come along, marked <code>BACKLINK</code>, when the budget has room.</li>
         <li><strong>Only inside one root, and only when it is clear.</strong> When two notes fit, Wayslate follows neither. For another root write <code>manual:guide.md</code>.</li>
-        <li><strong>From a companion folder:</strong> a question also covers each folder that <code>[[sources]]</code> in its <code>CONTEXT.toml</code> names, once you registered that folder as a root.</li>
+        <li><strong>From a companion folder:</strong> a question also covers each folder that <code>[[sources]]</code> in its <code>CONTEXT.toml</code> names, once you registered that folder as a root. Of your handoffs, it sees only those of that project.</li>
       </ul>
       <p><a href="#storage-local/search-an-obsidian-vault">Set up an Obsidian vault</a> in three steps.</p>
 

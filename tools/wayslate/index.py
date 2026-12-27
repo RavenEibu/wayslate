@@ -68,11 +68,16 @@ def embedder_from_config():
 
 
 def announce(result):
-    """Say how many passages were left out as possible secrets. Never what they contain or where they are."""
+    """Say how many passages were left out as possible secrets, never what they contain or where they are, and which notes
+    were left out because nobody can tell their tags."""
     count = result["withheld_passages"]
     if count:
         print(f"knowledge: {count} {'passage looks' if count == 1 else 'passages look'} like a secret and "
               f"{'was' if count == 1 else 'were'} not indexed", file=sys.stderr)
+    if unclear := result["unclear_files"]:
+        more = f" and {len(unclear) - 3} more" if len(unclear) > 3 else ""
+        print(f"knowledge: not indexed, because exclude_tags is set and the frontmatter could not be read in full: "
+              f"{', '.join(unclear[:3])}{more}", file=sys.stderr)
 
 
 def warn_unavailable(configured):

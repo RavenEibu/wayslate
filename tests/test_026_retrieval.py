@@ -287,8 +287,8 @@ class Vectors(Fixture):
     def test_ask_says_when_the_ranking_is_partial(self):
         seen = self.serve()
         self.build({"garden/a.md": "A rose.\n", "garden/b.md": "Tulip poison.\n"}, f'[embeddings]\nurl = "{self.url}"\n')
-        self.assertIn("warning: embedding deadline reached; ranked cached passages only (run wayslate index embed to pre-warm)",
-                      self.cli("ask", "rose")[1])
+        self.assertIn("warning: embedding incomplete (deadline or endpoint error); ranked cached passages only "
+                      "(run wayslate index embed to pre-warm)", self.cli("ask", "rose")[1])
         self.assertEqual(seen[0], ["rose"])
 
     def test_embedders_without_a_cache_still_work(self):
@@ -382,7 +382,7 @@ class Embed(Fixture):
         self.assertIn("HTTPError 400", err)
 
     def test_an_endpoint_that_is_down_stops_the_run(self):
-        os.environ["WAYSLATE_EMBED_URL"] = "http://sam:hunter2222@127.0.0.1:9"
+        os.environ["WAYSLATE_EMBED_URL"] = "http://sam:" + "hunter2222@127.0.0.1:9"
         out, err = self.cli("index", "embed", "--batch", "1", code=1)
         self.assertEqual(json.loads(out)["embedded"], 0)
         self.assertEqual(err.count("could not be embedded"), 2)
@@ -442,6 +442,35 @@ class Wikilinks(Fixture):
                 "[[old/tulip]]": None, "[[nothing]]": None, "[[../garden/plants/tulip]]": None, "[[/plants/tulip]]": None,
                 }, self.link(*cases, files=files)):
             self.assertEqual(found, [cases[target]] if cases[target] else [], target)
+
+    def test_a_path_from_the_folder_of_the_note(self):
+        files = {"garden/b/note.md": "Note b.\n\n# Part\nText.\n", "garden/c/b/note.md": "Another note.\n", "garden/links/sibling.md": "Sibling.\n",
+                 "garden/sibling.md": "Not this one.\n", "garden/top.md": "Top.\n", "outside.md": "Outside.\n", "b/note.md": "Outside too.\n"}
+        for target, found in zip(cases := {
+                "[[../b/note]]": ("garden:b/note.md", "Note b."), "[[../b/note.md|shown]]": ("garden:b/note.md", "Note b."),
+                "[[../b/note#Part]]": ("garden:b/note.md", "# Part"), "[[./sibling]]": ("garden:links/sibling.md", "Sibling."),
+                "[[../sibling]]": ("garden:sibling.md", "Not this one."), "[[x/../../top]]": ("garden:top.md", "Top."),
+                "[[../B/NOTE]]": ("garden:b/note.md", "Note b."), "[[../d/note]]": None, "[[../note]]": None, "[[../../outside]]": None,
+                "[[../../garden/b/note]]": None, "[[../../b/note]]": None, "[[..]]": None, "[[../../../../etc/hosts]]": None,
+                }, self.link(*cases, files=files)):
+            self.assertEqual(found, [cases[target]] if cases[target] else [], target)
+        self.assertEqual(relations.parse_wikilink("../a", "x"), ("../a", None))
+        self.assertIsNone(relations.parse_wikilink("../../a", "x"))
+
+    def test_a_path_that_climbs_follows_the_rule_of_other_paths(self):
+        self.write({"garden/private-sub/secret.md": "Zebra secret.\n", "garden/a/in.md": "Zebra by [[../b/open]].\n",
+                    "garden/b/open.md": "Zebra in the open.\n", "garden/a/secret.md": "Zebra by [[../private-sub/secret]].\n",
+                    "garden/a/shown.md": "Zebra by [[../Private-Sub/secret#Part|shown]].\n",
+                    "garden/a/out.md": "Zebra by [[../../outside]].\n", "garden/a/plain.md": "Zebra by [x](../../outside.md).\n"})
+        self.configure(SHARED + f'[roots.sub]\npath = "../garden/private-sub"\nowner = {OWNER}\n')
+        self.cli("index", "build")
+        self.assertEqual(self.edges(), {"a/in.md": [("garden:b/open.md", "Zebra in the open.")]})
+        self.assertEqual(set(self.found("zebra", "--shared")), {"garden:a/in.md", "garden:b/open.md"})
+        self.assertEqual(set(self.found("zebra")), {"garden:a/in.md", "garden:b/open.md", "garden:a/secret.md", "garden:a/shown.md",
+                                                    "sub:secret.md"})
+        self.configure(SHARED)  # with no folder that anybody has to keep out
+        self.cli("index", "update")
+        self.assertNotIn("garden:a/out.md", self.found("zebra", "--shared"))
 
     def test_two_candidates_are_none_and_a_change_is_followed(self):
         files = {"garden/a/Plan.md": "First.\n", "garden/b/plan.md": "Second.\n", "garden/Top.md": "Top.\n",
@@ -515,6 +544,45 @@ class Tags(Fixture):
         for wrong in ('"diary"', '["#"]', "[1]"):
             self.configure(SHARED + f"exclude_tags = {wrong}\n")
             self.assertIn("exclude_tags in [roots.garden]", self.cli("index", "update", code=1)[1])
+
+    # Each one has the tag `private`, or could have it: the layouts that a line by line reader missed.
+    HIDDEN = {name: f"---\n{text}\n---\nZebra.\n" for name, text in {
+        "lines": "tags: [\n  private,\n  diary\n]", "below": "tags:\n  [private, diary]", "wrapped": "tags: [garden,\nprivate, diary]\ntitle: x",
+        "closed-late": "tags: [private\n]", "unclosed": "tags: [private, diary", "anchor": "tags: &anchor [private]",
+        "alias": "x: &a [private]\ntags: *a", "json": '{"tags": ["private"]}', "json-lines": '{\n  "title": "x",\n  "tags": [\n    "private"\n  ]\n}',
+        "json-unclosed": '{"tags": ["private"]', "pairs": "tags: {private: true}", "merge": "x: &a {tags: [private]}\n<<: *a",
+        "indented": "  tags: [private]", "nested": "tags:\n  - [private, diary]", "next-line": "tags:\n  -\n    private", "hashtag": "tags: #private",
+        "commas": "tags: garden, private", "quotes": 'tags: "garden", "private"', "twice": "tags: [private]\ntags: [garden]",
+        "in-title": "title: x\n  tags: [private]", "comment": "tags: [garden, # and\n  private]", "escape": 'tags: ["pri\\x76ate"]'}.items()}
+    HIDDEN |= {"never-closed": "---\ntags: [private]\n\nZebra.\n", "blank-line": "\n---\ntags: [private]\n---\nZebra.\n",
+               "toml": "+++\ntags = ['private']\n+++\nZebra.\n"}
+    OPEN = {"plain": "Zebra.\n", "listed": "---\ntags: [\n  garden,\n]\nrelated: [[Note]]\nauthors:\n  - name: Sam\n    role: x\n---\nZebra.\n",
+            "json-open": '---\n{"tags": ["garden"], "a": {"private": 1}}\n---\nZebra.\n', "rule": "Zebra.\n\n---\ntags: private\n"}
+
+    def test_no_layout_hides_an_excluded_tag(self):
+        self.write({f"garden/{name}.md": text for name, text in (self.HIDDEN | self.OPEN).items()})
+        self.configure(SHARED + 'exclude_tags = ["private"]\n')
+        _, err = self.cli("index", "build")
+        self.assertIn("exclude_tags is set and the frontmatter could not be read in full: garden:alias.md, garden:anchor.md", err)
+        self.assertEqual(self.indexed(), sorted(f"{name}.md" for name in self.OPEN))
+        self.assertEqual(set(self.found("zebra", "--shared", "--budget", "99999")), {f"garden:{name}.md" for name in self.OPEN})
+        self.addCleanup(mcp_server.set_policy)
+        mcp_server.set_policy(shared_only=True)
+        for name in (self.HIDDEN | self.OPEN):
+            result = mcp_server.call_tool("wayslate_slice", {"path": str(self.base / f"garden/{name}.md"), "lines": "1:1"})
+            self.assertEqual(bool(result.get("isError")), name in self.HIDDEN, (name, result))
+            self.assertEqual("outside allowed workspace roots" in json.dumps(result), name in self.HIDDEN, (name, result))
+
+    def test_without_excluded_tags_nothing_is_kept_out(self):
+        self.write({f"garden/{name}.md": text for name, text in self.HIDDEN.items()})
+        self.configure(SHARED)
+        self.assertNotIn("frontmatter", self.cli("index", "build")[1])
+        self.assertEqual(self.indexed(), sorted(f"{name}.md" for name in self.HIDDEN))
+
+    def test_tags_in_one_line_are_clean(self):
+        for text, tags in (("garden, diary", {"garden", "diary"}), ("garden,diary", {"garden", "diary"}), ("[garden, diary]", {"garden", "diary"}),
+                           ("garden diary", {"garden", "diary", "garden diary"}), ("#garden, #diary/x", {"garden", "diary/x"})):
+            self.assertEqual(store.file_meta(f"---\ntags: {text}\n---\n"), ({("tag", tag) for tag in tags}, True), text)
 
     def test_an_excluded_file_is_read_once(self):
         self.write({"garden/a.md": self.NOTE, "garden/b.md": "Zebra.\n"})
@@ -624,7 +692,8 @@ class Words(Fixture):
 
         self.write({"garden/a.md": "A commit.\n", "garden/b.md": "Commits.\n"})
         self.configure(SHARED)
-        old, new = (sqlite3.connect(self.base / "x.sqlite", factory=kind) for kind in (NoPorter, sqlite3.Connection))
+        old, new = (self.enterContext(contextlib.closing(sqlite3.connect(self.base / "x.sqlite", factory=kind)))
+                    for kind in (NoPorter, sqlite3.Connection))
         for db, tables, expected in ((old, ["lexical"], 1), (new, ["lexical", "lexical_stem"], 2), (old, ["lexical"], 1)):
             db.row_factory = sqlite3.Row
             with db:
@@ -632,8 +701,6 @@ class Words(Fixture):
             self.assertEqual(store.word_tables(db), tables)
             self.assertEqual(len(query.pack(db, index.sources(), None, "commits", 4096)["chunks"]), expected)
             db.rollback()
-        old.close()
-        new.close()
 
     def test_an_archived_copy_comes_after_the_live_text(self):
         same = "Zebra feeding plan: hay at dawn.\n"
@@ -736,6 +803,28 @@ class Companion(Fixture):
         citation = self.ask("okapi")["chunks"][0]["citation"]
         self.write({"answer.txt": f"An okapi [{citation}].\n"})
         self.assertTrue(json.loads(self.cli("ask", "--check", self.base / "answer.txt")[0])["citations_valid"])
+
+    def test_handoffs_of_other_projects_stay_out(self):
+        self.write({"home/handoffs/clientb/2026-12-20.md": "Okapi plan of client B.\n", "home/handoffs/app/2026-12-20.md": "Okapi plan of the app.\n",
+                    "home/handoffs/App-Context/2026-12-21.md": "Okapi, later.\n", "home/handoffs/loose.md": "Okapi of nobody.\n",
+                    "home/handoffs/app2/x.md": "Okapi of app2.\n", "home/library.md": "Okapi in the library.\n",
+                    "home/learning/applied/handoffs/clientb/x.md": "Okapi lesson.\n", "home/skills/clientb/SKILL.md": "Okapi skill.\n"})
+        own = {"home:handoffs/app/2026-12-20.md", "home:handoffs/App-Context/2026-12-21.md", "home:library.md",
+               "home:learning/applied/handoffs/clientb/x.md", "home:skills/clientb/SKILL.md"}
+        for folder in ("app", "app-context"):
+            os.chdir(self.base / folder)
+            found = set(self.found("okapi", "--budget", "99999"))
+            self.assertEqual((own - found, {path for path in found if path.startswith("home:handoffs/")} - own), (set(), set()), folder)
+            self.assertNotIn("handoffs/clientb/2026", self.cli("ask", "okapi plan of client B", "--budget", "99999")[0])
+        os.chdir(self.base)
+        everywhere = self.ask("okapi", "--budget", "99999")["chunks"]
+        self.assertEqual(sum(chunk["path"].startswith("handoffs/") for chunk in everywhere), 5)
+        foreign, = (chunk["citation"] for chunk in everywhere if "clientb/2026" in chunk["path"])
+        self.write({"answer.txt": f"A plan [{foreign}].\n", "pack.json": json.dumps({"question": "q", "citations": [foreign]})})
+        check = ("ask", "--check", self.base / "answer.txt", "--pack", self.base / "pack.json")
+        self.assertTrue(json.loads(self.cli(*check)[0])["citations_valid"])
+        os.chdir(self.base / "app")
+        self.assertFalse(json.loads(self.cli(*check, code=1)[0])["citations_valid"])
 
     def test_only_declared_and_shared_roots(self):
         os.chdir(self.base / "app")

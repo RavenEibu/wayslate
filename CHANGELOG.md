@@ -6,17 +6,17 @@ Tipo: MENOR
 
 Search that follows the links, aliases and tags of your notes, ranking by meaning without the old limit of 128 passages, one list of secrets for every check, and guides for an Obsidian vault and for your other devices. The index rebuilds once. Some old parts leave in `0.27.0`: read the notice at the end.
 
-- **Links between notes:** `ask` follows `[[Note]]`, `[[folder/Note]]`, `[[Note#Heading]]`, `[[Note|shown text]]` and `![[Note]]`, and an alias from the frontmatter (`aliases:`) counts as a name. A link stays inside its root, and when two notes fit, it follows neither.
+- **Links between notes:** `ask` follows `[[Note]]`, `[[folder/Note]]`, `[[Note#Heading]]`, `[[Note|shown text]]` and `![[Note]]`, and an alias from the frontmatter (`aliases:`) counts as a name. `[[../folder/Note]]` and `[[./Note]]` start from the folder of the note that they stand in. A link stays inside its root, and when two notes fit, it follows neither.
   - Up to two notes that link to a hit come along as `BACKLINK`, when the budget has room.
   - `[skill:x]` and `root:file.md` go on naming a skill and a file in another root.
-- **`exclude_tags` in a `[roots.*]` table:** a note with one of these tags in its frontmatter never enters the index. `private` also covers `private/diary`. A server that runs with `--shared-only` does not read such a file directly either.
+- **`exclude_tags` in a `[roots.*]` table:** a note with one of these tags in its frontmatter never enters the index. `private` also covers `private/diary`. A server that runs with `--shared-only` does not read such a file directly either. A note whose frontmatter cannot be read in full stays out too, because it could hide such a tag, and the command names it.
 - **`wayslate ask --since`:** only files changed since a date (`2026-12-01`), a date and time, or a time back from now (`24h`, `7d`, `4w`, `3m`). Your standing rules always stay. It reads the time of the file, so every file of a fresh clone looks new.
 - **Word forms:** "commits" finds "commit". A second full-text table compares the stems of English words, and a whole word counts twice as much. Other languages keep their exact match. A shared answer still never depends on private text.
 - **Order of the results:** archived notes, generated files and handoffs weigh less in the word search, so a live document that says the same comes first.
-- **Handoffs:** the files that the `handoff` skill saves in `handoffs/` of your Wayslate home are searchable now. They are private and never appear in a `--shared` answer.
+- **Handoffs:** the files that the `handoff` skill saves in `handoffs/` of your Wayslate home are searchable now. They are private and never appear in a `--shared` answer. A question from a companion folder or its code sees only the handoffs of that project.
 - **Companion folders:** a question from a code repository, or from its `<project>-context` folder, also covers each folder that `[[sources]]` names, once it is registered as a root.
 - **Ranking by meaning:**
-  - Every passage that has a vector is ranked. Before, a question looked at 128 passages at most, and the rest never had a chance. Up to 64 new passages are embedded for each question. When the time runs out, `ask` ranks what it has and says so.
+  - Every passage that has a vector is ranked. Before, a question looked at 128 passages at most, and the rest never had a chance. Up to 64 new passages are embedded for each question. When the time runs out or the endpoint fails on the way, `ask` ranks what it has and says so.
   - The endpoint can stand in `config/knowledge.toml`, in an `[embeddings]` table with `url`, `model`, `api_key_env`, `timeout` and `max_uncached`. The `WAYSLATE_EMBED_*` variables still work and win over the file. The file takes the name of a variable for the key and never the key itself. A mistake stops `ask`, and `doctor --home` reports it as `HOME_EMBEDDINGS_INVALID`.
   - `wayslate index embed` prepares every passage before you ask, or those of one root with `--root`. It does not hold the index while the model works, and a run that was cut off goes on where it stopped. `index stats` counts the `vectors`.
   - A rebuild of the index keeps the vectors, also those of a folder that is offline.
@@ -38,7 +38,8 @@ Search that follows the links, aliases and tags of your notes, ranking by meanin
   - `fleet` reads a `projects.toml` with a byte order mark.
   - `doctor` compares IDs inside each table, so a project and its source may share one.
   - The tool guard checks the name in `git branch --sort KEY NAME` and `git branch --format TEXT NAME`, which create a branch.
-  - A receipt and a scan read the repository that they are asked about, also inside a Git hook of another one.
+  - A receipt and a scan read the repository that they are asked about, also inside a Git hook of another one or of another worktree.
+  - `check` and `ask` no longer take a port for a password, as in `http://localhost:8080?email=sam@example.com`.
   - `check_name.py` of the `deep-research` skill no longer calls a name free after a GitHub search that did not finish.
 - **Guides:**
   - [An Obsidian vault](site/docs/storage-local.md#search-an-obsidian-vault) next to a companion folder, so that your Graph View stays clean.
@@ -46,6 +47,8 @@ Search that follows the links, aliases and tags of your notes, ranking by meanin
   - [How Wayslate compares](README.md#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) to agent-memory servers and to a plain Obsidian MCP server.
 - **Upgrade notes:**
   - **The index rebuilds once,** by itself, with your next `wayslate ask` (`INDEX_POLICY` is 7). The file grows by about 40 to 50 percent, and vectors stay. A server that you start with `mcp --read-only`, and `ask --read-only`, stop until you run `wayslate index update`.
+  - **Double brackets are links now:** `[[Note]]` names a note in the same root. If you used `[[...]]` for something else, `ask` may bring that note along. `[skill:name]` and `other-root:file.md` remain the way to name a skill and a file in another root. As with any other path, `[[../x]]` that leaves its root hides the passage, unless it reaches a folder that you may see.
+  - **Bare dotfiles repositories** (`git --git-dir=... --work-tree=...`): pass `--repo <gitdir>` when a hook runs `wayslate rules scan-output --staged`.
   - No other migration is needed. Run `wayslate upgrade` to refresh your Wayslate home, and restart your AI apps and MCP servers.
   - **Several versions on one home:** `0.25.0` and `0.26.0` work with the same home, but each one rebuilds the index of the other. `0.25.0` does not know `exclude_tags`: it puts those notes back into the index and shows them. Add that key only when every copy runs `0.26.0`, also the servers that are still open.
   - **`GEMINI_CLI_HOME`:** if you set it, run `wayslate hooks install --client gemini-cli`, `wayslate sync --rules` and `wayslate mcp --install gemini-cli` again. Before, they wrote to `~/.gemini`, where that program does not look.
