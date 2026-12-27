@@ -480,12 +480,12 @@ class AMovedHome(Base):
         for name in hooks.DEFINITIONS:
             self.assertIn("--home", self.hook(name, {}, "--help").stdout, name)
 
-    def test_installed_commands_do_not_carry_it_yet(self):
-        os.environ["WAYSLATE_HOME"] = str(self.moved)
-        for name in hooks.DEFINITIONS:
-            options = {"root": self.base / "root", "state": self.base / "state"}
-            self.assertNotIn("--home", hooks.command_for(name, options, ["wayslate"], hook_clients.CLIENTS["gemini-cli"]))
-        self.assertEqual(hooks.owner("wayslate hooks run prompt-cards --home /x"), "prompt-cards")  # and are known when they do
+    def test_a_command_with_and_without_it_is_known(self):
+        options = {"root": self.base / "root", "state": self.base / "state"}
+        for home in (None, self.moved):
+            for name in hooks.DEFINITIONS:
+                command = hooks.command_for(name, {**options, "home": home}, ["wayslate"], hook_clients.CLIENTS["gemini-cli"])
+                self.assertEqual((hooks.owner(command), "--home" in command), (name, home is not None))
 
 
 class OneListOfWhatShips(Base):

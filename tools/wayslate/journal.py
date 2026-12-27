@@ -213,6 +213,15 @@ def _confirm(args, question):
     return True
 
 
+def start(*, no_text=False):
+    """Turn the journal on. Whoever calls this has told the person what it keeps, and has their yes."""
+    folder().mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        folder().chmod(0o700)
+    marker = folder() / NO_TEXT
+    marker.touch() if no_text else marker.unlink(missing_ok=True)
+
+
 def _turn_on(args):
     kept = ("the time, the branch and the folder, and no text." if args.no_text else
             f"the time, the branch, the folder, and the first {EXCERPT} characters of your request\nand of the reply. A text "
@@ -223,11 +232,7 @@ def _turn_on(args):
           + ("" if args.no_text else " Use --no-text to keep only times and branches."), flush=True)
     if not _confirm(args, "Turn the journal on?"):
         return 2
-    folder().mkdir(mode=0o700, parents=True, exist_ok=True)
-    if os.name == "posix":
-        folder().chmod(0o700)
-    marker = folder() / NO_TEXT
-    marker.touch() if args.no_text else marker.unlink(missing_ok=True)
+    start(no_text=args.no_text)
     print("\n".join(filter(None, ["The journal is on.", _no_hooks()])))
     return 0
 

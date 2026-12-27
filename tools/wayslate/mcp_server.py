@@ -358,11 +358,8 @@ def _install(args, parser) -> int:
             options |= {"url": mcp_install.check_remote(args.url, args.token_env), "token_env": args.token_env}
         except ValueError as error:
             parser.error(str(error))
-        if mcp_install.is_plain_text(options["url"]):
-            print("warning: http:// is not encrypted. Unless a private network such as Tailscale or ZeroTier does it, others on "
-                  "the way can read the token and the answers. HTTPS is safer, for example with `tailscale serve`", file=sys.stderr)
-        if args.token_env:
-            print(f"note: the client reads the token from {args.token_env}, so set it where the client starts", file=sys.stderr)
+        for note in mcp_install.remote_notes(options["url"], args.token_env):
+            print(note, file=sys.stderr)
     else:
         launcher, launcher_args = (args.command, [*args.command_arg, "mcp"]) if args.command else default_launcher()
         limits = [part for flag, value in _limits(args).items() if value for part in ([flag] if value is True else [flag, value])]

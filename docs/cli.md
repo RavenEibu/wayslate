@@ -47,12 +47,12 @@ upgrade.
 
 <a id="command-overview-37-commands"></a>
 
-## Command overview (39 commands)
+## Command overview (40 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (20)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
+| **Setup, safeguards & team (21)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -66,6 +66,7 @@ upgrade.
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
 | Apply a reviewed patch without touching client folders | `wayslate apply PATCH --no-sync` |
+| Connect my AI clients: skills, rules, MCP server and hooks | `wayslate connect --all --dry-run`, then without `--dry-run`. [What it does](#connect-your-ai-clients-wayslate-connect) |
 | Copy my rules into installed clients | `wayslate start` offers it. Later: `wayslate sync --rules --dry-run`, then without `--dry-run` |
 | See or change what runs on its own | `wayslate rules list`, then [edit `config/autonomy.toml`](#choose-what-runs-on-its-own) |
 | Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
@@ -79,6 +80,27 @@ upgrade.
 | Check that my copy of Wayslate works on this computer | `wayslate selfcheck` |
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
+
+## Connect your AI clients (`wayslate connect`)
+
+```sh
+wayslate connect --all --dry-run     # every file that would change. Nothing is written
+wayslate connect --all               # the same table, one question, then every step
+wayslate connect --status            # what is connected now
+wayslate connect --all --disconnect  # takes it all out again
+```
+
+It runs the steps of `sync`, `sync --rules`, `mcp --install` and `hooks install` for the clients on this computer, and of
+`journal on` with `--journal`. `--client NAME` limits it to one client, by any of its names, and can be repeated.
+`--no-hooks`, `--no-mcp` and `--no-rules` leave a step out. A client that `config/providers.toml` turns off gets nothing.
+
+- **Again and again.** A second run changes only what is missing. An entry of the server that works stays as it is, also one
+  with `--read-only` or one that calls another computer. The tool guard and its folders stay in the hooks.
+- **A server elsewhere.** `--url https://NAME/mcp --token-env VAR` connects the clients to it, and works without a Wayslate home
+  on this computer. The file gets the name of the variable, never the token.
+- **Nothing installed.** `--portable PATH` starts the hooks and the server from that `wayslate.pyz`.
+- **In an agent session,** the hooks are left out and reported, because only you connect or disconnect them. Everything else goes on.
+- **One file with a mistake** is named and stops no other. The command then ends with 1.
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
@@ -175,6 +197,10 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 - The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
 
 ### Companion workspaces for code repositories
+
+An Obsidian vault (a folder with `.obsidian/`) gets a companion as well, also when it holds scripts. `start` writes nothing into
+the vault, names it in the companion's `[[sources]]` with `role = "obsidian_vault"`, and registers it as a knowledge root, so
+`ask` finds your notes from both folders. `--layout inline` puts the files into the vault instead.
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
@@ -614,11 +640,13 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
   confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
   there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
-  as you wrote it. If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks
-  read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install says so when your home is not
-  that folder. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  as you wrote it. If you moved your Wayslate home, the install writes `--home PATH` into each hook, so it does not matter
+  whether your client passes `WAYSLATE_HOME` on. Wayslate `0.25` and older refuse every prompt at that option, so upgrade each
+  copy that shares the file first. `--client all` stands for every client on this computer that runs hooks.
+  `hooks remove`, or `hooks uninstall`, deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated*, *unreadable* or *connected* and whether the launcher is
-  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it. Both also say when hooks name
+  another home than the one in use, for example after you moved it again.
   *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
   and every text for the model in Gemini CLI. Run `hooks install` again with the same options, and approve the hook in Codex.
   A copied kit or archive alone does not connect a client. `doctor DIR --home` reports the running distribution
@@ -639,8 +667,7 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   also write the [work journal](#work-journal) once you turn it on. Each hook reads the client's event from standard input. The
   two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
   `wayslate hooks run HOOK --home PATH` uses the home that you name, whatever `WAYSLATE_HOME` says. When that folder is gone, the
-  guard refuses and the other hooks print a warning. `hooks install` does not write this option yet, because an older Wayslate
-  that shares the client's file would refuse every prompt. It will from `0.27.0` on, for a home that you moved.
+  guard refuses and the other hooks print a warning.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude`, or `claude-code` (`~/.claude/settings.json`, or the one in
   `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
   (`~/.gemini/settings.json`, or the one below `$GEMINI_CLI_HOME`). All three ran inside the real programs on Linux, in their modes without a screen and with a

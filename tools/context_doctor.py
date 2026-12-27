@@ -465,7 +465,14 @@ def check_hooks(home_dir, report, workspace=None):
         except (hooks.HookError, OSError):
             result = {"state": "unreadable", "hooks": {}}
         modes = "/".join(sorted({v["mode"] for v in result["hooks"].values()})) or "none"
-        if result["state"] == "connected":
+        others = sorted({v["home"] for v in result["hooks"].values() if "home" in v and Path(v["home"]) != home_dir})
+        if result["state"] == "connected" and others:
+            gone = "" if Path(others[0]).is_dir() else " It is gone, so the guard refuses every call"
+            report("HOOKS_OTHER_HOME", "home", f"home/hooks/{entry['client']}",
+                   f"The hooks of this client read another Wayslate home: {others[0]}.{gone}",
+                   f"run wayslate hooks install --client {entry['client']} again with the options you used before, and "
+                   "--dry-run first", "WARN")
+        elif result["state"] == "connected":
             report("HOOKS_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Connected through the {modes} launcher", entry["client"], "INFO")
         elif result["state"] == "installed-but-outdated":

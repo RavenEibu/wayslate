@@ -43,7 +43,9 @@ A hook without its data does nothing: no cards file means no cards. The core rul
 
 Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
 
-If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you. `wayslate hooks run HOOK --home PATH` names a home directly. From `0.27.0` on, the install writes that option for a home that you moved. An older Wayslate refuses every prompt at an option it does not know, so upgrade each copy that shares these settings to `0.26.0` first.
+`wayslate connect --all --dry-run` previews the hooks together with skills, rules and the MCP server, for every client on this computer. The commands below are for the hooks alone.
+
+If you moved your Wayslate home, the install writes `--home PATH` into each hook, so your client does not need the variable `WAYSLATE_HOME`. Wayslate `0.25` and older refuse every prompt at that option, so upgrade each copy that shares these settings first.
 
 ```text
 # Shows the exact change and writes nothing

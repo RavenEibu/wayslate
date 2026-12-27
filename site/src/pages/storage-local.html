@@ -45,47 +45,49 @@ wayslate doctor ~/Documents/studio-context</code></pre>
       <p><strong>Security note:</strong> Never embed passwords, WebDAV tokens, or S3 secret keys inside <code>storage-connector.json</code>. Reference an OS keyring entry or environment variable via <code>auth.credential_ref</code>; inline secrets fail <code>wayslate doctor</code> automatically.</p>
 
       <h2 data-slug="search-an-obsidian-vault">Search an Obsidian vault</h2>
-      <p>For a vault on this computer you need no connector. Keep the vault as it is, put the files of Wayslate in a folder next to it, and register the vault as a place to search. Then no <code>AI_BOOTSTRAP</code> or <code>RULES</code> note shows up in your Graph View.</p>
+      <p>For a vault on this computer you need no connector. <code>wayslate start</code> knows a vault by its <code>.obsidian</code> folder. It writes nothing into the vault, puts its own files in a folder next to it, and registers the vault as a place to search. So no <code>AI_BOOTSTRAP</code> or <code>RULES</code> note shows up in your Graph View.</p>
       <h3>1. Create the companion folder</h3>
       <div class="code-block" data-shell>
         <div class="code-head"><span>Your vault is ~/Notes</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Creates ~/Notes-context next to the vault and writes nothing into the vault
-wayslate start ~/Notes --layout companion</code></pre>
+wayslate start ~/Notes</code></pre>
       </div>
-      <p>The new folder has a <code>CONTEXT.toml</code> that names the vault as a source. The role says <code>code_repository</code>, because the same layout serves code projects. It changes nothing for notes:</p>
+      <p>The new folder has a <code>CONTEXT.toml</code> that names the vault as a source:</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: ~/Notes-context/CONTEXT.toml (already written)</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>[[sources]]
-id = "notes-code"
+id = "notes-vault"
 project = "notes"
 repository = "Notes"
 path = "../Notes"
-role = "code_repository"</code></pre>
+role = "obsidian_vault"</code></pre>
       </div>
-      <h3>2. Register the vault as a search root</h3>
-      <p>Add this table to <code>config/knowledge.toml</code> in your Wayslate home, with the name of your login on this computer as <code>owner</code>. The source above only names the folder. This table is what makes it searchable.</p>
+      <h3>2. Choose what stays out</h3>
+      <p>The source above only names the folder. What makes it searchable is a table in <code>config/knowledge.toml</code> of your Wayslate home, and <code>start</code> writes that too. Add <code>exclude_tags</code> to it if you want to keep some notes out:</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>Copy</button></div>
-        <pre><code>[roots.vault]
-path = "~/Notes"
+        <pre><code>[roots.notes-vault]
+path = "/home/sam/Notes"
 visibility = "private"
 owner = "sam"
+include = ["*.md"]
+exclude = [".obsidian/*", ".trash/*"]
 exclude_tags = ["private", "draft"]</code></pre>
       </div>
       <ul>
         <li><strong><code>.obsidian/</code> and <code>.trash/</code> stay out by themselves.</strong> Wayslate skips every folder whose name starts with a dot.</li>
         <li><strong><code>exclude_tags</code></strong> leaves out notes with one of these tags in their properties (<code>tags</code> in the frontmatter). <code>private</code> also covers <code>private/diary</code>. A <code>#private</code> in the text of a note does not count. Wayslate <code>0.25.0</code> and older ignore this key, so upgrade every copy that uses the same home first.</li>
-        <li><strong>To leave out a folder,</strong> add <code>exclude = ["Templates/*"]</code>.</li>
+        <li><strong>To leave out a folder,</strong> add it to <code>exclude</code>, such as <code>"Templates/*"</code>.</li>
       </ul>
       <h3>3. Ask from the vault or from the companion</h3>
       <div class="code-block" data-shell>
-        <div class="code-head"><span>Accept the new root once, then ask</span><button class="copy-mini" data-copy>Copy</button></div>
+        <div class="code-head"><span>After a change to that table, accept it once. Then ask</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>cd ~/Notes
 wayslate index update
 wayslate ask "When do we plant the tomatoes?"
 wayslate ask "What did I decide about the garden?" --since 7d</code></pre>
       </div>
-      <p>An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as <code>vault:Garden%20plan.md:L5-L7</code>.</p>
+      <p>An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as <code>notes-vault:Garden%20plan.md:L5-L7</code>.</p>
       <h3>How it reads your links</h3>
       <ul>
         <li><strong><code>[[Suppliers]]</code>, <code>[[garden/Suppliers]]</code> and <code>[[Suppliers#Seeds]]</code></strong> bring the linked note or the passage below that heading along with a hit. <code>[[Suppliers|our shops]]</code> and <code>![[Suppliers]]</code> work too.</li>

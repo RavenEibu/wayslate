@@ -9,6 +9,7 @@ import contextlib
 import difflib
 import ipaddress
 import re
+import shutil
 import stat
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ from urllib.parse import urlsplit
 from . import _ensure_runtime_paths, common, hook_clients
 
 MCP_CLIENTS = tuple(map(hook_clients.mcp_name, hook_clients.MCP))
-EVERY_CLIENT = "all"
+EVERY_CLIENT = hook_clients.EVERY_CLIENT
 
 
 def client_target(client: str) -> dict[str, Any]:
@@ -81,6 +82,17 @@ def is_plain_text(url: str) -> bool:
         return True
 
 
+def remote_notes(url: str, token_env: str | None = None) -> list[str]:
+    """What the person should know before clients use this address."""
+    notes = []
+    if is_plain_text(url):
+        notes.append("warning: http:// is not encrypted. Unless a private network such as Tailscale or ZeroTier does it, others on "
+                     "the way can read the token and the answers. HTTPS is safer, for example with `tailscale serve`")
+    if token_env:
+        notes.append(f"note: the client reads the token from {token_env}, so set it where the client starts")
+    return notes
+
+
 def remote_problem(client: str, token_env: str | None = None) -> str:
     """Why a client cannot use a server over HTTP from its file, or an empty text."""
     remote = client_target(client)["remote"]
@@ -120,6 +132,71 @@ def _note_former_entry(client: str, row: dict[str, Any]) -> None:
                   f'Remove it with: wayslate mcp --uninstall {client} --config-path "{former}"', file=sys.stderr)
 
 
+def installed_entry(client: str) -> Any:
+    """The Wayslate entry in the file that a client reads, or None. It can hold secrets, so nothing prints it."""
+    from .client_config import read_entry
+
+    target, fmt, key = client_config_spec(client)
+    raw = target.read_bytes().decode("utf-8") if target.is_file() else ""
+    return read_entry(raw, key, fmt=fmt, jsonc=client_target(client)["comments"])
+
+
+def _entry_words(entry: Any) -> list[str]:
+    """The command line of a server that the client starts. Each client writes it in its own form."""
+    command = entry.get("command") if isinstance(entry, dict) else None
+    if isinstance(command, dict):
+        words = [command.get("path"), *(command.get("args") or ())]
+    elif isinstance(command, list):
+        words = command
+    else:
+        words = [command, *(entry.get("args") or ())] if command else []
+    return words if all(isinstance(word, str) for word in words) else []
+
+
+def entry_starts(entry: Any) -> bool:
+    """Whether the programs that a local entry names are there. It only looks, and runs nothing."""
+    words = _entry_words(entry)
+    head = words[:words.index("mcp")] if "mcp" in words else words
+    return bool(head) and shutil.which(head[0]) is not None and all(
+        Path(word).is_file() for word in head[1:] if word.lower().endswith(".pyz"))
+
+
+def entry_limits(entry: Any) -> list[str]:
+    """What stands behind `mcp` in a local entry, such as --read-only. Somebody chose these limits, so a new entry keeps them."""
+    words = _entry_words(entry)
+    return words[words.index("mcp") + 1:] if "mcp" in words else []
+
+
+def _edited(client: str, *, uninstall: bool = False, config_path: Path | None = None, command: str | None = None,
+            args: list[str] | None = None, url: str | None = None, token_env: str | None = None) -> tuple[Path, str, str]:
+    """Work out the new text of a client's file. Nothing is written. Return (file, its text, the new text)."""
+    from .client_config import edit_json, edit_toml
+
+    _ensure_runtime_paths()
+    launcher, launcher_args = default_launcher() if command is None else (command, ["mcp"])
+    args = list(launcher_args if args is None else args)
+    target, fmt, section_key = client_config_spec(client, override=config_path)
+    row = client_target(client)
+    remote = None if url is None or uninstall else remote_entry(client, check_remote(url, token_env), token_env)
+    raw = target.read_bytes().decode("utf-8") if target.is_file() else ""
+    if uninstall and not raw.strip():
+        return target, raw, raw
+    if fmt == "toml":
+        return target, raw, edit_toml(raw, launcher, uninstall, args, entry=remote)
+    return target, raw, edit_json(raw, section_key, None if uninstall else remote or row["entry"](launcher, args),
+                                  jsonc=row["comments"])
+
+
+def preview_mcp_client(client: str, **options) -> tuple[Path, bool]:
+    """Return (the client's file, whether `install_mcp_client` with these options would change it). Nothing is written."""
+    from .client_config import read_entry
+
+    target, raw, rendered = _edited(client, **options)
+    row = client_target(client)
+    before, after = (read_entry(text, row["key"], fmt=row["format"], jsonc=row["comments"]) for text in (raw, rendered))
+    return target, before != after
+
+
 def install_mcp_client(
     client: str,
     *,
@@ -137,27 +214,18 @@ def install_mcp_client(
     running installation, including a single-file zipapp. With ``url``, the entry calls
     a server that already runs there, and ``token_env`` names the variable with its token.
     """
-    from .client_config import edit_json, edit_toml, entry_view
+    from .client_config import entry_view
 
-    _ensure_runtime_paths()
-    launcher, launcher_args = default_launcher() if command is None else (command, ["mcp"])
-    command = launcher
-    args = list(launcher_args if args is None else args)
-    target, fmt, section_key = client_config_spec(client, override=config_path)
     row = client_target(client)
-    remote = None if url is None or uninstall else remote_entry(client, check_remote(url, token_env), token_env)
+    target, raw, rendered = _edited(client, uninstall=uninstall, config_path=config_path, command=command, args=args, url=url,
+                                    token_env=token_env)
     if config_path is None:
         _note_former_entry(client, row)
-    raw = target.read_bytes().decode("utf-8") if target.is_file() else ""
     if uninstall and not raw.strip():
         return target
-    if fmt == "toml":
-        rendered = edit_toml(raw, command, uninstall, args, entry=remote)
-    else:
-        rendered = edit_json(raw, section_key, None if uninstall else remote or row["entry"](command, args), jsonc=row["comments"])
     if dry_run:
         # Other entries may hold credentials, so the preview never includes them.
-        before, after = (entry_view(text, section_key, fmt=fmt, jsonc=row["comments"]).splitlines()
+        before, after = (entry_view(text, row["key"], fmt=row["format"], jsonc=row["comments"]).splitlines()
                          for text in (raw, rendered))
         diff = "\n".join(difflib.unified_diff(before, after, "current", "proposed", lineterm="", n=99))
         print(f"[dry-run] {target} (Wayslate entry only)\n{diff or 'no change'}")

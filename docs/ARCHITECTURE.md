@@ -39,7 +39,7 @@ flowchart TB
 |---|---|
 | Entry and dispatch | `__main__.py`, `help_cmd.py`, `command_index.py` |
 | Shared base | `common.py`, `hook_clients.py` (the one table of AI clients: names, folders, hooks, MCP entries), `floor.py`, `contracts.py`, `lang.py` |
-| Workspace | `start.py`, `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
+| Workspace | `start.py`, `connect.py` (every client in one step, over the functions of `sync`, `mcp`, `hooks` and `journal`), `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
 | Rules and learning | `learn.py`, `lessons.py`, `review.py`, `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
@@ -124,11 +124,11 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 - Rules guide a model. They do not control it.
 - The guard is a convenience layer. The forge and the operating system are the real boundary.
 - An AI that uses your full login can do what you can do. See [what stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person).
-- Hooks read the home of the process that starts them, so the client needs the same `WAYSLATE_HOME` as you. `hooks run HOOK --home PATH` names another one. `hooks install` does not write that option yet, because an older Wayslate that shares the client's file would refuse every prompt. See [what changes in `0.27.0`](ARCHITECTURE.md#what-changes-in-0270).
+- Hooks read `~/.wayslate`, or the home that their command names. `hooks install` writes `--home PATH` when your home is another folder, because a client does not always pass `WAYSLATE_HOME` on. The MCP server has no such option, so its client needs the variable.
 - One list, `tools/secret_patterns.py`, says what a secret looks like. The index leaves out everything that could be one. The outgoing scan lets placeholders, test keys and `postgres:postgres@` pass, because it stops commits. What the scan refuses, the index always leaves out.
 - `[embeddings]` sends the text of passages to the address in it, also private ones. `index embed` sends all of them.
 - `goal set --check COMMAND` stores a shell command, and the stop hook runs it. Register only commands you trust.
-- `gate approve`, `hooks install` and `hooks remove` refuse to run in an agent session. `start`, `sync --rules` and `mcp --install` also write client files, and have no such check.
+- `gate approve`, `hooks install` and `hooks remove` refuse to run in an agent session. `start`, `sync --rules` and `mcp --install` also write client files, and have no such check. `connect` leaves the hooks out there and says so.
 - `--read-only`, `--shared-only` and `--profile` are fixed when the MCP server starts. No client can change them.
 - An MCP tool never writes to the standard streams of the process. A warning that can name a private file goes to the client that asked for a private answer, or to the operator, and never to another client.
 - `mcp --install --url` writes the name of the variable with the token, never the token.

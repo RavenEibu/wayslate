@@ -1,6 +1,6 @@
 """The one table of AI clients: their names, folders, rules and skills, MCP entry, stop answer, and hooks.
 
-`hooks`, `sync`, `start`, `mcp --install`, `goal` and `init --adapters` all read it, so one client has one set of folders
+`hooks`, `sync`, `start`, `connect`, `mcp --install`, `goal` and `init --adapters` all read it, so one client has one set of folders
 wherever it is named. Data and small path functions only, and nothing imported from Wayslate, so that every module can read
 it. A new client is a new row; hooks.py and the guard never name one.
 
@@ -23,6 +23,7 @@ import sys
 ALIASES = {"claude-code": "claude", "gemini": "gemini-cli", "agy": "antigravity"}
 # In `sync` and `config/providers.toml`, "gemini" stays both clients that share ~/.gemini: older releases had one profile.
 LEGACY_ALIASES = {"gemini": ("gemini-cli", "antigravity")}
+EVERY_CLIENT = "all"  # what `--client` and `--install` take for all of them
 
 
 def canonical(name):
@@ -179,6 +180,9 @@ MCP = {
             "entry": lambda command, args: {"command": {"path": command, "args": args}},
             "remote": {"address": "url"}},
 }
+# In `mcp`, Copilot is the one inside another client, whose entry it shares. Its folder and everything else here belong to the
+# command-line program, so looking for clients on a machine leaves this entry out.
+SHARED_MCP = {"copilot": "vscode"}
 # `mcp --install` lists and prints this name. Changing it would break scripts, and both names work in every command.
 MCP_NAMES = {"claude": "claude-code"}
 
@@ -197,8 +201,8 @@ def mcp_target(name):
 
 
 def mcp_installed():
-    """The clients of MCP that are on this machine. Copilot shares the entry of VS Code, and its folder is another program's."""
-    return [name for name in MCP if name != "copilot" and INSTALLED[name]()]
+    """The clients of MCP that are on this machine, each entry once."""
+    return [name for name in MCP if name not in SHARED_MCP and INSTALLED[name]()]
 
 
 # ---- The answer with which a stop hook asks the client to go on, and the project files that point it to the bootstrap ----
@@ -260,6 +264,12 @@ CLIENTS = {
         "verified": True,
     },
 }
+
+
+def hooks_installed():
+    """The clients on this machine that run hooks."""
+    return [name for name in CLIENTS if INSTALLED[name]()]
+
 
 # Which environment variables and workspace files belong to which agent. The guard reads these as data.
 MARKERS = {

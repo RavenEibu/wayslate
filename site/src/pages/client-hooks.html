@@ -39,7 +39,8 @@
 
       <h2>Install</h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code>--dry-run</code> works, so that an agent does not connect or disconnect its own hooks.</p>
-      <p>If you moved your Wayslate home, your AI client must start with the same <code>WAYSLATE_HOME</code>. Otherwise the hooks read <code>~/.wayslate</code>, and your rules, cards and protected repositories do not count. The install reminds you. <code>wayslate hooks run HOOK --home PATH</code> names a home directly. From <code>0.27.0</code> on, the install writes that option for a home that you moved. An older Wayslate refuses every prompt at an option it does not know, so upgrade each copy that shares these settings to <code>0.26.0</code> first.</p>
+      <p><code>wayslate connect --all --dry-run</code> previews the hooks together with skills, rules and the MCP server, for every client on this computer. The commands below are for the hooks alone.</p>
+      <p>If you moved your Wayslate home, the install writes <code>--home PATH</code> into each hook, so your client does not need the variable <code>WAYSLATE_HOME</code>. Wayslate <code>0.25</code> and older refuse every prompt at that option, so upgrade each copy that shares these settings first.</p>
       <div class="code-block" data-shell>
         <div class="code-head"><span>Preview, install, check</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code># Shows the exact change and writes nothing

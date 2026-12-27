@@ -143,7 +143,7 @@ def legacy_directory(configured, selected, only):
     return legacy
 
 
-def migrate_legacy(root, configured, selected, only, dry_run):
+def migrate_legacy(root, configured, selected, only, dry_run, say=print):
     """Remove links left in Antigravity's previous directory once the current one has them."""
     legacy = legacy_directory(configured, selected, only)
     if legacy is None:
@@ -160,7 +160,7 @@ def migrate_legacy(root, configured, selected, only, dry_run):
                 continue
         if not dry_run:
             _remove(entry)
-        print(f"antigravity/{entry.name}: {'would prune' if dry_run else 'pruned'} link in the previous directory")
+        say(f"antigravity/{entry.name}: {'would prune' if dry_run else 'pruned'} link in the previous directory")
 
 
 def _remove(entry):
@@ -170,13 +170,13 @@ def _remove(entry):
         shutil.rmtree(entry)
 
 
-def unsync(root: Path, only=None, dry_run: bool = False) -> int:
+def linked_entries(root: Path, only=None, say=print):
+    """Yield (client, entry) for each skill link or copy of Wayslate that leaves with these clients."""
     # Turning a client off leaves its links behind, so they must stay removable.
     enabled = providers()
     configured = {**enabled, **disabled_providers()}
     selected = select(configured, only, rule_blocks.recorded_owners(root))
     source = (root / "skills").resolve()
-    removed = 0
     directories = {name: provider.skills_dir.resolve() for name, provider in configured.items()}
     legacy = legacy_directory(configured, selected, only)
     leaving = [(name, directories[name]) for name in directories if name in selected]
@@ -189,7 +189,7 @@ def unsync(root: Path, only=None, dry_run: bool = False) -> int:
         done.add(destination)
         staying = [other for other in enabled if other not in selected and directories[other] == destination]
         if staying:
-            print(f"{name}: skills kept in {destination}, still used by {', '.join(staying)}")
+            say(f"{name}: skills kept in {destination}, still used by {', '.join(staying)}")
             continue
         for entry in sorted(destination.iterdir()):
             if entry.is_symlink():
@@ -198,21 +198,27 @@ def unsync(root: Path, only=None, dry_run: bool = False) -> int:
             else:
                 target = _managed_copy_target(entry)
                 owned = target is not None and target.parent == source
-            if not owned:
-                continue
-            if not dry_run:
-                _remove(entry)
-            removed += 1
-            print(f"{name}/{entry.name}: {'would remove' if dry_run else 'removed'}")
+            if owned:
+                yield name, entry
+
+
+def unsync(root: Path, only=None, dry_run: bool = False) -> int:
+    removed = 0
+    for name, entry in linked_entries(root, only):
+        if not dry_run:
+            _remove(entry)
+        removed += 1
+        print(f"{name}/{entry.name}: {'would remove' if dry_run else 'removed'}")
     print(f"unsync: {'would remove' if dry_run else 'removed'} {removed} Wayslate-managed entries")
     return 0
 
 
-def refresh(root, only=None, dry_run=False, force_copy=False):
+def refresh(root, only=None, dry_run=False, force_copy=False, say=print):
+    """Link the active skills into the clients. ``say`` gets each change, and with ``file`` each name that is taken."""
     configured = providers()
     selected = select(configured, only)
     if not configured:
-        print("No installed AI clients were found. Add [providers.<name>] to config/providers.toml to configure one.")
+        say("No installed AI clients were found. Add [providers.<name>] to config/providers.toml to configure one.")
     source = (root / "skills").resolve()
     active = sorted(path for path in source.glob("*") if (path / "SKILL.md").is_file())
     active_names = {p.name for p in active}
@@ -237,14 +243,14 @@ def refresh(root, only=None, dry_run=False, force_copy=False):
                     if not dry_run:
                         link.unlink()
                     pruned.add(link)
-                    print(f"{name}/{link.name}: {'would prune' if dry_run else 'pruned'} dangling link")
+                    say(f"{name}/{link.name}: {'would prune' if dry_run else 'pruned'} dangling link")
                 else:
                     target = _managed_copy_target(link)
                     if target is not None and target.parent == source and link.name not in active_names:
                         if not dry_run:
                             shutil.rmtree(link)
                         pruned.add(link)
-                        print(f"{name}/{link.name}: {'would prune' if dry_run else 'pruned'} retired copy")
+                        say(f"{name}/{link.name}: {'would prune' if dry_run else 'pruned'} retired copy")
         elif active and not dry_run:
             destination.mkdir(parents=True, exist_ok=True)
 
@@ -254,10 +260,12 @@ def refresh(root, only=None, dry_run=False, force_copy=False):
                 continue
             managed_target = _managed_copy_target(link)
             if managed_target is not None and managed_target == skill.resolve():
+                if _copy_digest(link) == _copy_digest(skill):
+                    continue
                 if not dry_run:
                     with staged_replacement(link) as staged:
                         _install_skill(skill, staged, force_copy=True)
-                print(f"{name}/{skill.name}: {'would refresh copy' if dry_run else 'refreshed copy'}")
+                say(f"{name}/{skill.name}: {'would refresh copy' if dry_run else 'refreshed copy'}")
                 continue
             if link not in pruned and dangling(link):
                 # An active skill needs this name and the old target is gone, so no working link is lost.
@@ -266,17 +274,17 @@ def refresh(root, only=None, dry_run=False, force_copy=False):
                 if not dry_run:
                     link.unlink()
                     mode = _install_skill(skill, link, force_copy=force_copy)
-                print(f"{name}/{skill.name}: {mode}, replacing a broken link to {stale}")
+                say(f"{name}/{skill.name}: {mode}, replacing a broken link to {stale}")
                 continue
             if link not in pruned and (link.exists() or link.is_symlink()):
-                print(f"{name}/{skill.name}: destination already exists, skipped", file=sys.stderr)
+                say(f"{name}/{skill.name}: destination already exists, skipped", file=sys.stderr)
                 skipped = True
                 continue
             mode = "would link"
             if not dry_run:
                 mode = _install_skill(skill, link, force_copy=force_copy)
-            print(f"{name}/{skill.name}: {mode}")
-    migrate_legacy(root, configured, selected, only, dry_run)
+            say(f"{name}/{skill.name}: {mode}")
+    migrate_legacy(root, configured, selected, only, dry_run, say)
     return 1 if skipped else 0
 
 

@@ -5,6 +5,8 @@ import re
 import tomllib
 from urllib.parse import urlsplit
 
+from .common import json_layout, json_text
+
 BOM = "\ufeff"  # some Windows editors start a file with it, and neither parser accepts it
 
 # How a client reaches a server: it starts a program (local) or calls an address (remote). An entry with keys of both is
@@ -146,6 +148,22 @@ def _members(text, start):
         pos = comma.end()
 
 
+def _in_its_layout(raw, data):
+    """The file with its new data in the layout that it has, or None when that layout is not a standard one.
+
+    One client keeps its hooks in the same file, and those are never written into a file that would lose its layout.
+    """
+    plain = raw.replace("\r\n", "\n")
+    try:
+        style = json_layout(plain) if plain.strip() not in ("", "{}") else (2, True)
+    except ValueError:  # comments
+        return None
+    if style is None or "\r\n" in raw and raw.count("\r\n") != raw.count("\n"):
+        return None
+    text = json_text(data, style)
+    return text.replace("\n", "\r\n") if "\r\n" in raw else text
+
+
 @_keep_bom
 def edit_json(raw, section, entry, *, jsonc):
     raw = raw if raw.strip() else "{}"
@@ -162,6 +180,8 @@ def edit_json(raw, section, entry, *, jsonc):
     members = list(_members(text, start))
     if entry is None:
         del servers["wayslate"]
+        if standard := _in_its_layout(raw, data):
+            return standard
         index = next(i for i, member in enumerate(members) if member[0] == key)
         _, left, _, right = members[index]
         if index + 1 < len(members):
@@ -182,6 +202,8 @@ def edit_json(raw, section, entry, *, jsonc):
             entry = merged
         servers["wayslate"] = entry
         data[section] = servers
+        if standard := _in_its_layout(raw, data):
+            return standard
         encoded = json.dumps(entry if key == "wayslate" else servers, ensure_ascii=False)
         for name, _, left, right in members:
             if name == key:
@@ -241,17 +263,28 @@ def _shown(key, value):
     return HIDDEN
 
 
-def entry_view(raw, section, *, fmt, jsonc=False):
-    """Show only the Wayslate entry: how the client reaches the server, and the variables that it names.
-
-    Everything else is named and never printed, because it may be a secret.
-    """
+def read_entry(raw, section, *, fmt, jsonc=False):
+    """The Wayslate entry of a file as it stands there, or None. It can hold secrets, so nothing prints it."""
     raw = raw.removeprefix(BOM)
     if fmt == "toml":
         data = tomllib.loads(raw)
     else:
         data = json.loads(_mask(raw) if jsonc else raw) if raw.strip() else {}
-    entry = _servers(data, section).get("wayslate")
+    return _servers(data, section).get("wayslate")
+
+
+def address(entry):
+    """The address that an entry calls, without what could be a credential in it, or an empty text for a local server."""
+    value = next((entry[key] for key in sorted(ADDRESS_KEYS) if key in entry), None) if isinstance(entry, dict) else None
+    return "" if value is None else _shown_address(value)
+
+
+def entry_view(raw, section, *, fmt, jsonc=False):
+    """Show only the Wayslate entry: how the client reaches the server, and the variables that it names.
+
+    Everything else is named and never printed, because it may be a secret.
+    """
+    entry = read_entry(raw, section, fmt=fmt, jsonc=jsonc)
     if entry is None:
         return ""
     entry = {key: _shown(key, value) for key, value in entry.items()} if isinstance(entry, dict) else HIDDEN

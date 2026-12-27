@@ -286,21 +286,44 @@ def follow_link(target, label, follow, dry_run):
     return None
 
 
+def _files(configured, selected):
+    """The global rules file of each selected client -> the clients that read it, directly or through a linked directory."""
+    groups = {}
+    for name, provider in configured.items():
+        rules = getattr(provider, "rules_file", None)
+        if name in selected and rules is not None:
+            groups.setdefault(rules.parent.resolve() / rules.name, []).append(name)
+    return groups
+
+
+def _owners(record, names):
+    return sorted({*(record["owners"] if record else ()), *names})
+
+
+def preview(root, configured, selected):
+    """What `sync` would do, as [(clients, file, whether it would write, why it would not)]. It writes and asks nothing."""
+    records, found = load_receipt(root), []
+    for target, names in _files(configured, selected).items():
+        if is_link(target):
+            found.append((names, target, False, "it is a symbolic link. Use `wayslate sync --rules --follow-links`"))
+            continue
+        record = records.get(str(target))
+        try:
+            state = install(target, render(root, cap_for(_owners(record, names))), record, dry_run=True, restore=True)[1]
+            found.append((names, target, state != "current", ""))
+        except (Refused, OSError) as error:
+            found.append((names, target, False, str(error)))
+    return found
+
+
 def sync(root, configured, selected, *, dry_run=False, follow=False):
     """Install or refresh the block for the selected clients."""
     records = load_receipt(root)
-    groups = {}
     for name in configured:
-        if name not in selected:
-            continue
-        rules = getattr(configured[name], "rules_file", None)
-        if rules is None:
+        if name in selected and getattr(configured[name], "rules_file", None) is None:
             print(f"{name}: no user-level rules file, skipped")
-            continue
-        # Clients can share one file, directly or through a linked directory.
-        groups.setdefault(rules.parent.resolve() / rules.name, []).append(name)
     failed = False
-    for target, names in groups.items():
+    for target, names in _files(configured, selected).items():
         label = ", ".join(names)
         target = follow_link(target, label, follow, dry_run)
         if target is None:
@@ -310,7 +333,7 @@ def sync(root, configured, selected, *, dry_run=False, follow=False):
         if "opencode" in names and not target.exists() and (Path.home() / ".claude" / "CLAUDE.md").exists():
             warn(f"opencode: it stops reading ~/.claude/CLAUDE.md once {target} exists")
         record = records.get(str(target))
-        owners = sorted({*(record["owners"] if record else ()), *names})
+        owners = _owners(record, names)
         try:
             block = render(root, cap_for(owners))
             updated, state = install(target, block, record, dry_run=dry_run, restore=True)

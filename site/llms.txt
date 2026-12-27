@@ -72,7 +72,7 @@ Two independent choices over one file format. Size: Lite (`wayslate start DIR --
 
 ## Reference
 
-- [CLI command reference (39)](docs/cli-reference.md): All 39 top-level CLI commands and the built-in MCP server.
+- [CLI command reference (40)](docs/cli-reference.md): All 40 top-level CLI commands and the built-in MCP server.
 - [Configuration files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
 - [Installation and home layout](docs/installation.md): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
 - [Tools and safety guards](docs/tools-reference.md): The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their...

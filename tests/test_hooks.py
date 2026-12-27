@@ -177,8 +177,8 @@ class HookInstall(unittest.TestCase):
                 self.assertFalse(name in text, f"{module} names {name}")
 
 
-class Clients(unittest.TestCase):
-    """Every adapter writes its own file and shape, and all of them make the same decision."""
+class ClientFiles(unittest.TestCase):
+    """A throwaway account in which each client has its own file."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -197,6 +197,10 @@ class Clients(unittest.TestCase):
     def install(self, client, *extra):
         return self.run_cli("install", "--client", client, "--portable", str(self.archive), "--root",
                             str(self.base / "product"), "--state", str(self.base / "state"), *extra)
+
+
+class Clients(ClientFiles):
+    """Every adapter writes its own file and shape, and all of them make the same decision."""
 
     def test_each_verified_adapter_round_trips_in_its_own_file(self):
         from tools.wayslate.hook_clients import CLIENTS
@@ -369,6 +373,193 @@ class Clients(unittest.TestCase):
         self.assertEqual(self.install("gemini-cli", "--yes", "--accept-unverified"), 0)
         data = json.loads(path.read_text())
         self.assertEqual(data["hooks"]["BeforeTool"][0]["hooks"][0]["timeout"], 10000)  # milliseconds
+
+
+class EveryClient(ClientFiles):
+    """`--client all`: the clients that are on this computer, except the ones that somebody turned off."""
+
+    def setUp(self):
+        super().setUp()
+        self.files = {"claude": self.base / ".claude/settings.json", "codex": self.base / "codex/hooks.json",
+                      "gemini-cli": self.base / ".gemini/settings.json"}
+
+    def every(self, action, *extra, code=0):
+        shown = io.StringIO()
+        with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+            self.assertEqual(self.run_cli(action, "--client", "all", *extra), code, shown.getvalue())
+        return shown.getvalue()
+
+    def make(self, *names):
+        for name in names:
+            self.files[name].parent.mkdir(parents=True)
+        (self.base / ".gemini/tmp").mkdir(parents=True, exist_ok=True)
+
+    def test_every_installed_client_gets_them_and_loses_them(self):
+        self.make("claude", "codex")
+        self.files["gemini-cli"].write_text('{\n  "model": "x"\n}\n', encoding="utf-8")
+        self.every("install", "--dry-run")
+        self.assertFalse(self.files["claude"].exists())
+        shown = self.every("install", "--portable", str(self.archive), "--yes")
+        self.assertIn("so it is left out", shown)  # gemini-cli has no moment after a compaction
+        for name, count in (("claude", 4), ("codex", 4), ("gemini-cli", 3)):
+            self.assertEqual(self.files[name].read_text(encoding="utf-8").count("hooks run"), count, name)
+        self.assertEqual(self.every("status").count("\n"), 3)
+        self.assertEqual(self.every("uninstall", "--yes").count(": updated "), 3)
+        self.assertEqual(self.files["gemini-cli"].read_text(encoding="utf-8"), '{\n  "model": "x"\n}\n')
+        self.assertFalse(self.files["claude"].exists() or self.files["codex"].exists())
+        self.every("uninstall", "--yes")  # and again
+
+    def test_one_that_is_off_or_absent_or_broken_stops_no_other(self):
+        self.make("claude", "codex")
+        (self.base / "home/config").mkdir(parents=True)
+        (self.base / "home/config/providers.toml").write_text("[providers.claude]\nenabled = false\n", encoding="utf-8")
+        self.files["gemini-cli"].write_text("{ broken", encoding="utf-8")
+        shown = self.every("install", "--portable", str(self.archive), "--yes", code=2)
+        self.assertIn("claude: skipped, because it is turned off", shown)
+        self.assertIn("error: gemini-cli was not changed", shown)
+        self.assertFalse(self.files["claude"].exists())
+        self.assertIn("hooks run", self.files["codex"].read_text(encoding="utf-8"))
+
+    def test_one_that_was_turned_off_since_still_loses_them(self):
+        self.make("claude")
+        self.every("install", "--portable", str(self.archive), "--yes")
+        (self.base / "home/config/providers.toml").write_text("[providers.claude]\nenabled = false\n", encoding="utf-8")
+        self.every("remove", "--yes")
+        self.assertFalse(self.files["claude"].exists())
+
+    def test_only_some_hooks_go_where_they_can(self):
+        self.make("claude")
+        shown = self.every("install", "--portable", str(self.archive), "--only", "reload-compact", "--yes")
+        self.assertIn("gemini-cli: skipped, because it has no moment for these hooks", shown)
+        self.assertFalse(self.files["gemini-cli"].exists())
+        self.assertEqual(self.files["claude"].read_text(encoding="utf-8").count("hooks run"), 1)
+
+    def test_a_project_file_is_named_and_kept(self):
+        self.make("claude")
+        project = self.base / "project.json"
+        self.assertEqual(self.install("claude", "--config", str(project), "--yes"), 0)
+        self.every("install", "--portable", str(self.archive), "--yes")
+        self.assertIn(f'wayslate hooks remove --client claude --config "{project}"', self.every("remove", "--yes"))
+        self.assertIn("hooks run", project.read_text(encoding="utf-8"))
+        self.every("install", "--config", str(project), "--yes", code=2)
+
+    def test_an_agent_session_changes_none(self):
+        self.make("claude")
+        self.env["CODEX_THREAD"] = "1"
+        self.assertIn("refused inside an agent session", self.every("install", "--portable", str(self.archive), "--yes", code=2))
+        self.every("remove", "--yes", code=2)
+        self.assertFalse(self.files["claude"].exists())
+        self.every("install", "--dry-run")
+
+    def test_nobody_is_there(self):
+        self.assertIn("No client that runs hooks was found", self.every("install", "--yes", code=2))
+        self.assertIn("No client on this computer has Wayslate hooks", self.every("remove", "--yes"))
+
+
+class HomeOfTheHooks(ClientFiles):
+    """A client does not always pass WAYSLATE_HOME on, so a home that moved stands in each command."""
+
+    def setUp(self):
+        super().setUp()
+        self.file = self.base / ".claude/settings.json"
+        self.moved = self.base / ("my home & 'notes'" if os.name == "posix" else "my home")
+
+    def commands(self):
+        groups = [group for event in json.loads(self.file.read_text(encoding="utf-8"))["hooks"].values() for group in event]
+        return [hook["command"] for group in groups for hook in group["hooks"]]
+
+    def status(self):
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            return hooks.status("claude", self.file)
+
+    def test_the_usual_home_stays_out_of_the_commands(self):
+        for home in (None, "", str(self.base / ".wayslate"), str(self.base / "x" / ".." / ".wayslate")):
+            self.env.pop("WAYSLATE_HOME", None)
+            if home is not None:
+                self.env["WAYSLATE_HOME"] = home
+            self.assertEqual(self.install("claude", "--yes"), 0)
+            self.assertEqual([command for command in self.commands() if "--home" in command], [], home)
+
+    def test_a_home_that_moved_is_named_once_in_every_command(self):
+        self.env["WAYSLATE_HOME"] = str(self.moved)
+        self.assertEqual(self.install("claude", "--audience", "partner", "--yes"), 0)
+        self.assertEqual(len(self.commands()), 5)
+        for command in self.commands():
+            words = [word.strip('"') for word in shlex.split(command, posix=os.name != "nt")]
+            self.assertEqual((words.count("--home"), words[words.index("--home") + 1]), (1, str(self.moved)))
+        written = self.file.read_bytes()
+        self.assertEqual(self.install("claude", "--audience", "partner", "--yes"), 0)
+        self.assertEqual(self.file.read_bytes(), written)
+        report = self.status()
+        self.assertEqual({hook["home"] for hook in report["hooks"].values()}, {str(self.moved)})
+        self.assertEqual(self.run_cli("uninstall", "--client", "claude", "--yes"), 0)
+        self.assertFalse(self.file.exists())
+
+    def test_commands_of_0_26_are_still_known_and_get_the_home_with_the_next_install(self):
+        self.env["WAYSLATE_HOME"] = str(self.moved)
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        new = self.file.read_text(encoding="utf-8")
+        data = json.loads(new)
+        for groups in data["hooks"].values():
+            for group in groups:
+                group["hooks"][0]["command"] = group["hooks"][0]["command"].split(" --home ")[0]
+        self.file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        report = self.status()
+        self.assertEqual((len(report["hooks"]), [hook for hook in report["hooks"].values() if "home" in hook]), (5, []))
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        self.assertEqual(self.file.read_text(encoding="utf-8"), new)
+        self.file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        self.assertEqual(self.run_cli("remove", "--client", "claude", "--yes"), 0)
+        self.assertFalse(self.file.exists())
+
+    def test_the_installed_guard_protects_the_moved_home_in_a_client_without_the_variable(self):
+        from tools.context_doctor import diagnose_home
+        archive = build_zipapp.build_zipapp(self.archive)
+        self.env["WAYSLATE_HOME"] = str(self.moved)
+        self.assertEqual(self.install("claude", "--python", sys.executable, "--yes"), 0)
+        self.assertEqual(self.status()["state"], "connected")
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            found = {finding["id"] for finding in diagnose_home(self.moved)}
+        self.assertIn("HOOKS_CONNECTED", found)
+        self.assertFalse(found & {"HOOKS_NOT_CONNECTED", "HOOKS_OUTDATED"})
+        (self.moved / "rules").mkdir()
+        product = self.base / "product"
+        (self.moved / "rules/controls.toml").write_text(f"[controls]\nprotect_repos = [{json.dumps(product.as_posix())}]\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q", str(product)], check=True)
+        command = next(command for command in self.commands() if "tool-guard" in command)
+        words = [word.strip('"') for word in shlex.split(command, posix=os.name != "nt")]
+        env = {name: value for name, value in self.env.items() if name != "WAYSLATE_HOME"}
+        env |= {"XDG_CACHE_HOME": str(self.base / "cache"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+        for target, code in ((product / "a.md", 2), (self.file, 2), (self.moved / "rules/controls.toml", 2),
+                             (self.base / "elsewhere.md", 0)):
+            event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(target)}, "cwd": str(self.base)})
+            run = subprocess.run(words, input=event, env=env, cwd=self.base, capture_output=True, text=True)
+            self.assertEqual(run.returncode, code, (target, run.stderr))
+        self.assertTrue(archive.is_file())
+
+    def test_status_names_a_home_that_this_command_does_not_use(self):
+        self.env["WAYSLATE_HOME"] = str(self.moved)
+        self.assertEqual(self.install("claude", "--yes"), 0)
+
+        def shown():
+            text = io.StringIO()
+            with contextlib.redirect_stdout(text):
+                self.assertEqual(self.run_cli("status", "--client", "claude"), 0)
+            return text.getvalue()
+        self.assertNotIn("another Wayslate home", shown())
+        self.env["WAYSLATE_HOME"] = str(self.base / "home")
+        self.assertIn(f"another Wayslate home than this command: {self.moved}\n", shown())
+        shutil.move(self.moved, self.base / "home")  # and its record with it
+        self.assertIn(f"{self.moved} (gone, so the guard refuses every call)", shown())
+        from tools.context_doctor import diagnose_home
+        build_zipapp.build_zipapp(self.archive)  # a launcher that works, so that the home is all that is wrong
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            found = {item["id"]: item for item in diagnose_home(self.base / "home")}
+        self.assertIn("It is gone", found["HOOKS_OTHER_HOME"]["message"])
+        self.assertNotIn("HOOKS_CONNECTED", found)
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            self.assertIn("HOOKS_CONNECTED", {item["id"] for item in diagnose_home(self.base / "home")})
 
 
 class Startup(unittest.TestCase):

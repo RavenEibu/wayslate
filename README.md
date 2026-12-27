@@ -242,7 +242,7 @@ wayslate sync --rules --dry-run                                        # preview
 
 | You want | Go to |
 |---|---|
-| All 39 commands | [`docs/cli.md`](docs/cli.md) |
+| All 40 commands | [`docs/cli.md`](docs/cli.md) |
 | Hooks for Claude Code, Codex and other clients | [Connect your AI client (site)](https://raveneibu.github.io/wayslate/docs/client-hooks.html) |
 | Rules that reach every session without asking | [Reloading rules](docs/cli.md#reloading-rules-after-compaction) |
 | Work that a crash or a quota cut off | [`wayslate journal`](docs/cli.md#work-journal), off until you turn it on |

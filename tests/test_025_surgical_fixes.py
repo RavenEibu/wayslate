@@ -112,10 +112,10 @@ class HookRecord(Base):
             self.assertEqual(self.cli(*self.install)[0], 0)  # the hooks are there already, and the record is written again
             self.assertEqual(self.guard(self.repo / "a.md")[0], 0)
 
-    def test_install_says_that_the_client_needs_the_same_home(self):
-        self.assertIn("must start with the same value", self.cli(*self.install, "--dry-run")[1])
+    def test_install_names_a_home_that_is_not_the_usual_one(self):
+        self.assertIn(f"each hook names your Wayslate home, {self.base / 'home'}", self.cli(*self.install, "--dry-run")[1])
         os.environ["WAYSLATE_HOME"] = str(self.base / ".wayslate")
-        self.assertNotIn("must start with the same value", self.cli(*self.install, "--dry-run")[1])
+        self.assertNotIn("names your Wayslate home", self.cli(*self.install, "--dry-run")[1])
 
 
 class CommitFormat(Base):

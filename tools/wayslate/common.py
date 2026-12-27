@@ -244,8 +244,14 @@ def _install_prefixes():
     return prefixes
 
 
+def default_home():
+    """The home of somebody who never chose another folder."""
+    return Path("~/.wayslate").expanduser().resolve()
+
+
 def home():
-    return Path(os.environ.get("WAYSLATE_HOME") or "~/.wayslate").expanduser().resolve()
+    chosen = os.environ.get("WAYSLATE_HOME")
+    return Path(chosen).expanduser().resolve() if chosen else default_home()
 
 
 def require_home():
@@ -503,6 +509,27 @@ def locked(path):
 
             fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
         yield
+
+
+def json_layout(text):
+    """Return (indent, trailing newline) of a JSON file, or None when it is not in standard layout."""
+    data = json.loads(text)
+    match = re.search(r"^([ \t]+)\S", text, re.M)
+    indent = match.group(1) if match else "  "
+    if indent.strip():
+        return None
+    unit = "\t" if "\t" in indent else len(indent) if len(set(indent)) == 1 else None
+    if unit is None:
+        return None
+    newline = text.endswith("\n")
+    canonical = json.dumps(data, indent=unit, ensure_ascii=False) + ("\n" if newline else "")
+    return (unit, newline) if canonical == text else None
+
+
+def json_text(data, style):
+    """A JSON file in the layout that `json_layout` found."""
+    unit, newline = style
+    return json.dumps(data, indent=unit, ensure_ascii=False) + ("\n" if newline else "")
 
 
 def positive_int(value):
