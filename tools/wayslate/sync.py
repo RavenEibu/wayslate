@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 from . import rule_blocks
-from .common import (LEGACY_ALIASES, antigravity_legacy_skills, disabled_providers, home, is_link, locked,
-                     provider_disabled, providers, staged_replacement)
+from .common import disabled_providers, home, is_link, locked, provider_disabled, providers, staged_replacement
+from .hook_clients import LEGACY_ALIASES, antigravity_legacy_skills, canonical
 
 MANAGED_MARKER = ".wayslate-managed"
 
@@ -31,10 +31,10 @@ def register(commands):
 
 
 def select(configured, only, known=()):
-    """Resolve --only to client names, accepting legacy aliases."""
+    """Resolve --only to client names, accepting every name that a client has."""
     if only is None:
         return set(configured)
-    names = {only} if only in configured else set(LEGACY_ALIASES.get(only, (only,)))
+    names = {only} if only in configured else set(LEGACY_ALIASES.get(only, (canonical(only),)))
     names &= {*configured, *known}
     if not names:
         raise ValueError(f"unknown or disabled provider: {only}. If it is not installed, "

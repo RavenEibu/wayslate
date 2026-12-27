@@ -1,6 +1,7 @@
 """The shared base of 0.26: one list of secrets, one table of clients, one list of what ships, and the small fixes with them."""
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import random
@@ -22,7 +23,7 @@ import text_files  # noqa: E402
 from modules.knowledge import secrets, store  # noqa: E402
 from tools import packaging  # noqa: E402
 from tools.dev import release_audit  # noqa: E402
-from tools.wayslate import hook_clients, hooks, journal, outputscan, receipts  # noqa: E402
+from tools.wayslate import common, goal, hook_clients, hooks, init_project, journal, mcp_server, outputscan, receipts  # noqa: E402
 from tools.wayslate.__main__ import main  # noqa: E402
 
 BOM = b"\xef\xbb\xbf"
@@ -241,6 +242,148 @@ class CleanGit(Base):
             self.assertEqual(self.cli("rules", "scan-output", "--staged", "--repo", str(self.mine))[0], 1)
             self.assertEqual(receipts.intent(self.mine, "commit", [])[4], tree)
         self.assertNotEqual(receipts.intent(self.mine, "commit", [])[4], tree)
+
+
+class OneTableOfClients(Base):
+    ALL = {"claude", "codex", "gemini-cli", "antigravity", "cursor", "windsurf", "opencode", "copilot", "claude-desktop",
+           "vscode", "zed"}
+
+    def install(self, client, *extra):
+        return self.cli("mcp", "--install", client, *extra)
+
+    def test_every_table_uses_the_same_names(self):
+        self.assertEqual(set(hook_clients.INSTALLED), self.ALL)
+        self.assertEqual(set(hook_clients.MCP), self.ALL)
+        for table in (hook_clients.PROFILES, hook_clients.CLIENTS, hook_clients.EXTRA_ADAPTER_FILES, hook_clients.CORE_ADAPTER_CLIENTS,
+                      hook_clients.ALIASES.values(), {hook_clients.canonical(name) for name in goal.DECISIONS}):
+            self.assertLessEqual(set(table), self.ALL)
+        self.assertFalse(set(hook_clients.ALIASES) & self.ALL)
+        self.assertEqual(mcp_server.MCP_CLIENTS, ("claude-desktop", "claude-code", "codex", "gemini-cli", "antigravity", "cursor",
+                                                  "windsurf", "vscode", "copilot", "opencode", "zed"))
+
+    def test_both_names_of_a_client_work_in_every_command(self):
+        (self.base / ".claude").mkdir()
+        for name in ("claude", "claude-code"):
+            code, out, err = self.cli("hooks", "install", "--client", name, "--only", "prompt-cards", "--dry-run")
+            self.assertEqual((code, "settings.json" in out), (0, True), err)
+            self.assertIn("claude: not-installed", self.cli("hooks", "status", "--client", name)[1])
+            code, out, _ = self.install(name, "--dry-run")
+            self.assertEqual((code, str(self.base / ".claude.json") in out), (0, True))
+            self.assertEqual(self.cli("sync", "--only", name, "--dry-run")[0], 0)
+        self.assertEqual(self.cli("hooks", "install", "--client", "claud", "--dry-run")[0], 2)
+        self.assertEqual(self.install("claud", "--dry-run")[0], 2)
+
+    def test_the_settings_of_a_client_can_use_either_name(self):
+        (self.base / ".claude").mkdir()
+        resolve = lambda overrides, **options: common.resolve_providers(self.base / "home", overrides, **options)  # noqa: E731
+        self.assertNotIn("claude", resolve({"claude-code": {"enabled": False}}))
+        self.assertIn("claude", resolve({"claude-code": {"enabled": False}, "claude": {"enabled": True}}))  # its own name wins
+        custom = resolve({"claude-code": {"skills_dir": str(self.base / "mine")}})  # it was a client of its own, and stays one
+        self.assertEqual((custom["claude-code"].skills_dir, custom["claude"].skills_dir),
+                         (self.base / "mine", self.base / ".claude" / "skills"))
+        self.write("home/config/providers.toml", "[providers.claude-code]\nenabled = false\n")
+        self.assertTrue(common.provider_disabled("claude"))
+        self.assertTrue(common.provider_disabled("claude-code"))
+
+    def test_the_home_of_gemini_cli_moves_hooks_skills_rules_and_the_server(self):
+        chosen = self.base / "gemini home"
+        (chosen / ".gemini").mkdir(parents=True)
+        (self.base / ".gemini" / "config").mkdir(parents=True)  # Antigravity, which does not read the variable
+        with mock.patch.dict(os.environ, GEMINI_CLI_HOME=str(chosen)):
+            profile = common.resolve_providers(self.base / "home", {})
+            self.assertEqual((profile["gemini-cli"].skills_dir, profile["gemini-cli"].rules_file),
+                             (chosen / ".gemini/skills", chosen / ".gemini/GEMINI.md"))
+            self.assertEqual(profile["antigravity"].rules_file, self.base / ".gemini/GEMINI.md")
+            self.assertEqual(hooks.client_path("gemini-cli"), chosen / ".gemini/settings.json")
+            self.assertEqual(self.install("gemini-cli")[0], 0)
+            self.assertIn("wayslate", json.loads((chosen / ".gemini/settings.json").read_text(encoding="utf-8"))["mcpServers"])
+            self.assertEqual(mcp_server._client_config_spec("antigravity")[0], self.base / ".gemini/config/mcp_config.json")
+        self.assertNotIn("gemini-cli", common.installed_clients())
+        self.assertEqual(hooks.client_path("gemini-cli"), self.base / ".gemini/settings.json")
+
+    def test_opencode_gets_its_server_where_it_gets_its_skills(self):
+        config = self.base / "xdg"
+        (config / "opencode").mkdir(parents=True)
+        self.assertEqual(self.install("opencode")[0], 0)  # as an older release did, whatever the variable said
+        former = self.base / ".config" / "opencode" / "opencode.json"
+        self.assertIn("wayslate", json.loads(former.read_text(encoding="utf-8"))["mcp"])
+        with mock.patch.dict(os.environ, XDG_CONFIG_HOME=str(config)):
+            code, _, err = self.install("opencode")
+            self.assertEqual(code, 0)
+            self.assertIn("wayslate", json.loads((config / "opencode/opencode.json").read_text(encoding="utf-8"))["mcp"])
+            self.assertEqual(common.resolve_providers(self.base / "home", {})["opencode"].skills_dir, config / "opencode/skills")
+            self.assertIn(f'mcp --uninstall opencode --config-path "{former}"', err)
+            self.assertEqual(self.cli("mcp", "--uninstall", "opencode", "--config-path", str(former))[0], 0)
+            self.assertEqual(self.install("opencode")[2], "")
+
+    def test_all_eleven_clients_are_found(self):
+        self.assertEqual(common.installed_clients(), set())
+        with mock.patch.object(sys, "platform", "linux"), mock.patch.dict(os.environ, APPDATA=str(self.base / ".config")):
+            for folder in (".claude", ".codex", ".gemini/tmp", ".gemini/config", ".cursor", ".codeium/windsurf", ".config/opencode",
+                           ".copilot", ".config/Claude", ".config/Code/User", ".config/zed"):
+                (self.base / folder).mkdir(parents=True)
+            self.assertEqual(common.installed_clients(), self.ALL)
+            self.assertEqual(set(common.resolve_providers(self.base / "home", {})), set(hook_clients.PROFILES))
+
+    def test_a_misspelled_adapter_is_an_error_and_writes_nothing(self):
+        init = ("init", str(self.base / "ws"), "--name", "Garden", "--owner", "Sam")
+        code, _, err = self.cli(*init, "--adapters", "copilt,cursor")
+        self.assertEqual((code, "unknown adapter: copilt" in err), (1, True), err)
+        self.assertFalse((self.base / "ws").exists())
+        with self.assertRaisesRegex(ValueError, "Choose from all, core, copilot, cursor, windsurf"):
+            init_project.extra_adapters("vim")
+        for spec, extra in (("", []), ("core", []), ("Cursor, copilot,", ["copilot", "cursor"]), ("claude-code,windsurf", ["windsurf"]),
+                            ("all", ["copilot", "cursor", "windsurf"])):
+            self.assertEqual(init_project.extra_adapters(spec), extra, spec)
+        self.assertEqual(self.cli(*init, "--adapters", "core,cursor")[0], 0)
+        self.assertTrue((self.base / "ws/.cursor/rules/wayslate.mdc").is_file())
+        self.assertFalse((self.base / "ws/.github").exists())
+
+
+class AMovedHome(Base):
+    def setUp(self):
+        super().setUp()
+        self.product, self.moved = self.repository("product"), self.base / "moved home"
+        for name in ("root", "state"):
+            (self.base / name).mkdir()
+        self.write("moved home/rules/controls.toml", f"[controls]\nprotect_repos = [{json.dumps(self.product.as_posix())}]\n")
+        self.write("moved home/rules/cards.toml", '[[card]]\nid = "k"\ntopics = ["garden"]\ntext = "Water the roses"\n')
+        del os.environ["WAYSLATE_HOME"]  # the client did not pass it on
+
+    def hook(self, name, event, *argv):
+        env = {**os.environ, "PYTHONPATH": str(ROOT / "tools")}
+        return subprocess.run([sys.executable, "-B", "-m", "wayslate", "hooks", "run", name, *argv], input=json.dumps(event),
+                              capture_output=True, text=True, encoding="utf-8", env=env, cwd=self.base / "root", timeout=60)
+
+    def guard(self, *argv):
+        event = {"tool_name": "Write", "tool_input": {"file_path": str(self.product / "a.txt")}, "cwd": str(self.base / "root")}
+        return self.hook("tool-guard", event, "--root", str(self.base / "root"), "--state", str(self.base / "state"), *argv)
+
+    def test_the_guard_protects_the_repositories_of_the_home_that_it_was_given(self):
+        self.assertEqual(self.guard().returncode, 0)  # the usual home protects nothing
+        refused = self.guard("--home", str(self.moved))
+        self.assertEqual((refused.returncode, "Protected repository" in refused.stderr), (2, True), refused.stderr)
+
+    def test_a_home_that_is_gone_stops_the_guard_and_no_prompt(self):
+        gone = ("--home", str(self.base / "gone"))
+        refused = self.guard(*gone)
+        self.assertEqual((refused.returncode, "There is no Wayslate home" in refused.stderr), (2, True), refused.stderr)
+        shown = self.hook("prompt-cards", {"prompt": "hello"}, *gone)
+        self.assertEqual((shown.returncode, "There is no Wayslate home" in shown.stderr), (0, True), shown.stderr)
+        self.assertEqual(self.guard("--home", "").returncode, 2)
+
+    def test_every_hook_takes_it_and_the_option_wins(self):
+        os.environ["WAYSLATE_HOME"] = str(self.base / "another")
+        self.assertIn("Water the roses", self.hook("prompt-cards", {"prompt": "the garden"}, "--home", str(self.moved)).stdout)
+        for name in hooks.DEFINITIONS:
+            self.assertIn("--home", self.hook(name, {}, "--help").stdout, name)
+
+    def test_installed_commands_do_not_carry_it_yet(self):
+        os.environ["WAYSLATE_HOME"] = str(self.moved)
+        for name in hooks.DEFINITIONS:
+            options = {"root": self.base / "root", "state": self.base / "state"}
+            self.assertNotIn("--home", hooks.command_for(name, options, ["wayslate"], hook_clients.CLIENTS["gemini-cli"]))
+        self.assertEqual(hooks.owner("wayslate hooks run prompt-cards --home /x"), "prompt-cards")  # and are known when they do
 
 
 class OneListOfWhatShips(Base):

@@ -10,12 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .common import atomic_write, git_root, home, locked, positive_int
+from .hook_clients import STOP_DECISIONS as DECISIONS, canonical  # the value with which each client goes on working
 
 
 STOP_GRACE = 2.0  # seconds a timed-out check has to clean up before it is killed
-
-# The value each client's stop hook expects when the agent should keep working.
-DECISIONS = {"antigravity": "continue", "agy": "continue", "gemini-cli": "deny", "claude": "block", "codex": "block"}
 
 
 def register(commands):
@@ -30,7 +28,7 @@ def register(commands):
     for name in ("check", "status", "clear"):
         subcommands.add_parser(name).set_defaults(run=run)
     hook = subcommands.add_parser("stop-hook")
-    hook.add_argument("--format", choices=("generic", *DECISIONS), default="generic",
+    hook.add_argument("--format", type=canonical, choices=("generic", *DECISIONS), default="generic",
                       help="client response format (generic infers it from the event)")
     hook.set_defaults(run=stop_hook)
 

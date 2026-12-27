@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from . import _ensure_runtime_paths, common
+from . import _ensure_runtime_paths, common, hook_clients
 from ._version import __version__
 
 PROTOCOL_VERSION = "2025-03-26"
@@ -1314,63 +1314,21 @@ def serve_http(
     return 0
 
 
-MCP_CLIENTS = (
-    "claude-desktop",
-    "claude-code",
-    "codex",
-    "gemini-cli",
-    "antigravity",
-    "cursor",
-    "windsurf",
-    "vscode",
-    "copilot",
-    "opencode",
-    "zed",
-)
+MCP_CLIENTS = tuple(map(hook_clients.mcp_name, hook_clients.MCP))
+
+
+def _client_target(client: str) -> dict[str, Any]:
+    """The file and entry format of an MCP client, by any of its names."""
+    try:
+        return hook_clients.mcp_target(client.strip().lower())
+    except KeyError:
+        raise ValueError(f"unsupported MCP client: {client!r}. Choose from: {', '.join(MCP_CLIENTS)}") from None
 
 
 def _client_config_spec(client: str, override: Path | None = None) -> tuple[Path, str, str]:
-    """Return (config_path, format 'json'|'toml', top_level_key) for a 2026 MCP client."""
-    name = client.strip().lower()
-    if name == "copilot":
-        name = "vscode"
-    home_dir = Path.home()
-    if name == "claude-desktop":
-        if sys.platform == "darwin":
-            path = home_dir / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-        elif os.name == "nt":
-            appdata = Path(os.environ.get("APPDATA") or (home_dir / "AppData" / "Roaming"))
-            path = appdata / "Claude" / "claude_desktop_config.json"
-        else:
-            path = home_dir / ".config" / "Claude" / "claude_desktop_config.json"
-        fmt, key = "json", "mcpServers"
-    elif name == "claude-code":
-        base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or home_dir).expanduser()
-        path, fmt, key = base / ".claude.json", "json", "mcpServers"
-    elif name == "gemini-cli":
-        path, fmt, key = home_dir / ".gemini" / "settings.json", "json", "mcpServers"
-    elif name == "antigravity":
-        path, fmt, key = home_dir / ".gemini" / "config" / "mcp_config.json", "json", "mcpServers"
-    elif name == "cursor":
-        path, fmt, key = home_dir / ".cursor" / "mcp.json", "json", "mcpServers"
-    elif name == "windsurf":
-        path, fmt, key = home_dir / ".codeium" / "windsurf" / "mcp_config.json", "json", "mcpServers"
-    elif name == "codex":
-        codex_home = Path(os.environ.get("CODEX_HOME") or (home_dir / ".codex")).expanduser()
-        path, fmt, key = codex_home / "config.toml", "toml", "mcp_servers"
-    elif name == "vscode":
-        path, fmt, key = Path.cwd() / ".vscode" / "mcp.json", "json", "servers"
-    elif name == "opencode":
-        path, fmt, key = home_dir / ".config" / "opencode" / "opencode.json", "json", "mcp"
-    elif name == "zed":
-        path, fmt, key = home_dir / ".config" / "zed" / "settings.json", "json", "context_servers"
-    else:
-        raise ValueError(f"unsupported MCP client: {client!r}. Choose from: {', '.join(MCP_CLIENTS)}")
-    return (override.expanduser().resolve() if override else path), fmt, key
-
-
-# These clients accept comments in their JSON settings.
-_JSONC_CLIENTS = {"vscode", "copilot", "zed", "opencode", "gemini-cli"}
+    """Return (config_path, format 'json'|'toml', top_level_key) for an MCP client."""
+    row = _client_target(client)
+    return (override.expanduser().resolve() if override else row["path"]), row["format"], row["key"]
 
 
 def default_launcher() -> tuple[str, list[str]]:
@@ -1379,6 +1337,18 @@ def default_launcher() -> tuple[str, list[str]]:
     if archive is not None:
         return sys.executable, [str(archive.resolve()), "mcp"]
     return "wayslate", ["mcp"]
+
+
+def _note_former_entry(client: str, row: dict[str, Any]) -> None:
+    """Name the entry that an older release left where the client does not look. Only the person can say if it may go."""
+    from .client_config import entry_view
+    former = row["former"]()
+    if former is None or former == row["path"] or not former.is_file():
+        return
+    with contextlib.suppress(OSError, ValueError):
+        if entry_view(former.read_bytes().decode("utf-8"), row["key"], fmt=row["format"], jsonc=row["comments"]):
+            print(f"note: {former} still has a Wayslate entry from an older release, and {client} does not read that file here. "
+                  f'Remove it with: wayslate mcp --uninstall {client} --config-path "{former}"', file=sys.stderr)
 
 
 def install_mcp_client(
@@ -1399,28 +1369,20 @@ def install_mcp_client(
     command = launcher
     args = list(launcher_args if args is None else args)
     target, fmt, section_key = _client_config_spec(client, override=config_path)
-    name = client.strip().lower()
+    row = _client_target(client)
     from .client_config import edit_json, edit_toml, entry_view
+    if config_path is None:
+        _note_former_entry(client, row)
     raw = target.read_bytes().decode("utf-8") if target.is_file() else ""
     if uninstall and not raw.strip():
         return target
     if fmt == "toml":
         rendered = edit_toml(raw, command, uninstall, args)
     else:
-        if name == "opencode":
-            entry: dict[str, Any] = {"type": "local", "command": [command, *args]}
-        elif name == "zed":
-            entry = {"command": {"path": command, "args": args}}
-        elif name in ("vscode", "copilot"):
-            entry = {"type": "stdio", "command": command, "args": args}
-        else:
-            entry = {"command": command, "args": args}
-
-        rendered = edit_json(raw, section_key, None if uninstall else entry,
-                             jsonc=name in _JSONC_CLIENTS)
+        rendered = edit_json(raw, section_key, None if uninstall else row["entry"](command, args), jsonc=row["comments"])
     if dry_run:
         # Other entries may hold credentials, so the preview never includes them.
-        before, after = (entry_view(text, section_key, fmt=fmt, jsonc=name in _JSONC_CLIENTS).splitlines()
+        before, after = (entry_view(text, section_key, fmt=fmt, jsonc=row["comments"]).splitlines()
                          for text in (raw, rendered))
         diff = "\n".join(difflib.unified_diff(before, after, "current", "proposed", lineterm="", n=99))
         print(f"[dry-run] {target} (Wayslate entry only)\n{diff or 'no change'}")
@@ -1488,12 +1450,14 @@ def register(commands):
     mode.add_argument(
         "--install",
         metavar="CLIENT",
+        type=hook_clients.mcp_name,
         choices=MCP_CLIENTS,
         help=f"install Wayslate MCP config into client ({', '.join(MCP_CLIENTS)})",
     )
     mode.add_argument(
         "--uninstall",
         metavar="CLIENT",
+        type=hook_clients.mcp_name,
         choices=MCP_CLIENTS,
         help="remove Wayslate MCP config from client",
     )

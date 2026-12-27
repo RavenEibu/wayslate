@@ -20,6 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from . import hook_clients
+from .hook_clients import LEGACY_ALIASES, antigravity_legacy_skills, canonical  # noqa: F401
+
 
 _ZIPAPP_KIT_CACHE: Path | None = None
 
@@ -298,71 +301,21 @@ class Provider:
     rules_file: Path | None = None
 
 
-# Older releases used one "gemini" profile for two separate clients.
-LEGACY_ALIASES = {"gemini": ("gemini-cli", "antigravity")}
-
-
-def _gemini_home():
-    return Path.home() / ".gemini"
-
-
-def antigravity_legacy_skills():
-    """The directory older releases linked skills into, before Antigravity had a shared one."""
-    return _gemini_home() / "antigravity-cli" / "skills"
-
-
-def _antigravity_installed():
-    base = _gemini_home()
-    if (base / "antigravity").is_dir() or (base / "config").is_dir():
-        return True
-    # Older releases created antigravity-cli/skills themselves, even without the client.
-    # Only contents that Wayslate did not put there show that the client is installed.
-    legacy = antigravity_legacy_skills()
-    if not legacy.parent.is_dir():
-        return False
-    if any(entry != legacy for entry in legacy.parent.iterdir()):
-        return True
-    return legacy.is_dir() and any(
-        not entry.is_symlink() and not (entry / ".wayslate-managed").is_file() for entry in legacy.iterdir())
-
-
-def _gemini_cli_installed():
-    base = _gemini_home()
-    own = ("settings.json", "installation_id", "oauth_creds.json", "google_accounts.json", "skills", "tmp", "history")
-    if any((base / name).exists() for name in own):
-        return True
-    return base.is_dir() and not (base / "antigravity-cli").is_dir() and not _antigravity_installed()
-
-
 def _profiles():
-    """Built-in clients as {name: (installed, defaults)}. No client is preferred over another."""
-    user = Path.home()
-    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or user / ".claude").expanduser()
-    codex = Path(os.environ.get("CODEX_HOME") or user / ".codex").expanduser()
-    gemini = _gemini_home()
-    cursor = user / ".cursor"
-    windsurf = user / ".codeium" / "windsurf"
-    opencode = Path(os.environ.get("XDG_CONFIG_HOME") or user / ".config").expanduser() / "opencode"
-    copilot = Path(os.environ.get("COPILOT_HOME") or user / ".copilot").expanduser()
-    return {
-        "claude": (claude.is_dir(), Provider(claude / "skills", (claude / "projects",), claude / "CLAUDE.md")),
-        "codex": (codex.is_dir(), Provider(codex / "skills", (codex / "sessions",), codex / "AGENTS.md")),
-        "gemini-cli": (_gemini_cli_installed(), Provider(gemini / "skills", (), gemini / "GEMINI.md")),
-        "antigravity": (_antigravity_installed(), Provider(gemini / "config" / "skills", (), gemini / "GEMINI.md")),
-        # Cursor keeps user rules in its settings, not in a file.
-        "cursor": (cursor.is_dir(), Provider(cursor / "skills")),
-        "windsurf": (windsurf.is_dir(),
-                     Provider(windsurf / "skills", (), windsurf / "memories" / "global_rules.md")),
-        "opencode": (opencode.is_dir(), Provider(opencode / "skills", (), opencode / "AGENTS.md")),
-        "copilot": (copilot.is_dir(), Provider(copilot / "skills", (), copilot / "copilot-instructions.md")),
-    }
+    """Built-in clients with a skills folder as {name: (installed, defaults)}. No client is preferred over another."""
+    return {name: (hook_clients.INSTALLED[name](), Provider(*profile())) for name, profile in hook_clients.PROFILES.items()}
 
 
 def _provider_settings(overrides, installed):
     """Validate the [providers] tables and expand legacy aliases into the clients they stood for."""
     if not isinstance(overrides, dict) or not all(isinstance(item, dict) for item in overrides.values()):
         raise ValueError("config/providers.toml requires [providers.<name>] tables")
-    settings = {name: dict(item) for name, item in overrides.items() if name not in LEGACY_ALIASES}
+    # A table with its own folder was always a client of its own, whatever its name.
+    settings = {name: dict(item) for name, item in overrides.items()
+                if name not in LEGACY_ALIASES and (canonical(name) == name or "skills_dir" in item)}
+    for name, item in overrides.items():
+        if name not in settings and name not in LEGACY_ALIASES:  # another name of a client, such as the one in `mcp`
+            settings[canonical(name)] = {**item, **settings.get(canonical(name), {})}
     for alias, names in LEGACY_ALIASES.items():
         if alias not in overrides:
             continue
@@ -425,13 +378,13 @@ def disabled_providers():
 
 
 def installed_clients():
-    """Built-in clients found on this machine, whatever the configuration says."""
-    return {name for name, (found, _) in _profiles().items() if found}
+    """Built-in clients found on this machine, whatever the configuration says. Not all of them have a skills folder."""
+    return {name for name, found in hook_clients.INSTALLED.items() if found()}
 
 
 def provider_disabled(name):
     """Whether the configuration opts this client out, directly or through a legacy alias."""
-    return _provider_settings(_provider_overrides(), ()).get(name, {}).get("enabled", True) is False
+    return _provider_settings(_provider_overrides(), ()).get(canonical(name), {}).get("enabled", True) is False
 
 
 def expand_path(value, root=None):

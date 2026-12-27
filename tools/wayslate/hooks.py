@@ -21,7 +21,7 @@ import zipfile
 
 from . import agent_guard
 from .common import edit_text
-from .hook_clients import CLIENTS
+from .hook_clients import CLIENTS, canonical
 
 # id -> what runs, when. `event` is neutral; hook_clients maps it to the client's own name.
 DEFINITIONS = {
@@ -210,8 +210,21 @@ def diff(old, new, name):
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"{name} (current)", f"{name} (after)"))
 
 
+def _use_home(folder):
+    """Work with the home that the command names, whatever the client passed on. Return what is wrong with it, or nothing."""
+    chosen = folder.expanduser().resolve()
+    os.environ["WAYSLATE_HOME"] = str(chosen)
+    return "" if chosen.is_dir() else f"There is no Wayslate home at {chosen}, which --home names"
+
+
 def run_hook(args):
     from . import cards, drafts, reload
+    problem = _use_home(args.home) if args.home else ""
+    if problem and args.hook == "tool-guard":  # nobody can say what it protects
+        print(f"{problem}\nThe call did not run. Say so in your reply.", file=sys.stderr)
+        return 2
+    if problem:
+        print(f"warning: {problem}", file=sys.stderr)
     if args.hook == "tool-guard":
         return agent_guard.run(args)
     if args.hook == "prompt-cards":
@@ -544,12 +557,18 @@ def _guarded(function):
     return wrapper
 
 
+def folder(value):
+    if not value.strip():  # an unset variable would name the current folder
+        raise ValueError
+    return Path(value)
+
+
 def register(commands):
     parser = commands.add_parser("hooks", help="connect Wayslate hooks to an AI client, or run one")
     actions = parser.add_subparsers(dest="action", required=True)
 
     def client(sub):
-        sub.add_argument("--client", choices=sorted(CLIENTS), required=True)
+        sub.add_argument("--client", type=canonical, choices=sorted(CLIENTS), required=True)
         sub.add_argument("--config", type=Path, help="client file to edit instead of the default")
         sub.add_argument("--dry-run", action="store_true", help="show the change and write nothing")
         sub.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
@@ -572,7 +591,7 @@ def register(commands):
     remove.set_defaults(run=_guarded(run_remove))
 
     show = actions.add_parser("status", help="report whether a client is connected")
-    show.add_argument("--client", choices=sorted(CLIENTS))
+    show.add_argument("--client", type=canonical, choices=sorted(CLIENTS))
     show.add_argument("--config", type=Path)
     show.add_argument("--json", action="store_true")
     show.set_defaults(run=_guarded(run_status))
@@ -589,6 +608,8 @@ def register(commands):
         reload.add_arguments(reloading)
     review = each.add_parser("draft-review")
     drafts.add_arguments(review)
-    for sub in (guard, prompt, review, *each.choices.values()):
+    for sub in each.choices.values():
+        # `hooks install` does not write it yet: an older Wayslate that shares the client's file would refuse every prompt.
+        sub.add_argument("--home", type=folder, metavar="PATH", help="Wayslate home to use instead of WAYSLATE_HOME")
         sub.set_defaults(run=run_hook)
     hook.set_defaults(run=run_hook)
