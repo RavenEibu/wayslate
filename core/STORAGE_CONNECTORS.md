@@ -2,7 +2,7 @@
 
 Wayslate is **BYO-AI and BYO-Storage**. Your knowledge, rules, decisions, and learning history live in storage **you own**.
 
-**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. **Without commands** (in a chat), the assistant opens it only then, and uses the storage tools your chat already has. With commands, **Wayslate Lite** works on a plain local folder and needs no connector, and **Wayslate Full** adds the `storage-connector.json` manifest, its checks and the reference drivers below. The files are the same in every case.
+**When you need this guide:** you want your workspace in a cloud drive, wiki or bucket, or you are writing a driver. **Without commands** (in a chat), the assistant opens it only then, and uses the storage tools your chat already has. With commands, **Wayslate Lite** works on a plain local folder and needs no connector, and **Wayslate Full** adds the `storage-connector.json` manifest and its checks. The files are the same in every case.
 
 - **Git** is the default reference backend for software, infrastructure, and multi-user PR-reviewed workflows.
 - **Other storage backends** (local folders, **Google Drive** for personal finance spreadsheets and receipts, Dropbox, SharePoint, Notion, Confluence, Airtable, Nextcloud/WebDAV, S3-compatible buckets, Obsidian vaults, or custom MCP/CLI drivers) connect to the same Wayslate core through the **Storage Connector Contract** (`contracts/storage-connector.schema.json`).
@@ -31,17 +31,17 @@ Every storage connector implements six minimal, deterministic operations so Ways
 | `list(root, filter)` | Bounded enumeration of declared surfaces (`CONTEXT.toml`, rules, data artifacts). | No unbounded whole-drive scans. |
 | `read(locator)` | Read text or export structured representation (for example CSV/Markdown view of a Google Sheet) with exact locator and revision token. | Citations carry locator + revision token. |
 | `stat_revision(locator)` | Return current revision token (`git_commit_sha`, `drive_revision_id`, `http_etag`, `s3_version_id`, or `content_sha256`). | Freshness gate blocks stale writes fail-closed. |
-| `stage_proposal(proposal)` | Write a candidate lesson, rule edit, or data patch into the staging surface (`proposals/` in the reference drivers, or a draft branch/folder) without mutating live canonical truth. | `CANDIDATE != ACCEPTED`; human approves before apply. |
+| `stage_proposal(proposal)` | Write a candidate lesson, rule edit, or data patch into the staging surface (`proposals/` in the example drivers, or a draft branch/folder) without mutating live canonical truth. | `CANDIDATE != ACCEPTED`; human approves before apply. |
 | `commit_approved(proposal_id, target, expected_revision)` | Apply a human-approved change to the target path with compare-and-swap on `expected_revision` and read back the new revision token. | `CLAIM_STRENGTH <= EVIDENCE_STRENGTH`. |
 | `sync_cache(local_cache_dir)` | Optional read-only mirror into `.wayslate-state/`. Register the copy as a search root in `config/knowledge.toml`, and `wayslate ask` finds its text offline with deterministic BM25/FTS5 citations. | Derived index stays rebuildable and disposable. |
 
-### Included reference drivers
+### Reference drivers, an example
 
-`tools/storage_connector.py` contains the manifest validator and two hardened Python **reference drivers**: `LocalFsConnector` (`local_fs`, `obsidian_vault`, a checked-out `git` folder) and `WebDavConnector` (`nextcloud_webdav`). Use them from Python or as a model for your own. They are not a sync service, no `wayslate` command writes through them, and every other backend needs your own client or MCP server.
+`wayslate doctor` checks each manifest with `tools/storage_connector.py`. Wayslate ships no driver: your own client or MCP server reads and writes the storage.
 
-> In `0.27.0` the two drivers and the `approve` command move to an example in the repository, and no package carries them any more. They stay here in every `0.26.x`. The manifest validator stays, because `wayslate doctor` uses it.
+The repository has two hardened Python drivers as an example to run or to copy, in `examples/storage-connector/storage_connector_drivers.py`: `LocalFsConnector` (`local_fs`, `obsidian_vault`, a checked-out `git` folder) and `WebDavConnector` (`nextcloud_webdav`). They are not a sync service, no `wayslate` command writes through them, and no package carries them. Until `0.26.0` they were part of `tools/storage_connector.py`. This is how they keep the primitives above:
 
-- **Operator approval:** `commit_approved` writes nothing without a receipt for the exact connector, storage root, operation, target path, expected target revision, proposal SHA-256 and decision. Each receipt works once and expires after five minutes. An operator issues it from a terminal with `python3 tools/storage_connector.py approve MANIFEST PROPOSAL TARGET`, or a trusted adapter calls `issue_approval_receipt`. Both refuse to run inside a detected agent session.
+- **Operator approval:** `commit_approved` writes nothing without a receipt for the exact connector, storage root, operation, target path, expected target revision, proposal SHA-256 and decision. Each receipt works once and expires after five minutes. An operator issues it from a terminal with `python3 examples/storage-connector/storage_connector_drivers.py approve MANIFEST PROPOSAL TARGET`, or a trusted adapter calls `issue_approval_receipt`. Both refuse to run inside a detected agent session.
 - **Approval state:** receipts live outside the storage root, in `--state`, `$WAYSLATE_STORAGE_APPROVALS` or `.wayslate-state/storage-approvals` under the Wayslate home. This is a file, not a signature: a process with write access to that directory can forge one. Run agents under an account without that access when the approval must hold against them.
 - **Recovery:** the driver archives the approved bytes under `applied/` after reading the target back. If it stops in between, the same call finishes the archive without writing the target again. A proposal edited after approval is kept.
 - **WebDAV:** writes use strong ETags. Listing walks one level at a time within limits for depth, collections, bytes and time, and fails rather than return a partial result.

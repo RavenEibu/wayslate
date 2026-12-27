@@ -142,7 +142,6 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_every_script_has_one_status(self) -> None:
         scripts = [path.stem for path in (ROOT / "tools").glob("*.py")]
-        scripts += [f"init/{path.stem}" for path in (ROOT / "tools" / "init").glob("*.py")]
         self.assertEqual(sorted(status_table(self.text, "| Status | Scripts in `tools/` |")), sorted([*scripts, "dev/", "site/"]))
 
     def test_every_core_file_has_a_status(self) -> None:

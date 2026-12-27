@@ -64,7 +64,6 @@ Raw URL pattern: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/c
 - `CONVENTIONS.md`
 - `DISCOVERY_ROUTING.md`
 - `EVIDENCE.md`
-- `EVOLUTION.md`
 - `EXECUTION_TOPOLOGY.md`
 - `FRAMEWORK.md`
 - `FRESHNESS.md`

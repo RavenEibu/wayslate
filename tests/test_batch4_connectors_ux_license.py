@@ -16,11 +16,10 @@ from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
-if str(ROOT / "tools") not in sys.path:
-    sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 import host_awareness  # noqa: E402
-import storage_connector  # noqa: E402
+import storage_connector_drivers  # noqa: E402
 
 
 class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
@@ -53,7 +52,7 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
             }
             self.enterContext(patch.dict(os.environ, isolated_env(base / "operator"), clear=True))
             os.environ.pop("CODEX_HOME")  # the CODEX_ prefix marks an agent session
-            conn = storage_connector.open_connector(manifest)
+            conn = storage_connector_drivers.open_connector(manifest)
 
             # 1. list
             items = conn.list()
@@ -67,17 +66,17 @@ class Batch4ConnectorsUxLicenseTests(unittest.TestCase):
             self.assertEqual(st["revision"], rev)
 
             # 4. stage_proposal (rejects inline secrets, stages valid proposal)
-            with self.assertRaises(storage_connector.StorageConnectorError):
+            with self.assertRaises(storage_connector_drivers.StorageConnectorError):
                 conn.stage_proposal("bad.md", "token " + "ghp_" + "0123456789abcdef0123456789")
             staged = conn.stage_proposal("update-01.md", "# Context\nApproved update.\n")
             self.assertEqual(staged["path"], "proposals/update-01.md")
 
             # 5. commit_approved (rejects stale expected_revision, commits matching revision)
-            with self.assertRaises(storage_connector.StorageConnectorError):
+            with self.assertRaises(storage_connector_drivers.StorageConnectorError):
                 conn.commit_approved("update-01.md", "context.md", expected_revision="sha256:stale")
-            with self.assertRaisesRegex(storage_connector.StorageConnectorError, "APPROVAL_REQUIRED"):
+            with self.assertRaisesRegex(storage_connector_drivers.StorageConnectorError, "APPROVAL_REQUIRED"):
                 conn.commit_approved("update-01.md", "context.md", expected_revision=rev)
-            storage_connector.issue_approval_receipt(
+            storage_connector_drivers.issue_approval_receipt(
                 conn, "update-01.md", "context.md", expected_revision=rev, confirm=lambda request, preview: True)
             committed = conn.commit_approved("update-01.md", "context.md", expected_revision=rev)
             self.assertEqual(committed["committed"], "context.md")

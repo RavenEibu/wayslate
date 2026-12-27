@@ -33,7 +33,6 @@ Expect project `billing-api` and task `tasks/invoice-idempotency/current.md`. Re
 | [`bounded_discovery.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/bounded_discovery.py) | Read-only enrollment hints from one explicitly approved directory.<br>`wayslate discover --root . --max-depth 2 --max-files 100` |
 | [`context_compiler.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/context_compiler.py) | **Library only.** For client builders. Deterministic context compiler: pure, non-authorizing planning over host-bound snapshots.<br>Use ContextPlan to inspect the selected inputs and why an optional module was deferred. |
 | [`context_slice.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/context_slice.py) | Deterministic, literal Markdown capsule slicer with verified line bounds and SHA-256 digests.<br>`wayslate slice context.md --outline` |
-| [`phase_context_plan.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/phase_context_plan.py) | **Library only.** Phase-scoped section pointer planner for bounded-context runs. Removed in `0.27.0`: use `wayslate route` and `wayslate slice`.<br>Use select_phase to request just the section pointers for the current stage. |
 | [`output_profile.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/output_profile.py) | **Used by `wayslate replay`.** Output token profiles and delta-first compaction verifier (forbids silent truncation).<br>`python3 tools/output_profile.py --help` |
 | [`partition_evidence.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/partition_evidence.py) | **Library only.** Partitions JSON arrays or JSONL streams into byte-bounded chunks.<br>`python3 tools/partition_evidence.py --help` |
 
@@ -63,7 +62,7 @@ Expect project `billing-api` and task `tasks/invoice-idempotency/current.md`. Re
 | [`context_lint.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/context_lint.py) | Read-only mechanical checks for context repositories.<br>`wayslate check .` |
 | [`structured_index_check.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/structured_index_check.py) | Verifies declared structured-index row counts in `CONTEXT.toml`.<br>`python3 tools/structured_index_check.py --help` |
 | [`text_files.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/text_files.py) | **Library only.** Reads UTF-8 files with or without a byte order mark, and the YAML frontmatter of notes.<br>Use read_utf8_bom_safe and parse_frontmatter. |
-| [`storage_connector.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py) | Manifest validator plus Python reference drivers for local folders and WebDAV. An operator approves each write from a terminal outside any agent session. The validator stays. The drivers move to an unpackaged example in `0.27.0`.<br>`python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md` |
+| [`storage_connector.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py) | Checks the manifest of a [storage connector](storage-overview.md): its fields, inline secrets and the storage boundary. The drivers for local folders and WebDAV are [an example in the repository](https://github.com/RavenEibu/wayslate/tree/main/examples/storage-connector).<br>`wayslate doctor .` |
 | [`replay_harness.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/replay_harness.py) | Runs the 8 canonical behavioral regression invariants.<br>`wayslate replay --json` |
 | [`task_threads.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/task_threads.py) | Atomic project/`WorkContext` task thread ledger.<br>`wayslate thread list --project atlas --work-context rehearsal` |
 | [`handoff_preflight.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/handoff_preflight.py) | Four-part Active Blocker Protocol and handoff manifest verifier.<br>`wayslate handoff-check handoff.json` |
@@ -96,3 +95,12 @@ Expect project `billing-api` and task `tasks/invoice-idempotency/current.md`. Re
 | [`team_common.py`](https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_common.py) | Shared configuration, Git inspection, and local state helpers.<br>Use load_config to read the clone’s team settings before evaluating a guard. |
 | [`team_receipt.py`](https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/team_receipt.py) | Publishes optional, self-reported continuity receipts for the authenticated contributor.<br>`python3 modules/team/tools/team_receipt.py --help` |
 | [`write_authorization_check.py`](https://github.com/RavenEibu/wayslate/blob/main/modules/team/tools/write_authorization_check.py) | Evaluates a bounded repository write intent against a human approval record.<br>`python3 modules/team/tools/write_authorization_check.py --help` |
+
+## 5. Removed in `0.27.0`
+
+No `wayslate` command used these parts. The tag `v0.26.0` still has them.
+
+- `phase_context_plan.py`: use `wayslate route` and `wayslate slice`.
+- `tools/init/` (`framework_setup.py` and `workspace_mapper.py`): use `wayslate start`, `wayslate init` and `wayslate fleet`.
+- `tools/dev/context_budget_probe.py`: use `wayslate doctor` with a declared `[model]` window.
+- `seat_state.py`, `local_state.py` and `modules/capabilities/`: nothing replaces them. For the state of nearby repositories, use `wayslate fleet`.

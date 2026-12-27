@@ -20,10 +20,11 @@ from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/bin/wayslate"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 import context_doctor
 import storage_connector as sc
+import storage_connector_drivers as drivers
 from modules.knowledge import query, secrets, store
 from tools.wayslate.agent_guard import decide
 from wayslate import index, mcp_server
@@ -485,11 +486,11 @@ class Storage(Fixture):
             "auth": {"mode": "none"}, **changes}
 
     def test_shared_detector_screens_proposals_and_manifests(self):
-        connector = sc.open_connector(self.manifest())
+        connector = drivers.open_connector(self.manifest())
         samples = ("sk-" + "proj-" + "a1" * 12, "sk-" + "ant-" + "a1" * 12, "github_" + "pat_" + "a1" * 12,
                    "glpat-" + "a1" * 12, "DB_PASSWORD=" + "hunter2222", "https://sam:" + "hunter22@example.invalid/x")
         for sample in samples:
-            with self.assertRaisesRegex(sc.StorageConnectorError, "inline secret"):
+            with self.assertRaisesRegex(drivers.StorageConnectorError, "inline secret"):
                 connector.stage_proposal("p", f"Use {sample} here.")
             self.assertTrue(sc.detect_inline_secrets(self.manifest(display_name=sample)), sample)
         self.assertFalse((self.root / "proposals").exists())
@@ -497,16 +498,16 @@ class Storage(Fixture):
 
     def test_the_detector_loads_when_the_file_runs_as_a_script(self):
         code = (f"import sys; sys.path[0] = {str(ROOT / 'tools')!r}; import storage_connector as sc; "
-                "found = sc._shared_detector(); print(found('DB_PASSWORD=' + 'a' * 20), found('plain'))")
+                "found = sc.shared_detector(); print(found('DB_PASSWORD=' + 'a' * 20), found('plain'))")
         result = subprocess.run([sys.executable, "-c", code], env=self.env, cwd=self.base, capture_output=True, text=True)
         self.assertEqual(result.stdout.split(), ["True", "False"], result.stderr)
 
     def test_a_partial_kit_validates_manifests_but_never_stages_unscreened(self):
-        connector = sc.open_connector(self.manifest())
-        with patch.object(sc, "_shared_detector", return_value=None):
+        connector = drivers.open_connector(self.manifest())
+        with patch.object(sc, "shared_detector", return_value=None):
             self.assertEqual(sc.detect_inline_secrets(self.manifest()), [])
             self.assertTrue(sc.detect_inline_secrets(self.manifest(display_name="glpat-" + "a1" * 12)))
-            with self.assertRaisesRegex(sc.StorageConnectorError, "cannot screen"):
+            with self.assertRaisesRegex(drivers.StorageConnectorError, "cannot screen"):
                 connector.stage_proposal("p", "plain")
 
     def test_mount_paths_have_one_spelling(self):
@@ -517,15 +518,15 @@ class Storage(Fixture):
             self.assertTrue(any("normalized" in error for error in errors(path)), path)
         for path in ("locked", "locked/", "/locked", "a/b.md", ".", "/", ".hidden", "..notes"):
             self.assertEqual(errors(path), [], path)
-        connector = sc.open_connector(self.manifest(
+        connector = drivers.open_connector(self.manifest(
             mounts=[{"surface": "rules", "path": "caf\u00e9", "read_only": True}]))
-        with self.assertRaisesRegex(sc.StorageConnectorError, "read-only mount"):
-            sc._check_write(connector.manifest, "CAFE\u0301/a.md", commit=True)
+        with self.assertRaisesRegex(drivers.StorageConnectorError, "read-only mount"):
+            drivers._check_write(connector.manifest, "CAFE\u0301/a.md", commit=True)
 
     def test_sync_reports_local_files_instead_of_replacing_them(self):
         for name in ("own.md", "edited.md", "same.md", "clean.md"):
             (self.root / name).write_text("one")
-        connector, cache = sc.open_connector(self.manifest()), self.base / "cache"
+        connector, cache = drivers.open_connector(self.manifest()), self.base / "cache"
         self.write({"cache/own.md": "mine", "cache/same.md": "one"})
         report = connector.sync_cache(cache)
         self.assertEqual((report["synced_files"], report["kept_unmanaged"], report["kept_modified"]), (3, ["own.md"], []))
@@ -562,11 +563,11 @@ class Storage(Fixture):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         self.addCleanup(stop.set)
-        connector = sc.WebDavConnector(
+        connector = drivers.WebDavConnector(
             self.manifest(backend_type="nextcloud_webdav", root_locator=f"http://127.0.0.1:{server.server_port}/dav"),
             limits={"seconds": 0.5})
         started = time.monotonic()
-        with self.assertRaisesRegex(sc.StorageConnectorError, "time limit"):
+        with self.assertRaisesRegex(drivers.StorageConnectorError, "time limit"):
             connector.list()
         self.assertLess(time.monotonic() - started, 5)
 

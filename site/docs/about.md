@@ -92,7 +92,7 @@ The current version is **`0.26.0`**, with 41 CLI commands, 36 active skills and 
 - **Clients found for you.** Wayslate detects the clients you have and links your skills into them. [The MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
 - **Names in any script.** [`WAYSLATE_HUMAN`](i18n.md) accepts any alphabet.
 
-The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes, and [the architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md#what-changes-in-0270) names the old parts that leave in `0.27.0`. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
+The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes, and [the architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md#what-left-in-0270) names the old parts that left in `0.27.0`. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
 
 ## Support and enterprise contact
 

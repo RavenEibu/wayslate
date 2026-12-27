@@ -52,7 +52,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Search my Obsidian vault and keep its graph clean | [Search an Obsidian vault](../site/docs/storage-local.md#search-an-obsidian-vault) |
 | Reach my files from another device or a remote agent | [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) |
 | Compare this with an automatic memory server | [How Wayslate compares](../README.md#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) |
-| See what is leaving in the next version | [What changes in `0.27.0`](ARCHITECTURE.md#what-changes-in-0270) |
+| See which old parts left, and what replaces them | [What left in `0.27.0`](ARCHITECTURE.md#what-left-in-0270) |
 | Set my name or language | [`docs/i18n.md`](i18n.md) |
 
 ## 2. Core Model & Architecture

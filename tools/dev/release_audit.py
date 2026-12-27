@@ -40,9 +40,10 @@ packaging = importlib.util.module_from_spec(_spec)  # by its path, because setup
 _spec.loader.exec_module(packaging)
 
 EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "personal-lite", "team")
+EXAMPLE_SCRIPTS = ("storage-connector",)  # code to copy, and no workspace to check
 FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
 FORBIDDEN_ROOT_PREFIXES = ("dev/",)
-FORBIDDEN_PACKAGE_NAMES = {"release_audit.py", "context_budget_probe.py"}
+FORBIDDEN_PACKAGE_NAMES = {"release_audit.py", "storage_connector_drivers.py"}
 STAGE_SKIP_DIRS = {".git", "build", "dist", ".cache", "__pycache__", ".wayslate-state"}
 # The portable example has no CONTEXT.toml until `wayslate start` adopts it, so this one warning is expected.
 EXPECTED_EXAMPLE_WARNINGS = {"personal-gdrive": re.compile(r"WARN CRITICAL_MARKER_MISSING .*'CONTEXT\.toml'$")}
@@ -835,7 +836,7 @@ def check_examples(root: Path) -> dict[str, Any]:
     if not examples_dir.is_dir():
         return {"name": "examples", "ok": False, "examples": [], "errors": ["missing examples/ directory"]}
 
-    dirs = sorted(p for p in examples_dir.iterdir() if p.is_dir())
+    dirs = sorted(p for p in examples_dir.iterdir() if p.is_dir() and p.name not in EXAMPLE_SCRIPTS)
     names = {p.name for p in dirs}
     missing = sorted(set(EXPECTED_EXAMPLES) - names)
     if missing:

@@ -39,7 +39,7 @@ def _has_setuptools_build_meta() -> bool:
 class ExamplesAndTemplatesTests(unittest.TestCase):
     def test_all_examples_pass_wayslate_check(self) -> None:
         examples_dir = ROOT / "examples"
-        dirs = sorted(p for p in examples_dir.iterdir() if p.is_dir())
+        dirs = sorted(p for p in examples_dir.iterdir() if p.is_dir() and p.name not in release_audit.EXAMPLE_SCRIPTS)
         self.assertEqual(
             [p.name for p in dirs],
             ["architecture", "creative", "individual", "personal-gdrive", "personal-lite", "team"],

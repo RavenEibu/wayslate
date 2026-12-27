@@ -55,8 +55,7 @@ flowchart TB
 | `product-guard` | Guide and four hook scripts over `wayslate gate` and `rules scan-output` | Live, opt-in. The logic is in `tools/wayslate/` | You copy the scripts by hand | Yes |
 | `skills-learning` | Active skills and the optional catalog | Live, content only | `init-home`, `upgrade`, `sync`, `skills`, `mcp` | Yes |
 | `team` | Branch, push, request and receipt checks | Split. `git_coordination.py` is live, `tools/` is copied into a repository | `team-status` uses only `git_coordination.py` | Only `git_coordination.py` and the skill. `tools/`, the README and the example settings need a source checkout |
-| `private-state` | One person's private state | Mostly dormant | `replay` runs `reconcile.py` and `acl_gateway.py` | Three scripts and the README. Not the schema or `local_state.py` |
-| `capabilities` | Classifies whether a capability can run now | Dormant | Only its test | No |
+| `private-state` | One person's private state | Mostly dormant | `replay` runs `reconcile.py` and `acl_gateway.py` | Both scripts and the README. Not the schema |
 
 ### The search index
 
@@ -150,11 +149,10 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 
 | Status | Scripts in `tools/` |
 |---|---|
-| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (only its validator), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
+| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (the check of a manifest), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
 | Governance, also under `wayslate gov` | `bounded_discovery`, `ephemeral_workspace`, `execution_plan`, `handoff_preflight`, `privacy_project`, `replay_harness`, `task_threads` |
 | Only in `wayslate replay` | `authority_workspace`, `evidence_claim_gate`, `output_profile`, `work_context_freshness` |
-| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `phase_context_plan`, `response_checkpoint` (used by GenX), `source_coherence` |
-| Cannot run with what the kit ships | `init/framework_setup`, `init/workspace_mapper` |
+| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `response_checkpoint` (used by GenX), `source_coherence` |
 | Build and release | `build_skills_index`, `build_zipapp`, `packaging` (the list of what ships), `dev/`, `site/` |
 
 ## What ships
@@ -166,29 +164,27 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | `tools/wayslate/`, `core/`, `contracts/`, `templates/`, skills, product guard | Yes | Yes | Yes | Yes |
 | `tools/*.py`, except the three build scripts | Yes | Yes | Yes | Yes |
 | `build_zipapp.py`, `build_skills_index.py`, `packaging.py` | Yes | No | Yes | No |
-| `tools/init/` | Yes | No | Yes | Yes, unused, [until `0.27.0`](ARCHITECTURE.md#what-changes-in-0270) |
-| `modules/private-state/`: `reconcile.py`, `acl_gateway.py`, `seat_state.py` and the README | Yes | Yes | Yes | Yes |
+| `modules/private-state/`: `reconcile.py`, `acl_gateway.py` and the README | Yes | Yes | Yes | Yes |
 | `modules/knowledge`, `modules/team/git_coordination.py` | Yes | Yes | Yes | Yes |
-| `modules/team/tools/`, `modules/capabilities/` | Yes | No | No | No |
+| `modules/team/tools/` | Yes | No | No | No |
 | `docs/`, `site/`, `clients/`, `examples/`, `tools/dev/`, `tools/site/` | Yes | No | No | No |
 | `tests/` | Yes | Replay fixtures | Replay fixtures and `tests/test_*.py` | Replay fixtures |
 
-## What changes in `0.27.0`
+## What left in `0.27.0`
 
-These parts stay as they are in every `0.26.x`. No `wayslate` command uses the first five.
+`0.26.0` announced it. No `wayslate` command used the first five, and the tag `v0.26.0` still has every one.
 
-| Part | In `0.27.0` | Use instead |
+| Part | Now | Use instead |
 |---|---|---|
-| `tools/init/` (`framework_setup.py`, `workspace_mapper.py`) | Removed. It cannot run with what the kit ships | `wayslate start`, `wayslate init` and `wayslate fleet` |
-| `modules/private-state/seat_state.py` and `local_state.py` | Removed. `seat_state.py` also leaves the packages, and `local_state.py` was never in one | Nothing. For the state of nearby repositories, `wayslate fleet` |
-| `modules/capabilities/` | Removed. Only its test calls it, and it is in no package | Nothing. `wayslate handoff-check` covers handing blocked work over |
+| `tools/init/` (`framework_setup.py`, `workspace_mapper.py`) | Removed. It could not run with what the kit ships | `wayslate start`, `wayslate init` and `wayslate fleet` |
+| `modules/private-state/seat_state.py` and `local_state.py` | Removed | Nothing. For the state of nearby repositories, `wayslate fleet` |
+| `modules/capabilities/` | Removed | Nothing. `wayslate handoff-check` covers handing blocked work over |
 | `tools/phase_context_plan.py` | Removed | `wayslate route` and `wayslate slice` |
-| `tools/dev/context_budget_probe.py` | Removed. It was never in a package | `wayslate doctor` with a declared `[model]` window |
-| `core/EVOLUTION.md` | Moves to `docs/history/EVOLUTION.md`, so it leaves the packages | [`rollout.md`](rollout.md), the live upgrade path |
-| The drivers in `tools/storage_connector.py` (`LocalFsConnector`, `WebDavConnector`, `open_connector`, the `approve` command) | Move to an example in the repository that no package carries. The manifest check stays, because `doctor` uses it | Your own client or MCP server, or a copy of the example |
-| `hooks install` | Writes `--home PATH` into the client's hooks when your home is not `~/.wayslate`. `hooks run` accepts the option since `0.26.0` | Upgrade every Wayslate that shares the client's settings to `0.26.0` first |
+| `tools/dev/context_budget_probe.py` | Removed | `wayslate doctor` with a declared `[model]` window |
+| `core/EVOLUTION.md` | Moved to [`history/EVOLUTION.md`](history/EVOLUTION.md), which no package carries | [`rollout.md`](rollout.md), the live upgrade path |
+| The drivers in `tools/storage_connector.py` (`LocalFsConnector`, `WebDavConnector`, `open_connector`, the `approve` command) | Moved to [an example](../examples/storage-connector/README.md) that no package carries. The check of a manifest stays | Your own client or MCP server, or a copy of the example |
 
-`clients/genx/` does not change. It stays in the repository as a reference client, and no package ever carried it.
+`clients/genx/` did not change. It stays in the repository as a reference client, and no package ever carried it.
 
 ## Words with two meanings
 

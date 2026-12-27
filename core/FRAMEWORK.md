@@ -78,7 +78,7 @@ EXTERNAL_REPOSITORY_REVISION = DURABLE_WHEN_OBSERVED_AND_MATERIAL
 
 ## Durable Deltas and Crash Safety
 
-Material state transitions follow an append-first write-ahead discipline (`contracts/durable-delta.schema.json`):
+A program that keeps a log of material state transitions writes it append-first (`contracts/durable-delta.schema.json` is a format for its records). No `wayslate` command keeps such a log:
 
 ```text
 classify materiality
@@ -141,6 +141,5 @@ ENVIRONMENT_A_QUALIFIED != ENVIRONMENT_B_QUALIFIED
 - `core/FRESHNESS.md` — WorkContext freshness and authoritative-dependency gate
 - `core/EVIDENCE.md` — evidence-layer claim ceiling
 - `core/SOURCE_COHERENCE.md` — Git checkout/remote/mirror preflight
-- `core/EVOLUTION.md` — semantic framework evolution channel (observed vs. adopted)
 - `core/CONTEXT_COMPILER.md` — adaptive context compiler and rule cards
 - `core/TOOLING_BASELINE.md` — cross-platform UTF-8, LF, pathlib, and OS qualification baseline

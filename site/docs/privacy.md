@@ -20,9 +20,8 @@ Most people can skip this section. The default `INDIVIDUAL_WORK` and `GIT_REVIEW
 - `seat-context.schema.json`: the format of one person's private state, a `SeatContext` (JSON Schema, Draft 2020-12).
 - `reconcile.py` (`F-021`): merges changes from several writers. If one started from old data (`STALE_BASE`), changes to different fields merge by themselves, and changes to the same field stop with an explicit `STALE_BASE_CONFLICT`.
 - `acl_gateway.py` (`F-022`): a reference for deciding who may read what, for any provider. It shows the rule `CROSS_USER_PRIVATE_ISOLATION`: nobody reads another person's private state. No real access goes through it.
-- `seat_state.py`: a library for the older layout, which no command creates. It also needs the `jsonschema` package. It is removed in `0.27.0`.
 
-`seat_state.py` writes each change to a log under `seat/wal/` before the state itself, in this order: `validate delta -> append receipt -> fsync -> atomically replace snapshot`. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.
+If private state is unavailable, you can still read the shared context of the project. The older library `seat_state.py` left in `0.27.0`.
 
 ## 2. Provenance-preserving privacy projection (`wayslate privacy-check`)
 

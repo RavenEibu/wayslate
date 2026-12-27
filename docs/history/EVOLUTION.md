@@ -1,6 +1,6 @@
 # Framework Evolution Channel
 
-> No `wayslate` command reads this channel, and its last generation is from `0.17.0`. To upgrade other repositories, use `wayslate rollout`. In `0.27.0` this file moves to `docs/history/EVOLUTION.md`.
+> Kept for its reasons. No `wayslate` command reads this channel, and its last generation is from `0.17.0`. To upgrade other repositories, use [`wayslate rollout`](../rollout.md). Until `0.26.0` this file was `core/EVOLUTION.md`. The observer ([`tools/framework_evolution.py`](../../tools/framework_evolution.py)) and the format ([`contracts/evolution.schema.json`](../../contracts/evolution.schema.json)) are still in the kit, as a library and a contract that no command uses.
 
 The evolution channel is the semantic discovery surface for downstream consumers. It lets downstream repositories observe what the generic framework has already solved without tracking an upstream development `main` branch as their framework input.
 

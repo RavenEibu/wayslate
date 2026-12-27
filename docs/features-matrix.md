@@ -25,32 +25,33 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Checkout | Works from a source checkout only. No package carries it |
 | Dormant | Only its test calls it |
 | Legacy | Needs the older layout, which no command creates |
+| Removed | Its code left in `0.27.0`. The row names what stays |
 
 | ID | Feature | Role in Wayslate | Status | Concrete surfaces | Verification |
 |---|---|---|---|---|---|
-| F-001 | Persistent SeatContext | Optional private-state adapter | Legacy | `modules/private-state/seat-context.schema.json`, `seat_state.py` | `tests/framework/test_single_seat_framework.py` |
+| F-001 | Persistent SeatContext | Optional private-state adapter | Dormant. Its writer is removed | `modules/private-state/seat-context.schema.json` | `tests/framework/test_onboarding.py` |
 | F-002 | Durable WorkContext | Core | Schema: Legacy. Checker: Replay only | `contracts/work-context.schema.json`, `tools/work_context_freshness.py` | `tests/framework/test_work_context_*.py` |
-| F-003 | DurableDelta / WAL / recovery | Optional private-state adapter | Legacy | `contracts/durable-delta.schema.json`, `modules/private-state/seat_state.py` | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
-| F-004 | Workspace mapper | Core | Legacy, removed in `0.27.0`. Replaced by `start`, `init` and `onboard` | `tools/init/workspace_mapper.py`, `tools/init/framework_setup.py` | `tests/framework/test_framework_setup.py` |
-| F-005 | Multi-environment seat | Optional adapter | Legacy | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_single_seat_framework.py` |
-| F-006 | Capability provider authority | Module | Dormant | `modules/capabilities/capability_action.py`, `core/AUTHORITY.md` | `tests/framework/test_capability_action.py` |
-| F-007 | Execute-or-handoff progression | Module | `handoff-check`: Governance. `capability_action.py`: Dormant | `modules/capabilities/capability_action.py`, `tools/handoff_preflight.py` | `tests/framework/test_capability_action.py`, `tests/framework/test_handoff_preflight.py` |
+| F-003 | DurableDelta / WAL / recovery | Optional private-state adapter | Removed | `contracts/durable-delta.schema.json` | `tools/dev/release_audit.py` |
+| F-004 | Workspace mapper | Core | Removed. Replaced by `start`, `init` and `onboard` | `tools/wayslate/start.py`, `tools/onboarding.py` | `tests/test_start.py`, `tests/framework/test_onboarding.py` |
+| F-005 | Multi-environment seat | Optional adapter | Legacy | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_onboarding.py` |
+| F-006 | Capability provider authority | Core | Replay only | `core/AUTHORITY.md`, `tools/authority_workspace.py` | `tests/framework/test_gen9_features.py` |
+| F-007 | Execute-or-handoff progression | Core + CLI | Governance | `tools/handoff_preflight.py`, `wayslate handoff-check` | `tests/framework/test_handoff_preflight.py` |
 | F-008 | Source/remote/checkout coherence | Core | Library | `core/SOURCE_COHERENCE.md`, `tools/source_coherence.py` | `tests/framework/test_source_coherence*.py` |
 | F-009 | Evidence-layer claim gate | Core | Replay only | `core/EVIDENCE.md`, `tools/evidence_claim_gate.py`, `claim-calibrate` skill | `tests/framework/test_evidence_claim_gate.py` |
-| F-010 | Framework evolution + adoption | Core | Library. The live upgrade path is `rollout` | `core/EVOLUTION.md`, `contracts/evolution.schema.json`, `contracts/upstream-lock.schema.json`, `tools/framework_evolution.py` | `tests/framework/test_framework_evolution.py` |
+| F-010 | Framework evolution + adoption | Core | Library. The live upgrade path is `rollout` | `docs/history/EVOLUTION.md`, `contracts/evolution.schema.json`, `contracts/upstream-lock.schema.json`, `tools/framework_evolution.py` | `tests/framework/test_framework_evolution.py` |
 | F-011 | Mandatory evolutionary capture | Module | Live | `modules/skills-learning/skills/learn/`, `tools/wayslate/learn.py` | `tests/test_cli.py` |
 | F-012 | Shared/private authority boundary | Core + module | `ask`: Live. `privacy-check`: Governance | `modules/private-state/`, `modules/knowledge/query.py`, `tools/privacy_project.py` | `modules/knowledge/tests/test_knowledge.py`, `tests/framework/test_privacy_project.py` |
-| F-013 | Private seat cursor | Optional adapter | Legacy | `modules/private-state/seat_state.py` | `tests/framework/test_single_seat_framework.py` |
+| F-013 | Private seat cursor | Optional adapter | Removed | `modules/private-state/seat-context.schema.json` | `tests/framework/test_onboarding.py` |
 | F-014 | Single-to-multi migration | Optional adapter | Live | `contracts/deployment-v2.schema.json`, `tools/onboarding.py` | `tests/framework/test_onboarding.py` |
 | F-015 | Rich First Run | Core + CLI | Live | `contracts/{work,methodology,ai-collaboration}-profile.schema.json`, `tools/onboarding.py`, `wayslate onboard` | `tests/framework/test_onboarding.py` |
 | F-016 | Shadow learning + steward review | Module + CLI | Live | `contracts/{learning-candidate,steward-decision}.schema.json`, `wayslate review`, `promotion-review` skill | `tests/framework/test_steward_review.py` |
 | F-017 | Semantic context doctor | Core + CLI | Live | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/storage_connector.py`, `wayslate doctor`, `wayslate check` | `tests/framework/test_context_doctor.py`, `tests/framework/test_context_lint.py` |
 | F-018 | Feature genealogy | Docs + manifest | Documentation | `MANIFEST.toml`, `docs/features-matrix.md` | `tools/manifest_check.py` |
 | F-019 | Provider/domain-neutral extraction | Core | Live | `MANIFEST.toml`, `tools/manifest_check.py`, `examples/` | `tools/manifest_check.py` |
-| F-020 | Environment-scoped capability readiness | Module | Dormant | `contracts/environment.schema.json`, `modules/capabilities/` | `tests/framework/test_capability_action.py` |
+| F-020 | Environment-scoped capability readiness | Core + CLI | Governance | `contracts/environment.schema.json`, `tools/execution_plan.py`, `wayslate plan` | `tests/framework/test_execution_plan.py` |
 | F-021 | Shared optimistic reconciliation | Optional adapter | Replay only | `modules/private-state/reconcile.py` | `modules/private-state/tests/test_optional_adapters.py` |
 | F-022 | Identity/ACL/Gateway | Optional adapter | Gateway: Replay only. `forge.py`: Checkout | `modules/private-state/acl_gateway.py`, `modules/team/tools/forge.py` | `modules/private-state/tests/test_optional_adapters.py`, `tests/framework/test_revocation.py` |
-| F-023 | Private seat registry | Optional adapter | Dormant. `onboard --private-state` writes the file and nothing reads it | `modules/private-state/seat-context.schema.json` | `tests/framework/test_single_seat_framework.py` |
+| F-023 | Private seat registry | Optional adapter | Dormant. `onboard --private-state` writes the file and nothing reads it | `modules/private-state/seat-context.schema.json` | `tests/framework/test_onboarding.py` |
 | F-024 | Progressive context routing | Core + CLI | Live | `core/DISCOVERY_ROUTING.md`, `tools/route_context.py`, `wayslate route` | `tests/framework/test_route_context.py` |
 | F-025 | Bounded evidence contracts | Core | Library | `tools/evidence_contracts.py` | `tests/framework/test_interactive_evidence_contracts.py` |
 | F-026 | Deterministic independent acceptance | Core | Library. Search uses one function of the citation gate | `tools/synthetic_answer_citation_gate.py`, `tools/eval_integrity.py` | `tests/framework/test_synthetic_answer_citation_gate.py` |
@@ -74,7 +75,7 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | `#12` | Execution plan without mandatory SeatContext | Governance | `contracts/execution-policy.schema.json`, `tools/execution_plan.py`, `wayslate plan` | `tests/framework/test_execution_plan.py` |
 | `#13` | Topology-aware new-user preflight | Live | `tools/onboarding.py`, `wayslate preflight` | `tests/framework/test_onboarding.py` |
 | `#15` | Deterministic blueprint/scaffold + expert profile | Live | `contracts/expert-profile.schema.json`, `tools/onboarding.py`, `wayslate init` | `tests/framework/test_onboarding.py`, `tests/test_cli.py` |
-| `#16` | Persistent execution continuity | Legacy | Offline WAL/checkpoint recovery in `modules/private-state/seat_state.py` (personal host rules intentionally excluded) | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
+| `#16` | Persistent execution continuity | Removed | The format of a record: `contracts/durable-delta.schema.json` | `tools/dev/release_audit.py` |
 | `#17` | Benchmark & evaluation integrity | Library | `core/BENCHMARK_INTEGRITY.md`, `contracts/benchmark-evaluation.schema.json`, `tools/eval_integrity.py` | `tests/framework/test_eval_integrity.py` |
 | `#18` | Provenance-preserving privacy projection | Governance | `core/PRIVACY_PROJECTION.md`, `tools/privacy_project.py`, `wayslate privacy-check`, `privacy-gate` skill | `tests/framework/test_privacy_project.py` |
 | `#22` | Sufficient & fresh context retrieval | Search and routing: Live. Freshness: Replay only. Compiler: Library | `modules/knowledge/`, `tools/route_context.py`, `tools/work_context_freshness.py`, `tools/context_compiler.py` | `modules/knowledge/tests/test_knowledge.py` |
@@ -89,7 +90,7 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Zero-CLI start & 3-level ladder | Start from any AI chat without terminal or Git; scale to CLI and team gates using the same files | `START_WITH_AI.md`, `README.md`, `examples/personal-gdrive/` | `tests/test_proactive_loop_docs.py`, `wayslate doctor examples/personal-gdrive` |
 | Proactive per-turn loop & auto-skills | Automatic `CONTEXT` updates on material turns, conversational lesson/skill proposals, multi-user team surfaces | `core/PROACTIVE_LOOP.md`, `START_WITH_AI.md`, `tools/route_context.py` | `tests/test_proactive_loop_docs.py`, `tests/framework/test_route_context.py` |
 | Execution topology & privacy presets | `CHAT_ONLY` to `HYBRID` modes, `PRIVACY_FIRST` to `CLOUD_FIRST` presets, sizes for local models, `L0` to `L4` layers | `core/EXECUTION_TOPOLOGY.md`, `site/js/docs-data.js` | `node --check site/js/docs-data.js`, `tools/manifest_check.py` |
-| BYO-Storage connectors | Pluggable backend contract (`wayslate-storage-connector/v1`), cross-provider MCP bindings, inline-secret blocking | `contracts/storage-connector.schema.json`, `core/STORAGE_CONNECTORS.md`, `tools/storage_connector.py` | `tests/test_storage_connector_contract.py`, `tests/framework/test_context_doctor.py` |
+| BYO-Storage connectors | Pluggable backend contract (`wayslate-storage-connector/v1`), cross-provider MCP bindings, inline-secret blocking | `contracts/storage-connector.schema.json`, `core/STORAGE_CONNECTORS.md`, `tools/storage_connector.py`, `examples/storage-connector/` | `tests/test_storage_connector_contract.py`, `tests/framework/test_context_doctor.py`, `tests/test_storage_approvals.py` |
 | Full-environment `wayslate doctor` | `$WAYSLATE_HOME` health (`--home`), storage connector validation, `.git/wayslate-team.toml` checks, vendored catalog filtering | `tools/context_doctor.py`, `tools/context_lint.py`, `tools/wayslate/doctor.py` | `tests/framework/test_context_doctor.py`, `wayslate doctor .` |
 | Deterministic capsule slicing | Read-only `--outline`, `--section`, `--lines`, `--shallow`, and fail-closed `--max-bytes` literal extraction for 27B/bounded models | `tools/context_slice.py`, `tools/wayslate/slice_cmd.py`, `wayslate slice` | `tests/framework/test_context_slice.py` |
 | One-command install & CI | Pure-stdlib wheel packaging (`pipx` / `uv tool` / `pip install -e .`) with bundled kit assets and GitHub Actions CI | `pyproject.toml`, `setup.py`, `.github/workflows/ci.yml` | Isolated venv wheel smoke test in CI, `tests/test_cli.py` |

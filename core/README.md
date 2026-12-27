@@ -20,7 +20,7 @@ A text here does not enforce itself. The status says what does.
 | `EVIDENCE.md`, `FRESHNESS.md` | Limits on claims, and on old state | Checked only in `wayslate replay` |
 | `AUTHORITY.md`, `CONVENTIONS.md`, `EXECUTION_TOPOLOGY.md`, `TOOLING_BASELINE.md`, `FRAMEWORK.md` | Reference texts | Guidance |
 | `RESPONSE_CHECKPOINT.md` | Saving state before an answer is shown | Used by the GenX client |
-| `SOURCE_COHERENCE.md`, `EVOLUTION.md`, `BENCHMARK_INTEGRITY.md`, `CONTEXT_COMPILER.md` | Rules with a script, and no command | Library only |
+| `SOURCE_COHERENCE.md`, `BENCHMARK_INTEGRITY.md`, `CONTEXT_COMPILER.md` | Rules with a script, and no command | Library only |
 
 ## `AI_BOOTSTRAP.template.md` placeholders
 

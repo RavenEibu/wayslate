@@ -9,7 +9,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
 from wayslate import onboard, preflight
 from onboarding import STAGES, blueprint, scaffold
 
@@ -61,6 +64,8 @@ class Onboarding(unittest.TestCase):
         self.assertTrue(profile["private_state"])
         seat = json.loads(next(self.home.rglob("seat-context.json")).read_bytes())
         self.assertEqual((seat["seat_id"], seat["deployment_id"]), ("owner", "sample"))
+        schema = (ROOT / "modules/private-state/seat-context.schema.json").read_text(encoding="utf-8")
+        Draft202012Validator(json.loads(schema)).validate(seat)
         self.assertFalse((self.repo / "work-profile.json").exists())
         self.assertEqual(self.check("main"), 0)
 

@@ -13,16 +13,18 @@ Your files can stay where they are. Git is Wayslate’s reference backend for co
 
 **Do you need this page?** **Without commands** (in a chat), your assistant uses the storage tools the chat already has. With commands, **Wayslate Lite** works in a plain local folder, and connectors and their checks belong to **Wayslate Full**. The files are the same in all three.
 
-## What works with the included drivers?
+<a id="what-works-with-the-included-drivers"></a>
 
-The Python `open_connector` function handles `local_fs`, `obsidian_vault` and checked-out `git` folders as local files. It also supports `nextcloud_webdav`. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.
+## What works with the example drivers?
+
+The repository has [two Python drivers as an example](https://github.com/RavenEibu/wayslate/tree/main/examples/storage-connector) to run from a checkout or to copy. Their `open_connector` function handles `local_fs`, `obsidian_vault` and checked-out `git` folders as local files. It also supports `nextcloud_webdav`. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.
 
 A connector starts as a manifest, `storage-connector.json`: a small file that says where the files are, how changes get approved and how to notice that a file changed. A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.
 
-These drivers are hardened Python reference code, not a background sync service. No `wayslate` command writes through them. In `0.27.0` they move to an example in the repository that no package carries. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
+`wayslate doctor` checks the manifest. The example drivers are hardened reference code, not a background sync service: no `wayslate` command writes through them, and since `0.27.0` no package carries them. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
 
 ```text
-python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md
+python3 examples/storage-connector/storage_connector_drivers.py approve storage-connector.json update-01.md context.md
 ```
 
 The receipt covers those exact proposal bytes, that target and its current revision. It expires after five minutes and lives outside the storage folder. An agent running under your own account could still write files there, so deny it access to the approval directory when the approval must hold against the agent itself.

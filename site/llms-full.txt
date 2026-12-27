@@ -116,7 +116,7 @@ Sections: 1. Three-layer language separation; 2. Configuring per-user preference
 ### Storage overview (`docs/storage-overview.md`)
 Keep your context, documents, spreadsheets and rules in any storage your assistant can reach.
 For: People deciding where their files should live. You get: What works today, what needs your own connector, and how an edit gets approved.
-Sections: What works with the included drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
+Sections: What works with the example drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
 
 ### Local folders, NAS and S3 (`docs/storage-local.md`)
 Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.
@@ -197,7 +197,7 @@ Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer ve
 ### Tools and safety guards (`docs/tools-reference.md`)
 The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their source, how to run them and which ones no command uses.
 For: Developers who want to read, run or reuse the code behind a command. You get: A link to each source file and its entry point.
-Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/)
+Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/); 5. Removed in 0.27.0
 
 ### JSON schemas and contracts (`docs/schemas.md`)
 All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.
