@@ -12,7 +12,7 @@ from .common import (atomic_write, companion_context_root, companion_for, home, 
                      require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, citation_problem, current, pack, projection, short_citation
-from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
+from modules.knowledge.embeddings import CachedEmbeddings
 from modules.knowledge.store import database
 
 
@@ -107,8 +107,13 @@ def run(args):
     receipt = home() / ".wayslate-state" / f"last-pack-{key}.json"
     configured = index.sources()
     stale = False
-    embedder = None
+    embedder = provider = None
     if question and not args.check:
+        provider = index.embedder_from_config()
+        if provider and provider.warning:
+            # A shared answer may leave this machine with its warnings, so it says that text does, and not to which host.
+            print("warning: the embedding endpoint is outside this machine and gets the question and the visible passages"
+                  if args.shared else f"warning: {provider.warning}", file=sys.stderr)
         names = ({r.name for r in configured if r.visibility == "shared"} if args.shared else
                  {"home", *(r.name for r in configured if r.path == scoped_context)} if scoped_context else None)
         stale = index.refresh(configured, names=names, write=not read_only and index.auto_update()
@@ -163,8 +168,8 @@ def run(args):
             if effective_budget is None:
                 searched = [r for r in configured if names is None or r.name in names]
                 effective_budget = default_budget(scoped_context or nearest_workspace(cwd), searched)
-            provider = embeddings_from_env()
-            embedder = CachedEmbeddings(provider, db) if provider else None
+            if provider:
+                embedder = CachedEmbeddings(provider, db, deadline=provider.timeout, max_uncached=provider.max_uncached)
             result = pack(db, configured, audience, question, effective_budget, embedder=embedder)
             result["index"] = "STALE" if stale else "CURRENT"
             saved = {"question": question, "citations": [c["citation"] for c in result["chunks"]
@@ -188,6 +193,9 @@ def run(args):
         index.save_vectors(embedder)
     if embedder and embedder.failed:
         print("warning: embedding endpoint did not answer; used word search only", file=sys.stderr)
+    if embedder and embedder.partial:
+        print("warning: embedding deadline reached; ranked cached passages only (run wayslate index embed to pre-warm)",
+              file=sys.stderr)
     if stale and args.json:
         print(STALE, file=sys.stderr)
     if args.json:

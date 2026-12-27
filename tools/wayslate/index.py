@@ -6,17 +6,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import home, read_config, require_home
+from .common import home, positive_int, read_config, require_home
 
 # The CLI also runs with only tools/ on PYTHONPATH from a checkout.
 _checkout_root = Path(__file__).resolve().parents[2]
 if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) not in sys.path:
     sys.path.insert(0, str(_checkout_root))
+from modules.knowledge import embeddings
 from modules.knowledge.query import projection
 from modules.knowledge.store import (DamagedIndex, available, built, database, discard_damaged, policy_outdated, roots, scan,
                                      unbuilt, update)
 
 LOCK_WAIT = 5.0  # seconds another refresh may hold the index before this one answers from the last commit
+EMBED_BATCH = 32
+EMBED_TIMEOUT = 30.0  # seconds for one batch. A model that has to load first can need many
 FIRST_BUILD_WAIT = 60  # there is nothing to answer from yet
 
 
@@ -57,6 +60,11 @@ def auto_update():
     if not isinstance(value, bool):
         raise ValueError("auto_update in config/knowledge.toml must be true or false")
     return value
+
+
+def embedder_from_config():
+    """The endpoint that [embeddings] and the WAYSLATE_EMBED_* variables name, or None. It prints nothing."""
+    return embeddings.from_config(read_config("knowledge"))
 
 
 def announce(result):
@@ -139,25 +147,103 @@ def save_vectors(cache):
         pass
 
 
+def embed(root=None, batch=EMBED_BATCH, timeout=EMBED_TIMEOUT):
+    """Embed every visible passage that has no vector yet, so that questions find them ranked.
+
+    The passages come from a copy in memory, and no lock is held while the model works. Each finished batch is saved at
+    once, so an interrupted run goes on where it stopped.
+    """
+    provider = embedder_from_config()
+    if provider is None:
+        raise ValueError("no embedding endpoint is configured. Add an [embeddings] table with a url to config/knowledge.toml, "
+                         "or set WAYSLATE_EMBED_URL")
+    configured = sources()
+    names = [source.name for source in configured]
+    if root is not None and root not in names:
+        raise ValueError(f"there is no knowledge root {root!r}. Known roots: {', '.join(names)}")
+    if provider.warning:
+        print(f"warning: {provider.warning}", file=sys.stderr)
+    warn_unavailable(configured)
+    if refresh(configured, names=None if root is None else {root}):
+        print("warning: the index may lag behind your files", file=sys.stderr)
+    space = embeddings.vector_space(provider)
+    with database(home(), readonly=True) as db:
+        rows, _ = projection(db, configured, login())
+        stored = {row[0] for row in db.execute("SELECT key FROM vectors WHERE space=?", (space,))}
+    chosen = sorted((row for row in rows.values() if root in (None, row["repo"])), key=lambda row: (row["repo"] == "home", row["id"]))
+    texts = [row["text"][:embeddings.EMBED_CHARS] for row in chosen]
+    passages = {embeddings.text_key(text): text for text in texts}
+    missing = [(key, text) for key, text in passages.items() if key not in stored]
+    print(f"knowledge: {len(missing)} of {len(passages)} passages need a vector", file=sys.stderr)
+    saved, waiting, failures = 0, [], 0
+    for start in range(0, len(missing), batch):
+        part = missing[start:start + batch]
+        try:
+            vectors = embeddings.request(provider, [text for _, text in part], timeout)
+            waiting += [(key, space, embeddings.pack_vector(vector)) for (key, _), vector in zip(part, vectors)]
+        except Exception as error:  # only the kind: a message can repeat the address, and with it a password
+            kind = f"{type(error).__name__} {getattr(error, 'code', '')}".strip()
+            print(f"warning: {len(part)} passages could not be embedded ({kind})", file=sys.stderr)
+            failures += 1
+            if failures == 2:  # one bad passage must not stop the others, but an endpoint that is down should
+                print("warning: stopped after two failures in a row", file=sys.stderr)
+                break
+            continue
+        failures = 0
+        try:
+            with database(home(), timeout=LOCK_WAIT) as db:
+                db.executemany("INSERT OR REPLACE INTO vectors VALUES(?,?,?)", waiting)
+        except sqlite3.OperationalError as error:  # another refresh holds the index. The next batch tries again
+            print(f"warning: {len(waiting)} vectors could not be saved yet ({type(error).__name__})", file=sys.stderr)
+            continue
+        saved, waiting = saved + len(waiting), []
+        print(f"knowledge: embedded {saved} of {len(missing)} passages", file=sys.stderr)
+    left = len(missing) - saved
+    print(json.dumps({"embedded": saved, "cached": len(passages) - len(missing), "missing": left}))
+    if left:
+        print(f"warning: {left} passages have no vector yet. Run `wayslate index embed` again to go on", file=sys.stderr)
+    return 1 if left else 0
+
+
+def positive_seconds(value):
+    number = float(value)
+    if not 0 < number <= embeddings.MAX_SECONDS:
+        raise ValueError("expected a number of seconds")
+    return number
+
+
 def register(commands):
     parser = commands.add_parser("index", help="maintain the local knowledge index")
-    parser.add_argument("action", choices=("build", "rebuild", "update", "stats"),
+    parser.add_argument("action", choices=("build", "rebuild", "update", "embed", "stats"),
                         help="build: read every file again; rebuild: the same, and replace an index file that is damaged; "
-                             "update: read what changed and accept new roots; stats: show counts")
+                             "update: read what changed and accept new roots; embed: prepare the optional semantic ranking for "
+                             "every passage; stats: show counts")
+    parser.add_argument("--root", metavar="NAME", help="with embed, only the passages of this knowledge root")
+    parser.add_argument("--batch", type=positive_int, help=f"with embed, passages in one request (default: {EMBED_BATCH})")
+    parser.add_argument("--timeout", type=positive_seconds,
+                        help=f"with embed, seconds to wait for one request (default: {EMBED_TIMEOUT:g})")
     parser.set_defaults(run=run)
 
 
 def run(args):
     lenient = getattr(args, "lenient", False)
+    options = {name: value for name in ("root", "batch", "timeout") if (value := getattr(args, name, None)) is not None}
+    if options and args.action != "embed":
+        raise ValueError(f"--{next(iter(options))} goes with `wayslate index embed`")
     require_home()
+    if args.action == "embed":
+        return embed(**options)
     if args.action == "rebuild" and discard_damaged(home()):
         print("knowledge: the index file was damaged, so a new one takes its place", file=sys.stderr)
     with database(home()) as db:
         configured = sources()
         if args.action == "stats":
             rows, backend = projection(db, configured, login())
+            provider = embedder_from_config()
+            space = embeddings.vector_space(provider) if provider else None
             result = {"backend": backend, "chunks": len(rows),
-                      "files": len({(r["repo"], r["path"]) for r in rows.values()})}
+                      "files": len({(r["repo"], r["path"]) for r in rows.values()}),
+                      "vectors": db.execute("SELECT count(*) FROM vectors WHERE space=?", (space,)).fetchone()[0]}
         else:
             if lenient:
                 warn_unavailable(configured)

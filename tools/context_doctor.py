@@ -132,6 +132,20 @@ def indexed_home_files(root):
     return home_files(root)
 
 
+def embedding_problems(config):
+    """What `ask` would refuse in [embeddings] of config/knowledge.toml. Without the knowledge module, `ask` is missing too."""
+    if "embeddings" not in config:
+        return []
+    bundle = str(Path(__file__).resolve().parents[1])
+    if bundle not in sys.path:
+        sys.path.append(bundle)
+    try:
+        from modules.knowledge.embeddings import setting_problems
+    except ModuleNotFoundError:
+        return []
+    return setting_problems(config["embeddings"])
+
+
 def check_index(root, report):
     index = root / ".wayslate-state/index.sqlite"
     if not index.is_file():
@@ -550,10 +564,14 @@ def diagnose_home(home_path=None, *, workspace=None):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
-                tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
+                config = tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
             except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
                 report_rel("HOME_CONFIG_INVALID", "home", f"home/config/{cfg_name}",
                            f"Invalid {cfg_name} configuration", str(exc), "ERROR")
+                continue
+            for problem in embedding_problems(config) if cfg_name == "knowledge.toml" else ():
+                report_rel("HOME_EMBEDDINGS_INVALID", "home", f"home/config/{cfg_name}",
+                           "Invalid [embeddings] table, so wayslate ask stops", problem, "ERROR")
 
     check_storage_connectors(home_dir, report_path)
     check_index(home_dir, report_path)

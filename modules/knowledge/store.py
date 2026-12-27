@@ -591,6 +591,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
     changed = removed = withheld = unread = 0
     relink = reset
+    whole = all(available(root) for root in sources)
     for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
         root, head = delta.root, delta.head
         if reset and delta.blocked:
@@ -604,6 +605,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             print(delta.warning(), file=sys.stderr)
         if scope is None or root.name in scope:
             unread += len(delta.unread)
+        whole = whole and not delta.unread
         if not delta:
             continue
         blobs = git_blobs(root.path, head)
@@ -638,7 +640,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                     # Anything else, such as a file another Windows program holds open, is tried again.
                     if os.name == "nt" or not isinstance(error, PermissionError):
                         remove(key)
-                        relink = True
+                        relink, whole = True, False
                         continue
                     print(f"warning: {root.name}:{path} cannot be read, so it is not indexed", file=sys.stderr)
             if b"\0" in raw:
@@ -675,8 +677,10 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?)", (*key, *stamp, blob, digest))
     if relink:
         rebuild_edges(db, {root.name for root in sources})
-        cached = {row[0] for row in db.execute("SELECT DISTINCT key FROM vectors")}
-        if cached:  # text that left the index leaves no vector behind
+        # Text that left the index leaves no vector behind. A folder that is only offline comes back with the same text, and
+        # a rebuild without it would throw away everything that was embedded for it.
+        cached = {row[0] for row in db.execute("SELECT DISTINCT key FROM vectors")} if whole else ()
+        if cached:
             live = {text_key(row[0]) for row in db.execute(f"SELECT substr(text,1,{EMBED_CHARS}) FROM chunks")}
             db.executemany("DELETE FROM vectors WHERE key=?", ((key,) for key in cached - live))
     if reset:

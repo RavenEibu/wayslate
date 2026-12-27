@@ -15,7 +15,7 @@ try:
 except ModuleNotFoundError:
     from synthetic_answer_citation_gate import _read
 
-from .embeddings import EMBED_CHARS, cosine_similarity, from_env as embeddings_from_env, rerank_rrf
+from .embeddings import EMBED_CHARS, MAX_UNCACHED, cosine_similarity, dot, from_env as embeddings_from_env, rerank_rrf
 from .relations import QUALIFIED, REFERENCE, parse_reference
 from .store import git_reachable, policy_outdated, signature
 
@@ -33,6 +33,7 @@ CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+")
 RULE_COVERAGE = {"project": 0.5, "user": 0.5, "core": 1.0}
 HIT_LIMIT = 20
 OMITTED_LIMIT = 20
+ONE_REQUEST = 128  # passages for an embedder that keeps nothing, and so gets them again with every question
 
 
 def declared_sources(root):
@@ -279,29 +280,37 @@ def rules_floor(rows, omitted=0):
             "A stricter project rule wins. Read them with `wayslate rules list`.")
 
 
-def _semantic_rank(rows, question: str, embedder, max_candidates: int = 128, lexical=()) -> list[int]:
-    """Rank already projected rows. Candidates never depend on lexical overlap alone:
-    lexical hits fill at most half of the batch, then project text precedes home text."""
+def _semantic_rank(rows, question: str, embedder, lexical=(), max_uncached=None) -> list[int]:
+    """Rank already projected rows by meaning. Candidates never depend on lexical overlap alone.
+
+    An embedder with a cache ranks every row that has a stored vector. The limit is only for rows it still has to embed:
+    lexical hits fill at most half of it, then project text precedes home text. An embedder without one gets
+    `ONE_REQUEST` rows in that order.
+    """
     if embedder is None or not rows:
         return []
-    candidate_ids = [i for i in lexical if i in rows][:max_candidates // 2]
-    chosen = set(candidate_ids)
-    others = sorted((i for i in rows if i not in chosen), key=lambda i: (rows[i]["repo"] == "home", i))
-    candidate_ids = (candidate_ids + others)[:max_candidates]
-    try:
-        vectors = embedder.embed([question, *(rows[i]["text"][:EMBED_CHARS] for i in candidate_ids)])
-    except Exception:
-        return []
-    if len(vectors) != len(candidate_ids) + 1:
-        return []
-    q_vec = vectors[0]
-    scored = []
-    for doc_id, vec in zip(candidate_ids, vectors[1:]):
-        sim = cosine_similarity(q_vec, vec)
-        if sim > 0.15:
-            scored.append((sim, doc_id))
-    scored.sort(key=lambda pair: (-pair[0], rows[pair[1]]["repo"], rows[pair[1]]["path"], rows[pair[1]]["start"]))
-    return [doc_id for _, doc_id in scored]
+    cached = hasattr(embedder, "score_all")
+    limit = max_uncached if max_uncached is not None else getattr(embedder, "max_uncached", MAX_UNCACHED) if cached else ONE_REQUEST
+    order = [i for i in lexical if i in rows][:max(1, limit // 2)]
+    chosen = set(order)
+    order += sorted((i for i in rows if i not in chosen), key=lambda i: (rows[i]["repo"] == "home", i))
+    if cached:
+        asked, known = embedder.score_all(question, [(i, row["text"][:EMBED_CHARS]) for i, row in rows.items()],
+                                          uncached_order=order, max_uncached=limit)
+        if asked is None:
+            return []
+        scores = {i: dot(asked, vector) for i, vector in known.items()}
+    else:
+        order = order[:limit]
+        try:
+            vectors = embedder.embed([question, *(rows[i]["text"][:EMBED_CHARS] for i in order)])
+        except Exception:
+            return []
+        if len(vectors) != len(order) + 1:
+            return []
+        scores = {i: cosine_similarity(vectors[0], vector) for i, vector in zip(order, vectors[1:])}
+    return sorted((i for i, score in scores.items() if score > 0.15),
+                  key=lambda i: (-scores[i], rows[i]["repo"], rows[i]["path"], rows[i]["start"]))
 
 
 def pack(db, sources, requester, question, budget, embedder=None):
