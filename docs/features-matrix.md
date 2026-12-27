@@ -241,4 +241,4 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | `team-status` | Compares `user/*` branches and reads or writes activity receipts | `tools/wayslate/team_status.py`, `modules/team/git_coordination.py`, `contracts/user-receipt.schema.json` | `tests/test_team_coordination.py` |
 | `route-log` | Logs which model did a task and how it went | `tools/wayslate/route_log.py` | `tests/test_cli.py` |
 | `gov` | One entry point for the ten governance commands | `tools/wayslate/__main__.py` | `tests/test_batch4_connectors_ux_license.py` |
-| `mcp` | The MCP server, and its entry in a client | `tools/wayslate/mcp_server.py`, `tools/wayslate/client_config.py` | `tests/test_mcp_server.py`, `tests/test_mcp_hardening.py` |
+| `mcp` | The MCP server, and its entry in a client | `tools/wayslate/mcp_server.py`, `tools/wayslate/mcp_tools.py`, `tools/wayslate/client_config.py` | `tests/test_mcp_server.py`, `tests/test_mcp_hardening.py`, `tests/test_027_mcp_remote.py` |

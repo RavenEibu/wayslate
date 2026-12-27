@@ -14,7 +14,7 @@ MCP is a common plug that lets an AI app use tools on your computer. With it, yo
 
 With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
 
-**Small window?** The list of the 16 tools takes 6,628 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,408 bytes in all. Most apps send them with every request. With `--shared-only`, the list has 7 tools and 3,286 bytes. With a small local model, the command line or hooks leave more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
+**Small window?** The list of the 16 tools takes 6,039 bytes as JSON, and the instructions that the server sends at the start another 1,780: 7,819 bytes in all. Most apps send them with every request. With `--profile lite`, the list has the 5 everyday tools and 2,295 bytes. With `--shared-only`, it has 7 tools and 2,813 bytes, and with both 4 tools and 2,007 bytes. The command line or hooks leave even more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
 
 ## Connect a desktop client
 
@@ -27,6 +27,8 @@ wayslate mcp --install vscode --dry-run
 Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
 
 The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code` (or `claude`), `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal. The entry goes where the client itself looks, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. If an older release left an entry for OpenCode in `~/.config`, the install prints the command that removes it.
+
+`wayslate mcp --install all` writes the entry into every client on this computer. To use a server on another device, add its address and the name of the variable that holds the token: `wayslate mcp --install cursor --url https://notes-pc.your-tailnet.ts.net/mcp --token-env WAYSLATE_MCP_TOKEN`. The file then has the name of the variable and never the token. Claude Desktop takes no address from its file, and Antigravity and Zed read no variables in a header, so the install refuses them, or skips them with `all`.
 
 ## Search stays current, upgrades need a restart
 
@@ -45,7 +47,7 @@ Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only
 
 Three more flags go with `--http`:
 
-- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Write the full name, because it takes no wildcards, and repeat the flag for another one.
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. `--allow-host "*.ts.net"` accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so where you started it, with the flag to add.
 - `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
 - `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
@@ -105,7 +107,7 @@ The same command works with a LAN address, but nothing encrypts it: anyone who c
 ### Before you leave it running
 
 - **Outside this computer, Wayslate refuses to start without a token,** unless you add `--allow-unauthenticated`. Do not add it.
-- **One server for each person or agent** that must not see what another one asks. When several clients share a server, a warning that belongs to one can reach another, and it can name a private folder. Give each server its own port and token.
+- **One server for each person or agent** that must not see what another one asks. Everyone with the token can ask the same things. Several clients can use one server at the same time, and each one gets its own answers, its own warnings and its own `Pack-ID`. For different rights, give each server its own port and token.
 - **Add `--read-only`** when nobody should write a lesson or a receipt. Then run `wayslate index update` yourself after you edit files.
 - **Try it from the other device:** `GET /health` answers without a token and only shows that the server is there. A list of tools shows that the token and the name are right.
 
@@ -130,8 +132,8 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
-| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. This replaces the last shared receipt.<br>`{"question": "lanternfish", "shared": true}` |
-| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why.<br>`{"draft_path": "answer.md", "shared": true}` |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. `project` names one knowledge root and `workspace` a folder in it. With `shared`, only that root is searched, and otherwise its sources and your home too. `since` takes a date or `7d`. Keep the `Pack-ID` for the check. This replaces the last shared receipt.<br>`{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question, and the `pack_id` of its answer when several clients share the server. Without it, the last pack of that `project` or `workspace` counts. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why.<br>`{"draft_path": "answer.md", "pack_id": "0f3a9c1b7d5e2468", "shared": true}` |
 | `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br>`{"path": "context.md", "outline": true}` |
 | `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files.<br>`{"root": ".", "check": true}` |
 | `wayslate_check` | Run unified read-only checks (manifest, routing, lint, doctor). Inspect the failing check before editing anything.<br>`{"repo": "."}` |

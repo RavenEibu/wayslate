@@ -55,7 +55,9 @@ class Knowledge(unittest.TestCase):
         return subprocess.check_output(["git", "-C", self.public, *args], env=self.env).decode().strip()
 
     def ask(self, *args):
-        return json.loads(self.cli("ask", "--json", *args))
+        pack = json.loads(self.cli("ask", "--json", *args))
+        self.assertRegex(pack.pop("pack_id"), r"^[0-9a-f]{16}$")  # new for every answer, so no comparison may depend on it
+        return pack
 
     def test_build_update_stale_and_rebuild(self):
         before = self.ask("Compass")

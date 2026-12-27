@@ -97,7 +97,7 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 |---|---|---|
 | Commands or retrieval | [CLI](cli.md), [knowledge](knowledge.md), command help and tests | Quickstart, worked examples, troubleshooting and CLI reference |
 | Skills | [Skill index](../SKILLS_INDEX.md), [optional catalog](../modules/skills-learning/catalog/README.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
-| MCP and tools | [Tool definitions](../tools/wayslate/mcp_server.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
+| MCP and tools | [Tool definitions](../tools/wayslate/mcp_tools.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
 | Workspace and storage | [Core](../core/README.md), [contracts](../contracts/README.md) and [examples](../examples/README.md) | Connector availability, example manifest and validation steps |
 
 Edit the pages in `site/src/pages/` and the groups, leads and page facts in `site/src/nav.json`, then run `python3 tools/site/build.py`. It writes [the site corpus](../site/js/docs-data.js) and every other generated file. Preserve existing page IDs and heading slugs for bookmarks: `tests/fixtures/site_bookmarks.json` lists them, and a test fails when one disappears. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`. Every table needs a `<caption>`, and every page says who it is for and what the reader gets.

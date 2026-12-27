@@ -318,7 +318,7 @@ class TransportTests(McpCase):
             locked_closed = True
             self.addCleanup(locked.chmod, 0o700)
         with patch.dict(os.environ, self.env, clear=True):
-            mcp_server._POLICY = mcp_server.ServerPolicy()
+            mcp_server.set_policy()
             with contextlib.redirect_stderr(io.StringIO()):
                 result = mcp_server.call_tool("wayslate_ask", {"question": "sunbeam", "shared": True})
         text = result["content"][0]["text"]

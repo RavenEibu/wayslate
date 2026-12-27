@@ -264,7 +264,7 @@ layer = "module"
 source = "Stdlib JSON-RPC 2.0 MCP server (stdio + Streamable HTTP)"
 target = "tools/wayslate/mcp_server.py"
 disposition = "module"
-note = "Exposes Wayslate deterministic tools and canonical resources to any MCP client (`wayslate mcp`)."
+note = "Exposes Wayslate deterministic tools and canonical resources to any MCP client (`wayslate mcp`). The tools, limits, HTTP and client files are in the `mcp_*.py` files next to it."
 
 [[surface]]
 id = "portable-zipapp"

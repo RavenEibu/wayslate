@@ -36,7 +36,7 @@
             </tr>
             <tr data-entry="ask">
               <td><code>wayslate ask</code></td>
-              <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>, against the last pack or the one you name with <code>--pack</code>). It refreshes the index first, unless you pass <code>--no-auto-update</code> or <code>--read-only</code>. <code>--since 7d</code> limits it to files that changed lately and keeps your standing rules. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
+              <td>Assemble a cited context pack from indexed sources (or <code>--check FILE</code>, against the last pack or the one you name with <code>--pack</code> or <code>--pack-id</code>). It refreshes the index first, unless you pass <code>--no-auto-update</code> or <code>--read-only</code>. <code>--since 7d</code> limits it to files that changed lately and keeps your standing rules, and <code>--project NAME</code> to one knowledge root. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" --shared --json</code></td>
             </tr>
             <tr data-entry="learn">
               <td><code>wayslate learn</code></td>
@@ -60,7 +60,7 @@
             </tr>
             <tr data-entry="mcp">
               <td><code>wayslate mcp</code></td>
-              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
+              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. <code>--install all</code> writes it into every client on this computer, and <code>--url</code> connects a client to a server elsewhere. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
             </tr>
           </tbody>
         </table>

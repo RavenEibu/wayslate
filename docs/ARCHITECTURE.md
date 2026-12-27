@@ -44,7 +44,7 @@ flowchart TB
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
 | Goals and routing log | `goal.py`, `route_log.py` |
-| MCP | `mcp_server.py`, `client_config.py` |
+| MCP | `mcp_server.py` (protocol, stdio and the command), `mcp_policy.py` (limits and paths), `mcp_tools.py` (tools and resources), `mcp_http.py` (HTTP and hosts), `mcp_install.py` and `client_config.py` (client files) |
 | Thin wrappers | One file for each command whose engine is in `tools/*.py` or `modules/` |
 
 ## Inside `modules`
@@ -72,6 +72,8 @@ flowchart TB
 | `file_meta` | Aliases and tags from the frontmatter of each note, for `[[wikilinks]]` |
 | `refs`, `edges` | References as written, and the passages they lead to. The index `edges_dst` finds the notes that link to a passage |
 | `vectors` | Optional embeddings, by content and by model |
+
+Each reader copies the index into memory, so several questions of one `mcp --http` server run at the same time without a write-ahead log. `store.py` also keeps its own file descriptors open until no connection of the process uses the index, because on POSIX closing one would drop SQLite's locks.
 
 `INDEX_POLICY` is 7. A new number, a changed secret rule or a changed `[roots.*]` table no longer matches the signature. For the first two, the next `ask` rebuilds the index. For your own roots, it waits for `wayslate index update`. A rebuild keeps the vectors, and drops those without a passage only when every root could be read.
 
@@ -112,7 +114,7 @@ flowchart TB
 ## Five flows
 
 1. **A correction becomes a rule:** `learn` writes to `learning/inbox/`. `review` turns it into a patch in `learning/proposals/`. A person says yes, `apply` saves it, and `sync --rules` can copy it to clients. The short path is `rules add`.
-2. **An answer with sources:** `ask` refreshes [the index](ARCHITECTURE.md#the-search-index), ranks what the login may see, and writes the pack and its receipt. `ask --check` compares the citations with that receipt and the files.
+2. **An answer with sources:** `ask` refreshes [the index](ARCHITECTURE.md#the-search-index), ranks what the login may see, and writes the pack and its receipt. `ask --check` compares the citations with that receipt and the files. Each pack has an ID, and the last 32 stay in `.wayslate-state/packs/`. A server also keeps the last 64 in memory, and with `--read-only` only there.
 3. **A tool call:** the client sends it to the guard. The guard reads the shell line, checks controls and receipts, and answers. It never runs the call.
 4. **A rule change in a pull request:** `pr-check` lists the changed lines, starting from the base commit. A person approves on the forge, and `--merged` compares afterwards.
 5. **A new release in other repositories:** `rollout` reads the registry, plans on a disposable copy, and opens a pull request for each repository.
@@ -127,7 +129,9 @@ flowchart TB
 - `[embeddings]` sends the text of passages to the address in it, also private ones. `index embed` sends all of them.
 - `goal set --check COMMAND` stores a shell command, and the stop hook runs it. Register only commands you trust.
 - `gate approve`, `hooks install` and `hooks remove` refuse to run in an agent session. `start`, `sync --rules` and `mcp --install` also write client files, and have no such check.
-- `--read-only` and `--shared-only` are fixed when the MCP server starts. No client can change them.
+- `--read-only`, `--shared-only` and `--profile` are fixed when the MCP server starts. No client can change them.
+- An MCP tool never writes to the standard streams of the process. A warning that can name a private file goes to the client that asked for a private answer, or to the operator, and never to another client.
+- `mcp --install --url` writes the name of the variable with the token, never the token.
 
 ## Enforced, guidance or library
 
