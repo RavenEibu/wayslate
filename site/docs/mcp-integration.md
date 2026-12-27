@@ -14,9 +14,11 @@ MCP is a common plug that lets an AI app use tools on your computer. With it, yo
 
 With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
 
-**Small window?** The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With `--profile lite`, the list has the 5 everyday tools and 2,377 bytes. With `--shared-only`, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. The command line or hooks leave even more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
+**Small window?** The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With `--profile lite`, the list has the 5 everyday tools and 2,377 bytes, 4,173 in all. With `--shared-only`, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. Measured on `0.27.0`. The command line or hooks leave even more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
 
 ## Connect a desktop client
+
+`wayslate connect --all --dry-run` previews the server together with skills, rules and [hooks](client-hooks.md), for every client on this computer. The commands below are for the server alone.
 
 Start with local stdio. The client launches the process and sends requests on standard input. Running `wayslate mcp` by itself can look idle because it is waiting for those requests.
 
@@ -28,7 +30,9 @@ Review the destination and entry before writing. The preview shows only the Ways
 
 The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code` (or `claude`), `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal. The entry goes where the client itself looks, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. If an older release left an entry for OpenCode in `~/.config`, the install prints the command that removes it.
 
-`wayslate mcp --install all` writes the entry into every client on this computer. To use a server on another device, add its address and the name of the variable that holds the token: `wayslate mcp --install cursor --url https://notes-pc.your-tailnet.ts.net/mcp --token-env WAYSLATE_MCP_TOKEN`. The file then has the name of the variable and never the token. Claude Desktop takes no address from its file, and Antigravity and Zed read no variables in a header, so the install refuses them, or skips them with `all`.
+`wayslate mcp --install all` writes the entry into every client on this computer. To use a server on another device, add its address and the name of the variable that holds the token: `wayslate mcp --install cursor --url https://notes-pc.your-tailnet.ts.net/mcp --token-env WAYSLATE_MCP_TOKEN`. The file then has the name of the variable and never the token. [What each client gets](mcp-integration.md#what-each-client-gets).
+
+**If you moved your Wayslate home,** the client has to start the server with the same `WAYSLATE_HOME`. The entry has no option for it, unlike the hooks, so a server without that variable reads `~/.wayslate`.
 
 ## Search stays current, upgrades need a restart
 
@@ -47,7 +51,7 @@ Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only
 
 Three more flags go with `--http`:
 
-- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. `--allow-host "*.ts.net"` accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so where you started it, with the flag to add.
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. `--allow-host "*.ts.net"` accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so where you started it (`mcp: rejected Host=...`), with the flag to add. The client only reads `forbidden host`.
 - `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
 - `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
@@ -72,7 +76,19 @@ tailscale serve status
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN --allow-host notes-pc.your-tailnet.ts.net --shared-only
 ```
 
-On the other device, give the client this address and the header `Authorization: Bearer` with your token:
+#### Then, on the other device
+
+Put the same token into the variable `WAYSLATE_MCP_TOKEN` where the AI app starts, and give the app the address:
+
+```text
+# One client. Preview first, then without --dry-run
+wayslate mcp --install cursor --url https://notes-pc.your-tailnet.ts.net/mcp --token-env WAYSLATE_MCP_TOKEN --dry-run
+
+# Every client on that device
+wayslate mcp --install all --url https://notes-pc.your-tailnet.ts.net/mcp --token-env WAYSLATE_MCP_TOKEN --dry-run
+```
+
+Without Wayslate there, write the entry yourself, with the header `Authorization: Bearer` and your token:
 
 ```text
 {
@@ -85,7 +101,7 @@ On the other device, give the client this address and the header `Authorization:
 }
 ```
 
-- **`--allow-host` is required here.** Tailscale passes on the name that the client asked for, and Wayslate answers 403 to a name that it does not know.
+- **`--allow-host` is required here.** Tailscale passes on the name that the client asked for, and Wayslate answers 403 to a name that it does not know. `--allow-host "*.ts.net"` also works, and accepts any Tailscale name.
 - **The first time,** Tailscale asks you to turn on HTTPS certificates. The full name of the computer then appears in a public list of certificates. Your files do not.
 - **Do not use `tailscale funnel` for this.** It opens the address to the whole internet. For the same reason, a web chat in the cloud cannot reach this server: it is not in your network.
 - **To stop sharing,** run `tailscale serve --https=443 off`.
@@ -104,6 +120,30 @@ Clients use `http://10.147.17.5:8765/mcp`. You need `--allow-host` only for a na
 
 The same command works with a LAN address, but nothing encrypts it: anyone who can listen on that network can read the token and the answers. Put a proxy with HTTPS in front, or leave the server on `127.0.0.1` and open a tunnel from the other device with `ssh -N -L 8765:127.0.0.1:8765 notes-pc`. The client then uses `http://127.0.0.1:8765/mcp`.
 
+### What each client gets
+
+`--install CLIENT --url URL --token-env VAR` writes the name of your variable in the form that each client reads. The token itself stays out of every file. `wayslate connect --all --url URL --token-env VAR` uses the same entries.
+
+| Client | What the entry holds |
+| --- | --- |
+| `claude-code` | `Bearer ${WAYSLATE_MCP_TOKEN}` |
+| `codex` | `bearer_token_env_var = "WAYSLATE_MCP_TOKEN"` |
+| `cursor`, `vscode`, `copilot` and `windsurf` | `Bearer ${env:WAYSLATE_MCP_TOKEN}` |
+| `gemini-cli` | `Bearer $WAYSLATE_MCP_TOKEN` |
+| `opencode` | `Bearer {env:WAYSLATE_MCP_TOKEN}` |
+| `antigravity` and `zed` | They read no variable in a header, so the install refuses `--token-env`. Without it, only the address is written, and you add the token in the client yourself. |
+| `claude-desktop` | Its file only starts local servers, so the install refuses `--url`. Add the address in the settings of the app. |
+
+With `all`, a client that cannot take the entry is skipped and named, and the others go on.
+
+### Several clients at once
+
+- **They can ask at the same time.** Each question ranks its own copy of the index in memory, so searching holds no lock, and SQLite needs no write-ahead log. After you edit files, one request refreshes the index. The others wait up to 5 seconds and then answer from the last version, marked `STALE`.
+- **Check an answer against its own evidence.** Every answer shows a `Pack-ID`. Pass it to `wayslate_ask_check` as `pack_id`. Without it, the last question counts, and that can be the one of another client. The server keeps the last 64 packs.
+- **One project at a time.** `project` names a knowledge root and `workspace` a folder in it. `since` takes a date or a time back from now, such as `7d`.
+- **Notes of past work.** `include_journal` adds up to 5 notes of your [work journal](client-hooks.md#pick-up-work-that-was-cut-off) below the evidence. No check accepts one as a source, and a shared answer refuses them.
+- **A small model on the other side?** Start the server with `--profile lite`. It offers five tools: ask, check the answer, read a part of a file, list the rules and note a lesson.
+
 ### Before you leave it running
 
 - **Outside this computer, Wayslate refuses to start without a token,** unless you add `--allow-unauthenticated`. Do not add it.
@@ -113,7 +153,7 @@ The same command works with a LAN address, but nothing encrypts it: anyone who c
 
 ## Limit what the server can do
 
-Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
+Two flags restrict every tool and resource, and `--profile lite` offers only the five everyday tools. Clients cannot change any of them. Combine them, or add them to an install so the client always starts the server that way.
 
 - `--read-only` refuses every write. It removes `wayslate_learn`, lets `wayslate_journal` only show, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
 - `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, the work journal, host details and the repository inventory. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.

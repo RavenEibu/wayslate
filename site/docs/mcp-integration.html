@@ -71,6 +71,8 @@
           <li class="sub"><a href="#sec-recommended-tailscale-with-https" data-toc="sec-recommended-tailscale-with-https">Recommended: Tailscale with HTTPS</a></li>
           <li class="sub"><a href="#sec-zerotier-or-another-private-network" data-toc="sec-zerotier-or-another-private-network">ZeroTier or another private network</a></li>
           <li class="sub"><a href="#sec-a-plain-lan" data-toc="sec-a-plain-lan">A plain LAN</a></li>
+          <li class="sub"><a href="#sec-connect-the-other-device" data-toc="sec-connect-the-other-device">What each client gets</a></li>
+          <li class="sub"><a href="#sec-several-clients-at-once" data-toc="sec-several-clients-at-once">Several clients at once</a></li>
           <li class="sub"><a href="#sec-before-you-leave-it-running" data-toc="sec-before-you-leave-it-running">Before you leave it running</a></li>
           <li><a href="#sec-limit-what-the-server-can-do" data-toc="sec-limit-what-the-server-can-do">Limit what the server can do</a></li>
           <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 18 MCP tools exposed</a></li>
@@ -82,7 +84,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -177,16 +179,18 @@
         <div class="callout-title">In plain words: what is MCP?</div>
         <p>MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.</p>
         <p>With MCP, the model decides when to use a tool. To run a check every time, use <a href="client-hooks.html">hooks</a> if your client has them.</p>
-        <p><strong>Small window?</strong> The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With <code><span class="nw">--profile</span> lite</code>, the list has the 5 everyday tools and 2,377 bytes. With <code><span class="nw">--shared-only</span></code>, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. The command line or hooks leave even more room. See <a href="local-models.html#sec-how-much-it-reads-first">how much a model reads first</a>.</p>
+        <p><strong>Small window?</strong> The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With <code><span class="nw">--profile</span> lite</code>, the list has the 5 everyday tools and 2,377 bytes, 4,173 in all. With <code><span class="nw">--shared-only</span></code>, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. Measured on <code>0.27.0</code>. The command line or hooks leave even more room. See <a href="local-models.html#sec-how-much-it-reads-first">how much a model reads first</a>.</p>
       </div>
 
-      <h2 id="sec-connect-a-desktop-client">Connect a desktop client <a class="anchor" href="#sec-connect-a-desktop-client" aria-hidden="true" tabindex="-1">#</a></h2>
+      <h2 id="sec-connect-a-desktop-client" data-slug="connect-a-desktop-client">Connect a desktop client <a class="anchor" href="#sec-connect-a-desktop-client" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span></code> previews the server together with skills, rules and <a href="client-hooks.html">hooks</a>, for every client on this computer. The commands below are for the server alone.</p>
       <p>Start with local stdio. The client launches the process and sends requests on standard input. Running <code>wayslate mcp</code> by itself can look idle because it is waiting for those requests.</p>
       <div class="code-block"><div class="code-head"><span>Preview a VS Code workspace configuration</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview a VS Code workspace configuration">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview a VS Code workspace configuration" data-scroller><code>wayslate mcp <span class="nw">--install</span> vscode <span class="nw">--dry-run</span></code></pre>
       </div>
       <p>Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run <code>wayslate mcp <span class="nw">--install</span> vscode</code> in the intended project to write <code>.vscode/mcp.json</code>. Restart the client, then ask it to list active skills and read <code>diagnose</code>. Expect the procedure text. To undo the entry, preview <code>wayslate mcp <span class="nw">--uninstall</span> vscode <span class="nw">--dry-run</span></code>, then repeat without the preview flag.</p>
       <p>The same command works for every supported client: <code>antigravity</code> (<code>~/.gemini/config/mcp_config.json</code>), <code>claude-code</code> (or <code>claude</code>), <code>claude-desktop</code>, <code>codex</code>, <code>copilot</code> (same as vscode), <code>cursor</code>, <code>gemini-cli</code> (<code>~/.gemini/settings.json</code>), <code>opencode</code>, <code>vscode</code>, <code>windsurf</code> and <code>zed</code>. For any other MCP client, use the JSON example at the end of this page. When you run the install from <code>wayslate.pyz</code>, the entry starts that same file with the current Python. Use <code><span class="nw">--command</span></code> with the absolute executable path if the client cannot find Wayslate, and <code><span class="nw">--command-arg</span></code> for anything that must come before <code>mcp</code>. Use the same <code><span class="nw">--config-path</span></code> override for install and removal. The entry goes where the client itself looks, so <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code>, <code>GEMINI_CLI_HOME</code> and, for OpenCode, <code>XDG_CONFIG_HOME</code> count. If an older release left an entry for OpenCode in <code>~/.config</code>, the install prints the command that removes it.</p>
-      <p><code>wayslate mcp <span class="nw">--install</span> all</code> writes the entry into every client on this computer. To use a server on another device, add its address and the name of the variable that holds the token: <code>wayslate mcp <span class="nw">--install</span> cursor <span class="nw">--url</span> https://notes-pc.your-tailnet.ts.net/mcp <span class="nw">--token-env</span> WAYSLATE_MCP_TOKEN</code>. The file then has the name of the variable and never the token. Claude Desktop takes no address from its file, and Antigravity and Zed read no variables in a header, so the install refuses them, or skips them with <code>all</code>.</p>
+      <p><code>wayslate mcp <span class="nw">--install</span> all</code> writes the entry into every client on this computer. To use a server on another device, add its address and the name of the variable that holds the token: <code>wayslate mcp <span class="nw">--install</span> cursor <span class="nw">--url</span> https://notes-pc.your-tailnet.ts.net/mcp <span class="nw">--token-env</span> WAYSLATE_MCP_TOKEN</code>. The file then has the name of the variable and never the token. <a href="mcp-integration.html#sec-connect-the-other-device">What each client gets</a>.</p>
+      <p><strong>If you moved your Wayslate home,</strong> the client has to start the server with the same <code>WAYSLATE_HOME</code>. The entry has no option for it, unlike the hooks, so a server without that variable reads <code>~/.wayslate</code>.</p>
       <h2 id="sec-search-stays-current-upgrades-need-a-restart">Search stays current, upgrades need a restart <a class="anchor" href="#sec-search-stays-current-upgrades-need-a-restart" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li><strong>Your files:</strong> <code>wayslate_ask</code> picks up new and edited files before each answer. You do not need to rebuild anything. To turn that off, start or install the server with <code><span class="nw">--no-auto-update</span></code>.</li>
@@ -199,7 +203,7 @@
       <p>Point the client at <code>http://127.0.0.1:8765/mcp</code>. A successful <code>GET /health</code> only proves the server responds. For JSON requests, check the bearer token on 401, the Host and Origin on 403, and <code>Content-Type: application/json</code> on 415. The server answers each POST directly and has no event stream, so <code>GET /mcp</code> returns 405. JSON-RPC batches are accepted.</p>
       <p>Three more flags go with <code><span class="nw">--http</span></code>:</p>
       <ul>
-        <li><code><span class="nw">--allow-host</span> NAME</code> accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. <code><span class="nw">--allow-host</span> "*.ts.net"</code> accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so where you started it, with the flag to add.</li>
+        <li><code><span class="nw">--allow-host</span> NAME</code> accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. <code><span class="nw">--allow-host</span> "*.ts.net"</code> accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so where you started it (<code>mcp: rejected Host=...</code>), with the flag to add. The client only reads <code>forbidden host</code>.</li>
         <li><code><span class="nw">--allow-origin</span> ORIGIN</code> accepts requests with that <code>Origin</code> header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.</li>
         <li><code><span class="nw">--allow-unauthenticated</span></code> lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer <code><span class="nw">--token-env</span></code>.</li>
       </ul>
@@ -217,7 +221,15 @@ tailscale serve status
 
 wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--token-env</span> WAYSLATE_MCP_TOKEN <span class="nw">--allow-host</span> notes-pc.your-tailnet.ts.net <span class="nw">--shared-only</span></code></pre>
       </div>
-      <p>On the other device, give the client this address and the header <code>Authorization: Bearer</code> with your token:</p>
+      <h4>Then, on the other device</h4>
+      <p>Put the same token into the variable <code>WAYSLATE_MCP_TOKEN</code> where the AI app starts, and give the app the address:</p>
+      <div class="code-block" data-shell><div class="code-head"><span>With Wayslate on that device. It needs no Wayslate home there</span><button type="button" class="copy-mini" data-copy aria-label="Copy: With Wayslate on that device. It needs no Wayslate home there">Copy</button></div><pre tabindex="0" role="group" aria-label="With Wayslate on that device. It needs no Wayslate home there" data-scroller><code><span class="note"># One client. Preview first, then without <span class="nw">--dry-run</span></span>
+wayslate mcp <span class="nw">--install</span> cursor <span class="nw">--url</span> https://notes-pc.your-tailnet.ts.net/mcp <span class="nw">--token-env</span> WAYSLATE_MCP_TOKEN <span class="nw">--dry-run</span>
+
+<span class="note"># Every client on that device</span>
+wayslate mcp <span class="nw">--install</span> all <span class="nw">--url</span> https://notes-pc.your-tailnet.ts.net/mcp <span class="nw">--token-env</span> WAYSLATE_MCP_TOKEN <span class="nw">--dry-run</span></code></pre>
+      </div>
+      <p>Without Wayslate there, write the entry yourself, with the header <code>Authorization: Bearer</code> and your token:</p>
       <div class="code-block"><div class="code-head"><span>JSON: a client that accepts HTTP servers (the names of the fields differ)</span><button type="button" class="copy-mini" data-copy aria-label="Copy: JSON: a client that accepts HTTP servers (the names of the fields differ)">Copy</button></div><pre tabindex="0" role="group" aria-label="JSON: a client that accepts HTTP servers (the names of the fields differ)" data-scroller><code>{
   "mcpServers": {
     "wayslate": {
@@ -228,7 +240,7 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
 }</code></pre>
       </div>
       <ul>
-        <li><strong><code><span class="nw">--allow-host</span></code> is required here.</strong> Tailscale passes on the name that the client asked for, and Wayslate answers 403 to a name that it does not know.</li>
+        <li><strong><code><span class="nw">--allow-host</span></code> is required here.</strong> Tailscale passes on the name that the client asked for, and Wayslate answers 403 to a name that it does not know. <code><span class="nw">--allow-host</span> "*.ts.net"</code> also works, and accepts any Tailscale name.</li>
         <li><strong>The first time,</strong> Tailscale asks you to turn on HTTPS certificates. The full name of the computer then appears in a public list of certificates. Your files do not.</li>
         <li><strong>Do not use <code>tailscale funnel</code> for this.</strong> It opens the address to the whole internet. For the same reason, a web chat in the cloud cannot reach this server: it is not in your network.</li>
         <li><strong>To stop sharing,</strong> run <code>tailscale serve <span class="nw">--https</span>=443 off</code>.</li>
@@ -240,6 +252,31 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
       <p>Clients use <code>http://10.147.17.5:8765/mcp</code>. You need <code><span class="nw">--allow-host</span></code> only for a name. The address itself already counts.</p>
       <h3 id="sec-a-plain-lan">A plain LAN <a class="anchor" href="#sec-a-plain-lan" aria-hidden="true" tabindex="-1">#</a></h3>
       <p>The same command works with a LAN address, but nothing encrypts it: anyone who can listen on that network can read the token and the answers. Put a proxy with HTTPS in front, or leave the server on <code>127.0.0.1</code> and open a tunnel from the other device with <code>ssh -N -L 8765:127.0.0.1:8765 notes-pc</code>. The client then uses <code>http://127.0.0.1:8765/mcp</code>.</p>
+      <h3 id="sec-connect-the-other-device" data-slug="connect-the-other-device">What each client gets <a class="anchor" href="#sec-connect-the-other-device" aria-hidden="true" tabindex="-1">#</a></h3>
+      <p><code><span class="nw">--install</span> CLIENT <span class="nw">--url</span> URL <span class="nw">--token-env</span> VAR</code> writes the name of your variable in the form that each client reads. The token itself stays out of every file. <code>wayslate connect <span class="nw">--all</span> <span class="nw">--url</span> URL <span class="nw">--token-env</span> VAR</code> uses the same entries.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">How each client reads the token from a variable</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Client</th><th scope="col" role="columnheader">What the entry holds</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><code>claude-code</code></th><td role="cell"><code>Bearer ${WAYSLATE_MCP_TOKEN}</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>codex</code></th><td role="cell"><code>bearer_token_env_var = "WAYSLATE_MCP_TOKEN"</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>cursor</code>, <code>vscode</code>, <code>copilot</code> and <code>windsurf</code></th><td role="cell"><code>Bearer ${env:WAYSLATE_MCP_TOKEN}</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>gemini-cli</code></th><td role="cell"><code>Bearer $WAYSLATE_MCP_TOKEN</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>opencode</code></th><td role="cell"><code>Bearer {env:WAYSLATE_MCP_TOKEN}</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>antigravity</code> and <code>zed</code></th><td role="cell">They read no variable in a header, so the install refuses <code><span class="nw">--token-env</span></code>. Without it, only the address is written, and you add the token in the client yourself.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>claude-desktop</code></th><td role="cell">Its file only starts local servers, so the install refuses <code><span class="nw">--url</span></code>. Add the address in the settings of the app.</td></tr>
+          </tbody>
+        </table></div>
+      <p>With <code>all</code>, a client that cannot take the entry is skipped and named, and the others go on.</p>
+
+      <h3 id="sec-several-clients-at-once" data-slug="several-clients-at-once">Several clients at once <a class="anchor" href="#sec-several-clients-at-once" aria-hidden="true" tabindex="-1">#</a></h3>
+      <ul>
+        <li><strong>They can ask at the same time.</strong> Each question ranks its own copy of the index in memory, so searching holds no lock, and SQLite needs no write-ahead log. After you edit files, one request refreshes the index. The others wait up to 5 seconds and then answer from the last version, marked <code>STALE</code>.</li>
+        <li><strong>Check an answer against its own evidence.</strong> Every answer shows a <code>Pack-ID</code>. Pass it to <code>wayslate_ask_check</code> as <code>pack_id</code>. Without it, the last question counts, and that can be the one of another client. The server keeps the last 64 packs.</li>
+        <li><strong>One project at a time.</strong> <code>project</code> names a knowledge root and <code>workspace</code> a folder in it. <code>since</code> takes a date or a time back from now, such as <code>7d</code>.</li>
+        <li><strong>Notes of past work.</strong> <code>include_journal</code> adds up to 5 notes of your <a href="client-hooks.html#sec-work-journal">work journal</a> below the evidence. No check accepts one as a source, and a shared answer refuses them.</li>
+        <li><strong>A small model on the other side?</strong> Start the server with <code><span class="nw">--profile</span> lite</code>. It offers five tools: ask, check the answer, read a part of a file, list the rules and note a lesson.</li>
+      </ul>
+
       <h3 id="sec-before-you-leave-it-running">Before you leave it running <a class="anchor" href="#sec-before-you-leave-it-running" aria-hidden="true" tabindex="-1">#</a></h3>
       <ul>
         <li><strong>Outside this computer, Wayslate refuses to start without a token,</strong> unless you add <code><span class="nw">--allow-unauthenticated</span></code>. Do not add it.</li>
@@ -249,7 +286,7 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
       </ul>
 
       <h2 id="sec-limit-what-the-server-can-do">Limit what the server can do <a class="anchor" href="#sec-limit-what-the-server-can-do" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.</p>
+      <p>Two flags restrict every tool and resource, and <code><span class="nw">--profile</span> lite</code> offers only the five everyday tools. Clients cannot change any of them. Combine them, or add them to an install so the client always starts the server that way.</p>
       <ul>
         <li><code><span class="nw">--read-only</span></code> refuses every write. It removes <code>wayslate_learn</code>, lets <code>wayslate_journal</code> only show, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run <code>wayslate index update</code> yourself first, and again after an upgrade such as the one to <code>0.26.0</code>, which needs a new index. Answers say <code>STALE</code> when files changed since then. Answers from the same session can still be checked.</li>
         <li><code><span class="nw">--shared-only</span></code> serves the kit and the roots you marked <code>shared</code>. It hides your personal rules and skills, private roots, the learning inbox, the work journal, host details and the repository inventory. It leaves 7 of the 18 tools: <code>wayslate_ask</code>, <code>wayslate_ask_check</code>, <code>wayslate_slice</code>, <code>wayslate_skills_list</code>, <code>wayslate_skill_read</code>, <code>wayslate_rules_list</code> and <code>wayslate_replay</code>. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.</li>
@@ -261,7 +298,7 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
       <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
 
       <h2 id="sec-all-16-mcp-tools-exposed" data-slug="all-16-mcp-tools-exposed" data-old-anchor="all-16-mcp-tools-exposed">All 18 MCP tools exposed <a class="anchor" href="#sec-all-16-mcp-tools-exposed" aria-hidden="true" tabindex="-1">#</a></h2>
-      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The 18 MCP tools, with example arguments</caption>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">The 18 MCP tools, with example arguments</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">MCP tool</th><th scope="col" role="columnheader">Usage and example arguments</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row" id="sec-wayslate_ask" data-entry="wayslate_ask"><th scope="row" role="rowheader"><code>wayslate_ask</code></th><td role="cell">Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. <code>budget</code> counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. <code>project</code> names one knowledge root and <code>workspace</code> a folder in it. With <code>shared</code>, only that root is searched, and otherwise its sources and your home too. <code>since</code> takes a date or <code>7d</code>. Keep the <code>Pack-ID</code> for the check. <code>include_journal</code> adds work notes below the evidence. They are no evidence, and a shared answer refuses them. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
@@ -323,6 +360,8 @@ clients/genx/genx reconcile          <span class="note"># complete partial write
           <li class="sub"><a href="#sec-recommended-tailscale-with-https" data-toc="sec-recommended-tailscale-with-https">Recommended: Tailscale with HTTPS</a></li>
           <li class="sub"><a href="#sec-zerotier-or-another-private-network" data-toc="sec-zerotier-or-another-private-network">ZeroTier or another private network</a></li>
           <li class="sub"><a href="#sec-a-plain-lan" data-toc="sec-a-plain-lan">A plain LAN</a></li>
+          <li class="sub"><a href="#sec-connect-the-other-device" data-toc="sec-connect-the-other-device">What each client gets</a></li>
+          <li class="sub"><a href="#sec-several-clients-at-once" data-toc="sec-several-clients-at-once">Several clients at once</a></li>
           <li class="sub"><a href="#sec-before-you-leave-it-running" data-toc="sec-before-you-leave-it-running">Before you leave it running</a></li>
           <li><a href="#sec-limit-what-the-server-can-do" data-toc="sec-limit-what-the-server-can-do">Limit what the server can do</a></li>
           <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 18 MCP tools exposed</a></li>

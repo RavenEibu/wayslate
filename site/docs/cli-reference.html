@@ -75,7 +75,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -197,7 +197,7 @@
           <tbody role="rowgroup">
             <tr role="row" id="sec-start" data-entry="start">
               <th scope="row" role="rowheader"><code>wayslate start</code></th>
-              <td role="cell">Guided setup for a new project. An Obsidian vault stays as it is and gets its files in a folder next to it. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code><span class="nw">--profile</span> lite</code> writes only four short files, and <code><span class="nw">--profile</span> full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> to skip).<br><code class="cli-example">wayslate start ./atlas <span class="nw">--no-sync</span> <span class="nw">--minimal</span></code></td>
+              <td role="cell">Guided setup for a new project. An <a href="storage-local.html#sec-search-an-obsidian-vault">Obsidian vault</a> (a folder with <code>.obsidian</code>) stays as it is: it gets its files in a folder next to it and is registered as a place to search. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code><span class="nw">--profile</span> lite</code> writes only four short files, and <code><span class="nw">--profile</span> full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> to skip).<br><code class="cli-example">wayslate start ./atlas <span class="nw">--no-sync</span> <span class="nw">--minimal</span></code></td>
             </tr>
             <tr role="row" id="sec-ask" data-entry="ask">
               <th scope="row" role="rowheader"><code>wayslate ask</code></th>
@@ -225,7 +225,7 @@
             </tr>
             <tr role="row" id="sec-mcp" data-entry="mcp">
               <th scope="row" role="rowheader"><code>wayslate mcp</code></th>
-              <td role="cell">Stdlib MCP server (stdio or Streamable HTTP with <code><span class="nw">--token-env</span></code>) exposing deterministic tools and canonical resources to any MCP client. <code><span class="nw">--install</span> all</code> writes it into every client on this computer, and <code><span class="nw">--url</span></code> connects a client to a server elsewhere. Review the private preview before writing.<br><code class="cli-example">wayslate mcp <span class="nw">--install</span> vscode <span class="nw">--dry-run</span></code></td>
+              <td role="cell">Stdlib MCP server (stdio or Streamable HTTP with <code><span class="nw">--token-env</span></code>) exposing deterministic tools and canonical resources to any MCP client. <code><span class="nw">--install</span> all</code> writes it into every client on this computer, and <code><span class="nw">--url</span></code> with <code><span class="nw">--token-env</span> VAR</code> connects a client to a <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">server elsewhere</a>. <code><span class="nw">--profile</span> lite</code> offers five tools to a small model, and <code><span class="nw">--allow-host</span> "*.ts.net"</code> accepts the names below a domain. Review the private preview before writing.<br><code class="cli-example">wayslate mcp <span class="nw">--install</span> vscode <span class="nw">--dry-run</span></code></td>
             </tr>
           </tbody>
         </table></div>
@@ -275,7 +275,7 @@
             </tr>
             <tr role="row" id="sec-connect" data-entry="connect">
               <th scope="row" role="rowheader"><code>wayslate connect</code></th>
-              <td role="cell">Connect the AI clients on this computer in one step: skills, rules, the MCP server and the <a href="client-hooks.html">hooks</a>. It shows every file that changes and asks once. <code><span class="nw">--client</span></code> takes one client by any of its names, <code><span class="nw">--url</span></code> uses a <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">server on another device</a>, and <code><span class="nw">--journal</span></code> also turns the work journal on. <code><span class="nw">--status</span></code> says what is connected, and <code><span class="nw">--disconnect</span></code> takes it out again. What you chose before stays, such as the tool guard or a server with <code><span class="nw">--read-only</span></code>. In an agent session the hooks are left to you.<br><code class="cli-example">wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span></code></td>
+              <td role="cell">Connect the AI clients on this computer in one step: skills, rules, the MCP server and the <a href="client-hooks.html">hooks</a>. It shows every file that changes and asks once. <code><span class="nw">--client</span></code> takes one client by any of its names, <code><span class="nw">--url</span></code> uses a <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">server on another device</a>, and <code><span class="nw">--journal</span></code> also turns the work journal on. <code><span class="nw">--no-hooks</span></code>, <code><span class="nw">--no-mcp</span></code> and <code><span class="nw">--no-rules</span></code> leave a step out, and <code><span class="nw">--portable</span> PATH</code> starts everything from <code>wayslate.pyz</code>. <code><span class="nw">--status</span></code> says what is connected, and <code><span class="nw">--disconnect</span></code> takes it out again. What you chose before stays, such as the tool guard or a server with <code><span class="nw">--read-only</span></code>. In an agent session the hooks are left to you.<br><code class="cli-example">wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span></code></td>
             </tr>
             <tr role="row" id="sec-sync" data-entry="sync">
               <th scope="row" role="rowheader"><code>wayslate sync</code></th>
@@ -335,7 +335,7 @@
             </tr>
             <tr role="row" id="sec-doctor" data-entry="doctor">
               <th scope="row" role="rowheader"><code>wayslate doctor</code></th>
-              <td role="cell">Read-only semantic doctor (links, duplicates, storage connectors, team state, <code><span class="nw">--home</span></code> health, UTF-8/LF). Says whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code><span class="nw">--home</span></code>, whether client hooks are connected and your <code>[embeddings]</code> table is valid. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . <span class="nw">--home</span></code></td>
+              <td role="cell">Read-only semantic doctor (links, duplicates, storage connectors, team state, <code><span class="nw">--home</span></code> health, UTF-8/LF). Says whether the first read fits the <a href="configuration.html#sec-model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code><span class="nw">--home</span></code>, whether client hooks are connected and read this home (<code>HOOKS_OTHER_HOME</code> if not), and whether your <code>[embeddings]</code> table and <code>config/journal.toml</code> are valid. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . <span class="nw">--home</span></code></td>
             </tr>
             <tr role="row" id="sec-discover" data-entry="discover">
               <th scope="row" role="rowheader"><code>wayslate discover</code></th>

@@ -81,7 +81,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -208,7 +208,7 @@
       <h2 id="sec-install">Install <a class="anchor" href="#sec-install" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run this in your own terminal. Inside an agent session, <code>install</code> and <code>remove</code> are refused and only <code><span class="nw">--dry-run</span></code> works, so that an agent does not connect or disconnect its own hooks.</p>
       <p><code>wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span></code> previews the hooks together with skills, rules and the MCP server, for every client on this computer. The commands below are for the hooks alone.</p>
-      <p>If you moved your Wayslate home, the install writes <code><span class="nw">--home</span> PATH</code> into each hook, so your client does not need the variable <code>WAYSLATE_HOME</code>. Wayslate <code>0.25</code> and older refuse every prompt at that option, so upgrade each copy that shares these settings first.</p>
+      <p>If you moved your Wayslate home, the install writes <code><span class="nw">--home</span> PATH</code> into each hook, so your client does not need the variable <code>WAYSLATE_HOME</code>. The <a href="mcp-integration.html#sec-connect-a-desktop-client">MCP server</a> still does. Wayslate <code>0.25</code> and older refuse every prompt at that option, so upgrade each copy that shares these settings first.</p>
       <div class="code-block" data-shell><div class="code-head"><span>Preview, install, check</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview, install, check">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview, install, check" data-scroller><code><span class="note"># Shows the exact change and writes nothing</span>
 wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--dry-run</span>
 
@@ -219,6 +219,7 @@ wayslate hooks status <span class="nw">--client</span> claude</code></pre>
       </div>
       <ul>
         <li><strong>Nothing installed?</strong> Use the single file: <code>python3 wayslate.pyz hooks install <span class="nw">--client</span> claude <span class="nw">--dry-run</span></code>. The hooks then start that same file. <code><span class="nw">--portable</span> PATH</code> names another copy. The install writes its full path, because these settings apply to all your projects. Leave the file there: when it is gone, your client refuses every prompt until you put it back or remove the hooks.</li>
+        <li><strong>Every client at once?</strong> <code><span class="nw">--client</span> all</code> stands for all clients on this computer that run hooks. It works with <code>install</code>, <code>uninstall</code> and <code>remove</code>.</li>
         <li><strong>Only some hooks?</strong> Repeat <code><span class="nw">--only</span></code>, for example <code><span class="nw">--only</span> prompt-cards <span class="nw">--only</span> reload-compact</code>. Each install replaces the Wayslate hooks already in the file, so name every one you want.</li>
         <li><strong>Your other hooks stay.</strong> A settings file with an unusual layout is left alone unless you add <code><span class="nw">--reformat</span></code>.</li>
       </ul>
@@ -253,7 +254,7 @@ wayslate hooks status <span class="nw">--client</span> claude</code></pre>
             <tr role="row"><th scope="row" role="rowheader"><code>connected</code></th><td role="cell" data-label="Meaning">The settings and the command are in place.</td><td role="cell" data-label="What to do">In Codex, approve the hooks.</td></tr>
           </tbody>
         </table></div>
-      <p><code>wayslate doctor . <span class="nw">--home</span></code> reports the same for every client you connected with <code>hooks install</code>. Without <code><span class="nw">--home</span></code> it does not open your personal client files.</p>
+      <p><code>wayslate doctor . <span class="nw">--home</span></code> reports the same for every client you connected with <code>hooks install</code>. Without <code><span class="nw">--home</span></code> it does not open your personal client files. It also warns when hooks read another Wayslate home than this one (<code>HOOKS_OTHER_HOME</code>), for example after you moved yours again. If that other home is gone, the guard refuses every call. Install the hooks again with the same options.</p>
 
       <h2 id="sec-work-journal" data-slug="work-journal">Pick up work that was cut off <a class="anchor" href="#sec-work-journal" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>A crash, a restart or a quota can end a turn before the assistant updates <code>CONTEXT</code>. The work journal is an optional note of each turn, kept on your computer. It is off until you turn it on. The first command says what it keeps, and asks.</p>
@@ -265,6 +266,7 @@ wayslate journal off</code></pre>
         <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.</li>
         <li><strong>What it keeps:</strong> the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. <code>wayslate journal on <span class="nw">--no-text</span></code> keeps no text.</li>
         <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn (<code>keep_days</code> in <a href="configuration.html">config/journal.toml</a> takes 1 to 90), and <code>journal off</code> deletes them all.</li>
+        <li><strong>In an answer:</strong> <code>wayslate ask "QUESTION" <span class="nw">--include-journal</span></code> adds matching notes below the evidence. <a href="learning.html#sec-notes-are-no-evidence">They are no evidence</a>.</li>
         <li><strong>After a cut:</strong> the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.</li>
       </ul>
       <p>The journal is a hint. It never replaces <code>CONTEXT</code>, and it does not prove that anything was saved. In a chat without commands, use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line"><code>[LOG]</code> line</a> instead.</p>

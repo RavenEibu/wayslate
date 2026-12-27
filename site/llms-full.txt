@@ -1,4 +1,4 @@
-# Wayslate 0.26.0 Manual Overview
+# Wayslate 0.27.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 41 CLI commands, 36 active skills, 102 inactive catalog skills.
@@ -25,7 +25,7 @@ Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check
 ### CLI quickstart (`docs/quickstart.md`)
 Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.
 For: People comfortable with a terminal, and anyone adding tools to a chat folder. You get: A checked workspace that your AI client can open.
-Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; 3. Connect your AI clients in one step; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Verify your first answer (`docs/first-answer.md`)
 Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
@@ -79,12 +79,12 @@ Sections: 1. Task threads (wayslate thread); 2. Active blocker protocol & handof
 ### Context updates and auto-skills (`docs/proactive-loop.md`)
 What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
 For: Anyone who wants to know what happens without being asked. You get: The line between automatic and approved, and an off switch for each automatic skill.
-Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; Proactive auto-skills
+Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; When lessons pile up; Proactive auto-skills
 
 ### Self-learning and review (`docs/learning.md`)
 How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
 For: Everyone. The first part is for chats, the rest for the command line and teams. You get: A rule you save once and every connected client follows.
-Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (advanced); Capture and review a lesson (CLI / team mode); Secret scanning on lesson capture
+Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (advanced); Capture and review a lesson (CLI / team mode); Several lessons, one proposal (wayslate reflect); Notes of past work are no evidence; Secret scanning on lesson capture
 
 ### Core rules vs. personal rules (`docs/core-rules.md`)
 Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.

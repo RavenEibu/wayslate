@@ -31,6 +31,14 @@ HTML page: `configuration.html`
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |
 | `.git/wayslate-team.toml` | Git clone-local | Cooperative team hooks, contributor branch prefix, and single-checkout guard state. |
 
+### When you moved your Wayslate home
+
+`$WAYSLATE_HOME` is `~/.wayslate` unless you set the variable. An AI client does not always pass it on, so each part finds your home in its own way:
+
+- **Hooks:** `wayslate hooks install` and `wayslate connect` write `--home PATH` into each one. You need no variable. Install them again after another move.
+- **MCP server:** it reads the variable. Set it where the client starts.
+- **Check:** `wayslate doctor . --home` reports `HOOKS_OTHER_HOME` when hooks name another folder, or one that is gone.
+
 ## 1. `CONTEXT.toml` (project routing)
 
 ```text
@@ -61,6 +69,8 @@ repository = "atlas"
 path = "../atlas"
 role = "code_repository"
 ```
+
+For an [Obsidian vault](storage-local.md#search-an-obsidian-vault), the role is `obsidian_vault`, and `start` also registers the vault as a place to search.
 
 The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. The [hooks](client-hooks.md) use its rules, cards and controls there too. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
 

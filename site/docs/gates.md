@@ -34,7 +34,7 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED
 
 With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, start or stop a run, change the repository on the forge, or publish a package from the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
 
-If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count.
+If you moved your Wayslate home, `hooks install` writes its folder into each hook (`--home PATH`), so the guard reads your protected repositories there. Hooks from `0.26.0` or older do not have it. Install them again.
 
 - **Edits:** the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as `patch -p1`, cannot be approved. The agent has to name each file.
 - **Merges:** the command names the commit you reviewed, as in `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. If somebody pushes after your review, the forge refuses the merge.

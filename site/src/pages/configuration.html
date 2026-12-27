@@ -27,6 +27,14 @@
         </table>
       </div>
 
+      <h3 data-slug="when-you-moved-your-home">When you moved your Wayslate home</h3>
+      <p><code>$WAYSLATE_HOME</code> is <code>~/.wayslate</code> unless you set the variable. An AI client does not always pass it on, so each part finds your home in its own way:</p>
+      <ul>
+        <li><strong>Hooks:</strong> <code>wayslate hooks install</code> and <code>wayslate connect</code> write <code>--home PATH</code> into each one. You need no variable. Install them again after another move.</li>
+        <li><strong>MCP server:</strong> it reads the variable. Set it where the client starts.</li>
+        <li><strong>Check:</strong> <code>wayslate doctor . --home</code> reports <code>HOOKS_OTHER_HOME</code> when hooks name another folder, or one that is gone.</li>
+      </ul>
+
       <h2 data-slug="1-context-toml-project-routing">1. <code>CONTEXT.toml</code> (project routing)</h2>
       <div class="code-block">
         <div class="code-head"><span>TOML: CONTEXT.toml</span><button class="copy-mini" data-copy>Copy</button></div>
@@ -55,6 +63,7 @@ repository = "atlas"
 path = "../atlas"
 role = "code_repository"</code></pre>
       </div>
+      <p>For an <a href="#storage-local/search-an-obsidian-vault">Obsidian vault</a>, the role is <code>obsidian_vault</code>, and <code>start</code> also registers the vault as a place to search.</p>
       <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. The <a href="#client-hooks">hooks</a> use its rules, cards and controls there too. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
 
       <h2>2. <code>providers.toml</code> (AI client skill mounts)</h2>

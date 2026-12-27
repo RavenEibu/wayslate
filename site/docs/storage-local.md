@@ -62,6 +62,8 @@ For a vault on this computer you need no connector. `wayslate start` knows a vau
 wayslate start ~/Notes
 ```
 
+The folder next to it is the default for a vault, also when the vault holds scripts. `--layout inline` puts the files into the vault instead.
+
 The new folder has a `CONTEXT.toml` that names the vault as a source:
 
 ```text

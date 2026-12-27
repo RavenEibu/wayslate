@@ -68,6 +68,7 @@
           <li><a href="#sec-choose-what-runs-on-its-own" data-toc="sec-choose-what-runs-on-its-own">Choose what runs on its own</a></li>
           <li><a href="#sec-how-every-turn-works" data-toc="sec-how-every-turn-works">How every turn works</a></li>
           <li><a href="#sec-real-user-cases" data-toc="sec-real-user-cases">Real user cases</a></li>
+          <li><a href="#sec-when-lessons-pile-up" data-toc="sec-when-lessons-pile-up">When lessons pile up</a></li>
           <li><a href="#sec-proactive-auto-skills" data-toc="sec-proactive-auto-skills">Proactive auto-skills</a></li>
         </ul>
       </nav>
@@ -75,7 +76,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -242,6 +243,10 @@ disabled_triggers = ["agent-retro", "audit"]</code></pre>
           </tbody>
         </table></div>
 
+      <h2 id="sec-when-lessons-pile-up" data-slug="when-lessons-pile-up">When lessons pile up <a class="anchor" href="#sec-when-lessons-pile-up" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>With the command line, the <a href="skills-active.html#sec-improve">improve</a> skill starts from <code>wayslate reflect</code>: the pending lessons by topic, recent work of the project and the rules that exist, in one packet that only reads. It drafts the change on copies, and <code>wayslate reflect <span class="nw">--make-patch</span></code> saves it as a proposal. You run <code>wayslate apply</code>, or say no. <a href="learning.html#sec-several-lessons-one-proposal">The steps</a>.</p>
+      <p>An MCP client has the same packet as <code>wayslate_reflect</code>. With the <a href="client-hooks.html#sec-work-journal">work journal</a> on, <code>wayslate_journal</code> shows what was under way, and <code>wayslate ask <span class="nw">--include-journal</span></code> adds matching notes below an answer. A note is a hint: <code>JOURNAL != CONTEXT</code>, and no citation check accepts one. <code>keep_days</code> in <code>config/journal.toml</code> says how long notes stay.</p>
+
       <h2 id="sec-proactive-auto-skills">Proactive auto-skills <a class="anchor" href="#sec-proactive-auto-skills" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
         <li><strong>Detect repetition:</strong> When a multi-step task repeats twice (monthly reconciliation, release checks, report formatting), the agent offers to activate a catalog skill or forge a new one.</li>
@@ -262,6 +267,7 @@ disabled_triggers = ["agent-retro", "audit"]</code></pre>
           <li><a href="#sec-choose-what-runs-on-its-own" data-toc="sec-choose-what-runs-on-its-own">Choose what runs on its own</a></li>
           <li><a href="#sec-how-every-turn-works" data-toc="sec-how-every-turn-works">How every turn works</a></li>
           <li><a href="#sec-real-user-cases" data-toc="sec-real-user-cases">Real user cases</a></li>
+          <li><a href="#sec-when-lessons-pile-up" data-toc="sec-when-lessons-pile-up">When lessons pile up</a></li>
           <li><a href="#sec-proactive-auto-skills" data-toc="sec-proactive-auto-skills">Proactive auto-skills</a></li>
         </ul>
       </nav>

@@ -34,7 +34,7 @@
           <tbody>
             <tr data-entry="start">
               <td><code>wayslate start</code></td>
-              <td>Guided setup for a new project. An Obsidian vault stays as it is and gets its files in a folder next to it. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code>--profile lite</code> writes only four short files, and <code>--profile full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code>--no-sync-rules</code> or <code>--no-sync</code> to skip).<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
+              <td>Guided setup for a new project. An <a href="#storage-local/search-an-obsidian-vault">Obsidian vault</a> (a folder with <code>.obsidian</code>) stays as it is: it gets its files in a folder next to it and is registered as a place to search. On an existing folder it adopts <code>CONTEXT.md</code>, <code>RULES.md</code> and the rest without a second state file. Follow the printed entry point. <code>--profile lite</code> writes only four short files, and <code>--profile full</code> upgrades them later. At the end it offers to copy your rules into installed clients, with yes as the default (<code>--no-sync-rules</code> or <code>--no-sync</code> to skip).<br><code class="cli-example">wayslate start ./atlas --no-sync --minimal</code></td>
             </tr>
             <tr data-entry="ask">
               <td><code>wayslate ask</code></td>
@@ -62,7 +62,7 @@
             </tr>
             <tr data-entry="mcp">
               <td><code>wayslate mcp</code></td>
-              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. <code>--install all</code> writes it into every client on this computer, and <code>--url</code> connects a client to a server elsewhere. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
+              <td>Stdlib MCP server (stdio or Streamable HTTP with <code>--token-env</code>) exposing deterministic tools and canonical resources to any MCP client. <code>--install all</code> writes it into every client on this computer, and <code>--url</code> with <code>--token-env VAR</code> connects a client to a <a href="#mcp-integration/reach-your-files-from-other-devices">server elsewhere</a>. <code>--profile lite</code> offers five tools to a small model, and <code>--allow-host "*.ts.net"</code> accepts the names below a domain. Review the private preview before writing.<br><code class="cli-example">wayslate mcp --install vscode --dry-run</code></td>
             </tr>
           </tbody>
         </table>
@@ -118,7 +118,7 @@
             </tr>
             <tr data-entry="connect">
               <td><code>wayslate connect</code></td>
-              <td>Connect the AI clients on this computer in one step: skills, rules, the MCP server and the <a href="#client-hooks">hooks</a>. It shows every file that changes and asks once. <code>--client</code> takes one client by any of its names, <code>--url</code> uses a <a href="#mcp-integration/reach-your-files-from-other-devices">server on another device</a>, and <code>--journal</code> also turns the work journal on. <code>--status</code> says what is connected, and <code>--disconnect</code> takes it out again. What you chose before stays, such as the tool guard or a server with <code>--read-only</code>. In an agent session the hooks are left to you.<br><code class="cli-example">wayslate connect --all --dry-run</code></td>
+              <td>Connect the AI clients on this computer in one step: skills, rules, the MCP server and the <a href="#client-hooks">hooks</a>. It shows every file that changes and asks once. <code>--client</code> takes one client by any of its names, <code>--url</code> uses a <a href="#mcp-integration/reach-your-files-from-other-devices">server on another device</a>, and <code>--journal</code> also turns the work journal on. <code>--no-hooks</code>, <code>--no-mcp</code> and <code>--no-rules</code> leave a step out, and <code>--portable PATH</code> starts everything from <code>wayslate.pyz</code>. <code>--status</code> says what is connected, and <code>--disconnect</code> takes it out again. What you chose before stays, such as the tool guard or a server with <code>--read-only</code>. In an agent session the hooks are left to you.<br><code class="cli-example">wayslate connect --all --dry-run</code></td>
             </tr>
             <tr data-entry="sync">
               <td><code>wayslate sync</code></td>
@@ -181,7 +181,7 @@
             </tr>
             <tr data-entry="doctor">
               <td><code>wayslate doctor</code></td>
-              <td>Read-only semantic doctor (links, duplicates, storage connectors, team state, <code>--home</code> health, UTF-8/LF). Says whether the first read fits the <a href="#configuration/model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code>--home</code>, whether client hooks are connected and your <code>[embeddings]</code> table is valid. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . --home</code></td>
+              <td>Read-only semantic doctor (links, duplicates, storage connectors, team state, <code>--home</code> health, UTF-8/LF). Says whether the first read fits the <a href="#configuration/model-controls-and-commit-format">window you declared</a> (<code>PROFILE_FIT</code> or <code>PROFILE_TOO_LARGE</code>) and, with <code>--home</code>, whether client hooks are connected and read this home (<code>HOOKS_OTHER_HOME</code> if not), and whether your <code>[embeddings]</code> table and <code>config/journal.toml</code> are valid. Inspect findings before repairing files.<br><code class="cli-example">wayslate doctor . --home</code></td>
             </tr>
             <tr data-entry="discover">
               <td><code>wayslate discover</code></td>

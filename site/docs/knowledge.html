@@ -78,7 +78,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -225,7 +225,7 @@ wayslate index stats</code></pre>
           </tbody>
         </table></div>
       <p>To check the answer later with <code><span class="nw">--check</span></code>, use <code><span class="nw">--no-auto-update</span></code>: it leaves the index alone and still saves the receipt. <code>ask <span class="nw">--read-only</span></code> saves none, so a later <code><span class="nw">--check</span></code> command <a href="troubleshooting.html#sec-no-saved-evidence-pack">has no pack to read</a>. A server started with <code>mcp <span class="nw">--read-only</span></code> keeps its packs in memory until it stops.</p>
-      <p>Each question replaces the receipt of the one before. An answer also shows a <code>Pack-ID</code>, and <code><span class="nw">--pack-id</span></code> names one of the last 32 packs. To check older answers, save each pack with <code><span class="nw">--json</span></code> and name it with <code><span class="nw">--pack</span></code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
+      <p>Each question replaces the receipt of the one before. An answer also shows a <code>Pack-ID</code>, and <code><span class="nw">--pack-id</span></code> names one of the last 32 packs. When several clients share one MCP server, pass that ID as <code>pack_id</code>. To check older answers, save each pack with <code><span class="nw">--json</span></code> and name it with <code><span class="nw">--pack</span></code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
       <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first line in square brackets:</p>
       <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/knowledge.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/knowledge.toml" data-scroller><code>auto_update = false</code></pre>
       </div>
