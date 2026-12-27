@@ -107,7 +107,7 @@ wayslate journal off</code></pre>
       <ul>
         <li><strong>Who writes it:</strong> <code>prompt-cards</code> notes that a turn started, and <code>draft-review</code> that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.</li>
         <li><strong>What it keeps:</strong> the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. <code>wayslate journal on --no-text</code> keeps no text.</li>
-        <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and <code>journal off</code> deletes them all.</li>
+        <li><strong>Who can read it:</strong> only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn (<code>keep_days</code> in <a href="#configuration">config/journal.toml</a> takes 1 to 90), and <code>journal off</code> deletes them all.</li>
         <li><strong>After a cut:</strong> the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.</li>
       </ul>
       <p>The journal is a hint. It never replaces <code>CONTEXT</code>, and it does not prove that anything was saved. In a chat without commands, use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line"><code>[LOG]</code> line</a> instead.</p>

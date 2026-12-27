@@ -1,6 +1,6 @@
 # MCP server and AI clients
 
-> Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
+> Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.
 
 - **For:** People whose AI app supports MCP, such as an editor or a desktop assistant.
 - **You get:** Your app connected to Wayslate, with the limits you choose.
@@ -14,7 +14,7 @@ MCP is a common plug that lets an AI app use tools on your computer. With it, yo
 
 With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
 
-**Small window?** The list of the 16 tools takes 6,039 bytes as JSON, and the instructions that the server sends at the start another 1,780: 7,819 bytes in all. Most apps send them with every request. With `--profile lite`, the list has the 5 everyday tools and 2,295 bytes. With `--shared-only`, it has 7 tools and 2,813 bytes, and with both 4 tools and 2,007 bytes. The command line or hooks leave even more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
+**Small window?** The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With `--profile lite`, the list has the 5 everyday tools and 2,377 bytes. With `--shared-only`, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. The command line or hooks leave even more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
 
 ## Connect a desktop client
 
@@ -115,8 +115,8 @@ The same command works with a LAN address, but nothing encrypts it: anyone who c
 
 Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
 
-- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
-- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
+- `--read-only` refuses every write. It removes `wayslate_learn`, lets `wayslate_journal` only show, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
+- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, the work journal, host details and the repository inventory. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
 
 ```text
 wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
@@ -124,15 +124,17 @@ wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
 
 Direct reads of a shared file return its text as written, and a file that `exclude_tags` leaves out is not read at all. Search also drops passages that point to private roots, so keep private details out of shared prose.
 
-The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your [terminal](learning.md).
+The server can read rules and capture lessons. It cannot approve them: saving a rule, building or applying a patch and deciding a review stay in your [terminal](learning.md).
 
 Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.
 
-## All 16 MCP tools exposed
+<a id="all-16-mcp-tools-exposed"></a>
+
+## All 18 MCP tools exposed
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
-| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. `project` names one knowledge root and `workspace` a folder in it. With `shared`, only that root is searched, and otherwise its sources and your home too. `since` takes a date or `7d`. Keep the `Pack-ID` for the check. This replaces the last shared receipt.<br>`{"question": "lanternfish", "shared": true}` |
+| `wayslate_ask` | Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. `budget` counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. `project` names one knowledge root and `workspace` a folder in it. With `shared`, only that root is searched, and otherwise its sources and your home too. `since` takes a date or `7d`. Keep the `Pack-ID` for the check. `include_journal` adds work notes below the evidence. They are no evidence, and a shared answer refuses them. This replaces the last shared receipt.<br>`{"question": "lanternfish", "shared": true}` |
 | `wayslate_ask_check` | Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question, and the `pack_id` of its answer when several clients share the server. Without it, the last pack of that `project` or `workspace` counts. Supply `draft_text` for inline text. Check `citations_valid`. If it is false, `problem` says where and why.<br>`{"draft_path": "answer.md", "pack_id": "0f3a9c1b7d5e2468", "shared": true}` |
 | `wayslate_slice` | Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br>`{"path": "context.md", "outline": true}` |
 | `wayslate_route` | Resolve a query or project ID deterministically against `CONTEXT.toml`. After validation, replace check with a query or project ID to see the selected files.<br>`{"root": ".", "check": true}` |
@@ -144,6 +146,8 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 | `wayslate_rules_list` | Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use `core` or `user` to read one file.<br>`{"scope": "user"}` |
 | `wayslate_rule_cards` | Return the short rule cards that apply to a request, from `rules/cards.toml` in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed.<br>`{"query": "ready to commit"}` |
 | `wayslate_review_list` | List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal.<br>`{"inbox": true}` |
+| `wayslate_journal` | Show the last notes of the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) about one project, or add one line with `add` and `text`. Only you can turn the journal on. Read `CONTEXT` and the files before you continue from a note.<br>`{"action": "show", "workspace": ".", "limit": 6}` |
+| `wayslate_reflect` | Gather pending lessons by topic, recent work of the project and the rules that exist, for a proposal. It only reads. Build the patch with `wayslate reflect --make-patch` in the terminal.<br>`{"workspace": ".", "since": "30d", "budget": 8192}` |
 | `wayslate_replay` | Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br>`{}` |
 | `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br>`{}` |
 | `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br>`{}` |

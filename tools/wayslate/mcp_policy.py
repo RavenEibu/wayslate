@@ -23,6 +23,7 @@ LITE_TOOLS = frozenset({
 WITHHELD_FROM_SHARED = frozenset({
     "wayslate_learn", "wayslate_review_list", "wayslate_where", "wayslate_fleet",
     "wayslate_doctor", "wayslate_check", "wayslate_team_status", "wayslate_route", "wayslate_rule_cards",
+    "wayslate_journal", "wayslate_reflect",
 })
 
 
@@ -34,9 +35,13 @@ class ServerPolicy:
     auto_update: bool = True
     profile: str = "full"
 
-    def denial(self, tool: str) -> str | None:
+    def denial(self, tool: str, arguments: dict | None = None) -> str | None:
+        """Why this call is refused, or None. Without arguments, whether the tool is offered at all."""
         if self.read_only and tool == "wayslate_learn":
             return "disabled by --read-only"
+        # Only what is known to read may pass, so that a misspelled or new action never writes.
+        if self.read_only and tool == "wayslate_journal" and (arguments or {}).get("action", "show") != "show":
+            return "disabled by --read-only, except for the action show"
         if self.shared_only and tool in WITHHELD_FROM_SHARED:
             return "disabled by --shared-only"
         if self.profile == "lite" and tool not in LITE_TOOLS:

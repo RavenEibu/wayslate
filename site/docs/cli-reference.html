@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CLI command reference (40): Wayslate Docs</title>
-  <meta name="description" content="All 40 top-level CLI commands and the built-in MCP server.">
+  <title>CLI command reference (41): Wayslate Docs</title>
+  <meta name="description" content="All 41 top-level CLI commands and the built-in MCP server.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <link rel="alternate" type="text/markdown" href="cli-reference.md">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
-  <meta property="og:title" content="CLI command reference (40): Wayslate Docs">
-  <meta property="og:description" content="All 40 top-level CLI commands and the built-in MCP server.">
+  <meta property="og:title" content="CLI command reference (41): Wayslate Docs">
+  <meta property="og:description" content="All 41 top-level CLI commands and the built-in MCP server.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -142,7 +142,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (40)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -158,11 +158,11 @@
         <ol>
           <li><a href="../docs.html">Docs</a></li>
           <li><a href="../docs.html#g-reference">Reference</a></li>
-          <li aria-current="page">CLI command reference (40)</li>
+          <li aria-current="page">CLI command reference (41)</li>
         </ol>
       </nav>
-      <h1>CLI command reference (40)</h1>
-      <p class="doc-lead">All 40 top-level CLI commands and the built-in MCP server.</p>
+      <h1>CLI command reference (41)</h1>
+      <p class="doc-lead">All 41 top-level CLI commands and the built-in MCP server.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People who know what they want and need the exact command.</dd></div><div><dt>You get</dt><dd>Each command with its purpose and an example that runs.</dd></div></dl>
       <p class="page-tools"><a href="cli-reference.md">Read as Markdown (.md)</a><button type="button" data-copy-page="cli-reference.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -176,6 +176,7 @@
             <tr role="row"><th scope="row" role="rowheader">See the rules in force and what runs on its own</th><td role="cell"><code>wayslate rules list</code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Save a rule I approved</th><td role="cell"><code>wayslate rules add "RULE" <span class="nw">--workspace</span> DIR</code> or <code><span class="nw">--global</span></code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Keep a lesson for later review</th><td role="cell"><code>wayslate learn SLUG <span class="nw">-m</span> "TEXT"</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Turn pending lessons into a proposal</th><td role="cell"><code>wayslate reflect</code>, then <code>wayslate reflect <span class="nw">--make-patch</span></code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Apply a reviewed patch, leaving client folders alone</th><td role="cell"><code>wayslate apply PATCH <span class="nw">--no-sync</span></code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Connect my AI clients in one step</th><td role="cell"><code>wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span></code>, then without <code><span class="nw">--dry-run</span></code></td></tr>
             <tr role="row"><th scope="row" role="rowheader">Copy my rules into installed clients</th><td role="cell"><code>wayslate start</code> offers it. Later: <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>, then without <code><span class="nw">--dry-run</span></code></td></tr>
@@ -200,7 +201,7 @@
             </tr>
             <tr role="row" id="sec-ask" data-entry="ask">
               <th scope="row" role="rowheader"><code>wayslate ask</code></th>
-              <td role="cell">Assemble a cited context pack from indexed sources (or <code><span class="nw">--check</span> FILE</code>, against the last pack or the one you name with <code><span class="nw">--pack</span></code> or <code><span class="nw">--pack-id</span></code>). It refreshes the index first, unless you pass <code><span class="nw">--no-auto-update</span></code> or <code><span class="nw">--read-only</span></code>. <code><span class="nw">--since</span> 7d</code> limits it to files that changed lately and keeps your standing rules, and <code><span class="nw">--project</span> NAME</code> to one knowledge root. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" <span class="nw">--shared</span> <span class="nw">--json</span></code></td>
+              <td role="cell">Assemble a cited context pack from indexed sources (or <code><span class="nw">--check</span> FILE</code>, against the last pack or the one you name with <code><span class="nw">--pack</span></code> or <code><span class="nw">--pack-id</span></code>). It refreshes the index first, unless you pass <code><span class="nw">--no-auto-update</span></code> or <code><span class="nw">--read-only</span></code>. <code><span class="nw">--since</span> 7d</code> limits it to files that changed lately and keeps your standing rules, and <code><span class="nw">--project</span> NAME</code> to one knowledge root. <code><span class="nw">--include-journal</span></code> adds notes of the <a href="client-hooks.html#sec-work-journal">work journal</a> below the evidence. They are hints, so <code><span class="nw">--check</span></code> accepts none. Inspect CURRENT passages before sharing.<br><code class="cli-example">wayslate ask "lanternfish" <span class="nw">--shared</span> <span class="nw">--json</span></code></td>
             </tr>
             <tr role="row" id="sec-learn" data-entry="learn">
               <th scope="row" role="rowheader"><code>wayslate learn</code></th>
@@ -282,7 +283,7 @@
             </tr>
             <tr role="row" id="sec-gate" data-entry="gate"><th scope="row" role="rowheader"><code>wayslate gate</code></th><td role="cell">Require two operator confirmations for a single scoped edit, commit, push or forge command. Check commit footers and the project's commit and branch format with <code>gate message</code> and <code>gate branch</code>, or guard agent tool calls with <code>gate guard</code>. <code>gate guard <span class="nw">--protect-repo</span> PATH</code> also holds a repository to receipts for writes, commits, pushes, requests (<code>gh pr</code>, <code>glab mr</code>), changes through the forge's API and published packages. A merge has to name the commit you reviewed. <a href="gates.html#sec-protected-repositories">What stays with you</a>.<br><code class="cli-example">wayslate gate message COMMIT_EDITMSG</code></td></tr>
             <tr role="row" id="sec-pr-check" data-entry="pr-check"><th scope="row" role="rowheader"><code>wayslate pr-check</code></th><td role="cell">List the changed lines of rule files between two commits, so that a person can approve them before a merge. The list of rule files comes from the base branch, so a change cannot shorten it. Hidden characters are shown by number. After a merge, <code><span class="nw">--merged</span></code> checks that what landed is what was approved. <code><span class="nw">--workflow</span> github</code> or <code><span class="nw">--workflow</span> gitlab</code> prints an example CI file, and <code><span class="nw">--audit</span> github</code> or <code><span class="nw">--audit</span> gitlab</code> reads the settings of the forge and says which are missing. Exits 1 when a person is needed.<br><code class="cli-example">wayslate pr-check <span class="nw">--base</span> origin/main <span class="nw">--head</span> HEAD</code></td></tr>
-            <tr role="row" id="sec-journal" data-entry="journal"><th scope="row" role="rowheader"><code>wayslate journal</code></th><td role="cell">Optional notes on this computer, one before each turn and one after it, to pick up work that was cut off. It is off until you run <code>journal on</code>, which says what it keeps and asks first. A text that could hold a secret is left out, and <code><span class="nw">--no-text</span></code> keeps only times and branches. <code>status</code> says whether a client writes to it, <code>show <span class="nw">--open</span></code> lists unfinished turns, <code>add</code> notes a line by hand, and <code>off</code> deletes the notes. They are a hint and never state.<br><code class="cli-example">wayslate journal show <span class="nw">--open</span></code></td></tr>
+            <tr role="row" id="sec-journal" data-entry="journal"><th scope="row" role="rowheader"><code>wayslate journal</code></th><td role="cell">Optional notes on this computer, one before each turn and one after it, to pick up work that was cut off. It is off until you run <code>journal on</code>, which says what it keeps and asks first. A text that could hold a secret is left out, and <code><span class="nw">--no-text</span></code> keeps only times and branches. <code>status</code> says whether a client writes to it, <code>show <span class="nw">--open</span></code> lists unfinished turns, <code>add</code> notes a line by hand, and <code>off</code> deletes the notes. They stay 14 days, or as many as <code>keep_days</code> in <code>config/journal.toml</code> says. They are a hint and never state.<br><code class="cli-example">wayslate journal show <span class="nw">--open</span></code></td></tr>
             <tr role="row" id="sec-hooks" data-entry="hooks"><th scope="row" role="rowheader"><code>wayslate hooks</code></th><td role="cell"><a href="client-hooks.html">Connect Wayslate's hooks</a> to an AI client without hand-editing its settings. Claude Code, Codex and Gemini CLI are verified. <code>status</code> says whether a client is connected, and whether an older install needs a new one. Preview first with <code><span class="nw">--dry-run</span></code>; <code>remove</code> takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point <code><span class="nw">--portable</span></code> at <code>wayslate.pyz</code> and nothing needs to be installed. <code><span class="nw">--client</span> all</code> stands for every client on this computer that runs hooks. When you moved your Wayslate home, the install names it in each hook.<br><code class="cli-example">wayslate hooks install <span class="nw">--client</span> claude <span class="nw">--portable</span> ./wayslate.pyz <span class="nw">--root</span> ./product <span class="nw">--state</span> ~/gate-state <span class="nw">--dry-run</span></code></td></tr>
             <tr role="row" id="sec-selfcheck" data-entry="selfcheck"><th scope="row" role="rowheader"><code>wayslate selfcheck</code></th><td role="cell">Start a Lite and a Full workspace in a throwaway home, run <code>check</code>, <code>doctor</code>, <code>replay</code> and smoke tests of the hooks and the rules, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from <code>wayslate.pyz</code> with the standard library only. <code><span class="nw">--suite</span></code>, inside a checkout, also runs the manifest and site gates and the unit tests.<br><code class="cli-example">wayslate selfcheck <span class="nw">--json</span></code></td></tr>
             <tr role="row" id="sec-lang" data-entry="lang">
@@ -355,6 +356,10 @@
             <tr role="row" id="sec-review" data-entry="review">
               <th scope="row" role="rowheader"><code>wayslate review</code></th>
               <td role="cell">Steward review triage (<code>list</code>, <code>nominate</code>, <code>decide</code>, <code>history</code>). <code>decide</code> asks before it records, or takes <code><span class="nw">--yes</span></code> in a script after a person agreed. Raw notes stay in the inbox.<br><code class="cli-example">wayslate review list</code></td>
+            </tr>
+            <tr role="row" id="sec-reflect" data-entry="reflect">
+              <th scope="row" role="rowheader"><code>wayslate reflect</code></th>
+              <td role="cell">Print what you or a model need to turn lessons into a proposal, in at most 8192 bytes: pending lessons by topic, recent notes and handoffs of this project, model routing, skill use and the rules that exist. It only reads. <code><span class="nw">--make-patch</span></code> with <code><span class="nw">--lessons</span></code>, <code><span class="nw">--from-dir</span></code> and <code><span class="nw">--output</span></code> saves the edits in a folder as a patch in <code>learning/proposals</code>, linked to its lessons, and prints the command with which you apply it. It refuses secrets and never changes a rule or a skill.<br><code class="cli-example">wayslate reflect <span class="nw">--since</span> 30d <span class="nw">--json</span></code></td>
             </tr>
             <tr role="row" id="sec-thread" data-entry="thread">
               <th scope="row" role="rowheader"><code>wayslate thread</code></th>

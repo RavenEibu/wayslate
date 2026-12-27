@@ -60,7 +60,7 @@ What the model reads before your question takes space in its window. Plan for at
 Measured on 0.26.0 and counted as `wayslate doctor` does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how `wayslate help` and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:
 
 - **Each question** with `wayslate ask` brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.
-- **The MCP server** sends 7,819 bytes: 6,039 for the list of its 16 tools and 1,780 of instructions. That is some 2,000 to 2,600 tokens. Most apps send that with every request. With `--profile lite` it is 4,091 bytes and 5 tools. With a very small window, use the command line or hooks instead.
+- **The MCP server** sends 8,962 bytes: 7,182 for the list of its 18 tools and 1,780 of instructions. That is some 2,300 to 3,000 tokens. Most apps send that with every request. With `--profile lite` it is 4,173 bytes and 5 tools. With a very small window, use the command line or hooks instead.
 
 Tell Wayslate your window, and `wayslate doctor` says whether the first read fits (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`). It measures size. It cannot tell how well a model follows what it reads.
 

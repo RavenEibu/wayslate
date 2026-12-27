@@ -72,7 +72,7 @@ class McpServerUnitTests(unittest.TestCase):
 
     def test_schemas_name_what_a_question_and_its_check_can_be_limited_to(self) -> None:
         schemas = {tool["name"]: tool["inputSchema"] for tool in mcp_server.TOOLS}
-        self.assertEqual(set(schemas["wayslate_ask"]["properties"]), {"question", "budget", "shared", "project", "workspace", "since"})
+        self.assertEqual(set(schemas["wayslate_ask"]["properties"]), {"question", "budget", "shared", "project", "workspace", "since", "include_journal"})
         self.assertEqual(schemas["wayslate_ask"]["required"], ["question"])
         self.assertEqual(set(schemas["wayslate_ask_check"]["properties"]),
                          {"draft_text", "draft_path", "shared", "pack_id", "project", "workspace"})

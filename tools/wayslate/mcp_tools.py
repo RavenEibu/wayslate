@@ -129,6 +129,7 @@ TOOLS: list[dict[str, Any]] = [
                 "project": {"type": "string", "description": "Knowledge root to search."},
                 "workspace": {"type": "string", "description": "Or the folder of a project."},
                 "since": {"type": "string", "description": "Changed since: 2026-12-01, 24h, 7d."},
+                "include_journal": {"type": "boolean", "description": "Add work notes, no evidence."},
             },
             "required": ["question"],
         },
@@ -262,6 +263,32 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "inbox": {"type": "boolean", "description": "Also list lessons that nobody has nominated yet."},
+            },
+        },
+    },
+    {
+        "name": "wayslate_journal",
+        "description": "Show or add notes of the work in a project, to pick up what was cut off. Hints, never state or evidence.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["show", "add"], "description": "Default: show."},
+                "workspace": {"type": "string", "description": "Project folder (default: the server's)."},
+                "text": {"type": "string", "description": "For add: [LOG] IN_PROGRESS: task; done: facts; next: step"},
+                "limit": {"type": "integer", "description": "Newest notes to show (default: 6)."},
+                "since": {"type": "string", "description": "2026-12-01, 24h, 7d."},
+            },
+        },
+    },
+    {
+        "name": "wayslate_reflect",
+        "description": "Gather pending lessons by topic, recent work and existing rules, to draft a proposal. Read-only: a person builds and applies the patch.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Project folder (default: the server's)."},
+                "since": {"type": "string", "description": "For recent work (default: 30d)."},
+                "budget": {"type": "integer", "description": "Most bytes (default: 8192)."},
             },
         },
     },
@@ -468,15 +495,23 @@ def _evidence(args: dict[str, Any], answer) -> dict[str, Any]:
 
 
 def _ask(args: dict[str, Any]) -> dict[str, Any]:
-    from . import ask
+    from . import ask, index
 
     question = _text(args, "question")
     if not question:
         raise _Refused("question is required")
-    budget = _count(args, "budget")
+    budget, notes = _count(args, "budget"), bool(args.get("include_journal"))
+    if notes and (args.get("shared") or policy().shared_only):
+        raise _Refused(ask.NO_SHARED_JOURNAL)
+    if notes and (project := _text(args, "project")) and not _text(args, "workspace"):
+        for root in index.sources():
+            if root.name == project:
+                _check_notes(root.path)
+    elif notes:
+        _check_notes(_allowed(args, "workspace"))
 
     def answer(options):
-        return ask.render(ask.ask_pack(question=question, budget=budget, since=_text(args, "since"),
+        return ask.render(ask.ask_pack(question=question, budget=budget, since=_text(args, "since"), include_journal=notes,
                                        no_auto_update=not policy().auto_update, **options)), False
     return _evidence(args, answer)
 
@@ -650,6 +685,68 @@ def _review_list(args: dict[str, Any]) -> dict[str, Any]:
     return _text_result(json.dumps(listed, indent=2, ensure_ascii=False))
 
 
+def _check_notes(folder: Path) -> Path:
+    """Return a folder whose notes a client may read, or refuse it. Notes belong to the workspace around the folder, which can lie
+    above it, so that one has to be allowed as well."""
+    from . import journal
+
+    try:
+        workspace = journal.workspace(folder, err=io.StringIO())
+    except (OSError, ValueError) as error:
+        raise _Refused(failure_text(error, policy().shared_only)) from None
+    own = working_root()  # a server that runs in a folder of a workspace may see the workspace around it
+    if resolve_allowed_path(str(workspace)) is None and not (own and own.is_relative_to(workspace)):
+        raise _Refused("workspace outside allowed workspace roots")
+    return folder
+
+
+def _moment(args: dict[str, Any]) -> int | None:
+    from . import ask
+
+    try:
+        return ask.moment(_text(args, "since"))
+    except ValueError as error:
+        raise _Refused(str(error)) from None
+
+
+def _journal(args: dict[str, Any]) -> dict[str, Any]:
+    from . import journal
+
+    action = args.get("action", "show")
+    if action not in ("show", "add"):
+        raise _Refused("action must be show or add")
+    folder, text = _check_notes(_allowed(args, "workspace")), _text(args, "text")
+    if action == "add" and not text:
+        raise _Refused("text is required")
+    if not journal.enabled():
+        return _text_result(journal.OFF, is_error=action == "add")
+    if action == "add":
+        try:
+            state = journal.add(text, folder, err=io.StringIO())
+        except (OSError, ValueError) as error:
+            return _text_result(failure_text(error, policy().shared_only), is_error=True)
+        return _text_result(f"noted: {state}") if state else _text_result(journal.REJECTED, is_error=True)
+    notes = journal.recent(folder, since_ns=_moment(args), limit=min(_count(args, "limit") or 6, 50))
+    return _text_result(journal.NOTICE + "\n" + ("\n".join(map(journal.shown, notes)) or "No turns noted here."))
+
+
+def _reflect(args: dict[str, Any]) -> dict[str, Any]:
+    """Only the packet. Building a patch from it is a command of the person's own terminal, see reflect.py."""
+    from . import reflect
+
+    folder = None
+    try:
+        folder = _check_notes(_allowed(args, "workspace"))
+    except _Refused:
+        if _text(args, "workspace"):
+            raise  # without one, the server's own folder is only a guess, and the lessons do not depend on it
+    try:
+        packet = reflect.build_packet(workspace=folder, since=_moment(args) or reflect.SINCE, budget=_count(args, "budget") or reflect.BUDGET)
+    except (OSError, ValueError) as error:
+        return _text_result(failure_text(error, policy().shared_only), is_error=True)
+    return _text_result(reflect.render(packet))
+
+
 def _replay(args: dict[str, Any]) -> dict[str, Any]:
     from . import replay
 
@@ -689,6 +786,7 @@ _HANDLERS = {
     "wayslate_check": _check, "wayslate_doctor": _doctor, "wayslate_skills_list": _skills_list,
     "wayslate_skill_read": _skill_read, "wayslate_learn": _learn, "wayslate_rules_list": _rules_list,
     "wayslate_rule_cards": _rule_cards, "wayslate_review_list": _review_list, "wayslate_replay": _replay,
+    "wayslate_journal": _journal, "wayslate_reflect": _reflect,
     "wayslate_where": _where, "wayslate_fleet": _fleet, "wayslate_team_status": _team_status,
 }
 
@@ -702,7 +800,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
     handler = _HANDLERS.get(name)
     if handler is None:
         return _text_result(f"unknown tool: {name}", is_error=True)
-    denied = policy().denial(name)
+    denied = policy().denial(name, args)
     if denied:
         return _text_result(f"{name} is {denied}", is_error=True)
     try:

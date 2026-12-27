@@ -63,7 +63,7 @@ def scoped_roots(context, configured, shared=False):
     return [root.name for root in configured if root.path in folders and (not shared or root.visibility == "shared")]
 
 
-def _project_key(name):
+def project_key(name):
     return re.sub(r"[\W_]+", "-", fold(name)).strip("-")
 
 
@@ -71,13 +71,13 @@ def handoff_projects(context, configured):
     """The folder names below `handoffs/` that belong to a companion context: its root, its own folder and its code folders."""
     names = {context.name, re.sub(r"-context$", "", context.name, flags=re.IGNORECASE), *(folder.name for folder in companion_code_folders(context)),
              *(root.name for root in configured if root.path == context)}
-    return {_project_key(name) for name in names} - {""}
+    return {project_key(name) for name in names} - {""}
 
 
 def _foreign_handoff(path, projects):
     """Whether a file of the home is a handoff of another project, or of none that is known."""
     first, _, rest = path.partition("/")
-    return first == "handoffs" and not ("/" in rest and _project_key(rest.partition("/")[0]) in projects)
+    return first == "handoffs" and not ("/" in rest and project_key(rest.partition("/")[0]) in projects)
 
 
 @dataclass(frozen=True)
@@ -187,6 +187,9 @@ def register(commands):
     parser.add_argument("--since", type=since, metavar="WHEN",
                         help="only files changed since then, and always your standing rules: a date (2026-12-01), a date and time, "
                              "or a time back from now (24h, 7d, 4w, 3m)")
+    parser.add_argument("--include-journal", action="store_true",
+                        help="add up to 5 notes of the work journal about this project. They are hints and no evidence, so --check "
+                             "accepts none of them. Not with --shared")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
@@ -298,7 +301,7 @@ def load_pack(path):
     return found
 
 
-def _moment(value):
+def moment(value):
     """`since` as nanoseconds. The command line has parsed it already, and a client sends the text."""
     if not isinstance(value, str):
         return value
@@ -308,9 +311,22 @@ def _moment(value):
         raise ValueError(str(error)) from None
 
 
+NO_SHARED_JOURNAL = "the journal is private to this computer, so its notes never go into a shared answer"
+
+
+def _journal_notes(question, scope, since_ns, *, cwd, workspace, project):
+    """Notes of the work journal about the project of a question, apart from its evidence."""
+    from . import journal
+    place = Path(cwd) if workspace is None else Path(cwd) / Path(workspace).expanduser()
+    return journal.search(scope.place if project is not None else place, question, since_ns=since_ns)
+
+
 def ask_pack(*, question, cwd, workspace=None, project=None, budget=None, tokens=None, shared=False, read_only=False,
-             no_auto_update=False, since=None, notify=None):
+             no_auto_update=False, since=None, include_journal=False, notify=None):
     """Search and return the evidence pack, with its ``pack_id``, and with every message about the search in ``warnings``.
+
+    With ``include_journal``, the pack also has ``journal_notes``. They stay outside its passages and citations, so a check of an
+    answer never accepts one as evidence.
 
     ``notify`` gets the same messages at once, because a first build can take minutes and because an error leaves no pack.
     A message can name a private file, so whoever asked for a ``shared`` pack keeps them away from its reader.
@@ -322,7 +338,9 @@ def ask_pack(*, question, cwd, workspace=None, project=None, budget=None, tokens
         if notify:
             notify(message)
 
-    changed_since = _moment(since)
+    if include_journal and shared:
+        raise ValueError(NO_SHARED_JOURNAL)
+    changed_since = moment(since)
     require_home()
     who = index.login()
     configured = index.sources()
@@ -363,7 +381,13 @@ def ask_pack(*, question, cwd, workspace=None, project=None, budget=None, tokens
     if embedder and embedder.partial:
         say("warning: embedding incomplete (deadline or endpoint error); ranked cached passages only "
             "(run wayslate index embed to pre-warm)")
-    return {**result, "index": "STALE" if stale else "CURRENT", "pack_id": pack_id, "warnings": warnings}
+    notes = {}
+    if include_journal:
+        from . import journal
+        if not journal.enabled():
+            say(journal.OFF)
+        notes = {"journal_notes": _journal_notes(question, scope, changed_since, cwd=cwd, workspace=workspace, project=project)}
+    return {**result, "index": "STALE" if stale else "CURRENT", "pack_id": pack_id, **notes, "warnings": warnings}
 
 
 def _saved_pack(who, shared, place, pack_id, read_only):
@@ -431,6 +455,10 @@ def check_answer(*, answer_text, cwd, workspace=None, project=None, pack_file=No
     return (1 if problem else 0), report
 
 
+JOURNAL_LABEL = ("JOURNAL != CONTEXT. Notes of past work on this computer. They are no evidence, so do not cite them. Read CONTEXT "
+                 "and the files first:")
+
+
 def render(result):
     """The pack as text, for a person or a model."""
     lines = [result["question"], result["instructions"], result["rules_floor"], f"Pack-ID: {result['pack_id']}"]
@@ -452,6 +480,11 @@ def render(result):
                   for item in result["omitted"]]
         if result["omitted_total"] > len(result["omitted"]):
             lines.append(f"- and {result['omitted_total'] - len(result['omitted'])} more")
+    if "journal_notes" in result:
+        from .pr_check import visible
+        lines.append(f"\n{JOURNAL_LABEL}")
+        lines += [visible(f"- {note['t']} {note['s']} {note['at'] or '-'}: {note['text']}") for note in result["journal_notes"]] or [
+            "- no note matches"]
     return "\n".join(lines)
 
 
@@ -460,8 +493,9 @@ def run(args):
     for flag, value in given.items():
         if value is not None and not args.check:
             raise ValueError(f"{flag} goes with --check")
-    if args.since is not None and (args.check or args.feedback):
-        raise ValueError("--since goes with a question")
+    for flag, value in (("--since", args.since is not None), ("--include-journal", args.include_journal)):
+        if value and (args.check or args.feedback):
+            raise ValueError(f"{flag} goes with a question")
     if args.read_only and (args.feedback or args.record_gap):
         raise ValueError("--read-only cannot record a retrieval gap")
     if args.feedback:
@@ -482,7 +516,7 @@ def run(args):
         print(json.dumps(report, ensure_ascii=False))
         return code
     result = ask_pack(question=args.question, budget=args.budget, tokens=args.tokens, since=args.since,
-                      no_auto_update=args.no_auto_update, **options)
+                      no_auto_update=args.no_auto_update, include_journal=args.include_journal, **options)
     if args.json:
         if result["index"] == "STALE":
             print(STALE, file=sys.stderr)

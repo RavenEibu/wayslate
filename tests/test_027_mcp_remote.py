@@ -22,7 +22,7 @@ from tests._env import isolated_env
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from wayslate import (ask, client_config, hook_clients, index, mcp_http, mcp_install, mcp_policy,  # noqa: E402
+from wayslate import (ask, client_config, hook_clients, index, journal, mcp_http, mcp_install, mcp_policy,  # noqa: E402
                       mcp_server, replay)
 from modules.knowledge import store  # noqa: E402
 
@@ -241,8 +241,13 @@ class ManyClientsAtOnce(Fixture):
                  "doctor": {"repo": garden, "home": True}, "skills_list": {}, "skill_read": {"name": "diagnose"},
                  "learn": {"slug": "one", "note": "Water the roses."}, "rules_list": {"workspace": garden},
                  "rule_cards": {"query": "commit"}, "review_list": {"inbox": True}, "replay": {}, "where": {}, "fleet": {},
-                 "team_status": {"repo": garden}}
+                 "team_status": {"repo": garden}, "journal": {"workspace": garden, "action": "add", "text": "[LOG] DONE"},
+                 "reflect": {"workspace": garden}}
         self.assertEqual(set(calls), self.names())
+        # Whatever these two could warn about: a journal that is on, and a context folder that is gone.
+        (self.state / "journal").mkdir(parents=True)
+        self.write({"home/.wayslate-state/companions.toml": f"[companions]\n{json.dumps(garden)} = {json.dumps(str(self.base / 'gone'))}\n"})
+        self.addCleanup((self.state / "companions.toml").unlink)
         streams = NoStream(), NoStream(), NoStream()
         with mock.patch.multiple(sys, stdin=streams[0], stdout=streams[1], stderr=streams[2]):
             for tool, arguments in calls.items():
@@ -458,7 +463,8 @@ class Profiles(Fixture):
 
     def test_lite_offers_five_tools_and_refuses_the_others(self):
         full = self.size()
-        self.assertEqual(len(self.names()), 16)
+        self.assertEqual(len(self.names()), 18)
+        self.assertLess(full, 9000)
         mcp_server.set_policy(profile="lite")
         self.assertEqual(self.names(), LITE)
         self.assertLess(self.size(), 2400)
@@ -483,6 +489,123 @@ class Profiles(Fixture):
         self.cli("mcp", "--install", "cursor", "--profile", "lite", "--read-only", "--config-path", str(file))
         self.assertEqual(json.loads(file.read_text(encoding="utf-8"))["mcpServers"]["wayslate"]["args"],
                          ["mcp", "--read-only", "--profile", "lite"])
+
+
+class JournalAndReflect(Fixture):
+    """Both read the private home. Notes can also be written, and a proposal only from the person's own terminal."""
+
+    def setUp(self):
+        super().setUp()
+        self.populate()
+        (self.state / "journal").mkdir()
+        self.garden = str(self.base / "garden")
+
+    def test_show_and_add_work_on_the_notes_of_one_project(self):
+        self.assertEqual(self.call("journal", action="add", workspace=self.garden, text="[LOG] IN_PROGRESS: water the roses"),
+                         (False, "noted: IN_PROGRESS"))
+        self.assertEqual(self.call("journal", action="add", workspace=str(self.base / "kitchen"), text="KITCHENCANARY")[0], False)
+        for arguments in ({}, {"action": "show"}):
+            error, text = self.call("journal", workspace=self.garden, **arguments)
+            self.assertEqual((error, "water the roses" in text, "CANARY" in text), (False, True, False), text)
+            self.assertTrue(text.startswith("JOURNAL != CONTEXT"))
+        self.assertIn("No turns noted here.", self.call("journal", workspace=self.garden, since="2100-01-01")[1])
+        self.call("journal", action="add", workspace=self.garden, text="[LOG] DONE")
+        self.assertNotIn("roses", self.call("journal", workspace=self.garden, limit=1)[1])
+        token = "gh" + "p_" + "A1b2" * 9
+        error, text = self.call("journal", action="add", workspace=self.garden, text=f"use {token}")
+        self.assertEqual((error, "REJECTED" in text, token in text), (True, True, False))
+        for arguments in ({"action": "add"}, {"action": "off"}, {"action": "ADD", "text": "x"}, {"since": "soon"}, {"limit": -1}):
+            self.assertTrue(self.call("journal", workspace=self.garden, **arguments)[0], arguments)
+
+    def test_a_read_only_server_shows_notes_and_adds_none(self):
+        self.call("journal", action="add", workspace=self.garden, text="water the roses")
+        before = tree(self.base)
+        mcp_server.set_policy(read_only=True)
+        self.assertIn("journal", self.names())
+        self.assertIn("water the roses", self.call("journal", workspace=self.garden)[1])
+        for action in ("add", "ADD", "", None, "delete", 1, ["add"], {"a": 1}, True):
+            error, text = self.call("journal", action=action, workspace=self.garden, text="CANARY")
+            self.assertEqual((error, "disabled by --read-only" in text), (True, True), action)
+        self.assertFalse(self.call("reflect", workspace=self.garden)[0])
+        self.assertFalse(self.call("ask", question="needle", include_journal=True, workspace=self.garden)[0])
+        self.assertEqual(tree(self.base), before)
+        limits = mcp_policy.ServerPolicy(read_only=True)
+        self.assertEqual([limits.denial("wayslate_journal", arguments) is None for arguments in
+                          (None, {}, {"action": "show"}, {"action": "add"}, {"action": "x"})], [True, True, True, False, False])
+        self.assertIsNone(mcp_policy.ServerPolicy().denial("wayslate_journal", {"action": "add"}))
+
+    def test_a_shared_server_and_the_lite_profile_have_neither(self):
+        self.call("journal", action="add", workspace=self.garden, text="NOTECANARY")
+        mcp_server.set_policy(shared_only=True)
+        self.assertEqual(len(self.names()), 7)
+        self.assertFalse(self.names() & {"journal", "reflect"})
+        for tool in ("journal", "reflect"):
+            self.assertEqual(self.call(tool, workspace=self.garden), (True, f"wayslate_{tool} is disabled by --shared-only"))
+        self.assertEqual(self.call("ask", question="needle", include_journal=True), (True, ask.NO_SHARED_JOURNAL))
+        self.assertNotIn("CANARY", self.call("ask", question="NOTECANARY needle")[1].split("\n", 1)[1])
+        mcp_server.set_policy(profile="lite")
+        self.assertEqual(self.names(), LITE)
+        self.assertEqual(self.call("journal"), (True, "wayslate_journal is disabled by --profile lite"))
+
+    def test_an_answer_can_have_notes_unless_it_is_shared(self):
+        self.call("journal", action="add", workspace=self.garden, text="[LOG] DONE: sharpened the needle")
+        text = self.call("ask", question="needle", workspace=self.garden, include_journal=True)[1]
+        self.assertIn("sharpened the needle", text.split("JOURNAL != CONTEXT")[1])
+        self.assertNotIn("JOURNAL", self.call("ask", question="needle", workspace=self.garden)[1])
+        self.assertEqual(self.call("ask", question="needle", workspace=self.garden, include_journal=True, shared=True), (True, ask.NO_SHARED_JOURNAL))
+        with self.assertRaisesRegex(ValueError, "private to this computer"):
+            ask.ask_pack(question="needle", cwd=self.garden, shared=True, include_journal=True)
+
+    def test_only_folders_that_the_server_may_read(self):
+        secret = self.base / "secret"
+        self.write({"secret/CONTEXT.toml": '[[projects]]\nid = "s"\n', "home/handoffs/secret/a.md": "HANDOFFCANARY\n", "secret/RULES.md": "- RULECANARY\n",
+                    "secret/sub/a.md": "x\n"})
+        journal.append(secret, journal.OPEN, "NOTECANARY", "s")
+        for folder in (secret, secret / "sub", "/", "~", "../secret", str(self.base)):
+            for tool, arguments in (("journal", {}), ("journal", {"action": "add", "text": "x"}), ("reflect", {}),
+                                    ("ask", {"question": "needle", "include_journal": True})):
+                error, text = self.call(tool, workspace=str(folder), **arguments)
+                self.assertEqual((error, "CANARY" in text), (True, False), (tool, folder, text))
+        # A folder that is allowed does not open the workspace around it.
+        with mock.patch.dict(os.environ, WAYSLATE_MCP_ALLOWED_ROOTS=str(secret / "sub")):
+            outside = (True, "workspace outside allowed workspace roots")
+            for tool, arguments in (("journal", {}), ("reflect", {}), ("ask", {"question": "needle", "include_journal": True})):
+                self.assertEqual(self.call(tool, workspace=str(secret / "sub"), **arguments), outside, tool)
+            # Nor does a knowledge root inside it.
+            config = self.home / "config/knowledge.toml"
+            self.write({"home/config/knowledge.toml": config.read_text(encoding="utf-8") + '[roots.sub]\npath = "../secret/sub"\nvisibility = "shared"\n'})
+            self.assertEqual(self.call("ask", question="needle", project="sub", include_journal=True), outside)
+            with contextlib.chdir(secret / "sub"):  # a server that runs there may see the workspace around it
+                self.assertIn("NOTECANARY", self.call("journal")[1])
+        # Without a folder, it is the server's own, unless that is the account of the person.
+        with contextlib.chdir(secret):
+            self.assertIn("NOTECANARY", self.call("journal")[1])
+        with contextlib.chdir(self.base / "account"):
+            self.assertTrue(self.call("journal")[0])
+            self.assertTrue(self.call("ask", question="needle", include_journal=True)[0])
+            error, text = self.call("reflect")
+            self.assertEqual((error, "Workspace: none given" in text), (False, True))
+            for name in ("NOTE", "HANDOFF", "RULE"):  # the person's own rules are there
+                self.assertNotIn(f"{name}CANARY", text)
+
+    def test_reflect_gives_the_packet_and_never_a_patch(self):
+        self.write({"home/learning/inbox/a.md": "Water early.\n", "draft/rules/user.md": "x\n"})
+        before = tree(self.base)
+        error, text = self.call("reflect", workspace=self.garden, budget=2000, make_patch=True, lessons="a.md", output="x.patch",
+                                from_dir=str(self.base / "draft"))
+        self.assertEqual((error, "Water early." in text, len(text.encode()) <= 2000), (False, True, True), text)
+        self.assertEqual(tree(self.base), before)
+        schema = next(tool for tool in mcp_server.TOOLS if tool["name"] == "wayslate_reflect")["inputSchema"]
+        self.assertEqual(set(schema["properties"]), {"workspace", "since", "budget"})
+        self.assertFalse([tool["name"] for tool in mcp_server.TOOLS if "patch" in json.dumps(tool["inputSchema"])])
+        self.assertTrue(self.call("reflect", workspace=self.garden, budget=50)[0])
+        self.assertTrue(self.call("reflect", workspace=self.garden, since="soon")[0])
+
+    def test_a_journal_that_is_off_says_so(self):
+        (self.state / "journal").rmdir()
+        self.assertEqual(self.call("journal", workspace=self.garden), (False, journal.OFF))
+        self.assertEqual(self.call("journal", workspace=self.garden, action="add", text="x"), (True, journal.OFF))
+        self.assertFalse((self.state / "journal").exists())  # only a person turns it on
 
 
 class Hosts(Fixture):

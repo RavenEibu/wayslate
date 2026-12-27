@@ -20,6 +20,7 @@ HTML page: `configuration.html`
 | `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
 | `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
 | `config/model.toml` | `$WAYSLATE_HOME` | Optional. Your model's window, for every workspace that does not declare its own. See [below](configuration.md#4-model-controls-and-commit_format). |
+| `config/journal.toml` | `$WAYSLATE_HOME` | Optional. `keep_days = 30` keeps the notes of the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) for that many days, from 1 to 90. The default is 14, also after a mistake in this file, which `doctor --home` names. |
 | `rules/user.md` | `$WAYSLATE_HOME` | Your personal rules for every project. Upgrades never change it. |
 | `rules/controls.toml` | `$WAYSLATE_HOME` | Optional. Your personal [controls](configuration.md#4-model-controls-and-commit_format): terms to refuse and repositories to protect. No project can loosen them. |
 | `rules/cards.toml` | Project root or `$WAYSLATE_HOME` | Optional. Short rules shown when a request names their topic. Start from [the template](examples.md). |

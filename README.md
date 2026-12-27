@@ -242,7 +242,7 @@ wayslate sync --rules --dry-run                                        # preview
 
 | You want | Go to |
 |---|---|
-| All 40 commands | [`docs/cli.md`](docs/cli.md) |
+| All 41 commands | [`docs/cli.md`](docs/cli.md) |
 | Hooks for Claude Code, Codex and other clients | [Connect your AI client (site)](https://raveneibu.github.io/wayslate/docs/client-hooks.html) |
 | Rules that reach every session without asking | [Reloading rules](docs/cli.md#reloading-rules-after-compaction) |
 | Work that a crash or a quota cut off | [`wayslate journal`](docs/cli.md#work-journal), off until you turn it on |
@@ -305,7 +305,7 @@ Wayslate is the primary generic framework. [Private methods](modules/private-sta
 
 Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump straight to a guide by experience level:
 
-- **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 39 CLI commands including `wayslate mcp`, `rules`, `gate`, `pr-check`, `journal`, `where`, `fleet`, and `team-status`)
+- **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 41 CLI commands including `wayslate mcp`, `rules`, `gate`, `pr-check`, `journal`, `where`, `fleet`, and `team-status`)
 - **Core architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`core/CORE_RULES.md`](core/CORE_RULES.md) · [`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md) · [`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md) · [`core/EXECUTION_TOPOLOGY.md`](core/EXECUTION_TOPOLOGY.md)
 - **Retrieval & language:** [`docs/knowledge.md`](docs/knowledge.md) (SQLite FTS5 / BM25 cited packs) · [`docs/i18n.md`](docs/i18n.md)
 - **Teams & modules:** [`modules/team/README.md`](modules/team/README.md) · [`docs/features-matrix.md`](docs/features-matrix.md)

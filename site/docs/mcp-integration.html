@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MCP server and AI clients: Wayslate Docs</title>
-  <meta name="description" content="Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.">
+  <meta name="description" content="Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/mcp-integration.html">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
   <meta property="og:title" content="MCP server and AI clients: Wayslate Docs">
-  <meta property="og:description" content="Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.">
+  <meta property="og:description" content="Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/mcp-integration.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -73,7 +73,7 @@
           <li class="sub"><a href="#sec-a-plain-lan" data-toc="sec-a-plain-lan">A plain LAN</a></li>
           <li class="sub"><a href="#sec-before-you-leave-it-running" data-toc="sec-before-you-leave-it-running">Before you leave it running</a></li>
           <li><a href="#sec-limit-what-the-server-can-do" data-toc="sec-limit-what-the-server-can-do">Limit what the server can do</a></li>
-          <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 16 MCP tools exposed</a></li>
+          <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 18 MCP tools exposed</a></li>
           <li><a href="#sec-client-configuration-example-json" data-toc="sec-client-configuration-example-json">Client configuration example (JSON)</a></li>
           <li><a href="#sec-optional-terminal-client-genx-clients-genx" data-toc="sec-optional-terminal-client-genx-clients-genx">Optional terminal client: GenX (clients/genx/)</a></li>
         </ul>
@@ -149,7 +149,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (40)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -169,7 +169,7 @@
         </ol>
       </nav>
       <h1>MCP server and AI clients</h1>
-      <p class="doc-lead">Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.</p>
+      <p class="doc-lead">Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People whose AI app supports MCP, such as an editor or a desktop assistant.</dd></div><div><dt>You get</dt><dd>Your app connected to Wayslate, with the limits you choose.</dd></div><div><dt>You need</dt><dd>An MCP client, and <code>wayslate</code> or <code>wayslate.pyz</code>.</dd></div></dl>
       <p class="page-tools"><a href="mcp-integration.md">Read as Markdown (.md)</a><button type="button" data-copy-page="mcp-integration.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -177,7 +177,7 @@
         <div class="callout-title">In plain words: what is MCP?</div>
         <p>MCP is a common plug that lets an AI app use tools on your computer. With it, your assistant can search your files, read skills and check a workspace by itself. You can use Wayslate without it. A chat and a folder are enough.</p>
         <p>With MCP, the model decides when to use a tool. To run a check every time, use <a href="client-hooks.html">hooks</a> if your client has them.</p>
-        <p><strong>Small window?</strong> The list of the 16 tools takes 6,039 bytes as JSON, and the instructions that the server sends at the start another 1,780: 7,819 bytes in all. Most apps send them with every request. With <code><span class="nw">--profile</span> lite</code>, the list has the 5 everyday tools and 2,295 bytes. With <code><span class="nw">--shared-only</span></code>, it has 7 tools and 2,813 bytes, and with both 4 tools and 2,007 bytes. The command line or hooks leave even more room. See <a href="local-models.html#sec-how-much-it-reads-first">how much a model reads first</a>.</p>
+        <p><strong>Small window?</strong> The list of the 18 tools takes 7,182 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,962 bytes in all. Most apps send them with every request. With <code><span class="nw">--profile</span> lite</code>, the list has the 5 everyday tools and 2,377 bytes. With <code><span class="nw">--shared-only</span></code>, it has 7 tools and 2,895 bytes, and with both 4 tools and 2,089 bytes. The command line or hooks leave even more room. See <a href="local-models.html#sec-how-much-it-reads-first">how much a model reads first</a>.</p>
       </div>
 
       <h2 id="sec-connect-a-desktop-client">Connect a desktop client <a class="anchor" href="#sec-connect-a-desktop-client" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -251,20 +251,20 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
       <h2 id="sec-limit-what-the-server-can-do">Limit what the server can do <a class="anchor" href="#sec-limit-what-the-server-can-do" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.</p>
       <ul>
-        <li><code><span class="nw">--read-only</span></code> refuses every write. It removes <code>wayslate_learn</code>, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run <code>wayslate index update</code> yourself first, and again after an upgrade such as the one to <code>0.26.0</code>, which needs a new index. Answers say <code>STALE</code> when files changed since then. Answers from the same session can still be checked.</li>
-        <li><code><span class="nw">--shared-only</span></code> serves the kit and the roots you marked <code>shared</code>. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It leaves 7 of the 16 tools: <code>wayslate_ask</code>, <code>wayslate_ask_check</code>, <code>wayslate_slice</code>, <code>wayslate_skills_list</code>, <code>wayslate_skill_read</code>, <code>wayslate_rules_list</code> and <code>wayslate_replay</code>. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.</li>
+        <li><code><span class="nw">--read-only</span></code> refuses every write. It removes <code>wayslate_learn</code>, lets <code>wayslate_journal</code> only show, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run <code>wayslate index update</code> yourself first, and again after an upgrade such as the one to <code>0.26.0</code>, which needs a new index. Answers say <code>STALE</code> when files changed since then. Answers from the same session can still be checked.</li>
+        <li><code><span class="nw">--shared-only</span></code> serves the kit and the roots you marked <code>shared</code>. It hides your personal rules and skills, private roots, the learning inbox, the work journal, host details and the repository inventory. It leaves 7 of the 18 tools: <code>wayslate_ask</code>, <code>wayslate_ask_check</code>, <code>wayslate_slice</code>, <code>wayslate_skills_list</code>, <code>wayslate_skill_read</code>, <code>wayslate_rules_list</code> and <code>wayslate_replay</code>. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.</li>
       </ul>
       <div class="code-block"><div class="code-head"><span>Preview a restricted entry</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview a restricted entry">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview a restricted entry" data-scroller><code>wayslate mcp <span class="nw">--install</span> gemini-cli <span class="nw">--read-only</span> <span class="nw">--shared-only</span> <span class="nw">--dry-run</span></code></pre>
       </div>
       <p>Direct reads of a shared file return its text as written, and a file that <code>exclude_tags</code> leaves out is not read at all. Search also drops passages that point to private roots, so keep private details out of shared prose.</p>
-      <p>The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your <a href="learning.html">terminal</a>.</p>
+      <p>The server can read rules and capture lessons. It cannot approve them: saving a rule, building or applying a patch and deciding a review stay in your <a href="learning.html">terminal</a>.</p>
       <p>Below, pass the JSON object as the tool’s arguments. Relative paths assume the server starts in an initialized project. For a new connection, try the two skill calls first. Only use the lesson example if you intend to save a note.</p>
 
-      <h2 id="sec-all-16-mcp-tools-exposed">All 16 MCP tools exposed <a class="anchor" href="#sec-all-16-mcp-tools-exposed" aria-hidden="true" tabindex="-1">#</a></h2>
-      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The 16 MCP tools, with example arguments</caption>
+      <h2 id="sec-all-16-mcp-tools-exposed" data-slug="all-16-mcp-tools-exposed" data-old-anchor="all-16-mcp-tools-exposed">All 18 MCP tools exposed <a class="anchor" href="#sec-all-16-mcp-tools-exposed" aria-hidden="true" tabindex="-1">#</a></h2>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-1" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-1">The 18 MCP tools, with example arguments</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">MCP tool</th><th scope="col" role="columnheader">Usage and example arguments</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row" id="sec-wayslate_ask" data-entry="wayslate_ask"><th scope="row" role="rowheader"><code>wayslate_ask</code></th><td role="cell">Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. <code>budget</code> counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. <code>project</code> names one knowledge root and <code>workspace</code> a folder in it. With <code>shared</code>, only that root is searched, and otherwise its sources and your home too. <code>since</code> takes a date or <code>7d</code>. Keep the <code>Pack-ID</code> for the check. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
+            <tr role="row" id="sec-wayslate_ask" data-entry="wayslate_ask"><th scope="row" role="rowheader"><code>wayslate_ask</code></th><td role="cell">Query the local SQLite FTS5 / BM25 index and return a byte-budgeted, cited context pack. Refreshes the index first by default. <code>budget</code> counts UTF-8 bytes of evidence, not characters. Read CURRENT passages and their citations. <code>project</code> names one knowledge root and <code>workspace</code> a folder in it. With <code>shared</code>, only that root is searched, and otherwise its sources and your home too. <code>since</code> takes a date or <code>7d</code>. Keep the <code>Pack-ID</code> for the check. <code>include_journal</code> adds work notes below the evidence. They are no evidence, and a shared answer refuses them. This replaces the last shared receipt.<br><code>{"question": "lanternfish", "shared": true}</code></td></tr>
             <tr role="row" id="sec-wayslate_ask_check" data-entry="wayslate_ask_check"><th scope="row" role="rowheader"><code>wayslate_ask_check</code></th><td role="cell">Verify that an answer's citations match the latest pack receipt and are not stale. Use the same audience as the question, and the <code>pack_id</code> of its answer when several clients share the server. Without it, the last pack of that <code>project</code> or <code>workspace</code> counts. Supply <code>draft_text</code> for inline text. Check <code>citations_valid</code>. If it is false, <code>problem</code> says where and why.<br><code>{"draft_path": "answer.md", "pack_id": "0f3a9c1b7d5e2468", "shared": true}</code></td></tr>
             <tr role="row" id="sec-wayslate_slice" data-entry="wayslate_slice"><th scope="row" role="rowheader"><code>wayslate_slice</code></th><td role="cell">Return a Markdown outline or exact literal section/line range with SHA-256 digest (ideal for 27B/local models). Pick a heading, then replace outline with a section name or lines such as 1:5.<br><code>{"path": "context.md", "outline": true}</code></td></tr>
             <tr role="row" id="sec-wayslate_route" data-entry="wayslate_route"><th scope="row" role="rowheader"><code>wayslate_route</code></th><td role="cell">Resolve a query or project ID deterministically against <code>CONTEXT.toml</code>. After validation, replace check with a query or project ID to see the selected files.<br><code>{"root": ".", "check": true}</code></td></tr>
@@ -276,6 +276,8 @@ wayslate mcp <span class="nw">--http</span> 127.0.0.1:8765 <span class="nw">--to
             <tr role="row" id="sec-wayslate_rules_list" data-entry="wayslate_rules_list"><th scope="row" role="rowheader"><code>wayslate_rules_list</code></th><td role="cell">Return the universal core rules and your approved personal rules in full. Compare the digest to notice a change. Use <code>core</code> or <code>user</code> to read one file.<br><code>{"scope": "user"}</code></td></tr>
             <tr role="row" id="sec-wayslate_rule_cards" data-entry="wayslate_rule_cards"><th scope="row" role="rowheader"><code>wayslate_rule_cards</code></th><td role="cell">Return the short rule cards that apply to a request, from <code>rules/cards.toml</code> in the workspace and the home. Call it before a risky step such as committing, publishing or deleting. Nothing is changed.<br><code>{"query": "ready to commit"}</code></td></tr>
             <tr role="row" id="sec-wayslate_review_list" data-entry="wayslate_review_list"><th scope="row" role="rowheader"><code>wayslate_review_list</code></th><td role="cell">List nominated lessons with their decisions. Add the inbox to see lessons nobody has nominated. Deciding stays in the terminal.<br><code>{"inbox": true}</code></td></tr>
+            <tr role="row" id="sec-wayslate_journal" data-entry="wayslate_journal"><th scope="row" role="rowheader"><code>wayslate_journal</code></th><td role="cell">Show the last notes of the <a href="client-hooks.html#sec-work-journal">work journal</a> about one project, or add one line with <code>add</code> and <code>text</code>. Only you can turn the journal on. Read <code>CONTEXT</code> and the files before you continue from a note.<br><code>{"action": "show", "workspace": ".", "limit": 6}</code></td></tr>
+            <tr role="row" id="sec-wayslate_reflect" data-entry="wayslate_reflect"><th scope="row" role="rowheader"><code>wayslate_reflect</code></th><td role="cell">Gather pending lessons by topic, recent work of the project and the rules that exist, for a proposal. It only reads. Build the patch with <code>wayslate reflect <span class="nw">--make-patch</span></code> in the terminal.<br><code>{"workspace": ".", "since": "30d", "budget": 8192}</code></td></tr>
             <tr role="row" id="sec-wayslate_replay" data-entry="wayslate_replay"><th scope="row" role="rowheader"><code>wayslate_replay</code></th><td role="cell">Run the 8 canonical behavioral replay invariants. Inspect individual cases if the fixture suite fails.<br><code>{}</code></td></tr>
             <tr role="row" id="sec-wayslate_where" data-entry="wayslate_where"><th scope="row" role="rowheader"><code>wayslate_where</code></th><td role="cell">Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br><code>{}</code></td></tr>
             <tr role="row" id="sec-wayslate_fleet" data-entry="wayslate_fleet"><th scope="row" role="rowheader"><code>wayslate_fleet</code></th><td role="cell">Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br><code>{}</code></td></tr>
@@ -323,7 +325,7 @@ clients/genx/genx reconcile          <span class="note"># complete partial write
           <li class="sub"><a href="#sec-a-plain-lan" data-toc="sec-a-plain-lan">A plain LAN</a></li>
           <li class="sub"><a href="#sec-before-you-leave-it-running" data-toc="sec-before-you-leave-it-running">Before you leave it running</a></li>
           <li><a href="#sec-limit-what-the-server-can-do" data-toc="sec-limit-what-the-server-can-do">Limit what the server can do</a></li>
-          <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 16 MCP tools exposed</a></li>
+          <li><a href="#sec-all-16-mcp-tools-exposed" data-toc="sec-all-16-mcp-tools-exposed">All 18 MCP tools exposed</a></li>
           <li><a href="#sec-client-configuration-example-json" data-toc="sec-client-configuration-example-json">Client configuration example (JSON)</a></li>
           <li><a href="#sec-optional-terminal-client-genx-clients-genx" data-toc="sec-optional-terminal-client-genx-clients-genx">Optional terminal client: GenX (clients/genx/)</a></li>
         </ul>

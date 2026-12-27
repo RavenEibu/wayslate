@@ -40,7 +40,7 @@ flowchart TB
 | Entry and dispatch | `__main__.py`, `help_cmd.py`, `command_index.py` |
 | Shared base | `common.py`, `hook_clients.py` (the one table of AI clients: names, folders, hooks, MCP entries), `floor.py`, `contracts.py`, `lang.py` |
 | Workspace | `start.py`, `connect.py` (every client in one step, over the functions of `sync`, `mcp`, `hooks` and `journal`), `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
-| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
+| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `reflect.py` (a packet that only reads, and the patch of a proposal), `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
 | Goals and routing log | `goal.py`, `route_log.py` |
@@ -96,7 +96,8 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 | `draft-review` hook | The reply | Holds it once per turn, then lets it go |
 | `prompt-cards` and reload hooks | The event | Open: a warning, and the session goes on |
 | `goal stop-hook` | The event | Open: the agent may stop |
-| `journal` | The request and the reply | Open: a warning. Drops a text that could hold a secret |
+| `journal` | The request and the reply | Open: a warning. Drops a text that could hold a secret. A mistake in `config/journal.toml` means the default |
+| `reflect --make-patch` | The edited copies, the names of lessons and of the new file | Closed: nothing is saved |
 
 ## Where state lives
 
@@ -113,7 +114,7 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 
 ## Five flows
 
-1. **A correction becomes a rule:** `learn` writes to `learning/inbox/`. `review` turns it into a patch in `learning/proposals/`. A person says yes, `apply` saves it, and `sync --rules` can copy it to clients. The short path is `rules add`.
+1. **A correction becomes a rule:** `learn` writes to `learning/inbox/`. `reflect` gathers the lessons, and `reflect --make-patch` saves a patch in `learning/proposals/`. In a team, `review` records a decision about it. A person says yes, `apply` saves it, and `sync --rules` can copy it to clients. The short path is `rules add`.
 2. **An answer with sources:** `ask` refreshes [the index](ARCHITECTURE.md#the-search-index), ranks what the login may see, and writes the pack and its receipt. `ask --check` compares the citations with that receipt and the files. Each pack has an ID, and the last 32 stay in `.wayslate-state/packs/`. A server also keeps the last 64 in memory, and with `--read-only` only there.
 3. **A tool call:** the client sends it to the guard. The guard reads the shell line, checks controls and receipts, and answers. It never runs the call.
 4. **A rule change in a pull request:** `pr-check` lists the changed lines, starting from the base commit. A person approves on the forge, and `--merged` compares afterwards.
@@ -132,6 +133,8 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 - `--read-only`, `--shared-only` and `--profile` are fixed when the MCP server starts. No client can change them.
 - An MCP tool never writes to the standard streams of the process. A warning that can name a private file goes to the client that asked for a private answer, or to the operator, and never to another client.
 - `mcp --install --url` writes the name of the variable with the token, never the token.
+- Notes of the journal are no evidence. `ask --include-journal` keeps them outside the citations of a pack, refuses `--shared`, and screens each note again. With `--read-only`, `wayslate_journal` only shows.
+- `reflect --make-patch` is no MCP tool. It builds a patch with temporary Git objects, changes nothing else in the home, and refuses a patch that touches lessons, proposals or decisions, so a draft cannot approve itself.
 
 ## Enforced, guidance or library
 

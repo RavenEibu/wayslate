@@ -70,17 +70,18 @@ def nearest_workspace(directory):
     return settings
 
 
-def advising_workspace(directory):
+def advising_workspace(directory, err=None):
     """The workspace whose rules and cards apply in a folder: a code repository's companion, or the nearest one.
 
-    What it finds only advises, so a mistake in the list of companions warns, and never stops a session or a prompt.
+    What it finds only advises, so a mistake in the list of companions warns, and never stops a session or a prompt. ``err`` is
+    the stream for that warning (default: standard error).
     """
     try:
-        warn_missing_companion(directory)
+        warn_missing_companion(directory, err)
         match = companion_for(directory)
         return match[1] if match else nearest_workspace(directory)
     except (OSError, ValueError) as error:
-        print(f"warning: {error}", file=sys.stderr)
+        print(f"warning: {error}", file=sys.stderr if err is None else err)
         return nearest_workspace(directory)
 
 

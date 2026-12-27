@@ -52,14 +52,13 @@ def record(args):
     return 0
 
 
-def summarize(args):
-    groups = defaultdict(Counter)
-    totals = Counter()
-    since = datetime.now(timezone.utc) - timedelta(days=args.days)
+def collect(since):
+    """The records since a moment, as ({(type, model): counts}, all verdicts, the numbers of unreadable rows), or None without
+    a log. It prints nothing."""
+    groups, totals, unreadable = defaultdict(Counter), Counter(), []
     path = home() / "learning" / "routing.jsonl"
     if not path.is_file():
-        print("no records yet")
-        return
+        return None
     with path.open(encoding="utf-8", errors="replace") as stream:
         for number, line in enumerate(stream, 1):
             try:
@@ -70,7 +69,7 @@ def summarize(args):
                         or not MODEL.fullmatch(model) or not isinstance(first, bool)):
                     raise ValueError("unexpected routing values")
             except (KeyError, TypeError, ValueError):
-                print(f"warning: unreadable routing row {number}, skipped", file=sys.stderr)
+                unreadable.append(number)
                 continue
             if timestamp >= since:
                 counts = groups[kind, model]
@@ -78,6 +77,17 @@ def summarize(args):
                 counts["first"] += first
                 counts[verdict] += 1
                 totals[verdict] += 1
+    return groups, totals, unreadable
+
+
+def summarize(args):
+    found = collect(datetime.now(timezone.utc) - timedelta(days=args.days))
+    if found is None:
+        print("no records yet")
+        return
+    groups, totals, unreadable = found
+    for number in unreadable:
+        print(f"warning: unreadable routing row {number}, skipped", file=sys.stderr)
     total = totals.total()
     if not total:
         print(f"no records in the last {args.days} days")

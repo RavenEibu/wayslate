@@ -152,7 +152,7 @@ def projection(db, sources, requester):
     return rows, settings[1]
 
 
-def _cjk_grams(text: str) -> list[str]:
+def cjk_grams(text: str) -> list[str]:
     grams: list[str] = []
     for run in CJK_RE.findall(text):
         if len(run) == 1:
@@ -165,7 +165,7 @@ def _cjk_grams(text: str) -> list[str]:
 
 def cjk_rank(rows, question: str):
     q_runs = [r for r in CJK_RE.findall(question) if r]
-    q_grams = list(dict.fromkeys(_cjk_grams(question)))
+    q_grams = list(dict.fromkeys(cjk_grams(question)))
     if not q_runs and not q_grams:
         return []
     scores = Counter()
@@ -239,7 +239,7 @@ def _coverage_terms(text):
     found = []
     for word in WORDS.findall(text.casefold()):
         found += [part for part in CJK_RE.split(word) if part]
-        found += _cjk_grams(word)
+        found += cjk_grams(word)
     return found
 
 

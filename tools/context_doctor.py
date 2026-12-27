@@ -146,6 +146,18 @@ def embedding_problems(config):
     return setting_problems(config["embeddings"])
 
 
+def journal_problems(config):
+    """What the journal would ignore in config/journal.toml. Without the wayslate package, there is no journal either."""
+    try:
+        if __package__:
+            from .wayslate import journal
+        else:
+            from wayslate import journal
+    except ImportError:
+        return []
+    return journal.config_problems(config)
+
+
 def check_index(root, report):
     index = root / ".wayslate-state/index.sqlite"
     if not index.is_file():
@@ -567,7 +579,7 @@ def diagnose_home(home_path=None, *, workspace=None):
             report_rel("HOME_HUMANS_CONFIG_INVALID", "home", "home/config/humans.toml",
                        "Invalid humans.toml configuration", str(exc), "ERROR")
 
-    for cfg_name in ("providers.toml", "knowledge.toml", "autonomy.toml"):
+    for cfg_name in ("providers.toml", "knowledge.toml", "autonomy.toml", "journal.toml"):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
@@ -579,6 +591,9 @@ def diagnose_home(home_path=None, *, workspace=None):
             for problem in embedding_problems(config) if cfg_name == "knowledge.toml" else ():
                 report_rel("HOME_EMBEDDINGS_INVALID", "home", f"home/config/{cfg_name}",
                            "Invalid [embeddings] table, so wayslate ask stops", problem, "ERROR")
+            for problem in journal_problems(config) if cfg_name == "journal.toml" else ():
+                report_rel("HOME_JOURNAL_INVALID", "home", f"home/config/{cfg_name}",
+                           "Invalid setting of the work journal, so it is ignored", problem, "ERROR")
 
     check_storage_connectors(home_dir, report_path)
     check_index(home_dir, report_path)

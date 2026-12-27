@@ -64,7 +64,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.26.0`**, with 40 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.26.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
 - **Search that follows your notes.** [`ask`](knowledge.md#links-aliases-and-tags-of-your-notes) understands `[[wikilinks]]`, aliases and tags, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. [An Obsidian vault](storage-local.md#search-an-obsidian-vault) needs three steps.
 - **Ranking by meaning, if you want it.** Name a model server in [`[embeddings]`](knowledge.md#optional-rank-by-meaning-too), and `wayslate index embed` prepares every passage. Without it, search stays on your computer.

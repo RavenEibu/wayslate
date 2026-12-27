@@ -80,7 +80,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 ## 4. Reference & Traceability
 
-- **[CLI Reference (`docs/cli.md`)](cli.md):** All 40 commands including `wayslate connect`, `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
+- **[CLI Reference (`docs/cli.md`)](cli.md):** All 41 commands including `wayslate connect`, `wayslate reflect`, `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
 - **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, and `0.26.0` additions and the `0.23.1` fixes to code and tests.
 - **[Releases (`docs/releasing.md`)](releasing.md):** How a version number is chosen, and the checklist to publish one (in Spanish).

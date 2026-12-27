@@ -142,7 +142,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (40)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -226,7 +226,7 @@
       <p>Measured on 0.26.0 and counted as <code>wayslate doctor</code> does, with three bytes for each token. That is a cautious figure. English prose is closer to four bytes for each token, which is how <code>wayslate help</code> and the setup pages reach about 600 tokens for the Lite Web prompt and about 8,000 for the largest Full Web prompt we allow. Your own rules and notes add to it. So do these two:</p>
       <ul>
         <li><strong>Each question</strong> with <code>wayslate ask</code> brings up to 2,048 bytes of evidence in Lite and 4,096 in Full.</li>
-        <li><strong>The MCP server</strong> sends 7,819 bytes: 6,039 for the list of its 16 tools and 1,780 of instructions. That is some 2,000 to 2,600 tokens. Most apps send that with every request. With <code><span class="nw">--profile</span> lite</code> it is 4,091 bytes and 5 tools. With a very small window, use the command line or hooks instead.</li>
+        <li><strong>The MCP server</strong> sends 8,962 bytes: 7,182 for the list of its 18 tools and 1,780 of instructions. That is some 2,300 to 3,000 tokens. Most apps send that with every request. With <code><span class="nw">--profile</span> lite</code> it is 4,173 bytes and 5 tools. With a very small window, use the command line or hooks instead.</li>
       </ul>
       <p>Tell Wayslate your window, and <code>wayslate doctor</code> says whether the first read fits (<code>PROFILE_FIT</code>) or not (<code>PROFILE_TOO_LARGE</code>). It measures size. It cannot tell how well a model follows what it reads.</p>
       <div class="code-block"><div class="code-head"><span>TOML: CONTEXT.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: CONTEXT.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: CONTEXT.toml" data-scroller><code>[model]

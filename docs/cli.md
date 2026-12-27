@@ -47,12 +47,12 @@ upgrade.
 
 <a id="command-overview-37-commands"></a>
 
-## Command overview (40 commands)
+## Command overview (41 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (21)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
+| **Setup, safeguards & team (22)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `reflect`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -69,6 +69,7 @@ upgrade.
 | Connect my AI clients: skills, rules, MCP server and hooks | `wayslate connect --all --dry-run`, then without `--dry-run`. [What it does](#connect-your-ai-clients-wayslate-connect) |
 | Copy my rules into installed clients | `wayslate start` offers it. Later: `wayslate sync --rules --dry-run`, then without `--dry-run` |
 | See or change what runs on its own | `wayslate rules list`, then [edit `config/autonomy.toml`](#choose-what-runs-on-its-own) |
+| Turn pending lessons into a proposal | `wayslate reflect`, then [`wayslate reflect --make-patch`](#from-lessons-to-a-proposal-wayslate-reflect) |
 | Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Ask only about files that changed lately | `wayslate ask "QUESTION" --since 7d` |
@@ -104,7 +105,7 @@ It runs the steps of `sync`, `sync --rules`, `mcp --install` and `hooks install`
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
+Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_journal`, `wayslate_reflect`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -120,7 +121,7 @@ To use it from your other devices, keep that address and put an encrypted privat
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides. The entry goes to the folder that the client itself uses, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. Before `0.26.0`, the entry for OpenCode always went to `~/.config/opencode`. If one is still there, the install says so and prints the command that removes it.
 
-`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it. For a model with a small window, `--profile lite` offers only `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_rules_list` and `wayslate_learn`.
+`--read-only` refuses every write, including lessons, notes in the journal, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it. For a model with a small window, `--profile lite` offers only `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_rules_list` and `wayslate_learn`.
 
 Three more flags go with `--http`:
 
@@ -311,7 +312,7 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 - `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`). `sha256` is computed from the lesson body each time. `"verified": false` means the body no longer matches the digest recorded at capture.
 - `wayslate review decide ID DECISION --reason REASON [--patch PATCH] [--yes]` records a decision after it shows it and asks. Without a terminal it stops unless `--yes` is present. A script or agent passes `--yes` only after a person agreed to that exact decision. The record goes to standard output as JSON and the question to standard error, so the output is safe to parse.
 - `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links and any rule copies you opted into (`--no-sync` skips both). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
-  - Link the lessons behind a patch with a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
+  - `wayslate reflect --make-patch` links the lessons behind a patch by itself. By hand, use a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 - `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies the core rules, the automatic triggers and your approved `rules/user.md` into each client's global rules file. Clients load that file in any folder and after they compact a long chat. Without `--rules`, sync never adds a block to those files.
   - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. The rules inside are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules and triggers always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows, such as `Showing 12 of 30 user rules (newest kept)`.
@@ -329,6 +330,31 @@ wayslate sync --only codex --dry-run
 wayslate rules add "Cite the source of every figure" --global
 wayslate sync --rules --dry-run
 ```
+
+### From lessons to a proposal (`wayslate reflect`)
+
+`wayslate reflect` prints what a person or a model needs to turn lessons into a proposal, in at most `--budget` bytes (8192 by
+default): the pending lessons by topic, each with its file and digest, and then recent journal notes and handoffs of this
+project, model routing, skill use and the first words of the rules that exist. `--since` (30 days by default) limits the recent
+work and never the lessons, and `--json` prints it as data. It only reads and asks no model. A text that could hold a secret or
+one of your `deny_terms` is left out and counted. What had no room is counted too.
+
+To build the proposal, copy the files that you want to change from your Wayslate home into an empty folder, at the same paths,
+and edit the copies:
+
+```sh
+wayslate reflect --make-patch --lessons LESSON.md,OTHER.md --from-dir ~/draft --output index-rule.patch
+wayslate apply index-rule.patch
+```
+
+- **It changes no rule and no skill.** It saves one new file in `learning/proposals/` and prints the command with which you review
+  and apply it. In a team, those are `review nominate`, `review decide` and `apply --candidate`.
+- **The lessons are linked with their digests,** so `apply` archives exactly those. Each one has to be in `learning/inbox/`.
+- **What the folder does not have stays as it is.** In a clone of your home, a file that you deleted is deleted by the patch.
+- **It refuses** a possible secret (exit 3), a file that is no text, a link, a name that is taken, a change to lessons,
+  proposals or decisions, and a patch that does not apply.
+
+An MCP client has the packet as `wayslate_reflect`. Building the patch stays in the terminal.
 
 ## Manage skills
 
@@ -613,7 +639,10 @@ wayslate journal off           # asks, stops and deletes the notes
   `deny_terms`, all of it is left out. `journal on --no-text` keeps no text at all.
 - **Where.** In `.wayslate-state/journal/` of your Wayslate home, readable only by your account. Wayslate sends them
   nowhere. An AI that runs as you can read them, also one that belongs to a cloud service. The notes of a session go 14
-  days after its last turn, the next time something uses the journal.
+  days after its last turn, the next time something uses the journal. `keep_days = 30` in `config/journal.toml` of your home
+  changes that, from 1 to 90 days. With a mistake in that file, 14 days count, and `doctor --home` names it.
+- **In an answer.** `wayslate ask "QUESTION" --include-journal` adds up to 5 matching notes of this project below the evidence.
+  Each one is checked again for secrets and your terms. `ask --check` accepts none of them, and `--shared` refuses the flag.
 - **After a cut.** With the `reload-start` hook, the next session in that workspace is told that a turn has no end. Read
   `CONTEXT.md` first, then the note, then check `git status` and the files, and redo only what is missing. The turn can
   also belong to a session that is still working, so the assistant asks before it continues that work.
