@@ -22,8 +22,8 @@ spends the edit receipt, so the second would refuse the edit you approved.
 Integrate pre-commit, commit-msg and pre-push into existing trusted Git hook
 chains without overwriting hooks. pre-commit runs `rules scan-output --staged`
 and refuses a commit that adds a forbidden term, a card number, a private key, a
-well-known token or a literal password. It needs no receipt, and it does nothing
-unless `scan_output` is on in your controls.
+well-known token, an address with a password in it or a literal password. It
+needs no receipt, and it does nothing unless `scan_output` is on in your controls.
 
 For commit, stage and review the diff, then approve commit instead of edit (omit
 paths). The commit-msg hook checks attribution footers conservatively:

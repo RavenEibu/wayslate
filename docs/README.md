@@ -49,6 +49,10 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Run several AI chats on one project | [Several AI chats at once](../site/docs/parallel-chats.md) |
 | Understand a rollout status | [What each status means](rollout.md#what-each-status-means) |
 | Search my files offline and cite the source | [`docs/knowledge.md`](knowledge.md) |
+| Search my Obsidian vault and keep its graph clean | [Search an Obsidian vault](../site/docs/storage-local.md#search-an-obsidian-vault) |
+| Reach my files from another device or a remote agent | [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) |
+| Compare this with an automatic memory server | [How Wayslate compares](../README.md#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) |
+| See what is leaving in the next version | [What changes in `0.27.0`](ARCHITECTURE.md#what-changes-in-0270) |
 | Set my name or language | [`docs/i18n.md`](i18n.md) |
 
 ## 2. Core Model & Architecture
@@ -68,7 +72,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 | Topic | Document |
 |---|---|
-| Local search that updates itself, with cited context packs (`wayslate ask`, `wayslate index`) | [`docs/knowledge.md`](knowledge.md) |
+| Local search that updates itself, with cited context packs, links between notes and optional embeddings (`wayslate ask`, `wayslate index`) | [`docs/knowledge.md`](knowledge.md) |
 | English canonical rules, per-user language detection and names in any script (`wayslate lang`, `WAYSLATE_HUMAN`) | [`docs/i18n.md`](i18n.md) |
 | Cooperative per-user Git branches, hooks, receipts, and human merge gates | [`modules/team/README.md`](../modules/team/README.md) |
 | Release rollout updater for registered consumer repositories (`wayslate rollout`) | [`docs/rollout.md`](rollout.md) |
@@ -78,7 +82,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 39 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, and `0.25.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, and `0.26.0` additions and the `0.23.1` fixes to code and tests.
 - **[Releases (`docs/releasing.md`)](releasing.md):** How a version number is chosen, and the checklist to publish one (in Spanish).
 - **[Learnings (`docs/learnings.md`)](learnings.md):** Generic engineering and orchestration lessons, each with its reason.
 - **[History (`docs/history/README.md`)](history/README.md):** Generations before the kit, applied plans, and the [open points after 0.25.0](history/open-points-0.25.0.md).

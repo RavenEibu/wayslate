@@ -31,7 +31,7 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | F-001 | Persistent SeatContext | Optional private-state adapter | Legacy | `modules/private-state/seat-context.schema.json`, `seat_state.py` | `tests/framework/test_single_seat_framework.py` |
 | F-002 | Durable WorkContext | Core | Schema: Legacy. Checker: Replay only | `contracts/work-context.schema.json`, `tools/work_context_freshness.py` | `tests/framework/test_work_context_*.py` |
 | F-003 | DurableDelta / WAL / recovery | Optional private-state adapter | Legacy | `contracts/durable-delta.schema.json`, `modules/private-state/seat_state.py` | `tests/framework/test_gx_offline_recovery_and_corruption.py` |
-| F-004 | Workspace mapper | Core | Legacy. Replaced by `start`, `init` and `onboard` | `tools/init/workspace_mapper.py`, `tools/init/framework_setup.py` | `tests/framework/test_framework_setup.py` |
+| F-004 | Workspace mapper | Core | Legacy, removed in `0.27.0`. Replaced by `start`, `init` and `onboard` | `tools/init/workspace_mapper.py`, `tools/init/framework_setup.py` | `tests/framework/test_framework_setup.py` |
 | F-005 | Multi-environment seat | Optional adapter | Legacy | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_single_seat_framework.py` |
 | F-006 | Capability provider authority | Module | Dormant | `modules/capabilities/capability_action.py`, `core/AUTHORITY.md` | `tests/framework/test_capability_action.py` |
 | F-007 | Execute-or-handoff progression | Module | `handoff-check`: Governance. `capability_action.py`: Dormant | `modules/capabilities/capability_action.py`, `tools/handoff_preflight.py` | `tests/framework/test_capability_action.py`, `tests/framework/test_handoff_preflight.py` |
@@ -209,6 +209,25 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Local model servers | Requests to this computer never use the proxy of the system | `tools/wayslate_http.py` | `tests/test_025_surgical_fixes.py` |
 | A push with nothing to send | It passes in the hooks of the product guard, and in those of the team module after the identity check | `tools/wayslate/write_gate.py`, `modules/team/tools/pre_push_check.py`, `modules/team/tools/cooperative_branch_guard.py` | `tests/test_025_surgical_fixes.py`, `modules/team/tests/test_team.py` |
 | Architecture page | Parts, entry points, state, trust boundaries, status of each script and schema, and what ships. A test compares its tables with the repository | `docs/ARCHITECTURE.md` | `tests/test_proactive_loop_docs.py` |
+
+## Added in `0.26.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Links between notes | `[[wikilinks]]`, headings and frontmatter `aliases` inside one root, and up to two notes that link to a hit, as `BACKLINK`. Two candidates are no link | `modules/knowledge/relations.py`, `modules/knowledge/query.py` | `tests/test_026_retrieval.py` |
+| Notes left out by tag | `exclude_tags` in a root, for the frontmatter, with tags below a tag. A `--shared-only` server does not read such a file either | `modules/knowledge/store.py`, `tools/wayslate/mcp_server.py` | `tests/test_026_retrieval.py` |
+| Word forms | A second full-text table with English stems. Whole words count twice as much, and a shared answer never depends on private text | `modules/knowledge/store.py`, `modules/knowledge/query.py` | `tests/test_026_retrieval.py` |
+| Recent files | `ask --since`, with dates and durations, by the time of the file. Standing rules stay | `tools/wayslate/ask.py` | `tests/test_026_retrieval.py` |
+| Handoffs and companion sources | `handoffs/` of the home is searchable and private, and a companion context searches the registered roots that its `[[sources]]` name | `modules/knowledge/store.py`, `tools/wayslate/ask.py` | `tests/test_026_retrieval.py` |
+| Embeddings in the configuration | `[embeddings]` in `config/knowledge.toml`, without the key itself, and `HOME_EMBEDDINGS_INVALID` in `doctor --home` | `modules/knowledge/embeddings.py`, `tools/context_doctor.py` | `tests/test_026_retrieval.py` |
+| Every vector is ranked | No limit on stored vectors, a limit on new ones for each question, and `index embed` to prepare them without holding the index | `modules/knowledge/embeddings.py`, `tools/wayslate/index.py` | `tests/test_026_retrieval.py` |
+| One list of secrets | The index, the outgoing scan, the journal, lessons and `check` read one file, with the new kind `credential-uri` | `tools/secret_patterns.py`, `modules/knowledge/secrets.py`, `tools/wayslate/outputscan.py`, `tools/context_lint.py` | `tests/test_026_foundation.py` |
+| One table of clients | `hooks`, `mcp`, `sync`, `goal` and `init` share names and folders. `claude-code`, `GEMINI_CLI_HOME` and `XDG_CONFIG_HOME` count in all of them | `tools/wayslate/hook_clients.py` | `tests/test_026_foundation.py` |
+| A home for each hook | `hooks run HOOK --home PATH`. `hooks install` writes it from `0.27.0` on | `tools/wayslate/hooks.py` | `tests/test_026_foundation.py` |
+| One list of what ships | The wheel and `wayslate.pyz` are built from it, and the audit compares the finished files | `tools/packaging.py`, `setup.py`, `tools/build_zipapp.py`, `tools/dev/release_audit.py` | `tests/test_026_foundation.py` |
+| Byte order marks and frontmatter | One reader for text files, also for the registry of `fleet` | `tools/text_files.py`, `tools/fleet_dashboard.py` | `tests/test_026_foundation.py` |
+| Malformed input | `lang`, `handoff-check`, `replay`, `init --adapters` and the update check explain what is wrong. `doctor` compares IDs inside each table | `tools/wayslate/lang.py`, `tools/handoff_preflight.py`, `tools/replay_harness.py`, `tools/wayslate/init_project.py`, `tools/rollout_upgrade.py`, `tools/context_doctor.py` | `tests/test_026_foundation.py` |
+| Guides for a vault and for remote use | An Obsidian vault next to a companion folder, MCP over Tailscale, ZeroTier or a LAN, and a comparison with agent-memory servers | `README.md`, `site/src/pages/storage-local.html`, `mcp-integration.html`, `choose-your-setup.html` | `tests/test_site_guides.py` |
 
 ## Commands without a feature ID
 

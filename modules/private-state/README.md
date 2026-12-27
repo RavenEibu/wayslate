@@ -19,6 +19,8 @@ Optional adapter for each user's private state. **Not required by the core kit.*
 | `seat_state.py` | Legacy: writes the log below. It needs the older layout (`framework/deployment.json` and version 1 schemas), which no command creates, and the `jsonschema` package |
 | `local_state.py` | Legacy: lists the Git state of nearby repositories. Only in the repository, not in the packages |
 
+> `seat_state.py` and `local_state.py` are removed in `0.27.0`. No command uses them, and they stay in every `0.26.x`.
+
 > Note: `reconcile.py` and `acl_gateway.py` are **optional adapters** and are **NOT required** for default `INDIVIDUAL_WORK` or `GIT_REVIEWED_TEAM` mode. In Wayslate, only `wayslate replay` runs them.
 
 ## Append-only WAL receipts (`seat/wal/`)
