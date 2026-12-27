@@ -224,11 +224,28 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Every vector is ranked | No limit on stored vectors, a limit on new ones for each question, and `index embed` to prepare them without holding the index | `modules/knowledge/embeddings.py`, `tools/wayslate/index.py` | `tests/test_026_retrieval.py` |
 | One list of secrets | The index, the outgoing scan, the journal, lessons and `check` read one file, with the new kind `credential-uri` | `tools/secret_patterns.py`, `modules/knowledge/secrets.py`, `tools/wayslate/outputscan.py`, `tools/context_lint.py` | `tests/test_026_foundation.py` |
 | One table of clients | `hooks`, `mcp`, `sync`, `goal` and `init` share names and folders. `claude-code`, `GEMINI_CLI_HOME` and `XDG_CONFIG_HOME` count in all of them | `tools/wayslate/hook_clients.py` | `tests/test_026_foundation.py` |
-| A home for each hook | `hooks run HOOK --home PATH`. `hooks install` writes it from `0.27.0` on | `tools/wayslate/hooks.py` | `tests/test_026_foundation.py` |
+| A home for each hook | `hooks run HOOK --home PATH`. Since `0.27.0`, `hooks install` writes it for a home that you moved | `tools/wayslate/hooks.py` | `tests/test_026_foundation.py` |
 | One list of what ships | The wheel and `wayslate.pyz` are built from it, and the audit compares the finished files | `tools/packaging.py`, `setup.py`, `tools/build_zipapp.py`, `tools/dev/release_audit.py` | `tests/test_026_foundation.py` |
 | Byte order marks and frontmatter | One reader for text files, also for the registry of `fleet` | `tools/text_files.py`, `tools/fleet_dashboard.py` | `tests/test_026_foundation.py` |
 | Malformed input | `lang`, `handoff-check`, `replay`, `init --adapters` and the update check explain what is wrong. `doctor` compares IDs inside each table | `tools/wayslate/lang.py`, `tools/handoff_preflight.py`, `tools/replay_harness.py`, `tools/wayslate/init_project.py`, `tools/rollout_upgrade.py`, `tools/context_doctor.py` | `tests/test_026_foundation.py` |
 | Guides for a vault and for remote use | An Obsidian vault next to a companion folder, MCP over Tailscale, ZeroTier or a LAN, and a comparison with agent-memory servers | `README.md`, `site/src/pages/storage-local.html`, `mcp-integration.html`, `choose-your-setup.html` | `tests/test_site_guides.py` |
+
+## Added in `0.27.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Every client in one step | `connect` previews every file for skills, rules, the MCP server, the hooks and, with `--journal`, the journal, asks once, and keeps what you chose before. `--status`, `--disconnect`, and `--url` for a server elsewhere | `tools/wayslate/connect.py` | `tests/test_connect.py` |
+| Hooks for all clients, and a home that moved | `hooks install` and `uninstall` take `--client all`. An install writes `--home` when the home is not `~/.wayslate`, and `doctor --home` reports `HOOKS_OTHER_HOME` | `tools/wayslate/hooks.py`, `tools/context_doctor.py` | `tests/test_hooks.py` |
+| An Obsidian vault without flags | `start` knows the `.obsidian` folder, writes nothing into the vault, names it as `role = "obsidian_vault"` and registers it as a root | `tools/wayslate/start.py` | `tests/test_start.py` |
+| Several MCP clients at once | Five files instead of one, output streams for each call, and no lock around the tools. A POSIX lock of SQLite survives other descriptors of the process | `tools/wayslate/mcp_server.py`, `mcp_policy.py`, `mcp_tools.py`, `mcp_http.py`, `modules/knowledge/store.py` | `tests/test_027_mcp_remote.py` |
+| Packs by ID, and one project | `Pack-ID` in every answer, `ask --check --pack-id` and `pack_id`. `--project`, and `project`, `workspace` and `since` over MCP | `tools/wayslate/ask.py`, `tools/wayslate/mcp_tools.py` | `tests/test_027_mcp_remote.py` |
+| Five tools for a small window | `mcp --profile lite` | `tools/wayslate/mcp_policy.py` | `tests/test_027_mcp_remote.py` |
+| Names below a domain | `mcp --allow-host "*.ts.net"`. The operator reads why a name got a 403, and the client does not | `tools/wayslate/mcp_http.py` | `tests/test_027_mcp_remote.py` |
+| MCP entries for all clients and for a server elsewhere | `mcp --install all`, and `--install CLIENT --url URL --token-env VAR`, which writes the name of the variable in the form of each client | `tools/wayslate/mcp_install.py`, `tools/wayslate/hook_clients.py`, `tools/wayslate/client_config.py` | `tests/test_027_mcp_remote.py` |
+| From lessons to a proposal | `reflect` gathers lessons, recent work and rules in a byte budget and only reads. `reflect --make-patch` saves edited copies as a proposal that is linked to its lessons, and only from a terminal | `tools/wayslate/reflect.py`, `modules/skills-learning/skills/improve/` | `tests/test_reflect.py` |
+| Notes of past work in an answer | `ask --include-journal` shows them below the evidence, and no check accepts one. `keep_days` in `config/journal.toml` | `tools/wayslate/journal.py`, `tools/wayslate/ask.py` | `tests/test_journal.py` |
+| Two more MCP tools | `wayslate_journal`, which only shows with `--read-only`, and `wayslate_reflect`. Neither is in the lite profile or on a shared server | `tools/wayslate/mcp_tools.py` | `tests/test_027_mcp_remote.py` |
+| Old parts removed | Seven parts that `0.26.0` announced. [What left](ARCHITECTURE.md#what-left-in-0270), and what to use instead | `tools/packaging.py`, `examples/storage-connector/`, `docs/history/EVOLUTION.md` | `tests/test_026_foundation.py`, `tests/test_storage_approvals.py` |
 
 ## Commands without a feature ID
 

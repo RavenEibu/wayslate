@@ -1,6 +1,6 @@
 # Wayslate architecture
 
-This page is for people who change Wayslate or build on it. It describes the code as built in `0.26.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
+This page is for people who change Wayslate or build on it. It describes the code as built in `0.27.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
 
 ## The parts
 
@@ -47,6 +47,24 @@ flowchart TB
 | MCP | `mcp_server.py` (protocol, stdio and the command), `mcp_policy.py` (limits and paths), `mcp_tools.py` (tools and resources), `mcp_http.py` (HTTP and hosts), `mcp_install.py` and `client_config.py` (client files) |
 | Thin wrappers | One file for each command whose engine is in `tools/*.py` or `modules/` |
 
+### The MCP server
+
+`mcp_server.py` was one file until `0.26.0`. It is five now, and each one knows only its part:
+
+| File | Decides |
+|---|---|
+| `mcp_server.py` | The protocol, stdio and the `mcp` command |
+| `mcp_policy.py` | What the operator allowed at the start (`--read-only`, `--shared-only`, `--profile`), and which paths a client may name |
+| `mcp_tools.py` | The 18 tools and the resources |
+| `mcp_http.py` | Which HTTP requests come in: host, origin, token, type and size |
+| `mcp_install.py` | The entry in a client's file, for a local server or for one elsewhere |
+
+Over HTTP, each request runs in a thread of its own, without a lock around the tools. Three rules keep that safe:
+
+- **No tool prints.** A tool gets its text from a function, or from output streams made for that one call. Nothing replaces the standard streams of the process, so a warning for one client cannot reach another.
+- **Each question ranks its own copy of the index,** in memory, so searching holds no lock. Only a refresh writes the file. When files changed, one request does that, and the others wait up to 5 seconds and then answer from the last version, marked `STALE`. [The search index](ARCHITECTURE.md#the-search-index) has the details.
+- **An answer is checked against its own pack.** Every answer of `wayslate_ask` has a Pack-ID, and `wayslate_ask_check` takes it as `pack_id`. Without one, the last pack counts, and that can belong to somebody else.
+
 ## Inside `modules`
 
 | Module | Purpose | Status | Who calls it | In the wheel and `wayslate.pyz` |
@@ -83,6 +101,7 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 | Entry point | Input it does not trust | When it fails |
 |---|---|---|
 | CLI | Arguments and files | Exits with an error message |
+| `connect` | The file of each client | Names the file and goes on with the others. Ends with 1 |
 | Tool guard (`hooks run tool-guard`, `gate guard`) | One tool call | Closed: exit 2, also after 7 seconds without an answer. [Two states](../modules/product-guard/README.md#limits) stop it from starting at all |
 | `gate approve` | An agent session, a missing terminal | Closed: no receipt |
 | `gate consume` | An old or used receipt | Closed. One use, 5 minutes |
@@ -124,7 +143,7 @@ Each reader copies the index into memory, so several questions of one `mcp --htt
 - Rules guide a model. They do not control it.
 - The guard is a convenience layer. The forge and the operating system are the real boundary.
 - An AI that uses your full login can do what you can do. See [what stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person).
-- Hooks read `~/.wayslate`, or the home that their command names. `hooks install` writes `--home PATH` when your home is another folder, because a client does not always pass `WAYSLATE_HOME` on. The MCP server has no such option, so its client needs the variable.
+- Hooks read `WAYSLATE_HOME` or `~/.wayslate`, unless their command names a home. `hooks install` writes `--home PATH` when your home is another folder, because a client does not always pass the variable on, and `doctor --home` warns when hooks name another home than the one in use (`HOOKS_OTHER_HOME`). The MCP server has no such option, so its client needs the variable.
 - One list, `tools/secret_patterns.py`, says what a secret looks like. The index leaves out everything that could be one. The outgoing scan lets placeholders, test keys and `postgres:postgres@` pass, because it stops commits. What the scan refuses, the index always leaves out.
 - `[embeddings]` sends the text of passages to the address in it, also private ones. `index embed` sends all of them.
 - `goal set --check COMMAND` stores a shell command, and the stop hook runs it. Register only commands you trust.

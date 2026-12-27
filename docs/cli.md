@@ -93,7 +93,8 @@ wayslate connect --all --disconnect  # takes it all out again
 
 It runs the steps of `sync`, `sync --rules`, `mcp --install` and `hooks install` for the clients on this computer, and of
 `journal on` with `--journal`. `--client NAME` limits it to one client, by any of its names, and can be repeated.
-`--no-hooks`, `--no-mcp` and `--no-rules` leave a step out. A client that `config/providers.toml` turns off gets nothing.
+`--no-hooks`, `--no-mcp` and `--no-rules` leave a step out. A client that `config/providers.toml` turns off gets nothing. A script
+needs `--yes` with `--all` or `--client NAME`, after a person saw the preview.
 
 - **Again and again.** A second run changes only what is missing. An entry of the server that works stays as it is, also one
   with `--read-only` or one that calls another computer. The tool guard and its folders stay in the hooks.
@@ -115,7 +116,11 @@ wayslate mcp
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
 
-`--install all` does it for every client on this machine. To connect a client to a server that already runs somewhere else, use `wayslate mcp --install CLIENT --url https://NAME/mcp --token-env WAYSLATE_MCP_TOKEN`. It writes the name of the variable and never the token. A client that cannot do that is refused, or skipped with `all`.
+`wayslate mcp --install CLIENT` writes the entry into the file of one client, and `--install all` into every client on this machine. [`wayslate connect`](#connect-your-ai-clients-wayslate-connect) does it together with skills, rules and hooks. To connect a client to a server that already runs somewhere else, use `wayslate mcp --install CLIENT --url https://NAME/mcp --token-env WAYSLATE_MCP_TOKEN`. It writes the name of the variable and never the token. A client that cannot do that is refused, or skipped with `all`.
+
+Several clients can ask one HTTP server at the same time. Each question ranks its own copy of the index in memory, so searching holds no lock and SQLite needs no write-ahead log. After an edit, one request refreshes the index. The others wait up to 5 seconds and then answer from the last version, marked `STALE`. Every answer has its own Pack-ID, and `wayslate_ask_check` takes it as `pack_id`. `project` or `workspace` limits `wayslate_ask` to one project, `since` to recent files, and `include_journal` adds work notes that no check accepts as evidence.
+
+**If you moved your Wayslate home,** the client has to start the server with the same `WAYSLATE_HOME`. An entry has no option for it, unlike the hooks, so a server without the variable reads `~/.wayslate`.
 
 To use it from your other devices, keep that address and put an encrypted private network in front of it. [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) has the steps.
 
@@ -175,7 +180,7 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
 
 ### Lite profile
 
@@ -304,7 +309,7 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 | Path | Use it when | Commands |
 |---|---|---|
 | **Direct** | One short rule you already agree with | `rules add` |
-| **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `review`, then a patch and `apply` |
+| **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `reflect`, `reflect --make-patch` and `apply`. In a team, `review` before `apply` |
 
 `sync --rules` also copies the core rules, the automatic triggers and your personal rules into the global file of each installed client. `wayslate start` offers the same copy.
 
@@ -438,6 +443,9 @@ wayslate doctor . --home
 wayslate doctor . --home-dir ~/custom-wayslate --json
 ```
 
+`--home` also names a mistake in `config/journal.toml`, and hooks that read another Wayslate home than this one or a home that is
+gone (`HOOKS_OTHER_HOME`), for example after you moved yours. Run `wayslate hooks install` again then.
+
 **Does the first read fit your model?** Declare the window once, in tokens, in the workspace's `CONTEXT.toml` or in
 `config/model.toml` of your Wayslate home, and `doctor` says whether the files an assistant reads on entry take at most
 a quarter of it (`PROFILE_FIT`) or not (`PROFILE_TOO_LARGE`, with the next step: trim the files, or create a new Lite
@@ -480,7 +488,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.26.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.27.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
