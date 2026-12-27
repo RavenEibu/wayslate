@@ -70,13 +70,14 @@
           <li><a href="#sec-2-authority-evidence-freshness-privacy-gates-tools" data-toc="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, evidence, freshness &amp; privacy gates (tools/)</a></li>
           <li><a href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" data-toc="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, hygiene, packaging &amp; lifecycle (tools/)</a></li>
           <li><a href="#sec-4-cooperative-team-guards-modules-team-tools" data-toc="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative team guards (modules/team/tools/)</a></li>
+          <li><a href="#sec-phase_context_plan" data-toc="sec-phase_context_plan">5. Removed in 0.27.0</a></li>
         </ul>
       </nav>
     </details>
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -143,7 +144,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference" aria-current="page">Tools and safety guards</a></li>
@@ -186,7 +187,6 @@ wayslate doctor examples/team</code></pre>
             <tr role="row" id="sec-bounded_discovery" data-entry="bounded_discovery"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/bounded_discovery.py"><code>bounded_discovery.py</code></a></th><td role="cell">Read-only enrollment hints from one explicitly approved directory.<br><code>wayslate discover <span class="nw">--root</span> . <span class="nw">--max-depth</span> 2 <span class="nw">--max-files</span> 100</code></td></tr>
             <tr role="row" id="sec-context_compiler" data-entry="context_compiler"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_compiler.py"><code>context_compiler.py</code></a></th><td role="cell"><strong>Library only.</strong> For client builders. Deterministic context compiler: pure, non-authorizing planning over host-bound snapshots.<br>Use ContextPlan to inspect the selected inputs and why an optional module was deferred.</td></tr>
             <tr role="row" id="sec-context_slice" data-entry="context_slice"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_slice.py"><code>context_slice.py</code></a></th><td role="cell">Deterministic, literal Markdown capsule slicer with verified line bounds and SHA-256 digests.<br><code>wayslate slice context.md <span class="nw">--outline</span></code></td></tr>
-            <tr role="row" id="sec-phase_context_plan" data-entry="phase_context_plan"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/phase_context_plan.py"><code>phase_context_plan.py</code></a></th><td role="cell"><strong>Library only.</strong> Phase-scoped section pointer planner for bounded-context runs. Removed in <code>0.27.0</code>: use <code>wayslate route</code> and <code>wayslate slice</code>.<br>Use select_phase to request just the section pointers for the current stage.</td></tr>
             <tr role="row" id="sec-output_profile" data-entry="output_profile"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/output_profile.py"><code>output_profile.py</code></a></th><td role="cell"><strong>Used by <code>wayslate replay</code>.</strong> Output token profiles and delta-first compaction verifier (forbids silent truncation).<br><code>python3 tools/output_profile.py <span class="nw">--help</span></code></td></tr>
             <tr role="row" id="sec-partition_evidence" data-entry="partition_evidence"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/partition_evidence.py"><code>partition_evidence.py</code></a></th><td role="cell"><strong>Library only.</strong> Partitions JSON arrays or JSONL streams into byte-bounded chunks.<br><code>python3 tools/partition_evidence.py <span class="nw">--help</span></code></td></tr>
           </tbody>
@@ -220,7 +220,7 @@ wayslate doctor examples/team</code></pre>
             <tr role="row" id="sec-context_lint" data-entry="context_lint"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_lint.py"><code>context_lint.py</code></a></th><td role="cell">Read-only mechanical checks for context repositories.<br><code>wayslate check .</code></td></tr>
             <tr role="row" id="sec-structured_index_check" data-entry="structured_index_check"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/structured_index_check.py"><code>structured_index_check.py</code></a></th><td role="cell">Verifies declared structured-index row counts in <code>CONTEXT.toml</code>.<br><code>python3 tools/structured_index_check.py <span class="nw">--help</span></code></td></tr>
             <tr role="row" id="sec-text_files" data-entry="text_files"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/text_files.py"><code>text_files.py</code></a></th><td role="cell"><strong>Library only.</strong> Reads UTF-8 files with or without a byte order mark, and the YAML frontmatter of notes.<br>Use read_utf8_bom_safe and parse_frontmatter.</td></tr>
-            <tr role="row" id="sec-storage_connector" data-entry="storage_connector"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py"><code>storage_connector.py</code></a></th><td role="cell">Manifest validator plus Python reference drivers for local folders and WebDAV. An operator approves each write from a terminal outside any agent session. The validator stays. The drivers move to an unpackaged example in <code>0.27.0</code>.<br><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></td></tr>
+            <tr role="row" id="sec-storage_connector" data-entry="storage_connector"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/storage_connector.py"><code>storage_connector.py</code></a></th><td role="cell">Checks the manifest of a <a href="storage-overview.html">storage connector</a>: its fields, inline secrets and the storage boundary. The drivers for local folders and WebDAV are <a href="https://github.com/RavenEibu/wayslate/tree/main/examples/storage-connector">an example in the repository</a>.<br><code>wayslate doctor .</code></td></tr>
             <tr role="row" id="sec-replay_harness" data-entry="replay_harness"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/replay_harness.py"><code>replay_harness.py</code></a></th><td role="cell">Runs the 8 canonical behavioral regression invariants.<br><code>wayslate replay <span class="nw">--json</span></code></td></tr>
             <tr role="row" id="sec-task_threads" data-entry="task_threads"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/task_threads.py"><code>task_threads.py</code></a></th><td role="cell">Atomic project/<code>WorkContext</code> task thread ledger.<br><code>wayslate thread list <span class="nw">--project</span> atlas <span class="nw">--work-context</span> rehearsal</code></td></tr>
             <tr role="row" id="sec-handoff_preflight" data-entry="handoff_preflight"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/handoff_preflight.py"><code>handoff_preflight.py</code></a></th><td role="cell">Four-part Active Blocker Protocol and handoff manifest verifier.<br><code>wayslate handoff-check handoff.json</code></td></tr>
@@ -258,6 +258,15 @@ wayslate doctor examples/team</code></pre>
           </tbody>
         </table></div>
 
+      <h2 id="sec-phase_context_plan" data-slug="phase_context_plan">5. Removed in <code>0.27.0</code> <a class="anchor" href="#sec-phase_context_plan" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>No <code>wayslate</code> command used these parts. The tag <code>v0.26.0</code> still has them.</p>
+      <ul>
+        <li><code>phase_context_plan.py</code>: use <code>wayslate route</code> and <code>wayslate slice</code>.</li>
+        <li><code>tools/init/</code> (<code>framework_setup.py</code> and <code>workspace_mapper.py</code>): use <code>wayslate start</code>, <code>wayslate init</code> and <code>wayslate fleet</code>.</li>
+        <li><code>tools/dev/context_budget_probe.py</code>: use <code>wayslate doctor</code> with a declared <code>[model]</code> window.</li>
+        <li><code>seat_state.py</code>, <code>local_state.py</code> and <code>modules/capabilities/</code>: nothing replaces them. For the state of nearby repositories, use <code>wayslate fleet</code>.</li>
+      </ul>
+
       </div>
       <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/tools-reference.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="installation.html"><span>Previous</span> Installation and home layout</a><a class="pager-next" rel="next" href="schemas.html"><span>Next</span> JSON schemas and contracts</a></nav>
@@ -273,6 +282,7 @@ wayslate doctor examples/team</code></pre>
           <li><a href="#sec-2-authority-evidence-freshness-privacy-gates-tools" data-toc="sec-2-authority-evidence-freshness-privacy-gates-tools">2. Authority, evidence, freshness &amp; privacy gates (tools/)</a></li>
           <li><a href="#sec-3-diagnostics-hygiene-packaging-lifecycle-tools" data-toc="sec-3-diagnostics-hygiene-packaging-lifecycle-tools">3. Diagnostics, hygiene, packaging &amp; lifecycle (tools/)</a></li>
           <li><a href="#sec-4-cooperative-team-guards-modules-team-tools" data-toc="sec-4-cooperative-team-guards-modules-team-tools">4. Cooperative team guards (modules/team/tools/)</a></li>
+          <li><a href="#sec-phase_context_plan" data-toc="sec-phase_context_plan">5. Removed in 0.27.0</a></li>
         </ul>
       </nav>
     </div>

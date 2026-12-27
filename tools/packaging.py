@@ -28,15 +28,12 @@ EXTRA_FILES = (
     "modules/private-state/reconcile.py",
     "modules/private-state/README.md",
     "modules/private-state/acl_gateway.py",
-    "modules/private-state/seat_state.py",
 )
 PACKAGE = "tools/wayslate"
 # Only the top level of these. Their tests and the copied team tools stay in the repository.
 CODE_FOLDERS = ("tools", "modules/knowledge", "modules/team")
 # Scripts that build a release and do nothing in one.
 BUILD_SCRIPTS = ("build_skills_index.py", "build_zipapp.py", "packaging.py")
-# Only in wayslate.pyz, and nothing there uses it. It goes in 0.27, after the notice in 0.26.
-ARCHIVE_ONLY = ("tools/init",)
 SHARE = "share/wayslate"
 
 
@@ -73,8 +70,7 @@ def wheel_files(root):
 
 def archive_files(root):
     """{place in wayslate.pyz: path in the repository}. The builder adds __main__.py and modules/__init__.py."""
-    code = [path for folder in (PACKAGE, *ARCHIVE_ONLY) for path in _tree(root, folder)]
-    return {**{path.removeprefix("tools/"): path for path in [*code, *scripts(root)]},
+    return {**{path.removeprefix("tools/"): path for path in [*_tree(root, PACKAGE), *scripts(root)]},
             **{f"{SHARE}/{path}": path for path in assets(root)}}
 
 

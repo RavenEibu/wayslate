@@ -2,18 +2,21 @@
 
 This directory records sanitized historical milestones leading up to Wayslate's extracted kit architecture. Current normative contracts live under `core/`, `contracts/`, `tools/`, and `modules/`.
 
-It also keeps plans that were applied, for their reasons and their evidence:
+It also keeps plans that were applied and texts that no longer guide the kit, for their reasons and their evidence:
 
 - [Say clearly who can run Wayslate commands](variants-clarity-plan.md) (after `0.24.0`): why *portable* means only `wayslate.pyz`, and the runs and official pages behind the guide for cloud agents.
 - [Open points after 0.25.0](open-points-0.25.0.md): what nobody has tried in the real place yet, the known limits, and what was looked at without a finding. The [changelog](../../CHANGELOG.md) of `0.26.0` names those that it closed.
+- [Framework evolution channel](EVOLUTION.md) (`core/EVOLUTION.md` until `0.26.0`): how a repository told upstream progress from what it had adopted, before `wayslate rollout`.
 
 ## Generation Lineage
 
 - **Generations 1–7 (Foundation and Control Plane):** Established manifest-first discovery (`deployment-v2.schema.json`), `WorkContext` canonical task state, append-first durable deltas, the semantic `framework-evolution` observation channel (separating observed upstream progress from explicit local adoption), the mechanical evidence-layer claim ceiling (`tools/evidence_claim_gate.py`), source/remote/mirror coherence preflight (`tools/source_coherence.py`), and exact-match WorkContext freshness gating (`tools/work_context_freshness.py`).
-- **Generation 8 (Progressive Context and Source-Bound Evidence):** Introduced phase-bounded context planning (`tools/phase_context_plan.py`), deterministic context routing (`tools/route_context.py`), bounded evidence contracts (`tools/evidence_contracts.py`), synthetic answer citation gating (`tools/synthetic_answer_citation_gate.py`), and reproducible context-budget probing (`tools/dev/context_budget_probe.py`).
+- **Generation 8 (Progressive Context and Source-Bound Evidence):** Introduced phase-bounded context planning (`phase_context_plan.py`), deterministic context routing (`tools/route_context.py`), bounded evidence contracts (`tools/evidence_contracts.py`), synthetic answer citation gating (`tools/synthetic_answer_citation_gate.py`), and reproducible context-budget probing (`context_budget_probe.py`).
 - **Generation 9 (Authority-First Workspace and Response Continuity):** Added authority-first operation routing and capability-driven executor selection (`tools/authority_workspace.py`, `core/AUTHORITY.md`) alongside mandatory response-boundary continuity with CAS and pinned readback (`tools/response_checkpoint.py`, `core/RESPONSE_CHECKPOINT.md`).
 - **Generation 10 (Unified Client and Predisplay Gate):** Delivered the `genx` client facade and predisplay/Gate-01 enforcement surface (`clients/genx/`), establishing the baseline cut into Wayslate via `MANIFEST.toml`.
 - **Generation 11 (Adaptive Context Compiler and Monotonic Context Epochs):** Added the pure, non-authorizing adaptive context compiler (`tools/context_compiler.py`, `core/CONTEXT_COMPILER.md`) with contextual Rule Cards, strict vs. assisted fidelity verification, and non-advancing rules-only overflow recovery, plus the uint64 context epoch codec/verifier (`tools/context_epoch.py`) and optional `epoch` field in `contracts/work-context.schema.json`.
+
+Some of these first parts left the kit in `0.27.0`, because no command used them: `framework_setup.py`, `workspace_mapper.py`, `seat_state.py`, `local_state.py`, `capability_action.py`, `phase_context_plan.py` and `context_budget_probe.py`. The tag `v0.26.0` still has them, and [the architecture page](../ARCHITECTURE.md#what-left-in-0270) says what to use instead.
 
 ## Multi-Seat to Cooperative Model Evolution
 

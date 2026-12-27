@@ -32,11 +32,13 @@ def run(args):
     return capture(args, body)
 
 
-def capture(args, body):
+def capture(args, body, *, out=None, err=None):
+    """Save one lesson and return the exit code. ``out`` and ``err`` are streams for the messages (default: the usual ones)."""
+    err = sys.stderr if err is None else err
     lines = [str(number) for number, line in enumerate(body.splitlines(), 1) if has_secret(line)]
     if lines or any(has_secret(value) for value in (args.slug, args.provider, args.task)):
         detail = f" on input lines {', '.join(lines)}" if lines else " in lesson metadata"
-        print(f"REJECTED: possible secret value{detail}. Remove the value and retry.", file=sys.stderr)
+        print(f"REJECTED: possible secret value{detail}. Remove the value and retry.", file=err)
         return 3
     slug = re.sub(r"[^a-z0-9]+", "-", args.slug.lower())[:48].strip("-")
     if not slug or not body.strip():
@@ -56,7 +58,7 @@ def capture(args, body):
             for lesson in directory.glob("*.md"):
                 recorded = parse(lesson.read_bytes()) if lesson.is_file() else None
                 if recorded and newlines(recorded.body) == newlines(contents):
-                    print("NOOP: identical lesson already recorded")
+                    print("NOOP: identical lesson already recorded", file=out)
                     return 0
         header = (
             f"---\nobserved_at: {stamp}\nsha: {digest}\nuser: {author()}\n"
@@ -76,8 +78,8 @@ def capture(args, body):
             if added:
                 # A lesson left staged would make every later `apply` refuse to run.
                 git(root, "rm", "-q", "--cached", "--", relative, check=False)
-            print("warning: lesson saved without a Git commit", file=sys.stderr)
+            print("warning: lesson saved without a Git commit", file=err)
     from .index import after_change
-    after_change([relative])
-    print(path)
+    after_change([relative], say=lambda message: print(message, file=err))
+    print(path, file=out)
     return 0

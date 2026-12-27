@@ -43,7 +43,9 @@ A hook without its data does nothing: no cards file means no cards. The core rul
 
 Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
 
-If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you. `wayslate hooks run HOOK --home PATH` names a home directly. From `0.27.0` on, the install writes that option for a home that you moved. An older Wayslate refuses every prompt at an option it does not know, so upgrade each copy that shares these settings to `0.26.0` first.
+`wayslate connect --all --dry-run` previews the hooks together with skills, rules and the MCP server, for every client on this computer. The commands below are for the hooks alone.
+
+If you moved your Wayslate home, the install writes `--home PATH` into each hook, so your client does not need the variable `WAYSLATE_HOME`. The [MCP server](mcp-integration.md#connect-a-desktop-client) still does. Wayslate `0.25` and older refuse every prompt at that option, so upgrade each copy that shares these settings first.
 
 ```text
 # Shows the exact change and writes nothing
@@ -56,6 +58,7 @@ wayslate hooks status --client claude
 ```
 
 - **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable PATH` names another copy. The install writes its full path, because these settings apply to all your projects. Leave the file there: when it is gone, your client refuses every prompt until you put it back or remove the hooks.
+- **Every client at once?** `--client all` stands for all clients on this computer that run hooks. It works with `install`, `uninstall` and `remove`.
 - **Only some hooks?** Repeat `--only`, for example `--only prompt-cards --only reload-compact`. Each install replaces the Wayslate hooks already in the file, so name every one you want.
 - **Your other hooks stay.** A settings file with an unusual layout is left alone unless you add `--reformat`.
 
@@ -97,7 +100,7 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | `unreadable` | The settings file is not valid JSON, or its hooks have an unexpected layout. | Fix the file. The message names it. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 
-`wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.
+`wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files. It also warns when hooks read another Wayslate home than this one (`HOOKS_OTHER_HOME`), for example after you moved yours again. If that other home is gone, the guard refuses every call. Install the hooks again with the same options.
 
 ## Pick up work that was cut off
 
@@ -111,7 +114,8 @@ wayslate journal off
 
 - **Who writes it:** `prompt-cards` notes that a turn started, and `draft-review` that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.
 - **What it keeps:** the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. `wayslate journal on --no-text` keeps no text.
-- **Who can read it:** only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and `journal off` deletes them all.
+- **Who can read it:** only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn (`keep_days` in [config/journal.toml](configuration.md) takes 1 to 90), and `journal off` deletes them all.
+- **In an answer:** `wayslate ask "QUESTION" --include-journal` adds matching notes below the evidence. [They are no evidence](learning.md#notes-of-past-work-are-no-evidence).
 - **After a cut:** the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.
 
 The journal is a hint. It never replaces `CONTEXT`, and it does not prove that anything was saved. In a chat without commands, use the [`[LOG]` line](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line) instead.

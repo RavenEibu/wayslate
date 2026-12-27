@@ -77,7 +77,7 @@ Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files wit
 
 To check the answer later with `--check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command [has no pack to read](troubleshooting.md#no-saved-evidence-pack). A server started with `mcp --read-only` keeps its packs in memory until it stops.
 
-Each question replaces the receipt of the one before. To check several answers, save each pack with `--json` and name it with `--pack`. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
+Each question replaces the receipt of the one before. An answer also shows a `Pack-ID`, and `--pack-id` names one of the last 32 packs. When several clients share one MCP server, pass that ID as `pack_id`. To check older answers, save each pack with `--json` and name it with `--pack`. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
 
 All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first line in square brackets:
 

@@ -64,7 +64,7 @@
       <summary>On this page</summary>
       <nav aria-label="On this page">
         <ul class="toc-list">
-          <li><a href="#sec-what-works-with-the-included-drivers" data-toc="sec-what-works-with-the-included-drivers">What works with the included drivers?</a></li>
+          <li><a href="#sec-what-works-with-the-included-drivers" data-toc="sec-what-works-with-the-included-drivers">What works with the example drivers?</a></li>
           <li><a href="#sec-six-connector-primitives" data-toc="sec-six-connector-primitives">Six connector primitives</a></li>
           <li><a href="#sec-mcp-convergence-and-storage-analogues" data-toc="sec-mcp-convergence-and-storage-analogues">MCP convergence and storage analogues</a></li>
           <li><a href="#sec-standard-connector-bindings" data-toc="sec-standard-connector-bindings">Standard connector bindings</a></li>
@@ -74,7 +74,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -141,7 +141,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -172,11 +172,11 @@
 
       <p><strong>Do you need this page?</strong> <strong>Without commands</strong> (in a chat), your assistant uses the storage tools the chat already has. With commands, <strong>Wayslate Lite</strong> works in a plain local folder, and connectors and their checks belong to <strong>Wayslate Full</strong>. The files are the same in all three.</p>
 
-      <h2 id="sec-what-works-with-the-included-drivers">What works with the included drivers? <a class="anchor" href="#sec-what-works-with-the-included-drivers" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>The Python <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
+      <h2 id="sec-what-works-with-the-included-drivers" data-slug="what-works-with-the-included-drivers" data-old-anchor="what-works-with-the-included-drivers">What works with the example drivers? <a class="anchor" href="#sec-what-works-with-the-included-drivers" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The repository has <a href="https://github.com/RavenEibu/wayslate/tree/main/examples/storage-connector">two Python drivers as an example</a> to run from a checkout or to copy. Their <code>open_connector</code> function handles <code>local_fs</code>, <code>obsidian_vault</code> and checked-out <code>git</code> folders as local files. It also supports <code>nextcloud_webdav</code>. A Git URL can describe the project, but the local driver needs a directory on disk. For Drive, S3 and other services, connect your own client or provide an export.</p>
       <p>A connector starts as a manifest, <code>storage-connector.json</code>: a small file that says where the files are, how changes get approved and how to notice that a file changed. A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.</p>
-      <p>These drivers are hardened Python reference code, not a background sync service. No <code>wayslate</code> command writes through them. In <code>0.27.0</code> they move to an example in the repository that no package carries. <code>commit_approved</code> refuses to write until an operator records a single-use receipt from a terminal:</p>
-      <div class="code-block"><div class="code-head"><span>Approve one staged proposal (from a source checkout)</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Approve one staged proposal (from a source checkout)">Copy</button></div><pre tabindex="0" role="group" aria-label="Approve one staged proposal (from a source checkout)" data-scroller><code>python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md</code></pre>
+      <p><code>wayslate doctor</code> checks the manifest. The example drivers are hardened reference code, not a background sync service: no <code>wayslate</code> command writes through them, and since <code>0.27.0</code> no package carries them. <code>commit_approved</code> refuses to write until an operator records a single-use receipt from a terminal:</p>
+      <div class="code-block"><div class="code-head"><span>Approve one staged proposal (from a source checkout)</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Approve one staged proposal (from a source checkout)">Copy</button></div><pre tabindex="0" role="group" aria-label="Approve one staged proposal (from a source checkout)" data-scroller><code>python3 examples/storage-connector/storage_connector_drivers.py approve storage-connector.json update-01.md context.md</code></pre>
       </div>
       <p>The receipt covers those exact proposal bytes, that target and its current revision. It expires after five minutes and lives outside the storage folder. An agent running under your own account could still write files there, so deny it access to the approval directory when the approval must hold against the agent itself.</p>
       <h2 id="sec-six-connector-primitives">Six connector primitives <a class="anchor" href="#sec-six-connector-primitives" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -225,7 +225,7 @@
       <nav aria-labelledby="tocTitle">
         <p class="toc-title" id="tocTitle">On this page</p>
         <ul class="toc-list" id="docToc">
-          <li><a href="#sec-what-works-with-the-included-drivers" data-toc="sec-what-works-with-the-included-drivers">What works with the included drivers?</a></li>
+          <li><a href="#sec-what-works-with-the-included-drivers" data-toc="sec-what-works-with-the-included-drivers">What works with the example drivers?</a></li>
           <li><a href="#sec-six-connector-primitives" data-toc="sec-six-connector-primitives">Six connector primitives</a></li>
           <li><a href="#sec-mcp-convergence-and-storage-analogues" data-toc="sec-mcp-convergence-and-storage-analogues">MCP convergence and storage analogues</a></li>
           <li><a href="#sec-standard-connector-bindings" data-toc="sec-standard-connector-bindings">Standard connector bindings</a></li>

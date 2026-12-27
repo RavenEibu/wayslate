@@ -84,6 +84,12 @@ If your assistant says `TASK_CHECKPOINT_BLOCKED`, it could not save. Copy the up
 | **Easy solo default** | Everyday personal or solo work | Self-learning and auto-skills run proactively in plain conversation. After approval, verify the saved file or copy the proposed text into it. |
 | **Advanced & teams** | Power users, shared repos, or regulated teams | Turn on promotion gates: candidates enter `learning/inbox/`, pass steward review or PR (`wayslate review` / `wayslate apply`), and can promote into shared or upstream repositories. |
 
+## When lessons pile up
+
+With the command line, the [improve](skills-active.md#improve) skill starts from `wayslate reflect`: the pending lessons by topic, recent work of the project and the rules that exist, in one packet that only reads. It drafts the change on copies, and `wayslate reflect --make-patch` saves it as a proposal. You run `wayslate apply`, or say no. [The steps](learning.md#several-lessons-one-proposal-wayslate-reflect).
+
+An MCP client has the same packet as `wayslate_reflect`. With the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) on, `wayslate_journal` shows what was under way, and `wayslate ask --include-journal` adds matching notes below an answer. A note is a hint: `JOURNAL != CONTEXT`, and no citation check accepts one. `keep_days` in `config/journal.toml` says how long notes stay.
+
 ## Proactive auto-skills
 
 - **Detect repetition:** When a multi-step task repeats twice (monthly reconciliation, release checks, report formatting), the agent offers to activate a catalog skill or forge a new one.

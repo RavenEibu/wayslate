@@ -1,7 +1,7 @@
-# Wayslate 0.26.0 Manual Overview
+# Wayslate 0.27.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
-Inventory: 39 CLI commands, 36 active skills, 102 inactive catalog skills.
+Inventory: 41 CLI commands, 36 active skills, 102 inactive catalog skills.
 Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
@@ -25,7 +25,7 @@ Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check
 ### CLI quickstart (`docs/quickstart.md`)
 Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.
 For: People comfortable with a terminal, and anyone adding tools to a chat folder. You get: A checked workspace that your AI client can open.
-Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; 3. Connect your AI clients in one step; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
 
 ### Verify your first answer (`docs/first-answer.md`)
 Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.
@@ -55,9 +55,9 @@ For: People who use Claude Code, Codex, Gemini CLI or pi. You get: Rules that co
 Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Pick up work that was cut off; Disconnect; pi; Without hooks
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)
-Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
+Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.
 For: People whose AI app supports MCP, such as an editor or a desktop assistant. You get: Your app connected to Wayslate, with the limits you choose.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 18 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
 
 ### Private documents and a cloud AI (`docs/private-documents.md`)
 Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.
@@ -79,12 +79,12 @@ Sections: 1. Task threads (wayslate thread); 2. Active blocker protocol & handof
 ### Context updates and auto-skills (`docs/proactive-loop.md`)
 What the assistant does by itself, how to turn parts of it off, what waits for your yes, and how you continue tomorrow in any AI.
 For: Anyone who wants to know what happens without being asked. You get: The line between automatic and approved, and an off switch for each automatic skill.
-Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; Proactive auto-skills
+Sections: Automatic vs. always-ask boundary; Choose what runs on its own; How every turn works; Real user cases; When lessons pile up; Proactive auto-skills
 
 ### Self-learning and review (`docs/learning.md`)
 How a correction becomes a rule every assistant follows, in a chat, in a terminal or with team review.
 For: Everyone. The first part is for chats, the rest for the command line and teams. You get: A rule you save once and every connected client follows.
-Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (advanced); Capture and review a lesson (CLI / team mode); Secret scanning on lesson capture
+Sections: A correction becomes a rule; Easy default vs. advanced promotion; Save an approved rule (wayslate rules); Copy your rules into each AI client; The CLI promotion lifecycle (advanced); Capture and review a lesson (CLI / team mode); Several lessons, one proposal (wayslate reflect); Notes of past work are no evidence; Secret scanning on lesson capture
 
 ### Core rules vs. personal rules (`docs/core-rules.md`)
 Nine core rules come with Wayslate. Your own rules grow from the corrections you approve.
@@ -116,7 +116,7 @@ Sections: 1. Three-layer language separation; 2. Configuring per-user preference
 ### Storage overview (`docs/storage-overview.md`)
 Keep your context, documents, spreadsheets and rules in any storage your assistant can reach.
 For: People deciding where their files should live. You get: What works today, what needs your own connector, and how an edit gets approved.
-Sections: What works with the included drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
+Sections: What works with the example drivers?; Six connector primitives; MCP convergence and storage analogues; Standard connector bindings
 
 ### Local folders, NAS and S3 (`docs/storage-local.md`)
 Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.
@@ -179,8 +179,8 @@ Sections: 1. Host & environment awareness (wayslate where); 2. Full-environment 
 
 ## Reference
 
-### CLI command reference (39) (`docs/cli-reference.md`)
-All 39 top-level CLI commands and the built-in MCP server.
+### CLI command reference (41) (`docs/cli-reference.md`)
+All 41 top-level CLI commands and the built-in MCP server.
 For: People who know what they want and need the exact command. You get: Each command with its purpose and an example that runs.
 Sections: Find a command by task; Daily & MCP commands; Actions of wayslate rules; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
@@ -197,7 +197,7 @@ Sections: Setting WAYSLATE_HOME; Home directory structure; Upgrade to a newer ve
 ### Tools and safety guards (`docs/tools-reference.md`)
 The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their source, how to run them and which ones no command uses.
 For: Developers who want to read, run or reuse the code behind a command. You get: A link to each source file and its entry point.
-Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/)
+Sections: Why deterministic tools instead of prompts?; Trace a decision from request to evidence; 1. Routing, discovery & context compilation (tools/); 2. Authority, evidence, freshness & privacy gates (tools/); 3. Diagnostics, hygiene, packaging & lifecycle (tools/); 4. Cooperative team guards (modules/team/tools/); 5. Removed in 0.27.0
 
 ### JSON schemas and contracts (`docs/schemas.md`)
 All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.

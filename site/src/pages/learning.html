@@ -27,7 +27,7 @@
           <thead><tr><th>Mode</th><th>How learning applies</th><th>Who uses it</th></tr></thead>
           <tbody>
             <tr><td><strong>Default (Easy / Solo)</strong></td><td>Proactive in natural conversation (<code>SHADOW != HIDDEN</code>). The agent spots a lesson, preference, or repeated task and asks in plain language; saying &ldquo;yes&rdquo; saves it to <code>RULES</code> or <code>SKILLS</code>.</td><td>Everyday users, chat-only setups, solo workspaces.</td></tr>
-            <tr><td><strong>Advanced / Team (Promotion)</strong></td><td><code>wayslate learn</code> saves a lesson in <code>learning/inbox/</code>. <code>wayslate review</code> records decisions. A patch in <code>learning/proposals/</code> waits for a person, who runs <code>wayslate apply</code> or merges a pull request.</td><td>Power users, multi-user teams, shared repositories.</td></tr>
+            <tr><td><strong>Advanced / Team (Promotion)</strong></td><td><code>wayslate learn</code> saves a lesson in <code>learning/inbox/</code>. <code>wayslate reflect</code> gathers them for a proposal, and <code>wayslate review</code> records decisions. A patch in <code>learning/proposals/</code> waits for a person, who runs <code>wayslate apply</code> or merges a pull request.</td><td>Power users, multi-user teams, shared repositories.</td></tr>
           </tbody>
         </table>
       </div>
@@ -75,7 +75,8 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
       <div class="code-block">
         <div class="code-head"><span>From a lesson to a rule</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>Work &rarr; wayslate learn &rarr; learning/inbox/
-     &rarr; review / distill &rarr; learning/proposals/*.patch
+     &rarr; wayslate reflect &rarr; edit copies &rarr; wayslate reflect --make-patch &rarr; learning/proposals/*.patch
+     &rarr; in a team: wayslate review &rarr; a recorded decision
      &rarr; human approval &rarr; wayslate apply &rarr; rules/user.md or skills/
      &rarr; optional &rarr; wayslate sync --rules &rarr; each client's global rules file
      &rarr; optional promotion &rarr; shared team repo or upstream framework
@@ -95,10 +96,33 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
 wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PROJECT --severity LOW
 wayslate review list</code></pre>
       </div>
-      <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"</code>, then <code>wayslate apply PATCH --candidate ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
+      <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch with <a href="#learning/several-lessons-one-proposal"><code>wayslate reflect --make-patch</code></a>. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"</code>, then <code>wayslate apply PATCH --candidate ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
       <p><code>review decide</code> shows the decision and asks in the terminal. A script needs <code>--yes</code>, and should pass it only after a person agreed to that exact decision.</p>
       <p><code>apply</code> commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add <code>--no-sync</code> to leave client folders alone. Run <code>wayslate sync</code> when you are ready.</p>
       <p>For a worked example of proposing and applying a skill, see <a href="#skills-overview">skill management</a>.</p>
+
+      <h2 data-slug="several-lessons-one-proposal">Several lessons, one proposal (<code>wayslate reflect</code>)</h2>
+      <p>Lessons pile up, and one rule often covers several of them. <code>wayslate reflect</code> gathers what you or a model need to write that rule, in at most 8192 bytes: the pending lessons by topic, recent notes and handoffs of this project, which models did which tasks, which skills you use, and the rules that exist. It only reads and asks no model. A text that could be private is left out and counted.</p>
+      <p>The automatic skill <a href="#skills-active/improve">improve</a> does these steps for you when five lessons wait. By hand, copy the files you want to change from your Wayslate home into an empty folder, at the same paths, edit the copies, and run:</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>From the packet to a proposal that you approve</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code># Read the pending lessons, by topic
+wayslate reflect --since 30d
+
+# Save the edits in ~/draft as a proposal. No rule and no skill changes yet
+wayslate reflect --make-patch --lessons LESSON.md,OTHER.md --from-dir ~/draft --output cite-sources.patch
+
+# Shows the change and asks
+wayslate apply cite-sources.patch</code></pre>
+      </div>
+      <ul>
+        <li><strong>A draft cannot approve itself.</strong> <code>--make-patch</code> writes one new file in <code>learning/proposals/</code> and nothing else. It refuses secrets, links, a name that is taken, and any change to lessons, proposals or decisions.</li>
+        <li><strong>The lessons go along.</strong> They are linked with their digests, and <code>apply</code> archives exactly those.</li>
+        <li><strong>Over MCP,</strong> <code>wayslate_reflect</code> gives the same packet, and <code>wayslate_journal</code> the notes of past work. Building the patch stays in the terminal.</li>
+      </ul>
+
+      <h2 data-slug="notes-are-no-evidence">Notes of past work are no evidence</h2>
+      <p>The optional <a href="#client-hooks/work-journal">work journal</a> keeps a short note of each turn. <code>wayslate ask "QUESTION" --include-journal</code> adds up to 5 matching notes below the evidence, under the line <code>JOURNAL != CONTEXT</code>. They remind you where you were. They prove nothing, so <code>ask --check</code> accepts none as a source, and <code>--shared</code> refuses the flag. Notes stay 14 days, or as many as <code>keep_days</code> in <a href="#configuration"><code>config/journal.toml</code></a> says, from 1 to 90.</p>
 
       <h2>Secret scanning on lesson capture</h2>
       <p><code>wayslate learn</code> checks the text before it writes anything. Suspected tokens, API keys, private keys, card numbers or addresses with a password stop it with exit code <code>3</code> and the line numbers. It uses the same list as <a href="#knowledge">search</a>, the work journal and <a href="#gates/before-something-leaves-your-computer">the scan of a commit</a>.</p>

@@ -37,6 +37,8 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Use Wayslate with a coding agent in the cloud | [On a cloud machine or a fresh clone](cli.md#on-a-cloud-machine-or-a-fresh-clone) |
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
+| Connect every AI client on my computer in one step | [`wayslate connect`](cli.md#connect-your-ai-clients-wayslate-connect) |
+| Turn several lessons into one proposal | [`wayslate reflect`](cli.md#from-lessons-to-a-proposal-wayslate-reflect) |
 | Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |
 | Remind my AI client of the rules, or guard its tools | [Connect your AI client](../site/docs/client-hooks.md) |
 | Have every session read my rules without asking | [Reloading rules](cli.md#reloading-rules-after-compaction) |
@@ -52,7 +54,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Search my Obsidian vault and keep its graph clean | [Search an Obsidian vault](../site/docs/storage-local.md#search-an-obsidian-vault) |
 | Reach my files from another device or a remote agent | [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) |
 | Compare this with an automatic memory server | [How Wayslate compares](../README.md#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) |
-| See what is leaving in the next version | [What changes in `0.27.0`](ARCHITECTURE.md#what-changes-in-0270) |
+| See which old parts left, and what replaces them | [What left in `0.27.0`](ARCHITECTURE.md#what-left-in-0270) |
 | Set my name or language | [`docs/i18n.md`](i18n.md) |
 
 ## 2. Core Model & Architecture
@@ -80,9 +82,9 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 ## 4. Reference & Traceability
 
-- **[CLI Reference (`docs/cli.md`)](cli.md):** All 39 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
+- **[CLI Reference (`docs/cli.md`)](cli.md):** All 41 commands including `wayslate connect`, `wayslate reflect`, `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, and `0.26.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, `0.26.0`, and `0.27.0` additions and the `0.23.1` fixes to code and tests.
 - **[Releases (`docs/releasing.md`)](releasing.md):** How a version number is chosen, and the checklist to publish one (in Spanish).
 - **[Learnings (`docs/learnings.md`)](learnings.md):** Generic engineering and orchestration lessons, each with its reason.
 - **[History (`docs/history/README.md`)](history/README.md):** Generations before the kit, applied plans, and the [open points after 0.25.0](history/open-points-0.25.0.md).
@@ -97,7 +99,7 @@ Use the repository for rules, interfaces, schemas and reproducible fixtures. Use
 |---|---|---|
 | Commands or retrieval | [CLI](cli.md), [knowledge](knowledge.md), command help and tests | Quickstart, worked examples, troubleshooting and CLI reference |
 | Skills | [Skill index](../SKILLS_INDEX.md), [optional catalog](../modules/skills-learning/catalog/README.md) and the relevant SKILL.md | Active prompt and success check, or catalog use case and source link |
-| MCP and tools | [Tool definitions](../tools/wayslate/mcp_server.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
+| MCP and tools | [Tool definitions](../tools/wayslate/mcp_tools.py), CLI adapters and Python modules | Arguments, side effects, expected result and entry point |
 | Workspace and storage | [Core](../core/README.md), [contracts](../contracts/README.md) and [examples](../examples/README.md) | Connector availability, example manifest and validation steps |
 
 Edit the pages in `site/src/pages/` and the groups, leads and page facts in `site/src/nav.json`, then run `python3 tools/site/build.py`. It writes [the site corpus](../site/js/docs-data.js) and every other generated file. Preserve existing page IDs and heading slugs for bookmarks: `tests/fixtures/site_bookmarks.json` lists them, and a test fails when one disappears. Give each searchable reference row a unique `data-entry` within its page. Skill sections use the same key on their heading as `data-slug`. Every table needs a `<caption>`, and every page says who it is for and what the reader gets.

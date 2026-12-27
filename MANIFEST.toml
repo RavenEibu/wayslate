@@ -71,10 +71,10 @@ source_commit = "f410dcb"
 id = "setup-v1"
 layer = "tools"
 source = "tools/framework_setup.py, tools/workspace_mapper.py"
-target = "tools/"
-disposition = "core"
+target = "docs/history/"
+disposition = "history"
 source_commit = "f410dcb"
-note = "Owner decision 2 (2026-12-16): v1 as published in Gen10, complemented by stdlib-only `wayslate init`."
+note = "Owner decision 2 (2026-12-16): v1 as published in Gen10. Removed in 0.27.0: `wayslate start`, `wayslate init` and `wayslate fleet` do its work."
 
 [[surface]]
 id = "client-genx"
@@ -264,7 +264,7 @@ layer = "module"
 source = "Stdlib JSON-RPC 2.0 MCP server (stdio + Streamable HTTP)"
 target = "tools/wayslate/mcp_server.py"
 disposition = "module"
-note = "Exposes Wayslate deterministic tools and canonical resources to any MCP client (`wayslate mcp`)."
+note = "Exposes Wayslate deterministic tools and canonical resources to any MCP client (`wayslate mcp`). The tools, limits, HTTP and client files are in the `mcp_*.py` files next to it."
 
 [[surface]]
 id = "portable-zipapp"
@@ -354,9 +354,9 @@ reason = "Framework overview; rewritten in English without the seat-first framin
 [[gen10]]
 path = "framework/evolution.md"
 features = ["F-010"]
-disposition = "core"
-target = "core/EVOLUTION.md"
-reason = "Consumer contract for framework evolution (observed vs adopted)."
+disposition = "history"
+target = "docs/history/EVOLUTION.md"
+reason = "Consumer contract for framework evolution (observed vs adopted). Moved out of core/ in 0.27.0."
 
 [[gen10]]
 path = "framework/multi-seat-seat-context.md"
@@ -438,9 +438,9 @@ reason = "Branch lifecycle belongs to the team module."
 [[gen10]]
 path = "tools/capability_action.py"
 features = ["F-007"]
-disposition = "module"
-target = "modules/capabilities/"
-reason = "Execute-or-handoff by capability (K5 lane; ADR-002 rewrite pending)."
+disposition = "history"
+target = "docs/history/"
+reason = "Execute-or-handoff by capability (K5 lane). Removed in 0.27.0: no command used it."
 
 [[gen10]]
 path = "tools/evidence_claim_gate.py"
@@ -459,16 +459,16 @@ reason = "Evolution observer."
 [[gen10]]
 path = "tools/framework_setup.py"
 features = ["F-014"]
-disposition = "core"
-target = "tools/init/"
-reason = "Base of `wayslate init` (setup v1, owner decision 2)."
+disposition = "history"
+target = "docs/history/"
+reason = "Setup v1 (owner decision 2). Removed in 0.27.0: `wayslate start` and `wayslate init` replace it."
 
 [[gen10]]
 path = "tools/seat_state.py"
 features = ["F-001", "F-003"]
-disposition = "adapter"
-target = "modules/private-state/"
-reason = "Private-state store (seat adapter)."
+disposition = "history"
+target = "docs/history/"
+reason = "Private-state store (seat adapter). Removed in 0.27.0: it needed the older layout."
 
 [[gen10]]
 path = "tools/source_coherence.py"
@@ -480,9 +480,9 @@ reason = "Coherence preflight."
 [[gen10]]
 path = "tools/workspace_mapper.py"
 features = ["F-004"]
-disposition = "core"
-target = "tools/init/"
-reason = "Mapper v1 (owner decision 2)."
+disposition = "history"
+target = "docs/history/"
+reason = "Mapper v1 (owner decision 2). Removed in 0.27.0: `wayslate fleet` replaces it."
 
 [[gen10]]
 path = "framework/work-context-freshness.md"
@@ -508,9 +508,9 @@ reason = "Generation notes; CHANGELOG source."
 [[gen10]]
 path = "tools/phase_context_plan.py"
 features = ["F-024"]
-disposition = "core"
-target = "tools/"
-reason = "Context economy (K3)."
+disposition = "history"
+target = "docs/history/"
+reason = "Context economy (K3). Removed in 0.27.0: `wayslate route` and `wayslate slice` replace it."
 
 [[gen10]]
 path = "tools/route_context.py"
@@ -529,9 +529,9 @@ reason = "Citation gate."
 [[gen10]]
 path = "tools/context_budget_probe.py"
 features = ["F-024", "F-026"]
-disposition = "dev-tool"
-target = "tools/dev/"
-reason = "Budget probe for evaluation."
+disposition = "history"
+target = "docs/history/"
+reason = "Budget probe for evaluation. Removed in 0.27.0: `wayslate doctor` with a declared [model] window replaces it."
 
 [[gen10]]
 path = "framework/authority-first-workspace.md"
@@ -739,6 +739,6 @@ reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and
 [[gen10]]
 path = "tests/test_gx_offline_recovery_and_corruption.py"
 features = ["F-003", "F-029"]
-disposition = "dev-tool"
-target = "tests/"
-reason = "Travels with seat_state / recovery."
+disposition = "history"
+target = "docs/history/"
+reason = "Removed in 0.27.0 with seat_state, which it tested."

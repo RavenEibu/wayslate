@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BIN = ROOT / "tools" / "bin" / "wayslate"
 
 sys.path.insert(0, str(ROOT / "tools"))
-from wayslate import mcp_server  # noqa: E402
+from wayslate import mcp_http, mcp_install, mcp_policy, mcp_server, mcp_tools  # noqa: E402
 
 
 class McpServerUnitTests(unittest.TestCase):
@@ -60,6 +60,22 @@ class McpServerUnitTests(unittest.TestCase):
         catalog = "wayslate://modules/skills-learning/catalog/README.md"
         self.assertIn(catalog, uris)
         self.assertIn("wayslate/linux-ops-safety", mcp_server.read_resource(catalog)["contents"][0]["text"])
+
+    def test_one_module_still_offers_every_public_name(self) -> None:
+        for module, names in ((mcp_tools, ("TOOLS", "INSTRUCTIONS", "call_tool", "available_tools", "list_resources", "read_resource",
+                                           "list_rules", "server_instructions")),
+                              (mcp_policy, ("ServerPolicy", "set_policy", "policy")),
+                              (mcp_install, ("MCP_CLIENTS", "install_mcp_client", "default_launcher")),
+                              (mcp_http, ("HTTP_TIMEOUT",))):
+            for name in names:
+                self.assertIs(getattr(mcp_server, name), getattr(module, name), name)
+
+    def test_schemas_name_what_a_question_and_its_check_can_be_limited_to(self) -> None:
+        schemas = {tool["name"]: tool["inputSchema"] for tool in mcp_server.TOOLS}
+        self.assertEqual(set(schemas["wayslate_ask"]["properties"]), {"question", "budget", "shared", "project", "workspace", "since", "include_journal"})
+        self.assertEqual(schemas["wayslate_ask"]["required"], ["question"])
+        self.assertEqual(set(schemas["wayslate_ask_check"]["properties"]),
+                         {"draft_text", "draft_path", "shared", "pack_id", "project", "workspace"})
 
     def test_skills_slice_replay_and_traversal_rejection(self) -> None:
         listed = mcp_server.call_tool("wayslate_skills_list", {"include_catalog": True})

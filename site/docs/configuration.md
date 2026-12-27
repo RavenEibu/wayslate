@@ -20,6 +20,7 @@ HTML page: `configuration.html`
 | `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
 | `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
 | `config/model.toml` | `$WAYSLATE_HOME` | Optional. Your model's window, for every workspace that does not declare its own. See [below](configuration.md#4-model-controls-and-commit_format). |
+| `config/journal.toml` | `$WAYSLATE_HOME` | Optional. `keep_days = 30` keeps the notes of the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) for that many days, from 1 to 90. The default is 14, also after a mistake in this file, which `doctor --home` names. |
 | `rules/user.md` | `$WAYSLATE_HOME` | Your personal rules for every project. Upgrades never change it. |
 | `rules/controls.toml` | `$WAYSLATE_HOME` | Optional. Your personal [controls](configuration.md#4-model-controls-and-commit_format): terms to refuse and repositories to protect. No project can loosen them. |
 | `rules/cards.toml` | Project root or `$WAYSLATE_HOME` | Optional. Short rules shown when a request names their topic. Start from [the template](examples.md). |
@@ -29,6 +30,14 @@ HTML page: `configuration.html`
 | `projects.toml` | Current directory or `$WAYSLATE_HOME/config/` | Git repositories for `wayslate fleet`. An explicit `--registry` takes precedence. |
 | `config/hosts.toml` | `$WAYSLATE_HOME` | Optional user-defined local host probes and peer definitions for `wayslate where`. |
 | `.git/wayslate-team.toml` | Git clone-local | Cooperative team hooks, contributor branch prefix, and single-checkout guard state. |
+
+### When you moved your Wayslate home
+
+`$WAYSLATE_HOME` is `~/.wayslate` unless you set the variable. An AI client does not always pass it on, so each part finds your home in its own way:
+
+- **Hooks:** `wayslate hooks install` and `wayslate connect` write `--home PATH` into each one. You need no variable. Install them again after another move.
+- **MCP server:** it reads the variable. Set it where the client starts.
+- **Check:** `wayslate doctor . --home` reports `HOOKS_OTHER_HOME` when hooks name another folder, or one that is gone.
 
 ## 1. `CONTEXT.toml` (project routing)
 
@@ -60,6 +69,8 @@ repository = "atlas"
 path = "../atlas"
 role = "code_repository"
 ```
+
+For an [Obsidian vault](storage-local.md#search-an-obsidian-vault), the role is `obsidian_vault`, and `start` also registers the vault as a place to search.
 
 The code repository itself gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` find the companion from the code repository, its subfolders, and its linked worktrees. The [hooks](client-hooks.md) use its rules, cards and controls there too. If an AI client only opens the code folder, add `--link-code-pointer`. It writes a local `AGENTS.md` that Git ignores and that points to the companion.
 

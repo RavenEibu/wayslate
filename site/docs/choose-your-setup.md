@@ -29,7 +29,7 @@ You paste a prompt, the assistant reads three public files and then creates five
 
 - **Start here:** [Get started in a chat](start-with-ai.md).
 - **The chat cannot open links, or its window is small?** Use the [Lite Web prompt](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt), one short text with the same nine rules.
-- **You use a cloud AI from a terminal or an editor?** Then you can have the commands too. Take the Full size and [connect your client](client-hooks.md).
+- **You use a cloud AI from a terminal or an editor?** Then you can have the commands too. Take the Full size and [connect every client in one step](quickstart.md#3-connect-your-ai-clients-in-one-step) with `wayslate connect`.
 
 ## A cloud agent with your repository
 
@@ -97,7 +97,9 @@ Your files are on one computer, and you want to ask them from a laptop, or from 
 | **Plain LAN** | On `127.0.0.1`, behind an HTTPS proxy or an SSH tunnel | Only what you add |
 
 - **Start here:** [Reach your files from other devices](mcp-integration.md#reach-your-files-from-other-devices). Always set a token (`--token-env`) and the name of the server (`--allow-host`), and add `--shared-only` for an agent that should not read your private notes.
-- **Your notes are in Obsidian?** [Register the vault](storage-local.md#search-an-obsidian-vault) first.
+- **On each other device,** `wayslate connect --all --url URL --token-env VAR` writes the address into every AI app there. The token stays in your variable. [What each client gets](mcp-integration.md#what-each-client-gets).
+- **Several devices can ask at the same time.** [How answers stay apart](mcp-integration.md#several-clients-at-once). For a small model, start the server with `--profile lite`.
+- **Your notes are in Obsidian?** Run [`wayslate start` on the vault](storage-local.md#search-an-obsidian-vault) first.
 - **You want to edit on both devices?** The server answers questions and takes lessons. To change files, sync the folder or use [Git](storage-git.md).
 
 ## What about an automatic memory server?

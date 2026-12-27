@@ -13,6 +13,7 @@
             <tr><td><code>config/humans.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Who works here: login, display name, aliases and language (<code>auto</code> or BCP 47 tag). Names can use any script.</td></tr>
             <tr><td><code>config/providers.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out.</td></tr>
             <tr><td><code>config/model.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your model's window, for every workspace that does not declare its own. See <a href="#configuration/model-controls-and-commit-format">below</a>.</td></tr>
+            <tr><td><code>config/journal.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. <code>keep_days = 30</code> keeps the notes of the <a href="#client-hooks/work-journal">work journal</a> for that many days, from 1 to 90. The default is 14, also after a mistake in this file, which <code>doctor --home</code> names.</td></tr>
             <tr><td><code>rules/user.md</code></td><td><code>$WAYSLATE_HOME</code></td><td>Your personal rules for every project. Upgrades never change it.</td></tr>
             <tr><td><code>rules/controls.toml</code></td><td><code>$WAYSLATE_HOME</code></td><td>Optional. Your personal <a href="#configuration/model-controls-and-commit-format">controls</a>: terms to refuse and repositories to protect. No project can loosen them.</td></tr>
             <tr><td><code>rules/cards.toml</code></td><td>Project root or <code>$WAYSLATE_HOME</code></td><td>Optional. Short rules shown when a request names their topic. Start from <a href="#examples">the template</a>.</td></tr>
@@ -25,6 +26,14 @@
           </tbody>
         </table>
       </div>
+
+      <h3 data-slug="when-you-moved-your-home">When you moved your Wayslate home</h3>
+      <p><code>$WAYSLATE_HOME</code> is <code>~/.wayslate</code> unless you set the variable. An AI client does not always pass it on, so each part finds your home in its own way:</p>
+      <ul>
+        <li><strong>Hooks:</strong> <code>wayslate hooks install</code> and <code>wayslate connect</code> write <code>--home PATH</code> into each one. You need no variable. Install them again after another move.</li>
+        <li><strong>MCP server:</strong> it reads the variable. Set it where the client starts.</li>
+        <li><strong>Check:</strong> <code>wayslate doctor . --home</code> reports <code>HOOKS_OTHER_HOME</code> when hooks name another folder, or one that is gone.</li>
+      </ul>
 
       <h2 data-slug="1-context-toml-project-routing">1. <code>CONTEXT.toml</code> (project routing)</h2>
       <div class="code-block">
@@ -54,6 +63,7 @@ repository = "atlas"
 path = "../atlas"
 role = "code_repository"</code></pre>
       </div>
+      <p>For an <a href="#storage-local/search-an-obsidian-vault">Obsidian vault</a>, the role is <code>obsidian_vault</code>, and <code>start</code> also registers the vault as a place to search.</p>
       <p>The code repository itself gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> find the companion from the code repository, its subfolders, and its linked worktrees. The <a href="#client-hooks">hooks</a> use its rules, cards and controls there too. If an AI client only opens the code folder, add <code>--link-code-pointer</code>. It writes a local <code>AGENTS.md</code> that Git ignores and that points to the companion.</p>
 
       <h2>2. <code>providers.toml</code> (AI client skill mounts)</h2>

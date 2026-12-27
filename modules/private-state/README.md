@@ -16,45 +16,12 @@ Optional adapter for each user's private state. **Not required by the core kit.*
 | `seat-context.schema.json` | JSON Schema (Draft 2020-12) for a user's private `SeatContext` snapshot. Only in the repository, not in the packages |
 | `reconcile.py` | Optional adapter (F-021): optimistic multi-writer reconciliation (`STALE_BASE` -> disjoint reconcile or explicit conflict) |
 | `acl_gateway.py` | Optional adapter (F-022): provider-neutral `Identity/ACL/Gateway` interface and reference implementation |
-| `seat_state.py` | Legacy: writes the log below. It needs the older layout (`framework/deployment.json` and version 1 schemas), which no command creates, and the `jsonschema` package |
-| `local_state.py` | Legacy: lists the Git state of nearby repositories. Only in the repository, not in the packages |
-
-> `seat_state.py` and `local_state.py` are removed in `0.27.0`. No command uses them, and they stay in every `0.26.x`.
 
 > Note: `reconcile.py` and `acl_gateway.py` are **optional adapters** and are **NOT required** for default `INDIVIDUAL_WORK` or `GIT_REVIEWED_TEAM` mode. In Wayslate, only `wayslate replay` runs them.
 
-## Append-only WAL receipts (`seat/wal/`)
+## A log from an older version (`seat/wal/`)
 
-`seat_state.py` writes this log, so it needs the older layout too. Every material private seat state transition leaves one immutable receipt under `seat/wal/`, inside the user's private state store and next to the current snapshot (`seat/`). Never place it in a shared project repository.
-
-Write order:
-
-```text
-validate delta -> append receipt -> fsync -> atomically replace the snapshot
-```
-
-Each receipt is one JSON file named `<new_state_version, zero-padded to 20 digits>-<first 16 hex of SHA-256(event_id)>.json`:
-
-| Field | Meaning |
-|---|---|
-| `record_version` | `1` |
-| `event_id` | Identifier of the originating `DurableDelta` |
-| `base_state_version` | `state_version` the delta was applied to |
-| `new_state_version` | `base_state_version + 1` |
-| `before_hash`, `after_hash` | `sha256:` digest of the canonical JSON snapshot before and after |
-| `delta` | The applied `DurableDelta` |
-
-Canonical JSON here means UTF-8, sorted keys, no insignificant whitespace, non-ASCII characters unescaped.
-
-Rules:
-
-- Receipts are never edited, renamed, or deleted by a writer. Corrections are new transitions.
-- Create with exclusive-create semantics. An existing file with different content is a collision and fails closed.
-- A `NOOP` writes no receipt and leaves the snapshot unchanged.
-- Recovery replays receipts newer than the snapshot in version order, verifying both hashes; a version gap, duplicate version, or hash mismatch stops recovery.
-- A receipt proves what was written and in what order. It does not prove that the content is true or authorized.
-
-> Compatibility: a snapshot under `seat/` uses `seat/wal/` for a new log. A populated `events/` beside the snapshot remains the active log. Snapshots in the legacy layout default to `events/` unless a sibling `wal/` was explicitly created. If both directories contain records, the reducer stops before replay or append.
+Until `0.26.0`, `seat_state.py` kept a log of private state transitions under `seat/wal/`, or `events/` in the older layout. It left the kit in `0.27.0`, because no command used it. Wayslate never touches such a log. If you still have one, the script from the tag `v0.26.0` reads it. Each record is one JSON file with a `DurableDelta` ([`contracts/durable-delta.schema.json`](../../contracts/durable-delta.schema.json)) and the digests of the state before and after.
 
 ## Personal methods
 

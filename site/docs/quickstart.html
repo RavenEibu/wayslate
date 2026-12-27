@@ -68,6 +68,7 @@
           <li><a href="#sec-prerequisites" data-toc="sec-prerequisites">Prerequisites</a></li>
           <li><a href="#sec-1-install-the-cli" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
           <li><a href="#sec-2-run-the-guided-wizard" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
+          <li><a href="#sec-connect-your-ai-clients" data-toc="sec-connect-your-ai-clients">3. Connect your AI clients in one step</a></li>
           <li><a href="#sec-already-have-a-chat-workspace" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
           <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
           <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
@@ -79,7 +80,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -146,7 +147,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -230,6 +231,24 @@
       <p>You are done when you see <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>AI_BOOTSTRAP.md</code>. Open that folder in the AI client you prefer and ask, &ldquo;Where did we leave off?&rdquo;</p>
       <p>Solo projects are <strong>private</strong> to your computer login, so <code><span class="nw">--shared</span></code> exports leave them out. <code><span class="nw">--mode</span> team</code> registers the project as <strong>shared</strong>. Review its contents before you export anything.</p>
 
+      <h2 id="sec-connect-your-ai-clients" data-slug="connect-your-ai-clients">3. Connect your AI clients in one step <a class="anchor" href="#sec-connect-your-ai-clients" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p><code>start</code> linked your skills and offered to copy your rules. <code>wayslate connect</code> adds the <a href="mcp-integration.html">MCP server</a> and the <a href="client-hooks.html">hooks</a>, for every AI app that it finds on this computer. Run it in your own terminal.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Preview, connect, look again</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Preview, connect, look again">Copy</button></div><pre tabindex="0" role="group" aria-label="Preview, connect, look again" data-scroller><code><span class="note"># Shows every file that would change and writes nothing</span>
+wayslate connect <span class="nw">--all</span> <span class="nw">--dry-run</span>
+
+<span class="note"># The same table, one question, then every step</span>
+wayslate connect <span class="nw">--all</span>
+
+wayslate connect <span class="nw">--status</span></code></pre>
+      </div>
+      <ul>
+        <li><strong>One app only?</strong> <code><span class="nw">--client</span> codex</code> instead of <code><span class="nw">--all</span></code>. <code><span class="nw">--no-hooks</span></code>, <code><span class="nw">--no-mcp</span></code> and <code><span class="nw">--no-rules</span></code> leave a step out.</li>
+        <li><strong>What you chose before stays,</strong> such as the tool guard or a server with <code><span class="nw">--read-only</span></code>. A second run changes only what is missing.</li>
+        <li><strong>Nothing installed?</strong> Add <code><span class="nw">--portable</span> PATH</code> with the path of your <code>wayslate.pyz</code>.</li>
+        <li><strong>Undo:</strong> <code>wayslate connect <span class="nw">--all</span> <span class="nw">--disconnect</span></code>.</li>
+      </ul>
+      <p>Restart your AI apps afterwards. Codex asks you to <a href="client-hooks.html#sec-codex-approve-the-hooks">approve the hooks</a> itself.</p>
+
       <h2 id="sec-already-have-a-chat-workspace">Already have a chat workspace? <a class="anchor" href="#sec-already-have-a-chat-workspace" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Run <code>wayslate start</code> on the same folder. It adopts your files:</p>
       <ul>
@@ -251,7 +270,7 @@
       <p>Run <code>wayslate start ~/my-notes <span class="nw">--profile</span> full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="examples.html">Lite example</a>.</p>
 
       <h2 id="sec-code-projects-keep-a-clean-history">Code projects keep a clean history <a class="anchor" href="#sec-code-projects-keep-a-clean-history" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
+      <p>An Obsidian vault gets the same treatment: <code>wayslate start ~/Notes</code> knows it by its <code>.obsidian</code> folder and <a href="storage-local.html#sec-search-an-obsidian-vault">writes nothing into it</a>. For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
       <ul>
         <li><code><span class="nw">--link-code-pointer</span></code> adds a local <code>AGENTS.md</code> that points to the context folder. Git ignores it.</li>
         <li><code><span class="nw">--layout</span> inline</code> keeps everything in one folder. <code><span class="nw">--context-repo</span> PATH</code> chooses another location.</li>
@@ -262,16 +281,18 @@
       <p><code><span class="nw">--yes</span></code> accepts every default, including the copy of your rules into installed clients. Add <code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> if a script should not touch them.</p>
 
       <h2 id="sec-the-four-daily-commands" data-slug="the-four-daily-commands">Starter commands for day-to-day work <a class="anchor" href="#sec-the-four-daily-commands" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="cli-reference.html">39 CLI commands</a>):</p>
+      <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="cli-reference.html">41 CLI commands</a>):</p>
       <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Commands for everyday work</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it does</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate help</code></th><td role="cell">Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate start [DIR]</code></th><td role="cell">Set up a project or adopt an existing folder.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate connect <span class="nw">--all</span></code></th><td role="cell">Connect your AI clients: skills, rules, the MCP server and hooks. It shows every file and asks once.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate ask "question"</code></th><td role="cell">Find the passages that answer a question, with citations you can check. It reads your latest edits first.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate rules list</code></th><td role="cell">Show the project, personal and core rules in force, and which skills start on their own.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate rules add "RULE" <span class="nw">--global</span></code></th><td role="cell">Save a rule for every project after you confirm it. Use <code><span class="nw">--workspace</span> DIR</code> for one project.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate learn SLUG <span class="nw">-m</span> "NOTE"</code></th><td role="cell">Keep a lesson for later review. It does not change any rule.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate reflect</code></th><td role="cell">Gather the lessons that wait, by topic, to <a href="learning.html#sec-several-lessons-one-proposal">draft one proposal</a>. It only reads.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate check [DIR]</code></th><td role="cell">Check that the workspace is healthy. It changes nothing.</td></tr>
           </tbody>
         </table></div>
@@ -289,6 +310,7 @@
           <li><a href="#sec-prerequisites" data-toc="sec-prerequisites">Prerequisites</a></li>
           <li><a href="#sec-1-install-the-cli" data-toc="sec-1-install-the-cli">1. Install the CLI</a></li>
           <li><a href="#sec-2-run-the-guided-wizard" data-toc="sec-2-run-the-guided-wizard">2. Run the guided wizard</a></li>
+          <li><a href="#sec-connect-your-ai-clients" data-toc="sec-connect-your-ai-clients">3. Connect your AI clients in one step</a></li>
           <li><a href="#sec-already-have-a-chat-workspace" data-toc="sec-already-have-a-chat-workspace">Already have a chat workspace?</a></li>
           <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
           <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>

@@ -41,7 +41,7 @@ Existing files are kept, so it is safe to run again.
   context.md        where you left off (a CONTEXT.md you already have is used instead)
   CONTEXT.toml      where things are
 
-A code project gets a separate folder named <project>-context, so your repository stays clean.
+A code project or an Obsidian vault gets a separate folder named <project>-context, so your own folder stays clean.
 
 Useful options
   --profile lite    only the four files above. See: wayslate help lite
@@ -131,6 +131,7 @@ MCP lets an AI app search your files, read your skills and check a workspace by 
   wayslate mcp --install CLIENT --dry-run     preview the change
   wayslate mcp --install CLIENT               write it
   wayslate mcp --uninstall CLIENT             undo it
+  wayslate connect --all --dry-run            preview it for every AI app here, with skills, rules and hooks
 
 `wayslate mcp --help` lists the client names. Restart the app after installing.
 

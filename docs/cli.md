@@ -47,12 +47,12 @@ upgrade.
 
 <a id="command-overview-37-commands"></a>
 
-## Command overview (39 commands)
+## Command overview (41 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (20)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
+| **Setup, safeguards & team (22)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `reflect`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -66,8 +66,10 @@ upgrade.
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
 | Apply a reviewed patch without touching client folders | `wayslate apply PATCH --no-sync` |
+| Connect my AI clients: skills, rules, MCP server and hooks | `wayslate connect --all --dry-run`, then without `--dry-run`. [What it does](#connect-your-ai-clients-wayslate-connect) |
 | Copy my rules into installed clients | `wayslate start` offers it. Later: `wayslate sync --rules --dry-run`, then without `--dry-run` |
 | See or change what runs on its own | `wayslate rules list`, then [edit `config/autonomy.toml`](#choose-what-runs-on-its-own) |
+| Turn pending lessons into a proposal | `wayslate reflect`, then [`wayslate reflect --make-patch`](#from-lessons-to-a-proposal-wayslate-reflect) |
 | Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
 | Ask only about files that changed lately | `wayslate ask "QUESTION" --since 7d` |
@@ -80,9 +82,31 @@ upgrade.
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
 
+## Connect your AI clients (`wayslate connect`)
+
+```sh
+wayslate connect --all --dry-run     # every file that would change. Nothing is written
+wayslate connect --all               # the same table, one question, then every step
+wayslate connect --status            # what is connected now
+wayslate connect --all --disconnect  # takes it all out again
+```
+
+It runs the steps of `sync`, `sync --rules`, `mcp --install` and `hooks install` for the clients on this computer, and of
+`journal on` with `--journal`. `--client NAME` limits it to one client, by any of its names, and can be repeated.
+`--no-hooks`, `--no-mcp` and `--no-rules` leave a step out. A client that `config/providers.toml` turns off gets nothing. A script
+needs `--yes` with `--all` or `--client NAME`, after a person saw the preview.
+
+- **Again and again.** A second run changes only what is missing. An entry of the server that works stays as it is, also one
+  with `--read-only` or one that calls another computer. The tool guard and its folders stay in the hooks.
+- **A server elsewhere.** `--url https://NAME/mcp --token-env VAR` connects the clients to it, and works without a Wayslate home
+  on this computer. The file gets the name of the variable, never the token. An address with a token in it is refused.
+- **Nothing installed.** `--portable PATH` starts the hooks and the server from that `wayslate.pyz`.
+- **In an agent session,** the hooks are left out and reported, because only you connect or disconnect them. Everything else goes on.
+- **One file with a mistake** is named and stops no other. The command then ends with 1.
+
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
+Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_journal`, `wayslate_reflect`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -92,15 +116,21 @@ wayslate mcp
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
 
+`wayslate mcp --install CLIENT` writes the entry into the file of one client, and `--install all` into every client on this machine. [`wayslate connect`](#connect-your-ai-clients-wayslate-connect) does it together with skills, rules and hooks. To connect a client to a server that already runs somewhere else, use `wayslate mcp --install CLIENT --url https://NAME/mcp --token-env WAYSLATE_MCP_TOKEN`. It writes the name of the variable and never the token. A client that cannot do that is refused, or skipped with `all`.
+
+Several clients can ask one HTTP server at the same time. Each question ranks its own copy of the index in memory, so searching holds no lock and SQLite needs no write-ahead log. After an edit, one request refreshes the index. The others wait up to 5 seconds and then answer from the last version, marked `STALE`. Every answer has its own Pack-ID, and `wayslate_ask_check` takes it as `pack_id`. `project` or `workspace` limits `wayslate_ask` to one project, `since` to recent files, and `include_journal` adds work notes that no check accepts as evidence.
+
+**If you moved your Wayslate home,** the client has to start the server with the same `WAYSLATE_HOME`. An entry has no option for it, unlike the hooks, so a server without the variable reads `~/.wayslate`.
+
 To use it from your other devices, keep that address and put an encrypted private network in front of it. [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) has the steps.
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides. The entry goes to the folder that the client itself uses, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. Before `0.26.0`, the entry for OpenCode always went to `~/.config/opencode`. If one is still there, the install says so and prints the command that removes it.
 
-`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+`--read-only` refuses every write, including lessons, notes in the journal, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it. For a model with a small window, `--profile lite` offers only `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_rules_list` and `wayslate_learn`.
 
 Three more flags go with `--http`:
 
-- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Write each name in full and repeat the flag for another one. It takes no wildcards.
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Repeat the flag for another one. `--allow-host "*.ts.net"` accepts every name below that domain, which needs two labels or more. When the server refuses a name, it says so on its own standard error, with the flag to add.
 - `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
 - `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
@@ -150,7 +180,7 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
 
 ### Lite profile
 
@@ -173,6 +203,12 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 - The CLI reads Markdown files on disk. Export Google Docs or Notion pages to Markdown first.
 
 ### Companion workspaces for code repositories
+
+An Obsidian vault (a folder with `.obsidian/`) gets a companion as well, also when it holds scripts. `start` writes nothing into
+the vault, names it in the companion's `[[sources]]` with `role = "obsidian_vault"`, and registers it as a knowledge root, so
+`ask` finds your notes from both folders. `--layout inline` puts the files into the vault instead. For a folder inside a vault,
+`start` takes the whole vault, unless the folder is a project or a repository of its own, or you name it together with `--layout`
+or `--context-repo`.
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
@@ -275,7 +311,7 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 | Path | Use it when | Commands |
 |---|---|---|
 | **Direct** | One short rule you already agree with | `rules add` |
-| **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `review`, then a patch and `apply` |
+| **Reviewed** | A lesson that needs thought, several lines, or a skill change | `learn`, then `reflect`, `reflect --make-patch` and `apply`. In a team, `review` before `apply` |
 
 `sync --rules` also copies the core rules, the automatic triggers and your personal rules into the global file of each installed client. `wayslate start` offers the same copy.
 
@@ -283,7 +319,7 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 - `wayslate review list [--inbox]` lists nominated candidates (default JSON array); pass `--inbox` to view both nominated candidates and pending un-nominated lessons in `learning/inbox/` (`{"candidates": [...], "pending": [...]}`). `sha256` is computed from the lesson body each time. `"verified": false` means the body no longer matches the digest recorded at capture.
 - `wayslate review decide ID DECISION --reason REASON [--patch PATCH] [--yes]` records a decision after it shows it and asks. Without a terminal it stops unless `--yes` is present. A script or agent passes `--yes` only after a person agreed to that exact decision. The record goes to standard output as JSON and the question to standard error, so the output is safe to parse.
 - `wayslate apply PATCH` requires explicit confirmation. Non-interactive callers must provide `--yes`. Bind an approval with `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason REASON` and verify it with `wayslate apply PATCH --candidate ID`. The patch digest must match the latest decision. The command accepts a path or a filename under `learning/proposals/`. It checks the patch against the home worktree and index, commits only the patch's own paths, and refreshes provider links and any rule copies you opted into (`--no-sync` skips both). It moves proposals from the home into `learning/applied/` in the same commit. Start with a clean index and clean tracked files. If the commit fails, the files, the proposal and its lessons return to where they were. A sync warning means the commit succeeded and links still need attention.
-  - Link the lessons behind a patch with a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
+  - `wayslate reflect --make-patch` links the lessons behind a patch by itself. By hand, use a header line above the diff: `X-Wayslate-Lessons: FILENAME.md:SHA256, OTHER.md:SHA256`. Use the `sha256` from `review list --inbox` or the digest of the whole file. `--candidate` links its nominated lesson too. Linked lessons move from `learning/inbox/` to `learning/applied/` in the same commit. A lesson that is missing or changed since then stops the command before anything is applied. Patches without linked lessons, such as skill proposals, work as before.
 - `wayslate sync [--only PROVIDER] [--dry-run]` links active directories that contain `SKILL.md`. It covers installed and configured clients, creates their skill directories when needed, and prunes only dangling links whose resolved targets are direct children of this home's `skills/`. When symlinks are unavailable, sync can create managed copies. Conflicting destinations are preserved. Preview disconnection with `wayslate sync --only codex --unsync --dry-run`.
 - `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies the core rules, the automatic triggers and your approved `rules/user.md` into each client's global rules file. Clients load that file in any folder and after they compact a long chat. Without `--rules`, sync never adds a block to those files.
   - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. The rules inside are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules and triggers always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows, such as `Showing 12 of 30 user rules (newest kept)`.
@@ -301,6 +337,32 @@ wayslate sync --only codex --dry-run
 wayslate rules add "Cite the source of every figure" --global
 wayslate sync --rules --dry-run
 ```
+
+### From lessons to a proposal (`wayslate reflect`)
+
+`wayslate reflect` prints what a person or a model needs to turn lessons into a proposal, in at most `--budget` bytes (8192 by
+default): the pending lessons by topic, each with its file and digest, and then recent journal notes and handoffs of this
+project, model routing, skill use and the first words of the rules that exist. `--since` (30 days by default) limits the recent
+work and never the lessons, and `--json` prints it as data. It only reads and asks no model. A text that could hold a secret or
+one of your `deny_terms` is left out and counted, and so is a file that cannot be read. What had no room is counted too.
+
+To build the proposal, copy the files that you want to change from your Wayslate home into an empty folder, at the same paths,
+and edit the copies:
+
+```sh
+wayslate reflect --make-patch --lessons LESSON.md,OTHER.md --from-dir ~/draft --output index-rule.patch
+wayslate apply index-rule.patch
+```
+
+- **It changes no rule and no skill.** It saves one new file in `learning/proposals/` and prints the command with which you review
+  and apply it. In a team, those are `review nominate`, `review decide` and `apply --candidate`.
+- **The lessons are linked with their digests,** so `apply` archives exactly those. Each one has to be in `learning/inbox/`.
+- **What the folder does not have stays as it is.** In a clone of your home, a file that you deleted is deleted by the patch.
+  Without a clone, a draft that would delete something is refused, such as one with a file named `skills`.
+- **It refuses** a possible secret (exit 3), a file that is no text, a link, a name that is taken, a change to lessons,
+  proposals or decisions, and a patch that does not apply.
+
+An MCP client has the packet as `wayslate_reflect`. Building the patch stays in the terminal.
 
 ## Manage skills
 
@@ -343,7 +405,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. `--since 7d` limits it to files that changed lately, and always keeps your standing rules. `wayslate index` has five actions, and you rarely need them: `update` after you change your source roots, `build` to read every file again, `rebuild` to do that and replace an index file that is damaged, `embed` to prepare the [optional semantic ranking](knowledge.md#optional-semantic-ranking) for every passage, and `stats` to count what is indexed. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, links between notes, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. `--since 7d` limits it to files that changed lately, and always keeps your standing rules. `wayslate index` has five actions, and you rarely need them: `update` after you change your source roots, `build` to read every file again, `rebuild` to do that and replace an index file that is damaged, `embed` to prepare the [optional semantic ranking](knowledge.md#optional-semantic-ranking) for every passage, and `stats` to count what is indexed. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. Or use the `Pack-ID` that every answer shows, with `--pack-id ID`: the last 32 are kept. `--project NAME` limits a question or a check to one knowledge root, with its sources and your home. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, links between notes, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -383,6 +445,9 @@ wayslate doctor .
 wayslate doctor . --home
 wayslate doctor . --home-dir ~/custom-wayslate --json
 ```
+
+`--home` also names a mistake in `config/journal.toml`, and hooks that read another Wayslate home than this one or a home that is
+gone (`HOOKS_OTHER_HOME`), for example after you moved yours. Run `wayslate hooks install` again then.
 
 **Does the first read fit your model?** Declare the window once, in tokens, in the workspace's `CONTEXT.toml` or in
 `config/model.toml` of your Wayslate home, and `doctor` says whether the files an assistant reads on entry take at most
@@ -426,7 +491,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.26.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.27.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
@@ -585,7 +650,10 @@ wayslate journal off           # asks, stops and deletes the notes
   `deny_terms`, all of it is left out. `journal on --no-text` keeps no text at all.
 - **Where.** In `.wayslate-state/journal/` of your Wayslate home, readable only by your account. Wayslate sends them
   nowhere. An AI that runs as you can read them, also one that belongs to a cloud service. The notes of a session go 14
-  days after its last turn, the next time something uses the journal.
+  days after its last turn, the next time something uses the journal. `keep_days = 30` in `config/journal.toml` of your home
+  changes that, from 1 to 90 days. With a mistake in that file, 14 days count, and `doctor --home` names it.
+- **In an answer.** `wayslate ask "QUESTION" --include-journal` adds up to 5 matching notes of this project below the evidence.
+  Each one is checked again for secrets and your terms. `ask --check` accepts none of them, and `--shared` refuses the flag.
 - **After a cut.** With the `reload-start` hook, the next session in that workspace is told that a turn has no end. Read
   `CONTEXT.md` first, then the note, then check `git status` and the files, and redo only what is missing. The turn can
   also belong to a session that is still working, so the assistant asks before it continues that work.
@@ -612,11 +680,13 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
   confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
   there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
-  as you wrote it. If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks
-  read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install says so when your home is not
-  that folder. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  as you wrote it. If you moved your Wayslate home, the install writes `--home PATH` into each hook, so it does not matter
+  whether your client passes `WAYSLATE_HOME` on. Wayslate `0.25` and older refuse every prompt at that option, so upgrade each
+  copy that shares the file first. `--client all` stands for every client on this computer that runs hooks.
+  `hooks remove`, or `hooks uninstall`, deletes only Wayslate's entries, `hooks status` reports
   *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated*, *unreadable* or *connected* and whether the launcher is
-  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it. Both also say when hooks name
+  another home than the one in use, for example after you moved it again.
   *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
   and every text for the model in Gemini CLI. Run `hooks install` again with the same options, and approve the hook in Codex.
   A copied kit or archive alone does not connect a client. `doctor DIR --home` reports the running distribution
@@ -637,8 +707,7 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   also write the [work journal](#work-journal) once you turn it on. Each hook reads the client's event from standard input. The
   two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
   `wayslate hooks run HOOK --home PATH` uses the home that you name, whatever `WAYSLATE_HOME` says. When that folder is gone, the
-  guard refuses and the other hooks print a warning. `hooks install` does not write this option yet, because an older Wayslate
-  that shares the client's file would refuse every prompt. It will from `0.27.0` on, for a home that you moved.
+  guard refuses and the other hooks print a warning.
   Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude`, or `claude-code` (`~/.claude/settings.json`, or the one in
   `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
   (`~/.gemini/settings.json`, or the one below `$GEMINI_CLI_HOME`). All three ran inside the real programs on Linux, in their modes without a screen and with a

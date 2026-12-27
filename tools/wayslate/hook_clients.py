@@ -1,6 +1,6 @@
 """The one table of AI clients: their names, folders, rules and skills, MCP entry, stop answer, and hooks.
 
-`hooks`, `sync`, `start`, `mcp --install`, `goal` and `init --adapters` all read it, so one client has one set of folders
+`hooks`, `sync`, `start`, `connect`, `mcp --install`, `goal` and `init --adapters` all read it, so one client has one set of folders
 wherever it is named. Data and small path functions only, and nothing imported from Wayslate, so that every module can read
 it. A new client is a new row; hooks.py and the guard never name one.
 
@@ -23,6 +23,7 @@ import sys
 ALIASES = {"claude-code": "claude", "gemini": "gemini-cli", "agy": "antigravity"}
 # In `sync` and `config/providers.toml`, "gemini" stays both clients that share ~/.gemini: older releases had one profile.
 LEGACY_ALIASES = {"gemini": ("gemini-cli", "antigravity")}
+EVERY_CLIENT = "all"  # what `--client` and `--install` take for all of them
 
 
 def canonical(name):
@@ -146,25 +147,42 @@ def _claude_server_file():
 
 
 _VSCODE_SERVER = {"path": lambda: Path.cwd() / ".vscode" / "mcp.json", "key": "servers", "comments": True,
-                  "entry": lambda command, args: {"type": "stdio", "command": command, "args": args}}
+                  "entry": lambda command, args: {"type": "stdio", "command": command, "args": args},
+                  "remote": {"address": "url", "fixed": {"type": "http"}, "variable": "${env:%s}"}}
 # `key` is the table that holds the servers. `comments` says that the client accepts comments in its JSON. `former` is a file
 # where an older release put the entry and that the client may not read.
+# `remote` is the entry of a server that answers over HTTP on another machine: `address` is the key of its URL, and `fixed` what
+# else the client needs. `variable` is how a header of this client names an environment variable, and `variable_key` a key that
+# takes the bare name. With neither, the client sends a header as it is written, so a token would have to stand in the file.
+# Without `remote`, the file only takes servers that the client starts itself. The forms come from the documentation of each
+# client, read in December 2026.
 MCP = {
     "claude-desktop": {"path": lambda: _desktop_folder("Claude") / "claude_desktop_config.json", "key": "mcpServers"},
-    "claude": {"path": _claude_server_file, "key": "mcpServers"},
-    "codex": {"path": lambda: codex_folder() / "config.toml", "key": "mcp_servers", "format": "toml"},
-    "gemini-cli": {"path": lambda: gemini_folder() / "settings.json", "key": "mcpServers", "comments": True},
-    "antigravity": {"path": lambda: antigravity_folder() / "config" / "mcp_config.json", "key": "mcpServers"},
-    "cursor": {"path": lambda: Path.home() / ".cursor" / "mcp.json", "key": "mcpServers"},
-    "windsurf": {"path": lambda: Path.home() / ".codeium" / "windsurf" / "mcp_config.json", "key": "mcpServers"},
+    "claude": {"path": _claude_server_file, "key": "mcpServers",
+               "remote": {"address": "url", "fixed": {"type": "http"}, "variable": "${%s}"}},
+    "codex": {"path": lambda: codex_folder() / "config.toml", "key": "mcp_servers", "format": "toml",
+              "remote": {"address": "url", "variable_key": "bearer_token_env_var"}},
+    "gemini-cli": {"path": lambda: gemini_folder() / "settings.json", "key": "mcpServers", "comments": True,
+                   "remote": {"address": "httpUrl", "variable": "$%s"}},
+    "antigravity": {"path": lambda: antigravity_folder() / "config" / "mcp_config.json", "key": "mcpServers",
+                    "remote": {"address": "serverUrl"}},
+    "cursor": {"path": lambda: Path.home() / ".cursor" / "mcp.json", "key": "mcpServers",
+               "remote": {"address": "url", "fixed": {"type": "http"}, "variable": "${env:%s}"}},
+    "windsurf": {"path": lambda: Path.home() / ".codeium" / "windsurf" / "mcp_config.json", "key": "mcpServers",
+                 "remote": {"address": "serverUrl", "variable": "${env:%s}"}},
     "vscode": _VSCODE_SERVER,
     "copilot": _VSCODE_SERVER,  # here, Copilot is the one inside VS Code. In `sync`, it is the command-line program
     "opencode": {"path": lambda: opencode_folder() / "opencode.json", "key": "mcp", "comments": True,
                  "former": lambda: Path.home() / ".config" / "opencode" / "opencode.json",  # before 0.26, also with the variable
-                 "entry": lambda command, args: {"type": "local", "command": [command, *args]}},
+                 "entry": lambda command, args: {"type": "local", "command": [command, *args]},
+                 "remote": {"address": "url", "fixed": {"type": "remote"}, "variable": "{env:%s}"}},
     "zed": {"path": lambda: Path.home() / ".config" / "zed" / "settings.json", "key": "context_servers", "comments": True,
-            "entry": lambda command, args: {"command": {"path": command, "args": args}}},
+            "entry": lambda command, args: {"command": {"path": command, "args": args}},
+            "remote": {"address": "url"}},
 }
+# In `mcp`, Copilot is the one inside another client, whose entry it shares. Its folder and everything else here belong to the
+# command-line program, so looking for clients on a machine leaves this entry out.
+SHARED_MCP = {"copilot": "vscode"}
 # `mcp --install` lists and prints this name. Changing it would break scripts, and both names work in every command.
 MCP_NAMES = {"claude": "claude-code"}
 
@@ -178,7 +196,13 @@ def mcp_name(name):
 def mcp_target(name):
     """The row of a client in MCP, with every field filled in."""
     row = MCP[canonical(name)]
-    return {"format": "json", "comments": False, "entry": _plain_entry, "former": lambda: None, **row, "path": row["path"]()}
+    return {"format": "json", "comments": False, "entry": _plain_entry, "remote": None, "former": lambda: None, **row,
+            "path": row["path"]()}
+
+
+def mcp_installed():
+    """The clients of MCP that are on this machine, each entry once."""
+    return [name for name in MCP if name not in SHARED_MCP and INSTALLED[name]()]
 
 
 # ---- The answer with which a stop hook asks the client to go on, and the project files that point it to the bootstrap ----
@@ -240,6 +264,12 @@ CLIENTS = {
         "verified": True,
     },
 }
+
+
+def hooks_installed():
+    """The clients on this machine that run hooks."""
+    return [name for name in CLIENTS if INSTALLED[name]()]
+
 
 # Which environment variables and workspace files belong to which agent. The guard reads these as data.
 MARKERS = {

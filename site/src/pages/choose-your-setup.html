@@ -23,7 +23,7 @@
       <ul>
         <li><strong>Start here:</strong> <a href="#start-with-ai">Get started in a chat</a>.</li>
         <li><strong>The chat cannot open links, or its window is small?</strong> Use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">Lite Web prompt</a>, one short text with the same nine rules.</li>
-        <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="#client-hooks">connect your client</a>.</li>
+        <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="#quickstart/connect-your-ai-clients">connect every client in one step</a> with <code>wayslate connect</code>.</li>
       </ul>
 
       <h2 data-slug="a-cloud-agent-with-your-repository">A cloud agent with your repository</h2>
@@ -92,7 +92,9 @@
       </div>
       <ul>
         <li><strong>Start here:</strong> <a href="#mcp-integration/reach-your-files-from-other-devices">Reach your files from other devices</a>. Always set a token (<code>--token-env</code>) and the name of the server (<code>--allow-host</code>), and add <code>--shared-only</code> for an agent that should not read your private notes.</li>
-        <li><strong>Your notes are in Obsidian?</strong> <a href="#storage-local/search-an-obsidian-vault">Register the vault</a> first.</li>
+        <li><strong>On each other device,</strong> <code>wayslate connect --all --url URL --token-env VAR</code> writes the address into every AI app there. The token stays in your variable. <a href="#mcp-integration/connect-the-other-device">What each client gets</a>.</li>
+        <li><strong>Several devices can ask at the same time.</strong> <a href="#mcp-integration/several-clients-at-once">How answers stay apart</a>. For a small model, start the server with <code>--profile lite</code>.</li>
+        <li><strong>Your notes are in Obsidian?</strong> Run <a href="#storage-local/search-an-obsidian-vault"><code>wayslate start</code> on the vault</a> first.</li>
         <li><strong>You want to edit on both devices?</strong> The server answers questions and takes lessons. To change files, sync the folder or use <a href="#storage-git">Git</a>.</li>
       </ul>
 

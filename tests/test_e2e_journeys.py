@@ -21,10 +21,10 @@ from tests._env import isolated_env
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools/bin/wayslate"
 BEGIN = "<!-- wayslate:rules:begin -->"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 import build_zipapp
-import storage_connector as sc
+import storage_connector_drivers as sc
 from wayslate import index, sync
 from wayslate._version import __version__
 

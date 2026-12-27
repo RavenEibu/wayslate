@@ -70,6 +70,8 @@
           <li><a href="#sec-copy-your-rules-into-each-ai-client-optional" data-toc="sec-copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client</a></li>
           <li><a href="#sec-the-cli-promotion-lifecycle-advanced" data-toc="sec-the-cli-promotion-lifecycle-advanced">The CLI promotion lifecycle (advanced)</a></li>
           <li><a href="#sec-capture-and-review-a-lesson-cli-team-mode" data-toc="sec-capture-and-review-a-lesson-cli-team-mode">Capture and review a lesson (CLI / team mode)</a></li>
+          <li><a href="#sec-several-lessons-one-proposal" data-toc="sec-several-lessons-one-proposal">Several lessons, one proposal (wayslate reflect)</a></li>
+          <li><a href="#sec-notes-are-no-evidence" data-toc="sec-notes-are-no-evidence">Notes of past work are no evidence</a></li>
           <li><a href="#sec-secret-scanning-on-lesson-capture" data-toc="sec-secret-scanning-on-lesson-capture">Secret scanning on lesson capture</a></li>
         </ul>
       </nav>
@@ -77,7 +79,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -144,7 +146,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -192,7 +194,7 @@
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Mode</th><th scope="col" role="columnheader">How learning applies</th><th scope="col" role="columnheader">Who uses it</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><strong>Default (Easy / Solo)</strong></th><td role="cell" data-label="How learning applies">Proactive in natural conversation (<code>SHADOW != HIDDEN</code>). The agent spots a lesson, preference, or repeated task and asks in plain language; saying &ldquo;yes&rdquo; saves it to <code>RULES</code> or <code>SKILLS</code>.</td><td role="cell" data-label="Who uses it">Everyday users, chat-only setups, solo workspaces.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>Advanced / Team (Promotion)</strong></th><td role="cell" data-label="How learning applies"><code>wayslate learn</code> saves a lesson in <code>learning/inbox/</code>. <code>wayslate review</code> records decisions. A patch in <code>learning/proposals/</code> waits for a person, who runs <code>wayslate apply</code> or merges a pull request.</td><td role="cell" data-label="Who uses it">Power users, multi-user teams, shared repositories.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Advanced / Team (Promotion)</strong></th><td role="cell" data-label="How learning applies"><code>wayslate learn</code> saves a lesson in <code>learning/inbox/</code>. <code>wayslate reflect</code> gathers them for a proposal, and <code>wayslate review</code> records decisions. A patch in <code>learning/proposals/</code> waits for a person, who runs <code>wayslate apply</code> or merges a pull request.</td><td role="cell" data-label="Who uses it">Power users, multi-user teams, shared repositories.</td></tr>
           </tbody>
         </table></div>
 
@@ -233,7 +235,8 @@ wayslate sync <span class="nw">--rules</span> <span class="nw">--unsync</span> <
       <h2 id="sec-the-cli-promotion-lifecycle-advanced">The CLI promotion lifecycle (advanced) <a class="anchor" href="#sec-the-cli-promotion-lifecycle-advanced" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Use this path for lessons that need thought, changes with several lines, or new skills. Nothing becomes a rule until a person approves it.</p>
       <div class="code-block"><div class="code-head"><span>From a lesson to a rule</span><button type="button" class="copy-mini" data-copy aria-label="Copy: From a lesson to a rule">Copy</button></div><pre tabindex="0" role="group" aria-label="From a lesson to a rule" data-scroller><code>Work &rarr; wayslate learn &rarr; learning/inbox/
-     &rarr; review / distill &rarr; learning/proposals/*.patch
+     &rarr; wayslate reflect &rarr; edit copies &rarr; wayslate reflect <span class="nw">--make-patch</span> &rarr; learning/proposals/*.patch
+     &rarr; in a team: wayslate review &rarr; a recorded decision
      &rarr; human approval &rarr; wayslate apply &rarr; rules/user.md or skills/
      &rarr; optional &rarr; wayslate sync <span class="nw">--rules</span> &rarr; each client's global rules file
      &rarr; optional promotion &rarr; shared team repo or upstream framework
@@ -249,10 +252,31 @@ wayslate sync <span class="nw">--rules</span> <span class="nw">--unsync</span> <
 wayslate review nominate "$lesson" <span class="nw">--origin</span> HUMAN_NOMINATED <span class="nw">--ownership-level</span> PROJECT <span class="nw">--severity</span> LOW
 wayslate review list</code></pre>
       </div>
-      <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION <span class="nw">--patch</span> PATCH <span class="nw">--reason</span> "Verified against both schedules"</code>, then <code>wayslate apply PATCH <span class="nw">--candidate</span> ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
+      <p>Use the returned <code>candidate_id</code> with <code>wayslate review history ID</code>. Nomination and decisions leave the lesson in place. A maintainer prepares a patch with <a href="learning.html#sec-several-lessons-one-proposal"><code>wayslate reflect <span class="nw">--make-patch</span></code></a>. To bind a promotion decision to its bytes, use <code>wayslate review decide ID APPROVE_FOR_PROMOTION <span class="nw">--patch</span> PATCH <span class="nw">--reason</span> "Verified against both schedules"</code>, then <code>wayslate apply PATCH <span class="nw">--candidate</span> ID</code> after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.</p>
       <p><code>review decide</code> shows the decision and asks in the terminal. A script needs <code><span class="nw">--yes</span></code>, and should pass it only after a person agreed to that exact decision.</p>
       <p><code>apply</code> commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add <code><span class="nw">--no-sync</span></code> to leave client folders alone. Run <code>wayslate sync</code> when you are ready.</p>
       <p>For a worked example of proposing and applying a skill, see <a href="skills-overview.html">skill management</a>.</p>
+
+      <h2 id="sec-several-lessons-one-proposal" data-slug="several-lessons-one-proposal">Several lessons, one proposal (<code>wayslate reflect</code>) <a class="anchor" href="#sec-several-lessons-one-proposal" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Lessons pile up, and one rule often covers several of them. <code>wayslate reflect</code> gathers what you or a model need to write that rule, in at most 8192 bytes: the pending lessons by topic, recent notes and handoffs of this project, which models did which tasks, which skills you use, and the rules that exist. It only reads and asks no model. A text that could be private is left out and counted.</p>
+      <p>The automatic skill <a href="skills-active.html#sec-improve">improve</a> does these steps for you when five lessons wait. By hand, copy the files you want to change from your Wayslate home into an empty folder, at the same paths, edit the copies, and run:</p>
+      <div class="code-block" data-shell><div class="code-head"><span>From the packet to a proposal that you approve</span><button type="button" class="copy-mini" data-copy aria-label="Copy: From the packet to a proposal that you approve">Copy</button></div><pre tabindex="0" role="group" aria-label="From the packet to a proposal that you approve" data-scroller><code><span class="note"># Read the pending lessons, by topic</span>
+wayslate reflect <span class="nw">--since</span> 30d
+
+<span class="note"># Save the edits in ~/draft as a proposal. No rule and no skill changes yet</span>
+wayslate reflect <span class="nw">--make-patch</span> <span class="nw">--lessons</span> LESSON.md,OTHER.md <span class="nw">--from-dir</span> ~/draft <span class="nw">--output</span> cite-sources.patch
+
+<span class="note"># Shows the change and asks</span>
+wayslate apply cite-sources.patch</code></pre>
+      </div>
+      <ul>
+        <li><strong>A draft cannot approve itself.</strong> <code><span class="nw">--make-patch</span></code> writes one new file in <code>learning/proposals/</code> and nothing else. It refuses secrets, links, a name that is taken, and any change to lessons, proposals or decisions.</li>
+        <li><strong>The lessons go along.</strong> They are linked with their digests, and <code>apply</code> archives exactly those.</li>
+        <li><strong>Over MCP,</strong> <code>wayslate_reflect</code> gives the same packet, and <code>wayslate_journal</code> the notes of past work. Building the patch stays in the terminal.</li>
+      </ul>
+
+      <h2 id="sec-notes-are-no-evidence" data-slug="notes-are-no-evidence">Notes of past work are no evidence <a class="anchor" href="#sec-notes-are-no-evidence" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The optional <a href="client-hooks.html#sec-work-journal">work journal</a> keeps a short note of each turn. <code>wayslate ask "QUESTION" <span class="nw">--include-journal</span></code> adds up to 5 matching notes below the evidence, under the line <code>JOURNAL != CONTEXT</code>. They remind you where you were. They prove nothing, so <code>ask <span class="nw">--check</span></code> accepts none as a source, and <code><span class="nw">--shared</span></code> refuses the flag. Notes stay 14 days, or as many as <code>keep_days</code> in <a href="configuration.html"><code>config/journal.toml</code></a> says, from 1 to 90.</p>
 
       <h2 id="sec-secret-scanning-on-lesson-capture">Secret scanning on lesson capture <a class="anchor" href="#sec-secret-scanning-on-lesson-capture" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>wayslate learn</code> checks the text before it writes anything. Suspected tokens, API keys, private keys, card numbers or addresses with a password stop it with exit code <code>3</code> and the line numbers. It uses the same list as <a href="knowledge.html">search</a>, the work journal and <a href="gates.html#sec-before-something-leaves-your-computer">the scan of a commit</a>.</p>
@@ -272,6 +296,8 @@ wayslate review list</code></pre>
           <li><a href="#sec-copy-your-rules-into-each-ai-client-optional" data-toc="sec-copy-your-rules-into-each-ai-client-optional">Copy your rules into each AI client</a></li>
           <li><a href="#sec-the-cli-promotion-lifecycle-advanced" data-toc="sec-the-cli-promotion-lifecycle-advanced">The CLI promotion lifecycle (advanced)</a></li>
           <li><a href="#sec-capture-and-review-a-lesson-cli-team-mode" data-toc="sec-capture-and-review-a-lesson-cli-team-mode">Capture and review a lesson (CLI / team mode)</a></li>
+          <li><a href="#sec-several-lessons-one-proposal" data-toc="sec-several-lessons-one-proposal">Several lessons, one proposal (wayslate reflect)</a></li>
+          <li><a href="#sec-notes-are-no-evidence" data-toc="sec-notes-are-no-evidence">Notes of past work are no evidence</a></li>
           <li><a href="#sec-secret-scanning-on-lesson-capture" data-toc="sec-secret-scanning-on-lesson-capture">Secret scanning on lesson capture</a></li>
         </ul>
       </nav>

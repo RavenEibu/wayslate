@@ -189,10 +189,12 @@ class McpCase(Fixture):
 
 
 class SharedBoundaryTests(McpCase):
-    WITHHELD = {"learn", "review_list", "where", "fleet", "doctor", "check", "team_status", "route", "rule_cards"}
+    WITHHELD = {"learn", "review_list", "where", "fleet", "doctor", "check", "team_status", "route", "rule_cards",
+                "journal", "reflect"}
 
     def test_no_tool_reveals_what_a_shared_root_excludes(self):
-        """The canary sits in names, broken links, routes and branches that the repository tools report."""
+        """The canary sits in names, broken links, routes and branches that the repository tools report, and in the notes, the
+        lessons and the handoffs of the person."""
         repo = self.base / "shared"
         self.write({
             "home/config/knowledge.toml":
@@ -200,12 +202,16 @@ class SharedBoundaryTests(McpCase):
             "shared/a.md": "Public needle.\n",
             "shared/omit-CANARY.md": "[plan](missing-CANARY.md)\nSee CANARY.\n",
             "shared/CONTEXT.toml": '[[projects]]\nid = "canary-CANARY"\nlabel = "needle"\nreadme = "omit-CANARY.md"\n',
+            "home/.wayslate-state/journal/s.jsonl": json.dumps({
+                "t": "2026-12-20T10:00:00Z", "s": "DONE", "at": "main@1", "ws": str(repo), "text": "needle note of CANARY"}) + "\n",
+            "home/learning/inbox/a.md": "A lesson about CANARY.\n", "home/handoffs/shared/a.md": "needle handoff of CANARY\n",
         })
         for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "first"],
                      ["branch", "user/canary-CANARY"]):
             subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
         requests = {
-            "ask": [{"question": "needle CANARY", "budget": 9000}], "ask_check": [{"draft_text": "CANARY? [x]."}],
+            "ask": [{"question": "needle CANARY", "budget": 9000}, {"question": "needle", "include_journal": True},
+                    {"question": "needle", "include_journal": True, "workspace": str(repo)}], "ask_check": [{"draft_text": "CANARY? [x]."}],
             "slice": [{"path": str(repo / "omit-CANARY.md"), "outline": True},
                       {"path": str(repo / "CONTEXT.toml"), "lines": "1:9"}],
             "route": [{"root": str(repo), "query": "needle"}, {"root": str(repo), "check": True}],
@@ -214,11 +220,14 @@ class SharedBoundaryTests(McpCase):
             "skills_list": [{}], "skill_read": [{"name": "plan-change"}], "learn": [{"slug": "a", "note": "b"}],
             "review_list": [{"inbox": True}], "replay": [{}], "where": [{}], "fleet": [{}],
             "rule_cards": [{"query": "commit"}],
+            "journal": [{"workspace": str(repo)}, {"action": "add", "text": "b", "workspace": str(repo)}],
+            "reflect": [{"workspace": str(repo)}, {}],
         }
         self.assertEqual({"wayslate_" + name for name in requests}, {tool["name"] for tool in mcp_server.TOOLS})
         # Without the restriction these tools do show it, so the canary is a real one.
-        for name in ("route", "check", "doctor", "team_status"):
+        for name in ("route", "check", "doctor", "team_status", "journal", "reflect"):
             self.assertIn("CANARY", self.call(name, **requests[name][0])[1], name)
+        self.assertIn("note of CANARY", self.call("ask", **requests["ask"][2])[1])
         mcp_server.set_policy(shared_only=True)
         for name, calls in requests.items():
             for arguments in calls:
@@ -318,7 +327,7 @@ class TransportTests(McpCase):
             locked_closed = True
             self.addCleanup(locked.chmod, 0o700)
         with patch.dict(os.environ, self.env, clear=True):
-            mcp_server._POLICY = mcp_server.ServerPolicy()
+            mcp_server.set_policy()
             with contextlib.redirect_stderr(io.StringIO()):
                 result = mcp_server.call_tool("wayslate_ask", {"question": "sunbeam", "shared": True})
         text = result["content"][0]["text"]

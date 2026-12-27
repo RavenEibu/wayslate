@@ -270,10 +270,10 @@ class Batch1SecurityAndBugTests(unittest.TestCase):
                 mode = stat.S_IMODE(cache_root.lstat().st_mode)
                 self.assertEqual(mode & 0o077, 0, f"zipapp cache dir is group/world accessible: {oct(mode)}")
 
-    def test_b03_packaging_includes_skills_index_seat_state_and_clean_namespace(self) -> None:
+    def test_b03_packaging_includes_skills_index_private_state_and_clean_namespace(self) -> None:
         manifest_in = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
         self.assertIn("SKILLS_INDEX.md", manifest_in)
-        self.assertIn("modules/private-state/seat_state.py", manifest_in)
+        self.assertIn("modules/private-state/reconcile.py", manifest_in)
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         st = pyproject["tool"]["setuptools"]
         self.assertEqual(st["packages"], ["wayslate"])

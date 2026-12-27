@@ -82,7 +82,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.26.0</p>
+      <p class="side-version">Wayslate 0.27.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -149,7 +149,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (41)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -195,7 +195,7 @@
       <ul>
         <li><strong>Start here:</strong> <a href="start-with-ai.html">Get started in a chat</a>.</li>
         <li><strong>The chat cannot open links, or its window is small?</strong> Use the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">Lite Web prompt</a>, one short text with the same nine rules.</li>
-        <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="client-hooks.html">connect your client</a>.</li>
+        <li><strong>You use a cloud AI from a terminal or an editor?</strong> Then you can have the commands too. Take the Full size and <a href="quickstart.html#sec-connect-your-ai-clients">connect every client in one step</a> with <code>wayslate connect</code>.</li>
       </ul>
 
       <h2 id="sec-a-cloud-agent-with-your-repository" data-slug="a-cloud-agent-with-your-repository">A cloud agent with your repository <a class="anchor" href="#sec-a-cloud-agent-with-your-repository" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -261,7 +261,9 @@
         </table></div>
       <ul>
         <li><strong>Start here:</strong> <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">Reach your files from other devices</a>. Always set a token (<code><span class="nw">--token-env</span></code>) and the name of the server (<code><span class="nw">--allow-host</span></code>), and add <code><span class="nw">--shared-only</span></code> for an agent that should not read your private notes.</li>
-        <li><strong>Your notes are in Obsidian?</strong> <a href="storage-local.html#sec-search-an-obsidian-vault">Register the vault</a> first.</li>
+        <li><strong>On each other device,</strong> <code>wayslate connect <span class="nw">--all</span> <span class="nw">--url</span> URL <span class="nw">--token-env</span> VAR</code> writes the address into every AI app there. The token stays in your variable. <a href="mcp-integration.html#sec-connect-the-other-device">What each client gets</a>.</li>
+        <li><strong>Several devices can ask at the same time.</strong> <a href="mcp-integration.html#sec-several-clients-at-once">How answers stay apart</a>. For a small model, start the server with <code><span class="nw">--profile</span> lite</code>.</li>
+        <li><strong>Your notes are in Obsidian?</strong> Run <a href="storage-local.html#sec-search-an-obsidian-vault"><code>wayslate start</code> on the vault</a> first.</li>
         <li><strong>You want to edit on both devices?</strong> The server answers questions and takes lessons. To change files, sync the folder or use <a href="storage-git.html">Git</a>.</li>
       </ul>
 

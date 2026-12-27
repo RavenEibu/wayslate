@@ -64,11 +64,14 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.26.0`**, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.27.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
-- **Search that follows your notes.** [`ask`](knowledge.md#links-aliases-and-tags-of-your-notes) understands `[[wikilinks]]`, aliases and tags, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. [An Obsidian vault](storage-local.md#search-an-obsidian-vault) needs three steps.
+- **Every AI app connected in one step.** [`wayslate connect`](quickstart.md#3-connect-your-ai-clients-in-one-step) shows every file that skills, rules, the MCP server and hooks would change, asks once, and can take it all out again.
+- **Several clients on one server.** The [MCP server](mcp-integration.md#several-clients-at-once) answers them at the same time, each answer has its own `Pack-ID`, and `--profile lite` offers five tools to a small model.
+- **From many lessons to one proposal.** [`wayslate reflect`](learning.md#several-lessons-one-proposal-wayslate-reflect) gathers what a proposal needs and only reads. You still say the last yes.
+- **Search that follows your notes.** [`ask`](knowledge.md#links-aliases-and-tags-of-your-notes) understands `[[wikilinks]]`, aliases and tags, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. [An Obsidian vault](storage-local.md#search-an-obsidian-vault) needs one command, and nothing is written into it.
 - **Ranking by meaning, if you want it.** Name a model server in [`[embeddings]`](knowledge.md#optional-rank-by-meaning-too), and `wayslate index embed` prepares every passage. Without it, search stays on your computer.
-- **Your files from another device.** The [MCP guide](mcp-integration.md#reach-your-files-from-other-devices) covers Tailscale, ZeroTier and a plain LAN.
+- **Your files from another device.** The [MCP guide](mcp-integration.md#reach-your-files-from-other-devices) covers Tailscale, ZeroTier and a plain LAN, and `mcp --install --url` connects the other device.
 - **One list of secrets.** Search, the scan of a commit, lessons and the journal look for the same tokens, cards and [addresses with a password](gates.md#before-something-leaves-your-computer).
 - **A person approves rule changes.** [`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) lists the lines that change your rules, and a check on GitHub or GitLab waits for your yes before they merge.
 - **A guard for the last steps too.** In a [protected repository](gates.md#protected-repositories), an agent needs your approval to merge or publish, a merge names the commit you reviewed, and approving stays with you.
@@ -92,7 +95,7 @@ The current version is **`0.26.0`**, with 39 CLI commands, 36 active skills and 
 - **Clients found for you.** Wayslate detects the clients you have and links your skills into them. [The MCP server](mcp-integration.md) can run `--read-only` or `--shared-only`.
 - **Names in any script.** [`WAYSLATE_HUMAN`](i18n.md) accepts any alphabet.
 
-The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes, and [the architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md#what-changes-in-0270) names the old parts that leave in `0.27.0`. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
+The [changelog](https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md) has the full list and upgrade notes, and [the architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md#what-left-in-0270) names the old parts that left in `0.27.0`. Wayslate is published under the **Apache License 2.0** (`LICENSE` / `NOTICE.md`). Commercial team/enterprise support and curated domain skill packs are offered separately.
 
 ## Support and enterprise contact
 

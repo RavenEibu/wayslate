@@ -480,12 +480,12 @@ class AMovedHome(Base):
         for name in hooks.DEFINITIONS:
             self.assertIn("--home", self.hook(name, {}, "--help").stdout, name)
 
-    def test_installed_commands_do_not_carry_it_yet(self):
-        os.environ["WAYSLATE_HOME"] = str(self.moved)
-        for name in hooks.DEFINITIONS:
-            options = {"root": self.base / "root", "state": self.base / "state"}
-            self.assertNotIn("--home", hooks.command_for(name, options, ["wayslate"], hook_clients.CLIENTS["gemini-cli"]))
-        self.assertEqual(hooks.owner("wayslate hooks run prompt-cards --home /x"), "prompt-cards")  # and are known when they do
+    def test_a_command_with_and_without_it_is_known(self):
+        options = {"root": self.base / "root", "state": self.base / "state"}
+        for home in (None, self.moved):
+            for name in hooks.DEFINITIONS:
+                command = hooks.command_for(name, {**options, "home": home}, ["wayslate"], hook_clients.CLIENTS["gemini-cli"])
+                self.assertEqual((hooks.owner(command), "--home" in command), (name, home is not None))
 
 
 class OneListOfWhatShips(Base):
@@ -494,15 +494,25 @@ class OneListOfWhatShips(Base):
             names = {name for name in app.namelist() if not name.endswith("/")}
         self.assertEqual(names, {*packaging.archive_files(ROOT), "__main__.py", "modules/__init__.py"})
         self.assertIn("secret_patterns.py", names)
-        self.assertIn("init/framework_setup.py", names)
 
     def test_the_wheel_leaves_out_what_only_the_repository_needs(self):
         files = packaging.wheel_files(ROOT)
         for name in ("wayslate/hook_clients.py", "share/wayslate/tools/secret_patterns.py", "share/wayslate/modules/knowledge/secrets.py",
                      "share/wayslate/core/CORE_RULES.md"):
             self.assertIn(name, files)
-        self.assertEqual([name for name in files if "/init/" in name or name.endswith(("build_zipapp.py", "/packaging.py", ".pyc"))
+        self.assertEqual([name for name in files if name.endswith(("build_zipapp.py", "/packaging.py", ".pyc"))
                           or "/tests/test_" in name or release_audit.is_forbidden_packaged_path(name)], [])
+
+    def test_what_left_in_0_27_is_in_no_package(self):
+        shipped = "\n".join([*packaging.wheel_files(ROOT), *packaging.archive_files(ROOT), *packaging.source_files(ROOT)])
+        for name in ("framework_setup", "workspace_mapper", "seat_state", "local_state", "capability_action", "phase_context_plan",
+                     "context_budget_probe", "EVOLUTION.md", "storage_connector_drivers"):
+            self.assertNotIn(name, shipped)
+        self.assertIn("storage_connector.py", shipped)  # the check of a manifest stays, for doctor
+        # A script that still calls the old command must not take silence for an approval.
+        old = subprocess.run([sys.executable, "-B", str(ROOT / "tools/storage_connector.py"), "approve", "manifest.json", "p", "doc.md"],
+                             capture_output=True, text=True, cwd=self.base)
+        self.assertEqual((old.returncode, "examples/storage-connector/" in old.stderr), (1, True), old.stderr)
 
     def test_the_audit_names_a_file_that_is_extra_or_missing(self):
         listed = packaging.wheel_files(ROOT)

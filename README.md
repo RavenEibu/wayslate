@@ -69,6 +69,7 @@ $ wayslate ask --check ~/answer.md
 | New to AI tools or terminals | [What to expect](#new-to-ai-or-wayslate-what-to-expect), then [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat and a folder |
 | Already using AI chats every day | [Option A](#option-a-start-in-any-web-chat-no-terminal-required) | An AI chat that can open links |
 | A developer or operator | [Option B](#option-b-run-the-full-engine-anywhere-cli-mcp-server-or-single-file-zipapp), then [Fast paths](#fast-paths-for-developers-and-operators) | Python 3.11+ |
+| Using several AI apps on this computer | [Option B](#option-b-run-the-full-engine-anywhere-cli-mcp-server-or-single-file-zipapp), then `wayslate connect --all --dry-run` | Python 3.11+ |
 | Working with a coding agent in the cloud | [On a cloud machine or a fresh clone](docs/cli.md#on-a-cloud-machine-or-a-fresh-clone) | Python 3.11+ on that machine |
 | Running a model on your own computer | [Local and small models](https://raveneibu.github.io/wayslate/docs/local-models.html) | A model of about 4B or larger |
 | Working with private documents and a cloud AI | [Remove the names on your device first](https://raveneibu.github.io/wayslate/docs/private-documents.html) | Permission to share a cleaned copy |
@@ -165,9 +166,9 @@ Paste this **Full Web prompt** (in **any language**) into **any AI client** conn
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.27.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.27.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.27.0/SKILLS_INDEX.md
 ```
 
 > Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
@@ -183,18 +184,24 @@ The assistant creates five items in your language: `AI_BOOTSTRAP` (where any ass
 pipx install wayslate          # or: uv tool install wayslate
 wayslate start ~/my-project
 
-# 2. MCP server for any MCP client
+# 2. Connect every AI app on this computer in one step: skills, rules, MCP server and hooks
+wayslate connect --all --dry-run         # every file that would change; nothing is written
+wayslate connect --all                   # the same table, one question, then every step
+
+# 3. Or only the MCP server, for any MCP client
 wayslate mcp --install CLIENT --dry-run  # preview the entry; `wayslate mcp --help` lists the client names
 wayslate mcp                             # stdio (default)
-wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN  # Streamable HTTP
+wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN  # Streamable HTTP, several clients at once
 
-# 3. Portable: a single file, nothing to install (cloud machines, Python sandboxes, air-gapped hosts)
+# 4. Portable: a single file, nothing to install (cloud machines, Python sandboxes, air-gapped hosts)
 python3 wayslate.pyz start ~/my-project
 ```
 
 Download [`wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) from the latest release, or build it from a checkout with `python3 tools/build_zipapp.py --output dist/wayslate.pyz`. *(Developing on Wayslate itself? Run `pip install -e .` or `./tools/bin/wayslate --help` inside a local checkout.)*
 
-Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 39 in total. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic.
+Eight everyday commands cover daily work (`start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp`), out of 41 in total. Run `wayslate help` for a short guide by task, or `wayslate help TOPIC` for one topic.
+
+**`connect` asks once and can be undone.** What you chose before stays, such as the tool guard or a server with `--read-only`. `wayslate connect --status` says what is connected, and `wayslate connect --all --disconnect` takes it out again. Run it in your own terminal: inside an agent session it leaves the hooks to you. [What it does](docs/cli.md#connect-your-ai-clients-wayslate-connect)
 
 **Want the smallest setup?** `wayslate start ~/my-notes --profile lite` creates four short files for one person. `wayslate start ~/my-notes --profile full` upgrades the same folder later and keeps your rules and notes.
 
@@ -217,20 +224,24 @@ wayslate rules list                                                    # project
 wayslate rules add "Cite the source of every figure" --workspace .     # this project
 wayslate rules add "Cite the source of every figure" --global          # every project
 wayslate learn cite-sources -m "Reports without sources were sent back twice."   # not a rule yet: keep the lesson
+wayslate reflect                                                       # pending lessons by topic, to draft a proposal from
 wayslate apply reviewed.patch --no-sync                                # apply a reviewed patch, leave client folders alone
 wayslate sync --rules --dry-run                                        # preview copying personal rules into each client
 ```
 
 - `rules add` asks in the terminal. An agent without one must show you the exact rule and pass `--yes` only after you agree. In a team workspace, it writes a proposal and leaves `RULES.md` alone.
+- `reflect` only reads. Its packet has the pending lessons, recent work and the rules that exist. You or a model edit copies of the files, `wayslate reflect --make-patch` saves the difference as a proposal, and only your `wayslate apply` changes a rule. [From lessons to a proposal](docs/cli.md#from-lessons-to-a-proposal-wayslate-reflect)
 - `start` previews `sync --rules` and then asks, with **yes** as the default. `--yes` accepts it too. Answer no or pass `--no-sync-rules` to skip it, or `--no-sync` to leave client folders alone entirely.
 - The copy is one marked block per client file. It keeps your own text, skips symbolic links (unless you add `--follow-links` or confirm in the terminal) and, when your rules are too long for a client, keeps the newest ones. Undo it with `wayslate sync --rules --unsync`.
 - `wayslate review decide ID DECISION --reason "..." --yes` records a decision from a script. Pass `--yes` only after a person agreed to that exact decision.
 
 **Search that updates itself.** Ask right after you edit. `wayslate ask` and the MCP tool `wayslate_ask` pick up new and changed files before they answer. To turn that off, pass `--no-auto-update` or set `auto_update = false` in `config/knowledge.toml`. `--read-only` never writes to disk. [How search stays current](docs/knowledge.md#source-selection-and-updates)
 
-**Search that follows your links.** `ask` understands `[[wikilinks]]`, `aliases` and tags of an Obsidian vault, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. `exclude_tags` keeps private notes out. [Links between notes](docs/knowledge.md#links-between-notes)
+**Search that follows your links.** `ask` understands `[[wikilinks]]`, `aliases` and tags of an Obsidian vault, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. `exclude_tags` keeps private notes out. `wayslate start ~/Notes` knows a vault by its `.obsidian` folder and writes nothing into it. [Links between notes](docs/knowledge.md#links-between-notes)
 
 **Runs on its own, with an off switch.** Twelve skills start without being asked, such as `diagnose` for a bug. They only draft. List the ones you do not want in `config/autonomy.toml`, and see what is on or off with `wayslate rules list`. The core rules and your approval have no off switch. [Choose what runs on its own](docs/cli.md#choose-what-runs-on-its-own)
+
+**Your files from another device.** One `wayslate mcp --http` server answers several clients at the same time, and each answer has its own `Pack-ID` for the check. `wayslate mcp --install CLIENT --url URL --token-env VAR` connects a client on another device, and `--profile lite` offers five tools to a small model. [The guide for Tailscale, ZeroTier and a LAN](https://raveneibu.github.io/wayslate/docs/mcp-integration.html#sec-reach-your-files-from-other-devices)
 
 **After an upgrade, restart your AI app or MCP server.** A running server keeps the old code until then.
 
@@ -242,7 +253,8 @@ wayslate sync --rules --dry-run                                        # preview
 
 | You want | Go to |
 |---|---|
-| All 39 commands | [`docs/cli.md`](docs/cli.md) |
+| All 41 commands | [`docs/cli.md`](docs/cli.md) |
+| Every AI client connected in one step | [`wayslate connect`](docs/cli.md#connect-your-ai-clients-wayslate-connect) |
 | Hooks for Claude Code, Codex and other clients | [Connect your AI client (site)](https://raveneibu.github.io/wayslate/docs/client-hooks.html) |
 | Rules that reach every session without asking | [Reloading rules](docs/cli.md#reloading-rules-after-compaction) |
 | Work that a crash or a quota cut off | [`wayslate journal`](docs/cli.md#work-journal), off until you turn it on |
@@ -262,7 +274,7 @@ wayslate sync --rules --dry-run                                        # preview
 ## How Wayslate Works
 
 - **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all read the same files. Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
-- **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV, which move to an unpackaged example in `0.27.0`; other services connect through your own client or MCP server.
+- **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. Your own client or MCP server connects them, `wayslate doctor` checks their manifest, and [an example](examples/storage-connector/README.md) shows drivers for local folders and WebDAV.
 - **Deterministic first.** Routing (`CONTEXT.toml`), privacy projection, slicing and replay are code and schemas, not prompts.
 - **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them. In team mode changes go through review first.
 - **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in). Names work in any script: set `WAYSLATE_HUMAN` to choose who is working ([details](docs/i18n.md)).
@@ -305,7 +317,7 @@ Wayslate is the primary generic framework. [Private methods](modules/private-sta
 
 Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump straight to a guide by experience level:
 
-- **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 39 CLI commands including `wayslate mcp`, `rules`, `gate`, `pr-check`, `journal`, `where`, `fleet`, and `team-status`)
+- **New to AI / Getting started:** [Beginner guide (site)](https://raveneibu.github.io/wayslate/docs/new-to-wayslate.html) · [`START_WITH_AI.md`](START_WITH_AI.md) · [`SKILLS_INDEX.md`](SKILLS_INDEX.md) · [`docs/cli.md`](docs/cli.md) (all 41 CLI commands including `wayslate connect`, `reflect`, `mcp`, `rules`, `gate`, `pr-check`, `journal`, `where`, `fleet`, and `team-status`)
 - **Core architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`core/CORE_RULES.md`](core/CORE_RULES.md) · [`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md) · [`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md) · [`core/EXECUTION_TOPOLOGY.md`](core/EXECUTION_TOPOLOGY.md)
 - **Retrieval & language:** [`docs/knowledge.md`](docs/knowledge.md) (SQLite FTS5 / BM25 cited packs) · [`docs/i18n.md`](docs/i18n.md)
 - **Teams & modules:** [`modules/team/README.md`](modules/team/README.md) · [`docs/features-matrix.md`](docs/features-matrix.md)
@@ -318,7 +330,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.26.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 39 in total) with two independent choices over one file format (size: Lite or Full; way to run: without commands in a chat, or with commands, portable or installed), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus a `clients/pi/` extension (checked inside pi 1.7.0 and 1.11.0), prompt rule cards (`rules card`), start/compaction reload that also names `AI_BOOTSTRAP.md` (`rules reload`), an optional local work journal to pick up cut-off work (`journal`), a person's approval for rule changes before they merge on GitHub or GitLab (`pr-check`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token, address-with-password and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`), with merges tied to the reviewed commit and approvals left to a person, and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval that follows `[[wikilinks]]`, aliases, tags and word forms, with optional embeddings (`[embeddings]`, `index embed`) and `ask --since`, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.27.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 41 in total) with two independent choices over one file format (size: Lite or Full; way to run: without commands in a chat, or with commands, portable or installed), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, every AI client connected in one step (`connect`), client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus a `clients/pi/` extension (checked inside pi 1.7.0 and 1.11.0), prompt rule cards (`rules card`), start/compaction reload that also names `AI_BOOTSTRAP.md` (`rules reload`), an optional local work journal to pick up cut-off work (`journal`, `ask --include-journal`), a person's approval for rule changes before they merge on GitHub or GitLab (`pr-check`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token, address-with-password and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`), with merges tied to the reviewed commit and approvals left to a person, and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `reflect`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval that follows `[[wikilinks]]`, aliases, tags and word forms, with optional embeddings (`[embeddings]`, `index embed`) and `ask --since`, `sync --rules` (including through symlinks), an MCP `2025-03-26` server that answers several clients at once over HTTP, with `--read-only`, `--shared-only`, `--profile lite`, installs for a server elsewhere (`mcp --install --url`) and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

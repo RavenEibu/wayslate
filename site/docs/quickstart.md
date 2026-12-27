@@ -78,6 +78,27 @@ You are done when you see `WAYSLATE_CHECK=PASS` and a project entry point ending
 
 Solo projects are **private** to your computer login, so `--shared` exports leave them out. `--mode team` registers the project as **shared**. Review its contents before you export anything.
 
+## 3. Connect your AI clients in one step
+
+`start` linked your skills and offered to copy your rules. `wayslate connect` adds the [MCP server](mcp-integration.md) and the [hooks](client-hooks.md), for every AI app that it finds on this computer. Run it in your own terminal.
+
+```text
+# Shows every file that would change and writes nothing
+wayslate connect --all --dry-run
+
+# The same table, one question, then every step
+wayslate connect --all
+
+wayslate connect --status
+```
+
+- **One app only?** `--client codex` instead of `--all`. `--no-hooks`, `--no-mcp` and `--no-rules` leave a step out.
+- **What you chose before stays,** such as the tool guard or a server with `--read-only`. A second run changes only what is missing.
+- **Nothing installed?** Add `--portable PATH` with the path of your `wayslate.pyz`.
+- **Undo:** `wayslate connect --all --disconnect`.
+
+Restart your AI apps afterwards. Codex asks you to [approve the hooks](client-hooks.md#codex-approve-the-hooks) itself.
+
 ## Already have a chat workspace?
 
 Run `wayslate start` on the same folder. It adopts your files:
@@ -104,7 +125,7 @@ Run `wayslate start ~/my-notes --profile full` on the same folder when you need 
 
 ## Code projects keep a clean history
 
-For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.
+An Obsidian vault gets the same treatment: `wayslate start ~/Notes` knows it by its `.obsidian` folder and [writes nothing into it](storage-local.md#search-an-obsidian-vault). For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.
 
 - `--link-code-pointer` adds a local `AGENTS.md` that points to the context folder. Git ignores it.
 - `--layout inline` keeps everything in one folder. `--context-repo PATH` chooses another location.
@@ -119,14 +140,16 @@ wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language a
 
 ## Starter commands for day-to-day work
 
-Most days you only talk to your assistant. These commands cover the rest (see all [39 CLI commands](cli-reference.md)):
+Most days you only talk to your assistant. These commands cover the rest (see all [41 CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |
 | `wayslate help` | Explain common tasks in plain words. Add a topic, such as `wayslate help rag`, or a command. |
 | `wayslate start [DIR]` | Set up a project or adopt an existing folder. |
+| `wayslate connect --all` | Connect your AI clients: skills, rules, the MCP server and hooks. It shows every file and asks once. |
 | `wayslate ask "question"` | Find the passages that answer a question, with citations you can check. It reads your latest edits first. |
 | `wayslate rules list` | Show the project, personal and core rules in force, and which skills start on their own. |
 | `wayslate rules add "RULE" --global` | Save a rule for every project after you confirm it. Use `--workspace DIR` for one project. |
 | `wayslate learn SLUG -m "NOTE"` | Keep a lesson for later review. It does not change any rule. |
+| `wayslate reflect` | Gather the lessons that wait, by topic, to [draft one proposal](learning.md#several-lessons-one-proposal-wayslate-reflect). It only reads. |
 | `wayslate check [DIR]` | Check that the workspace is healthy. It changes nothing. |

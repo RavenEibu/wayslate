@@ -11,7 +11,7 @@ HTML page: `installation.html`
 
 Install the package from PyPI with `pipx install wayslate` or `uv tool install wayslate`. It needs nothing besides Python, and it brings the core rules, contracts, templates, skills and replay cases. To work on Wayslate itself, run `pip install -e .` in a local clone.
 
-Your own rules, skills and lessons live in your **Wayslate home**, the folder `~/.wayslate`. To keep them somewhere else, set `WAYSLATE_HOME` to another folder: a Git repository, a NAS or a folder that syncs to the cloud.
+Your own rules, skills and lessons live in your **Wayslate home**, the folder `~/.wayslate`. To keep them somewhere else, set `WAYSLATE_HOME` to another folder: a Git repository, a NAS or a folder that syncs to the cloud. After a move, run `wayslate hooks install` again: it writes the new folder into each [hook](client-hooks.md). The [MCP server](mcp-integration.md#connect-a-desktop-client) takes the folder from the variable, so set it where your AI app starts. `wayslate doctor . --home` warns when hooks read another home.
 
 ```text
 export WAYSLATE_HOME="$HOME/.wayslate"

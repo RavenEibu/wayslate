@@ -87,6 +87,10 @@ disabled_triggers = ["agent-retro", "audit"]</code></pre>
         </table>
       </div>
 
+      <h2 data-slug="when-lessons-pile-up">When lessons pile up</h2>
+      <p>With the command line, the <a href="#skills-active/improve">improve</a> skill starts from <code>wayslate reflect</code>: the pending lessons by topic, recent work of the project and the rules that exist, in one packet that only reads. It drafts the change on copies, and <code>wayslate reflect --make-patch</code> saves it as a proposal. You run <code>wayslate apply</code>, or say no. <a href="#learning/several-lessons-one-proposal">The steps</a>.</p>
+      <p>An MCP client has the same packet as <code>wayslate_reflect</code>. With the <a href="#client-hooks/work-journal">work journal</a> on, <code>wayslate_journal</code> shows what was under way, and <code>wayslate ask --include-journal</code> adds matching notes below an answer. A note is a hint: <code>JOURNAL != CONTEXT</code>, and no citation check accepts one. <code>keep_days</code> in <code>config/journal.toml</code> says how long notes stay.</p>
+
       <h2>Proactive auto-skills</h2>
       <ul>
         <li><strong>Detect repetition:</strong> When a multi-step task repeats twice (monthly reconciliation, release checks, report formatting), the agent offers to activate a catalog skill or forge a new one.</li>

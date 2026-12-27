@@ -30,36 +30,37 @@ def _commands(args):
     return [{"command": command, "why": why} for command, why in commands_for(args.query or "")]
 
 
-def _hint(args):
+def _hint(args, err):
     """When a request names no known project, point at the documented command for the need."""
     for item in _commands(args):
-        print(f"Try: {item['command']}  ({item['why']})", file=sys.stderr)
+        print(f"Try: {item['command']}  ({item['why']})", file=err)
 
 
-def run(args):
+def run(args, out=None, err=None):
+    err = sys.stderr if err is None else err
     rc = _load_router()
     root = workspace_root(args.root)
     try:
         registry = rc.load_registry(root)
     except RuntimeError as exc:
-        print(str(exc), file=sys.stderr)
-        _hint(args)
+        print(str(exc), file=err)
+        _hint(args, err)
         return 2
 
     if args.check:
         errors = rc.check_registry(registry, root=root)
         if args.json:
-            print(json.dumps({"status": "PASS" if not errors else "FAIL", "errors": errors}, indent=2))
+            print(json.dumps({"status": "PASS" if not errors else "FAIL", "errors": errors}, indent=2), file=out)
         elif errors:
-            print("ROUTING_CHECK=FAIL")
+            print("ROUTING_CHECK=FAIL", file=out)
             for error in errors:
-                print(f"ERROR: {error}")
+                print(f"ERROR: {error}", file=out)
         else:
-            print("ROUTING_CHECK=PASS")
+            print("ROUTING_CHECK=PASS", file=out)
         return 0 if not errors else 1
 
     if not args.query and not args.project:
-        print("wayslate route: one of --query, --project or --check is required", file=sys.stderr)
+        print("wayslate route: one of --query, --project or --check is required", file=err)
         return 2
 
     query = args.query or args.project or ""
@@ -72,15 +73,15 @@ def run(args):
     except (LookupError, RuntimeError) as exc:
         result = rc.unresolved_result(registry, query, exc)
         if args.json:
-            print(json.dumps({**result, "commands": _commands(args)}, indent=2))
+            print(json.dumps({**result, "commands": _commands(args)}, indent=2), file=out)
         else:
-            print(str(exc), file=sys.stderr)
-            rc.print_specialists(result, stream=sys.stderr)
-            _hint(args)
+            print(str(exc), file=err)
+            rc.print_specialists(result, stream=err)
+            _hint(args, err)
         return 3
 
     if args.json:
-        print(json.dumps(result, indent=2, sort_keys=True, default=str))
+        print(json.dumps(result, indent=2, sort_keys=True, default=str), file=out)
     else:
-        rc.print_human(result)
+        rc.print_human(result, stream=out)
     return 0

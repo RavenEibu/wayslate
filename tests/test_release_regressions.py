@@ -14,13 +14,13 @@ from urllib.error import HTTPError
 from tests._env import isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 from wayslate import client_config, common, init_home, mcp_server, skills, sync, team_status, upgrade
 from wayslate._version import __version__
 from modules.knowledge import embeddings, query, store
 from modules.team.git_coordination import user_branches
-from storage_connector import LocalFsConnector, StorageConnectorError, WebDavConnector, issue_approval_receipt
+from storage_connector_drivers import LocalFsConnector, StorageConnectorError, WebDavConnector, issue_approval_receipt
 from wayslate_http import NoRedirect
 
 

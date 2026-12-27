@@ -15,7 +15,7 @@ if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) n
 from modules.knowledge import embeddings
 from modules.knowledge.query import projection
 from modules.knowledge.store import (DamagedIndex, available, built, database, discard_damaged, policy_outdated, roots, scan,
-                                     unbuilt, update)
+                                     to_stderr, unbuilt, update)
 
 LOCK_WAIT = 5.0  # seconds another refresh may hold the index before this one answers from the last commit
 EMBED_BATCH = 32
@@ -67,32 +67,32 @@ def embedder_from_config():
     return embeddings.from_config(read_config("knowledge"))
 
 
-def announce(result):
+def announce(result, say=to_stderr):
     """Say how many passages were left out as possible secrets, never what they contain or where they are, and which notes
     were left out because nobody can tell their tags."""
     count = result["withheld_passages"]
     if count:
-        print(f"knowledge: {count} {'passage looks' if count == 1 else 'passages look'} like a secret and "
-              f"{'was' if count == 1 else 'were'} not indexed", file=sys.stderr)
+        say(f"knowledge: {count} {'passage looks' if count == 1 else 'passages look'} like a secret and "
+            f"{'was' if count == 1 else 'were'} not indexed")
     if unclear := result["unclear_files"]:
         more = f" and {len(unclear) - 3} more" if len(unclear) > 3 else ""
-        print(f"knowledge: not indexed, because exclude_tags is set and the frontmatter could not be read in full: "
-              f"{', '.join(unclear[:3])}{more}", file=sys.stderr)
+        say(f"knowledge: not indexed, because exclude_tags is set and the frontmatter could not be read in full: "
+            f"{', '.join(unclear[:3])}{more}")
 
 
-def warn_unavailable(configured):
+def warn_unavailable(configured, say=to_stderr):
     for root in configured:
         if not available(root):
-            print(f"warning: knowledge root [roots.{root.name}] is unavailable and was skipped: {root.path}. Restore "
-                  "the folder, or remove that table from config/knowledge.toml", file=sys.stderr)
+            say(f"warning: knowledge root [roots.{root.name}] is unavailable and was skipped: {root.path}. Restore "
+                "the folder, or remove that table from config/knowledge.toml")
 
 
-def refresh(configured, *, names=None, write=True, shared=False):
+def refresh(configured, *, names=None, write=True, shared=False, say=to_stderr):
     """Bring the index up to date before a question. Returns True when it may lag behind the files.
 
     ``names`` limits the comparison to the roots this question may use. Without ``write`` nothing
     is created or changed; the comparison only reports. A failed refresh keeps the previous
-    complete index, so a question never breaks because of it. A ``shared`` answer prints no notices.
+    complete index, so a question never breaks because of it. ``say`` gets each message, and a ``shared`` answer no notices.
     """
     path = home() / ".wayslate-state" / "index.sqlite"
     unavailable = any(not available(root) for root in configured if names is None or root.name in names)
@@ -111,22 +111,22 @@ def refresh(configured, *, names=None, write=True, shared=False):
             missing = unbuilt(db)
             if missing:
                 db.execute(f"PRAGMA busy_timeout={FIRST_BUILD_WAIT * 1000}")
-                print("knowledge: building the index (first use)", file=sys.stderr)
+                say("knowledge: building the index (first use)")
             elif built(db, configured):
                 deltas = scan(db, configured, names=names, lenient=True)
                 if not any(deltas):
                     unread = [delta for delta in deltas if delta.unread]
                     for delta in unread if not shared else ():
-                        print(delta.warning(), file=sys.stderr)
+                        say(delta.warning())
                     return unavailable or bool(unread)
             elif policy_outdated(db, configured):
-                print("knowledge: index rebuilt for the current retrieval policy", file=sys.stderr)
+                say("knowledge: index rebuilt for the current retrieval policy")
             else:
                 return False  # the owner changed the roots; projection() explains the next step
             db.commit()  # end the read before asking for the write lock
-            result = update(db, configured, names=names, lenient=True)
+            result = update(db, configured, names=names, lenient=True, say=say)
         if not shared:
-            announce(result)
+            announce(result, say)
         return unavailable or bool(result["unread_files"])
     except DamagedIndex:
         raise  # there is no last index to answer from, and the message names the way out
@@ -136,7 +136,7 @@ def refresh(configured, *, names=None, write=True, shared=False):
         if missing:
             raise ValueError(f"the knowledge index could not be built ({reason}); "
                              "run wayslate index build to see why") from error
-        print(f"warning: knowledge index not refreshed ({reason}); using the last one", file=sys.stderr)
+        say(f"warning: knowledge index not refreshed ({reason}); using the last one")
         return True
 
 
@@ -258,7 +258,7 @@ def run(args):
     return 0
 
 
-def after_change(paths=None):
+def after_change(paths=None, say=to_stderr):
     """Refresh after a home change; without paths, compare every source incrementally.
 
     Roots that the owner edited since the last build wait for `wayslate index update`, as they do in `ask`.
@@ -267,11 +267,10 @@ def after_change(paths=None):
         configured = sources()
         with database(home()) as db:
             if not (unbuilt(db) or built(db, configured) or policy_outdated(db, configured)):
-                print("warning: the roots in config/knowledge.toml changed; run `wayslate index update` to use them",
-                      file=sys.stderr)
+                say("warning: the roots in config/knowledge.toml changed; run `wayslate index update` to use them")
                 return
             db.commit()  # end the read before asking for the write lock
-            warn_unavailable(configured)
-            announce(update(db, configured, home_paths=None if paths is None else set(paths), lenient=True))
+            warn_unavailable(configured, say)
+            announce(update(db, configured, home_paths=None if paths is None else set(paths), lenient=True, say=say), say)
     except Exception:
-        print("warning: knowledge index needs an update", file=sys.stderr)
+        say("warning: knowledge index needs an update")

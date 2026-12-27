@@ -4,6 +4,8 @@ import re
 import shutil
 import time
 from collections import Counter
+from contextlib import suppress
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -124,21 +126,43 @@ def session_events(record):
     yield from walk(record)
 
 
-def count_usage(args):
-    since = time.time() - args.days * 86400
-    counts, mentions, scanned = Counter(), Counter(), set()
-    uncovered = []
+@dataclass
+class Usage:
+    counts: Counter = field(default_factory=Counter)
+    mentions: Counter = field(default_factory=Counter)
+    logs: set = field(default_factory=set)
+    gaps: list = field(default_factory=list)  # the clients whose use nobody can see
+    skipped: int = 0  # logs beyond the limit of the caller
+
+
+def _newest_first(root):
+    found = []
+    for file in root.rglob("*.jsonl"):
+        with suppress(OSError):
+            found.append((-file.stat().st_mtime_ns, str(file), file))
+    return [file for _, _, file in sorted(found)]
+
+
+def usage(since, max_bytes=None):
+    """Count the skills that sessions used since a moment, in seconds. It reads their logs, newest first and at most
+    ``max_bytes`` of them, and prints nothing."""
+    result, read = Usage(), 0
+    counts, mentions, scanned = result.counts, result.mentions, result.logs
     for provider_name, provider in providers().items():
         if not provider.session_log_dirs:
-            uncovered.append(f"not instrumented for {provider_name}")
+            result.gaps.append(f"not instrumented for {provider_name}")
         elif not any(root.is_dir() for root in provider.session_log_dirs):
-            uncovered.append(f"no session logs found for {provider_name}")
+            result.gaps.append(f"no session logs found for {provider_name}")
         for root in provider.session_log_dirs:
-            for file in root.rglob("*.jsonl"):
+            for file in _newest_first(root):
                 try:
-                    real = file.resolve()
-                    if real in scanned or file.stat().st_mtime < since:
+                    real, state = file.resolve(), file.stat()
+                    if real in scanned or state.st_mtime < since:
                         continue
+                    if max_bytes is not None and read + state.st_size > max_bytes:
+                        result.skipped += 1
+                        continue
+                    read += state.st_size
                     with file.open(encoding="utf-8", errors="replace") as stream:
                         scanned.add(real)
                         for line in stream:
@@ -152,6 +176,12 @@ def count_usage(args):
                                 (counts if invoked else mentions)[name] += 1
                 except (OSError, RuntimeError):  # RecursionError is a RuntimeError.
                     continue
+    return result
+
+
+def count_usage(args):
+    found = usage(time.time() - args.days * 86400)
+    counts, mentions, scanned, uncovered = found.counts, found.mentions, found.logs, found.gaps
     print(f"Approximate skill use over {args.days} days ({len(scanned)} session logs scanned).")
     print("  Counts skill calls, slash commands, and reads of SKILL.md. Mentions of a skill are listed apart.")
     for gap in uncovered:

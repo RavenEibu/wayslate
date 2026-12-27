@@ -30,7 +30,7 @@ What it saves is text you can read, edit and delete. No AI model is trained.
 | Mode | How learning applies | Who uses it |
 | --- | --- | --- |
 | **Default (Easy / Solo)** | Proactive in natural conversation (`SHADOW != HIDDEN`). The agent spots a lesson, preference, or repeated task and asks in plain language; saying “yes” saves it to `RULES` or `SKILLS`. | Everyday users, chat-only setups, solo workspaces. |
-| **Advanced / Team (Promotion)** | `wayslate learn` saves a lesson in `learning/inbox/`. `wayslate review` records decisions. A patch in `learning/proposals/` waits for a person, who runs `wayslate apply` or merges a pull request. | Power users, multi-user teams, shared repositories. |
+| **Advanced / Team (Promotion)** | `wayslate learn` saves a lesson in `learning/inbox/`. `wayslate reflect` gathers them for a proposal, and `wayslate review` records decisions. A patch in `learning/proposals/` waits for a person, who runs `wayslate apply` or merges a pull request. | Power users, multi-user teams, shared repositories. |
 
 ## Save an approved rule (`wayslate rules`)
 
@@ -77,7 +77,8 @@ Use this path for lessons that need thought, changes with several lines, or new 
 
 ```text
 Work → wayslate learn → learning/inbox/
-     → review / distill → learning/proposals/*.patch
+     → wayslate reflect → edit copies → wayslate reflect --make-patch → learning/proposals/*.patch
+     → in a team: wayslate review → a recorded decision
      → human approval → wayslate apply → rules/user.md or skills/
      → optional → wayslate sync --rules → each client's global rules file
      → optional promotion → shared team repo or upstream framework
@@ -100,13 +101,38 @@ wayslate review nominate "$lesson" --origin HUMAN_NOMINATED --ownership-level PR
 wayslate review list
 ```
 
-Use the returned `candidate_id` with `wayslate review history ID`. Nomination and decisions leave the lesson in place. A maintainer prepares a patch separately. To bind a promotion decision to its bytes, use `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"`, then `wayslate apply PATCH --candidate ID` after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.
+Use the returned `candidate_id` with `wayslate review history ID`. Nomination and decisions leave the lesson in place. A maintainer prepares a patch with [`wayslate reflect --make-patch`](learning.md#several-lessons-one-proposal-wayslate-reflect). To bind a promotion decision to its bytes, use `wayslate review decide ID APPROVE_FOR_PROMOTION --patch PATCH --reason "Verified against both schedules"`, then `wayslate apply PATCH --candidate ID` after review. Replace ID and PATCH with the actual values. An edited patch needs fresh approval.
 
 `review decide` shows the decision and asks in the terminal. A script needs `--yes`, and should pass it only after a person agreed to that exact decision.
 
 `apply` commits the patch and its linked lessons together. If the commit fails, everything returns to where it was. Add `--no-sync` to leave client folders alone. Run `wayslate sync` when you are ready.
 
 For a worked example of proposing and applying a skill, see [skill management](skills-overview.md).
+
+## Several lessons, one proposal (`wayslate reflect`)
+
+Lessons pile up, and one rule often covers several of them. `wayslate reflect` gathers what you or a model need to write that rule, in at most 8192 bytes: the pending lessons by topic, recent notes and handoffs of this project, which models did which tasks, which skills you use, and the rules that exist. It only reads and asks no model. A text that could be private is left out and counted.
+
+The automatic skill [improve](skills-active.md#improve) does these steps for you when five lessons wait. By hand, copy the files you want to change from your Wayslate home into an empty folder, at the same paths, edit the copies, and run:
+
+```text
+# Read the pending lessons, by topic
+wayslate reflect --since 30d
+
+# Save the edits in ~/draft as a proposal. No rule and no skill changes yet
+wayslate reflect --make-patch --lessons LESSON.md,OTHER.md --from-dir ~/draft --output cite-sources.patch
+
+# Shows the change and asks
+wayslate apply cite-sources.patch
+```
+
+- **A draft cannot approve itself.** `--make-patch` writes one new file in `learning/proposals/` and nothing else. It refuses secrets, links, a name that is taken, and any change to lessons, proposals or decisions.
+- **The lessons go along.** They are linked with their digests, and `apply` archives exactly those.
+- **Over MCP,** `wayslate_reflect` gives the same packet, and `wayslate_journal` the notes of past work. Building the patch stays in the terminal.
+
+## Notes of past work are no evidence
+
+The optional [work journal](client-hooks.md#pick-up-work-that-was-cut-off) keeps a short note of each turn. `wayslate ask "QUESTION" --include-journal` adds up to 5 matching notes below the evidence, under the line `JOURNAL != CONTEXT`. They remind you where you were. They prove nothing, so `ask --check` accepts none as a source, and `--shared` refuses the flag. Notes stay 14 days, or as many as `keep_days` in [`config/journal.toml`](configuration.md) says, from 1 to 90.
 
 ## Secret scanning on lesson capture
 

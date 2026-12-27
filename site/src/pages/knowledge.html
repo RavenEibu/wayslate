@@ -61,7 +61,7 @@ wayslate index stats</code></pre>
         </table>
       </div>
       <p>To check the answer later with <code>--check</code>, use <code>--no-auto-update</code>: it leaves the index alone and still saves the receipt. <code>ask --read-only</code> saves none, so a later <code>--check</code> command <a href="#troubleshooting/no-saved-evidence-pack">has no pack to read</a>. A server started with <code>mcp --read-only</code> keeps its packs in memory until it stops.</p>
-      <p>Each question replaces the receipt of the one before. To check several answers, save each pack with <code>--json</code> and name it with <code>--pack</code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
+      <p>Each question replaces the receipt of the one before. An answer also shows a <code>Pack-ID</code>, and <code>--pack-id</code> names one of the last 32 packs. When several clients share one MCP server, pass that ID as <code>pack_id</code>. To check older answers, save each pack with <code>--json</code> and name it with <code>--pack</code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
       <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first line in square brackets:</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>Copy</button></div>

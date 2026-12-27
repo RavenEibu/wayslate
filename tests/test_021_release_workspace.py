@@ -24,19 +24,19 @@ BIN = ROOT / "tools/bin/wayslate"
 BOM = b"\xef\xbb\xbf"
 # The AI_BOOTSTRAP text of the Lite prompt in START_WITH_AI.md, normalized by init_project._meaningful_lines.
 STARTER_SHA256 = "faff6123770f0c930a5ca26954614062c15fed35e89e55b1c9631186c6ebc8ab"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 import context_doctor
 import context_lint
 import rollout_upgrade
 import route_context
-import storage_connector
+import storage_connector_drivers
 from wayslate import (apply, check, client_config, common, floor, goal, init_project, lang, mcp_server, review,
                       standing_rules, start)
 
-VALIDATORS = ("context_doctor.py", "context_lint.py", "route_context.py", "manifest_check.py", "storage_connector.py")
-# What those five import from their own folder.
-SIBLINGS = ("profile_fit.py", "secret_patterns.py", "structured_index_check.py", "upstream_lock.py", "wayslate_http.py")
+VALIDATORS = ("context_doctor.py", "context_lint.py", "route_context.py", "manifest_check.py")
+# What those four import from their own folder.
+SIBLINGS = ("profile_fit.py", "secret_patterns.py", "storage_connector.py", "structured_index_check.py", "upstream_lock.py")
 
 
 class Fixture(unittest.TestCase):
@@ -188,7 +188,7 @@ class ApprovedStorage(Fixture):
         self.write({"drive/doc.md": "one"})
         (root / "doc.md").chmod(0o664)
         os.environ.pop("CODEX_HOME")  # the CODEX_ prefix marks an agent session, which may not approve
-        connector = storage_connector.open_connector({
+        connector = storage_connector_drivers.open_connector({
             "schema_version": "wayslate-storage-connector/v1", "connector_id": "demo", "backend_type": "local_fs",
             "root_locator": str(root), "approval_mode": "proposal_folder", "write_policy": "approved_apply",
             "capabilities": {"versioning": False, "atomic_cas": True, "offline_cache": True, "branch_review": False,
@@ -197,8 +197,8 @@ class ApprovedStorage(Fixture):
         for proposal, target, mode in (("p", "doc.md", 0o664), ("q", "new.md", 0o644)):
             revision = connector.stat_revision(target)["revision"]
             connector.stage_proposal(proposal, "two")
-            storage_connector.issue_approval_receipt(connector, proposal, target, expected_revision=revision,
-                                                     confirm=lambda *_: True)
+            storage_connector_drivers.issue_approval_receipt(connector, proposal, target, expected_revision=revision,
+                                                             confirm=lambda *_: True)
             connector.commit_approved(proposal, target, expected_revision=revision)
             self.assertEqual((root / target).read_text(encoding="utf-8"), "two")
             self.assertEqual(stat.S_IMODE((root / target).stat().st_mode), mode, target)

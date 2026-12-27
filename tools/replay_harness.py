@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -60,9 +61,15 @@ REQUIRED_CASE_FIELDS = (
 )
 
 
+_loading = threading.RLock()  # a module is in sys.modules before its code ran, and another thread must not use it yet
+
+
 def _load_module(name: str, rel_path: str):
-    if name in sys.modules:
-        return sys.modules[name]
+    with _loading:
+        return sys.modules.get(name) or _load_from_file(name, rel_path)
+
+
+def _load_from_file(name: str, rel_path: str):
     path = ROOT / rel_path
     if not path.is_file() and rel_path.startswith("tools/"):
         alt = Path(__file__).resolve().parent / rel_path[len("tools/"):]

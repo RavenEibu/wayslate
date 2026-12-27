@@ -6,7 +6,7 @@ All Wayslate core tools, schemas, contracts, and tests follow a strict cross-pla
 
 1. **Python 3.11+ Standard Library Only:**
    - Core tools and framework tests must not require third-party runtime packages (`pip` installs, external schema validators, or vendor SDKs).
-   - Exceptions: `tools/init/`, `modules/private-state/seat_state.py` and the framework tests that compare data with a schema need `jsonschema`. No `wayslate` command needs it, except `selfcheck --suite`, which runs those tests.
+   - Exception: the framework tests that compare data with a schema need `jsonschema`. No `wayslate` command needs it, except `selfcheck --suite`, which runs those tests.
    - Use `tomllib`, `json`, `pathlib`, `sqlite3`, `subprocess`, `hashlib`, `dataclasses`, and `unittest` from the standard library.
 
 2. **Explicit UTF-8 Encoding:**

@@ -646,35 +646,35 @@ def print_specialists(result: dict[str, Any], *, stream=None) -> None:
         print(f"SPECIALIST={hint['id']} ({hint['role']})", file=stream)
 
 
-def print_human(result: dict[str, Any]) -> None:
+def print_human(result: dict[str, Any], *, stream=None) -> None:
     if result.get("kind") == "topic":
-        print("KIND=topic")
-        print(f"TOPIC={result['topic']}")
-        print(f"LABEL={result['label']}")
+        print("KIND=topic", file=stream)
+        print(f"TOPIC={result['topic']}", file=stream)
+        print(f"LABEL={result['label']}", file=stream)
         for field in ("card", "truth", "entry"):
             value = result[field]
             rendered = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
-            print(f"{field.upper()}={rendered}")
-        print_specialists(result)
+            print(f"{field.upper()}={rendered}", file=stream)
+        print_specialists(result, stream=stream)
         return
-    print(f"PROJECT={result['project']}")
-    print(f"LABEL={result.get('label') or ''}")
-    print(f"STATUS={result.get('project_status') or ''}")
+    print(f"PROJECT={result['project']}", file=stream)
+    print(f"LABEL={result.get('label') or ''}", file=stream)
+    print(f"STATUS={result.get('project_status') or ''}", file=stream)
     if result["task_matches"]:
-        print("TASK=" + ";".join(result["task_matches"]))
-    print("STARTUP=" + ";".join(result["startup"]))
+        print("TASK=" + ";".join(result["task_matches"]), file=stream)
+    print("STARTUP=" + ";".join(result["startup"]), file=stream)
     if result["routing_contract"]:
-        print("ROUTING_CONTRACT=" + str(result["routing_contract"]))
+        print("ROUTING_CONTRACT=" + str(result["routing_contract"]), file=stream)
     for name, path in sorted(result["routes"].items()):
-        print(f"ROUTE_{name.upper()}={path}")
+        print(f"ROUTE_{name.upper()}={path}", file=stream)
     for source in result["sources"]:
         sid = source.get("id", "source")
         repository = source.get("repository", "")
         canonical = source.get("canonical")
         suffix = " canonical" if canonical is True else ""
-        print(f"SOURCE_{str(sid).upper().replace('-', '_')}={repository}{suffix}")
+        print(f"SOURCE_{str(sid).upper().replace('-', '_')}={repository}{suffix}", file=stream)
 
-    print_specialists(result)
+    print_specialists(result, stream=stream)
 
 
 def main() -> int:

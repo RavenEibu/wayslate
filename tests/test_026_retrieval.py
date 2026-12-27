@@ -668,12 +668,12 @@ class Words(Fixture):
                     **{f"vault/v{n}.md": "Committed roses.\n" for n in range(30)}})
         self.configure(SHARED + VAULT)
         self.cli("index", "build")
-        before = self.ask("commit rose tulip", "--shared")
+        before = {**self.ask("commit rose tulip", "--shared"), "pack_id": None}  # each answer has an ID of its own
         self.assertEqual(len(before["chunks"]), 2)
         shutil.rmtree(self.base / "vault")
         self.configure(SHARED)
         self.cli("index", "update")
-        self.assertEqual(self.ask("commit rose tulip", "--shared"), before)
+        self.assertEqual({**self.ask("commit rose tulip", "--shared"), "pack_id": None}, before)
         statements = []
         with store.database(self.home, readonly=True) as db:
             db.execute("INSERT INTO chunks SELECT NULL,'home',path,start,end,'Committed',revision,head,mtime,digest,class,'private',blob "

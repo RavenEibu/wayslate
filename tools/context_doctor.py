@@ -146,6 +146,18 @@ def embedding_problems(config):
     return setting_problems(config["embeddings"])
 
 
+def journal_problems(config):
+    """What the journal would ignore in config/journal.toml. Without the wayslate package, there is no journal either."""
+    try:
+        if __package__:
+            from .wayslate import journal
+        else:
+            from wayslate import journal
+    except ImportError:
+        return []
+    return journal.config_problems(config)
+
+
 def check_index(root, report):
     index = root / ".wayslate-state/index.sqlite"
     if not index.is_file():
@@ -465,7 +477,14 @@ def check_hooks(home_dir, report, workspace=None):
         except (hooks.HookError, OSError):
             result = {"state": "unreadable", "hooks": {}}
         modes = "/".join(sorted({v["mode"] for v in result["hooks"].values()})) or "none"
-        if result["state"] == "connected":
+        others = sorted({v["home"] for v in result["hooks"].values() if "home" in v and Path(v["home"]) != home_dir})
+        if result["state"] == "connected" and others:
+            gone = "" if Path(others[0]).is_dir() else " It is gone, so the guard refuses every call"
+            report("HOOKS_OTHER_HOME", "home", f"home/hooks/{entry['client']}",
+                   f"The hooks of this client read another Wayslate home: {others[0]}.{gone}",
+                   f"run wayslate hooks install --client {entry['client']} again with the options you used before, and "
+                   "--dry-run first", "WARN")
+        elif result["state"] == "connected":
             report("HOOKS_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Connected through the {modes} launcher", entry["client"], "INFO")
         elif result["state"] == "installed-but-outdated":
@@ -560,18 +579,21 @@ def diagnose_home(home_path=None, *, workspace=None):
             report_rel("HOME_HUMANS_CONFIG_INVALID", "home", "home/config/humans.toml",
                        "Invalid humans.toml configuration", str(exc), "ERROR")
 
-    for cfg_name in ("providers.toml", "knowledge.toml", "autonomy.toml"):
+    for cfg_name in ("providers.toml", "knowledge.toml", "autonomy.toml", "journal.toml"):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
                 config = tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
-            except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+            except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError) as exc:  # the last for deep nesting
                 report_rel("HOME_CONFIG_INVALID", "home", f"home/config/{cfg_name}",
                            f"Invalid {cfg_name} configuration", str(exc), "ERROR")
                 continue
             for problem in embedding_problems(config) if cfg_name == "knowledge.toml" else ():
                 report_rel("HOME_EMBEDDINGS_INVALID", "home", f"home/config/{cfg_name}",
                            "Invalid [embeddings] table, so wayslate ask stops", problem, "ERROR")
+            for problem in journal_problems(config) if cfg_name == "journal.toml" else ():
+                report_rel("HOME_JOURNAL_INVALID", "home", f"home/config/{cfg_name}",
+                           "Invalid setting of the work journal, so it is ignored", problem, "ERROR")
 
     check_storage_connectors(home_dir, report_path)
     check_index(home_dir, report_path)
@@ -758,7 +780,7 @@ def configure(parser):
     parser.set_defaults(run=run)
 
 
-def run(args):
+def run(args, out=None):
     extra_findings = []
     try:
         target_repo = workspace_root(args.repo)
@@ -795,17 +817,17 @@ def run(args):
             payload["connection"] = connection
         if home_dir is not None:
             payload["home"] = str(home_dir)
-        print(json.dumps(payload))
+        print(json.dumps(payload), file=out)
     else:
         if connection is not None:
             label = {None: "not checked", False: "no", True: "yes"}
             print(f"Kit copied: {label[connection['copied']]} | Runtime: {connection['runtime']} | "
-                  f"Connected: {label[connection['connected']]}")
+                  f"Connected: {label[connection['connected']]}", file=out)
             if connection["next"]:
-                print(f"Next: {connection['next']}")
+                print(f"Next: {connection['next']}", file=out)
         for item in findings:
-            print("{severity} {id} {path} {message} ({evidence})".format(**item))
-        print(len(findings), "findings")
+            print("{severity} {id} {path} {message} ({evidence})".format(**item), file=out)
+        print(len(findings), "findings", file=out)
     return int(any(f["severity"] == "ERROR" for f in findings))
 
 

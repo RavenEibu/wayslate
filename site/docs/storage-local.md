@@ -53,41 +53,45 @@ wayslate doctor ~/Documents/studio-context
 
 ## Search an Obsidian vault
 
-For a vault on this computer you need no connector. Keep the vault as it is, put the files of Wayslate in a folder next to it, and register the vault as a place to search. Then no `AI_BOOTSTRAP` or `RULES` note shows up in your Graph View.
+For a vault on this computer you need no connector. `wayslate start` knows a vault by its `.obsidian` folder. It writes nothing into the vault, puts its own files in a folder next to it, and registers the vault as a place to search. So no `AI_BOOTSTRAP` or `RULES` note shows up in your Graph View.
 
 ### 1. Create the companion folder
 
 ```text
 # Creates ~/Notes-context next to the vault and writes nothing into the vault
-wayslate start ~/Notes --layout companion
+wayslate start ~/Notes
 ```
 
-The new folder has a `CONTEXT.toml` that names the vault as a source. The role says `code_repository`, because the same layout serves code projects. It changes nothing for notes:
+The folder next to it is the default for a vault, also when the vault holds scripts. `--layout inline` puts the files into the vault instead.
+
+The new folder has a `CONTEXT.toml` that names the vault as a source:
 
 ```text
 [[sources]]
-id = "notes-code"
+id = "notes-vault"
 project = "notes"
 repository = "Notes"
 path = "../Notes"
-role = "code_repository"
+role = "obsidian_vault"
 ```
 
-### 2. Register the vault as a search root
+### 2. Choose what stays out
 
-Add this table to `config/knowledge.toml` in your Wayslate home, with the name of your login on this computer as `owner`. The source above only names the folder. This table is what makes it searchable.
+The source above only names the folder. What makes it searchable is a table in `config/knowledge.toml` of your Wayslate home, and `start` writes that too. Add `exclude_tags` to it if you want to keep some notes out:
 
 ```text
-[roots.vault]
-path = "~/Notes"
+[roots.notes-vault]
+path = "/home/sam/Notes"
 visibility = "private"
 owner = "sam"
+include = ["*.md"]
+exclude = [".obsidian/*", ".trash/*"]
 exclude_tags = ["private", "draft"]
 ```
 
 - **`.obsidian/` and `.trash/` stay out by themselves.** Wayslate skips every folder whose name starts with a dot.
 - **`exclude_tags`** leaves out notes with one of these tags in their properties (`tags` in the frontmatter). `private` also covers `private/diary`. A `#private` in the text of a note does not count. Wayslate `0.25.0` and older ignore this key, so upgrade every copy that uses the same home first.
-- **To leave out a folder,** add `exclude = ["Templates/*"]`.
+- **To leave out a folder,** add it to `exclude`, such as `"Templates/*"`.
 
 ### 3. Ask from the vault or from the companion
 
@@ -98,7 +102,7 @@ wayslate ask "When do we plant the tomatoes?"
 wayslate ask "What did I decide about the garden?" --since 7d
 ```
 
-An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as `vault:Garden%20plan.md:L5-L7`.
+An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as `notes-vault:Garden%20plan.md:L5-L7`.
 
 ### How it reads your links
 

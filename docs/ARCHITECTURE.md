@@ -1,6 +1,6 @@
 # Wayslate architecture
 
-This page is for people who change Wayslate or build on it. It describes the code as built in `0.26.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
+This page is for people who change Wayslate or build on it. It describes the code as built in `0.27.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
 
 ## The parts
 
@@ -39,13 +39,31 @@ flowchart TB
 |---|---|
 | Entry and dispatch | `__main__.py`, `help_cmd.py`, `command_index.py` |
 | Shared base | `common.py`, `hook_clients.py` (the one table of AI clients: names, folders, hooks, MCP entries), `floor.py`, `contracts.py`, `lang.py` |
-| Workspace | `start.py`, `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
-| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
+| Workspace | `start.py`, `connect.py` (every client in one step, over the functions of `sync`, `mcp`, `hooks` and `journal`), `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
+| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `reflect.py` (a packet that only reads, and the patch of a proposal), `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
 | Goals and routing log | `goal.py`, `route_log.py` |
-| MCP | `mcp_server.py`, `client_config.py` |
+| MCP | `mcp_server.py` (protocol, stdio and the command), `mcp_policy.py` (limits and paths), `mcp_tools.py` (tools and resources), `mcp_http.py` (HTTP and hosts), `mcp_install.py` and `client_config.py` (client files) |
 | Thin wrappers | One file for each command whose engine is in `tools/*.py` or `modules/` |
+
+### The MCP server
+
+`mcp_server.py` was one file until `0.26.0`. It is five now, and each one knows only its part:
+
+| File | Decides |
+|---|---|
+| `mcp_server.py` | The protocol, stdio and the `mcp` command |
+| `mcp_policy.py` | What the operator allowed at the start (`--read-only`, `--shared-only`, `--profile`), and which paths a client may name |
+| `mcp_tools.py` | The 18 tools and the resources |
+| `mcp_http.py` | Which HTTP requests come in: host, origin, token, type and size |
+| `mcp_install.py` | The entry in a client's file, for a local server or for one elsewhere |
+
+Over HTTP, each request runs in a thread of its own, without a lock around the tools. Three rules keep that safe:
+
+- **No tool prints.** A tool gets its text from a function, or from output streams made for that one call. Nothing replaces the standard streams of the process, so a warning for one client cannot reach another.
+- **Each question ranks its own copy of the index,** in memory, so searching holds no lock. Only a refresh writes the file. When files changed, one request does that, and the others wait up to 5 seconds and then answer from the last version, marked `STALE`. [The search index](ARCHITECTURE.md#the-search-index) has the details.
+- **An answer is checked against its own pack.** Every answer of `wayslate_ask` has a Pack-ID, and `wayslate_ask_check` takes it as `pack_id`. Without one, the last pack counts, and that can belong to somebody else.
 
 ## Inside `modules`
 
@@ -55,8 +73,7 @@ flowchart TB
 | `product-guard` | Guide and four hook scripts over `wayslate gate` and `rules scan-output` | Live, opt-in. The logic is in `tools/wayslate/` | You copy the scripts by hand | Yes |
 | `skills-learning` | Active skills and the optional catalog | Live, content only | `init-home`, `upgrade`, `sync`, `skills`, `mcp` | Yes |
 | `team` | Branch, push, request and receipt checks | Split. `git_coordination.py` is live, `tools/` is copied into a repository | `team-status` uses only `git_coordination.py` | Only `git_coordination.py` and the skill. `tools/`, the README and the example settings need a source checkout |
-| `private-state` | One person's private state | Mostly dormant | `replay` runs `reconcile.py` and `acl_gateway.py` | Three scripts and the README. Not the schema or `local_state.py` |
-| `capabilities` | Classifies whether a capability can run now | Dormant | Only its test | No |
+| `private-state` | One person's private state | Mostly dormant | `replay` runs `reconcile.py` and `acl_gateway.py` | Both scripts and the README. Not the schema |
 
 ### The search index
 
@@ -73,6 +90,8 @@ flowchart TB
 | `refs`, `edges` | References as written, and the passages they lead to. The index `edges_dst` finds the notes that link to a passage |
 | `vectors` | Optional embeddings, by content and by model |
 
+Each reader copies the index into memory, so several questions of one `mcp --http` server run at the same time without a write-ahead log. `store.py` also keeps its own file descriptors open until no connection of the process uses the index, because on POSIX closing one would drop SQLite's locks.
+
 `INDEX_POLICY` is 7. A new number, a changed secret rule or a changed `[roots.*]` table no longer matches the signature. For the first two, the next `ask` rebuilds the index. For your own roots, it waits for `wayslate index update`. A rebuild keeps the vectors, and drops those without a passage only when every root could be read.
 
 `query.py` first decides what the reader may see, and only then ranks. It combines `lexical` and `lexical_stem` two to one, adds the optional ranking by meaning, puts matching standing rules first, follows links one step, and adds up to two notes that link to each hit (`BACKLINK`).
@@ -82,6 +101,7 @@ flowchart TB
 | Entry point | Input it does not trust | When it fails |
 |---|---|---|
 | CLI | Arguments and files | Exits with an error message |
+| `connect` | The file of each client | Names the file and goes on with the others. Ends with 1 |
 | Tool guard (`hooks run tool-guard`, `gate guard`) | One tool call | Closed: exit 2, also after 7 seconds without an answer. [Two states](../modules/product-guard/README.md#limits) stop it from starting at all |
 | `gate approve` | An agent session, a missing terminal | Closed: no receipt |
 | `gate consume` | An old or used receipt | Closed. One use, 5 minutes |
@@ -94,7 +114,8 @@ flowchart TB
 | `draft-review` hook | The reply | Holds it once per turn, then lets it go |
 | `prompt-cards` and reload hooks | The event | Open: a warning, and the session goes on |
 | `goal stop-hook` | The event | Open: the agent may stop |
-| `journal` | The request and the reply | Open: a warning. Drops a text that could hold a secret |
+| `journal` | The request and the reply | Open: a warning. Drops a text that could hold a secret. A mistake in `config/journal.toml` means the default |
+| `reflect --make-patch` | The edited copies, the names of lessons and of the new file | Closed: nothing is saved |
 
 ## Where state lives
 
@@ -111,8 +132,8 @@ flowchart TB
 
 ## Five flows
 
-1. **A correction becomes a rule:** `learn` writes to `learning/inbox/`. `review` turns it into a patch in `learning/proposals/`. A person says yes, `apply` saves it, and `sync --rules` can copy it to clients. The short path is `rules add`.
-2. **An answer with sources:** `ask` refreshes [the index](ARCHITECTURE.md#the-search-index), ranks what the login may see, and writes the pack and its receipt. `ask --check` compares the citations with that receipt and the files.
+1. **A correction becomes a rule:** `learn` writes to `learning/inbox/`. `reflect` gathers the lessons, and `reflect --make-patch` saves a patch in `learning/proposals/`. In a team, `review` records a decision about it. A person says yes, `apply` saves it, and `sync --rules` can copy it to clients. The short path is `rules add`.
+2. **An answer with sources:** `ask` refreshes [the index](ARCHITECTURE.md#the-search-index), ranks what the login may see, and writes the pack and its receipt. `ask --check` compares the citations with that receipt and the files. Each pack has an ID, and the last 32 stay in `.wayslate-state/packs/`. A server also keeps the last 64 in memory, and with `--read-only` only there.
 3. **A tool call:** the client sends it to the guard. The guard reads the shell line, checks controls and receipts, and answers. It never runs the call.
 4. **A rule change in a pull request:** `pr-check` lists the changed lines, starting from the base commit. A person approves on the forge, and `--merged` compares afterwards.
 5. **A new release in other repositories:** `rollout` reads the registry, plans on a disposable copy, and opens a pull request for each repository.
@@ -122,12 +143,16 @@ flowchart TB
 - Rules guide a model. They do not control it.
 - The guard is a convenience layer. The forge and the operating system are the real boundary.
 - An AI that uses your full login can do what you can do. See [what stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person).
-- Hooks read the home of the process that starts them, so the client needs the same `WAYSLATE_HOME` as you. `hooks run HOOK --home PATH` names another one. `hooks install` does not write that option yet, because an older Wayslate that shares the client's file would refuse every prompt. See [what changes in `0.27.0`](ARCHITECTURE.md#what-changes-in-0270).
+- Hooks read `WAYSLATE_HOME` or `~/.wayslate`, unless their command names a home. `hooks install` writes `--home PATH` when your home is another folder, because a client does not always pass the variable on, and `doctor --home` warns when hooks name another home than the one in use (`HOOKS_OTHER_HOME`). The MCP server has no such option, so its client needs the variable.
 - One list, `tools/secret_patterns.py`, says what a secret looks like. The index leaves out everything that could be one. The outgoing scan lets placeholders, test keys and `postgres:postgres@` pass, because it stops commits. What the scan refuses, the index always leaves out.
 - `[embeddings]` sends the text of passages to the address in it, also private ones. `index embed` sends all of them.
 - `goal set --check COMMAND` stores a shell command, and the stop hook runs it. Register only commands you trust.
-- `gate approve`, `hooks install` and `hooks remove` refuse to run in an agent session. `start`, `sync --rules` and `mcp --install` also write client files, and have no such check.
-- `--read-only` and `--shared-only` are fixed when the MCP server starts. No client can change them.
+- `gate approve`, `hooks install` and `hooks remove` refuse to run in an agent session. `start`, `sync --rules` and `mcp --install` also write client files, and have no such check. `connect` leaves the hooks out there and says so.
+- `--read-only`, `--shared-only` and `--profile` are fixed when the MCP server starts. No client can change them.
+- An MCP tool never writes to the standard streams of the process. A warning that can name a private file goes to the client that asked for a private answer, or to the operator, and never to another client.
+- `mcp --install --url` writes the name of the variable with the token, never the token.
+- Notes of the journal are no evidence. `ask --include-journal` keeps them outside the citations of a pack, refuses `--shared`, and screens each note again. With `--read-only`, `wayslate_journal` only shows.
+- `reflect --make-patch` is no MCP tool. It builds a patch with temporary Git objects, changes nothing else in the home, and refuses a patch that touches lessons, proposals or decisions, so a draft cannot approve itself.
 
 ## Enforced, guidance or library
 
@@ -143,11 +168,10 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 
 | Status | Scripts in `tools/` |
 |---|---|
-| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (only its validator), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
+| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (the check of a manifest), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
 | Governance, also under `wayslate gov` | `bounded_discovery`, `ephemeral_workspace`, `execution_plan`, `handoff_preflight`, `privacy_project`, `replay_harness`, `task_threads` |
 | Only in `wayslate replay` | `authority_workspace`, `evidence_claim_gate`, `output_profile`, `work_context_freshness` |
-| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `phase_context_plan`, `response_checkpoint` (used by GenX), `source_coherence` |
-| Cannot run with what the kit ships | `init/framework_setup`, `init/workspace_mapper` |
+| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `response_checkpoint` (used by GenX), `source_coherence` |
 | Build and release | `build_skills_index`, `build_zipapp`, `packaging` (the list of what ships), `dev/`, `site/` |
 
 ## What ships
@@ -159,29 +183,27 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | `tools/wayslate/`, `core/`, `contracts/`, `templates/`, skills, product guard | Yes | Yes | Yes | Yes |
 | `tools/*.py`, except the three build scripts | Yes | Yes | Yes | Yes |
 | `build_zipapp.py`, `build_skills_index.py`, `packaging.py` | Yes | No | Yes | No |
-| `tools/init/` | Yes | No | Yes | Yes, unused, [until `0.27.0`](ARCHITECTURE.md#what-changes-in-0270) |
-| `modules/private-state/`: `reconcile.py`, `acl_gateway.py`, `seat_state.py` and the README | Yes | Yes | Yes | Yes |
+| `modules/private-state/`: `reconcile.py`, `acl_gateway.py` and the README | Yes | Yes | Yes | Yes |
 | `modules/knowledge`, `modules/team/git_coordination.py` | Yes | Yes | Yes | Yes |
-| `modules/team/tools/`, `modules/capabilities/` | Yes | No | No | No |
+| `modules/team/tools/` | Yes | No | No | No |
 | `docs/`, `site/`, `clients/`, `examples/`, `tools/dev/`, `tools/site/` | Yes | No | No | No |
 | `tests/` | Yes | Replay fixtures | Replay fixtures and `tests/test_*.py` | Replay fixtures |
 
-## What changes in `0.27.0`
+## What left in `0.27.0`
 
-These parts stay as they are in every `0.26.x`. No `wayslate` command uses the first five.
+`0.26.0` announced it. No `wayslate` command used the first five, and the tag `v0.26.0` still has every one.
 
-| Part | In `0.27.0` | Use instead |
+| Part | Now | Use instead |
 |---|---|---|
-| `tools/init/` (`framework_setup.py`, `workspace_mapper.py`) | Removed. It cannot run with what the kit ships | `wayslate start`, `wayslate init` and `wayslate fleet` |
-| `modules/private-state/seat_state.py` and `local_state.py` | Removed. `seat_state.py` also leaves the packages, and `local_state.py` was never in one | Nothing. For the state of nearby repositories, `wayslate fleet` |
-| `modules/capabilities/` | Removed. Only its test calls it, and it is in no package | Nothing. `wayslate handoff-check` covers handing blocked work over |
+| `tools/init/` (`framework_setup.py`, `workspace_mapper.py`) | Removed. It could not run with what the kit ships | `wayslate start`, `wayslate init` and `wayslate fleet` |
+| `modules/private-state/seat_state.py` and `local_state.py` | Removed | Nothing. For the state of nearby repositories, `wayslate fleet` |
+| `modules/capabilities/` | Removed | Nothing. `wayslate handoff-check` covers handing blocked work over |
 | `tools/phase_context_plan.py` | Removed | `wayslate route` and `wayslate slice` |
-| `tools/dev/context_budget_probe.py` | Removed. It was never in a package | `wayslate doctor` with a declared `[model]` window |
-| `core/EVOLUTION.md` | Moves to `docs/history/EVOLUTION.md`, so it leaves the packages | [`rollout.md`](rollout.md), the live upgrade path |
-| The drivers in `tools/storage_connector.py` (`LocalFsConnector`, `WebDavConnector`, `open_connector`, the `approve` command) | Move to an example in the repository that no package carries. The manifest check stays, because `doctor` uses it | Your own client or MCP server, or a copy of the example |
-| `hooks install` | Writes `--home PATH` into the client's hooks when your home is not `~/.wayslate`. `hooks run` accepts the option since `0.26.0` | Upgrade every Wayslate that shares the client's settings to `0.26.0` first |
+| `tools/dev/context_budget_probe.py` | Removed | `wayslate doctor` with a declared `[model]` window |
+| `core/EVOLUTION.md` | Moved to [`history/EVOLUTION.md`](history/EVOLUTION.md), which no package carries | [`rollout.md`](rollout.md), the live upgrade path |
+| The drivers in `tools/storage_connector.py` (`LocalFsConnector`, `WebDavConnector`, `open_connector`, the `approve` command) | Moved to [an example](../examples/storage-connector/README.md) that no package carries. The check of a manifest stays | Your own client or MCP server, or a copy of the example |
 
-`clients/genx/` does not change. It stays in the repository as a reference client, and no package ever carried it.
+`clients/genx/` did not change. It stays in the repository as a reference client, and no package ever carried it.
 
 ## Words with two meanings
 

@@ -257,6 +257,217 @@ class Turns(Base):
         self.assertNotIn("tax form", self.cli("journal", "show", "--open")[1])
 
 
+class KeepDays(Base):
+    """config/journal.toml. A hook reads it with every prompt, so no mistake in it may stop one."""
+
+    def configure(self, text):
+        (self.home / "config/journal.toml").write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+
+    def days(self):
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            return journal.keep_days()
+
+    def test_a_number_from_1_to_90_counts_and_anything_else_means_14(self):
+        self.assertEqual(self.days(), 14)
+        for text, days in (("keep_days = 1\n", 1), ("keep_days = 90\n", 90), ("\ufeffkeep_days = 30\n", 30), ("other = 1\nkeep_days = 7\n", 7),
+                           ("", 14), ("keep_days = 0\n", 14), ("keep_days = 91\n", 14), ("keep_days = -5\n", 14), ("keep_days = 7.0\n", 14),
+                           ('keep_days = "7"\n', 14), ("keep_days = true\n", 14), ("keep_days = [7]\n", 14), ("[keep_days]\nx = 1\n", 14),
+                           ("keep_days = \n", 14), (b"\xff\xfe\x00", 14), ("a = " + "[" * 20_000, 14)):
+            self.configure(text)
+            self.assertEqual(self.days(), days, text[:40])
+        (self.home / "config/journal.toml").unlink()
+        (self.home / "config/journal.toml").mkdir()
+        self.assertEqual(self.days(), 14)
+
+    def test_a_turn_is_noted_whatever_the_file_says(self):
+        self.on()
+        for number, text in enumerate(("keep_days = ", b"\xff", 'keep_days = "x"', "a = " + "[" * 20_000)):
+            self.configure(text)
+            self.assertEqual(self.prompt(f"request {number}", session=f"s{number}"), (0, "", ""))
+            self.assertEqual(self.rows(f"s{number}")[-1]["text"], f"request {number}")
+            self.assertIn("no end in the journal", self.start())
+
+    def test_the_notes_stay_that_long_and_the_commands_say_so(self):
+        self.configure("keep_days = 30\n")
+        self.assertIn("30 days", self.cli("journal", "on", "--yes")[1])
+        self.assertIn("each kept 30 days", self.cli("journal", "status")[1])
+        for name, days in (("gone", 31), ("kept", 29)):
+            path = self.folder / f"{name}.jsonl"
+            path.write_text("{}\n", encoding="utf-8")
+            os.utime(path, (time.time() - days * 86_400,) * 2)
+        self.prompt("new")
+        self.assertEqual({path.stem for path in self.folder.glob("*.jsonl")}, {"kept", journal._key("s1")})
+        self.configure("keep_days = 7\n")
+        self.prompt("newer", session="s2")
+        self.assertFalse((self.folder / "kept.jsonl").exists())
+
+    def test_doctor_names_each_mistake(self):
+        def found():
+            findings = json.loads(self.cli("doctor", str(self.ws), "--home", "--json")[1])["findings"]
+            return [(item["id"], item["severity"], item["evidence"]) for item in findings if item["path"] == "home/config/journal.toml"]
+        self.assertEqual(found(), [])
+        self.configure("keep_days = 30\n")
+        self.assertEqual(found(), [])
+        self.configure("keep_days = 400\nkeep = 3\n")
+        self.assertEqual(found(), [("HOME_JOURNAL_INVALID", "ERROR", "keep_days must be a whole number from 1 to 90, so 14 days count"),
+                                   ("HOME_JOURNAL_INVALID", "ERROR", "unknown key 'keep': the only one is keep_days")])
+        self.configure("keep_days = \n")
+        self.assertEqual([(code, severity) for code, severity, _ in found()], [("HOME_CONFIG_INVALID", "ERROR")])
+        self.configure(f"keep_days = {'[' * 5000}{']' * 5000}\n")  # deeper than the parser goes
+        self.assertEqual([(code, severity) for code, severity, _ in found()], [("HOME_CONFIG_INVALID", "ERROR")])
+
+
+class Search(Base):
+    def setUp(self):
+        super().setUp()
+        self.on()
+
+    def find(self, terms="", where=None, **options):
+        with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.multiple(sys, stdout=None, stderr=None):  # it prints nothing
+            return [note["text"] for note in journal.search(where or self.ws, terms, **options)]
+
+    def store(self, *rows, name="stored"):
+        """Write lines as an older release, or somebody with an editor, could have left them."""
+        lines = [json.dumps({"v": 1, "t": "2026-12-20T10:00:00Z", "s": "DONE", "at": "main@abc1234", "ws": str(self.ws), **row}) for row in rows]
+        (self.folder / f"{name}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_the_best_match_comes_first_and_the_newest_of_equals(self):
+        self.store({"text": "Moved the tomato beds", "t": "2026-12-20T10:00:00Z"}, {"text": "Planned the budget for tomatoes", "t": "2026-12-21T10:00:00Z"},
+                   {"text": "Planned the summer", "t": "2026-12-22T10:00:00Z"}, {"text": "Planned the winter", "t": "2026-12-23T10:00:00Z"})
+        self.assertEqual(self.find("the budget for the tomatoes"), ["Planned the budget for tomatoes", "Moved the tomato beds"])
+        self.assertEqual(self.find(["planned"]), ["Planned the winter", "Planned the summer", "Planned the budget for tomatoes"])
+        self.assertEqual(self.find("", limit=2), ["Planned the winter", "Planned the summer"])
+        self.assertEqual(self.find("zebra"), [])
+        self.assertEqual(self.find("planned", since_ns=int(datetime(2026, 12, 22, tzinfo=timezone.utc).timestamp()) * 10**9),
+                         ["Planned the winter", "Planned the summer"])
+
+    def test_words_in_any_script_and_with_or_without_accents(self):
+        self.store({"text": "Revis\u00e9 el men\u00fa del caf\u00e9"}, {"text": "\u5e84\u5ead\u306e\u8a08\u753b\u3092\u898b\u76f4\u3057\u305f"})
+        self.assertEqual(self.find("cafe"), ["Revis\u00e9 el men\u00fa del caf\u00e9"])
+        self.assertEqual(self.find("\u8a08\u753b\u306f\u3069\u3046"), ["\u5e84\u5ead\u306e\u8a08\u753b\u3092\u898b\u76f4\u3057\u305f"])
+
+    def test_only_the_notes_of_this_workspace(self):
+        other = self.base / "other"
+        other.mkdir()
+        self.store({"text": "roses here"}, {"text": "roses there", "ws": str(other)})
+        self.assertEqual(self.find("roses"), ["roses here"])
+        (self.ws / "beds").mkdir()
+        self.assertEqual(self.find("roses", where=self.ws / "beds"), ["roses here"])
+        self.assertEqual(self.find("roses", where=other), ["roses there"])
+
+    def test_every_note_is_screened_again(self):
+        rows = [{"text": f"roses {secret}"} for secret in SECRETS.values()]
+        rows += [{"text": "roses, the client secret is " + "abcd" * 2}, {"text": "roses at Harbor Hall"}, {"text": "roses of the moonlight project"},
+                 {"text": "roses " + "x" * 300_000}, {"text": 7}, {"text": None}, {"text": "roses are red"}]
+        self.store(*rows)
+        settings = self.home / "rules/controls.toml"
+        settings.write_text('[controls]\ndeny_terms = ["moonlight project"]\n[controls.audience.partner]\ndeny_terms = ["harbor hall"]\n',
+                            encoding="utf-8")  # listed after the notes were written
+        self.assertEqual(self.find("roses"), ["roses are red"])
+        self.assertEqual(self.find("", limit=99), ["roses are red"])
+        (self.ws / "CONTEXT.toml").write_text('[controls]\ndeny_terms = ["are red"]\n', encoding="utf-8")  # the project's own terms
+        self.assertEqual(self.find("roses"), [])
+        (self.ws / "CONTEXT.toml").write_text("", encoding="utf-8")
+        settings.write_text("[controls]\nnope = 1\n", encoding="utf-8")  # nobody can say what is private
+        self.assertEqual(self.find("roses"), [])
+        settings.unlink()
+        self.assertIn("roses are red", self.find("roses"))
+        (self.folder / journal.NO_TEXT).touch()
+        self.assertEqual(self.find("roses"), [])
+
+    def test_a_branch_that_names_something_private_is_left_out(self):
+        (self.home / "rules/controls.toml").write_text('[controls]\ndeny_terms = ["moonlight"]\n', encoding="utf-8")
+        self.store({"text": "roses", "at": "moonlight@abc"}, {"text": "tulips"})
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            self.assertEqual([note["at"] for note in journal.recent(self.ws)], ["", "main@abc1234"])
+            (self.folder / journal.NO_TEXT).touch()
+            self.assertEqual([(note["at"], note["text"]) for note in journal.recent(self.ws)], [("", None), ("main@abc1234", None)])
+
+    def test_damaged_and_old_lines_are_skipped_and_nothing_is_written(self):
+        self.store({"text": "roses", "t": "yesterday"}, {"text": "roses", "t": "2026-12-20"}, {"text": "roses now"})
+        with (self.folder / "stored.jsonl").open("ab") as stream:
+            stream.write(b'{"v":1,"t":"2026-\n[1]\n')
+        self.store({"text": "roses then"}, name="old")
+        os.utime(self.folder / "old.jsonl", (time.time() - 15 * 86_400,) * 2)
+        before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in self.home.rglob("*") if path.is_file()}
+        self.assertEqual(self.find("roses"), ["roses now"])
+        self.assertEqual({path: (path.read_bytes(), path.stat().st_mtime_ns) for path in self.home.rglob("*") if path.is_file()}, before)
+        self.assertEqual(self.cli("journal", "off", "--yes")[0], 0)
+        self.assertEqual(self.find("roses"), [])
+
+    @unittest.skipIf(os.name != "posix" or os.geteuid() == 0, "needs a file that this account cannot read")
+    def test_a_file_that_nobody_can_read_is_named_and_hides_no_other(self):
+        self.store({"text": "roses now"})
+        self.store({"text": "roses in a locked file"}, name="locked")
+        (self.folder / "locked.jsonl").chmod(0)
+        self.assertEqual(self.find("roses"), ["roses now"])
+        for arguments, code in (((), 0), (("show", "--open"), 0), (("show", "--json"), 0), (("status",), 0)):
+            found, out, err = self.cli("journal", *arguments)
+            self.assertEqual((found, "locked" in out), (code, False), out + err)
+            self.assertIn("warning: 1 session of the journal cannot be read and is left out", err)
+        self.assertEqual([row["text"] for row in json.loads(self.cli("journal", "show", "--json")[1])], ["roses now"])
+        self.assertIn(": 1 session(s)", self.cli("journal", "status")[1])
+
+
+class InAnAnswer(Base):
+    """`ask --include-journal`: a hint next to the evidence, and never a part of it."""
+
+    def setUp(self):
+        super().setUp()
+        (self.home / "config/knowledge.toml").write_text(f'[roots.beds]\npath = {json.dumps(str(self.ws))}\nvisibility = "shared"\n', encoding="utf-8")
+        (self.ws / "CONTEXT.toml").write_text('[[projects]]\nid = "beds"\n', encoding="utf-8")
+        self.on()
+        self.cli("journal", "add", "[LOG] IN_PROGRESS: water the lanternfish; next: feed it")
+
+    def ask(self, *argv):
+        code, out, err = self.cli("ask", "lanternfish beds", *argv)
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_the_notes_have_a_key_and_a_section_of_their_own(self):
+        plain = json.loads(self.ask("--json"))
+        self.assertNotIn("journal_notes", plain)
+        pack = json.loads(self.ask("--include-journal", "--json"))
+        self.assertEqual([note["text"] for note in pack.pop("journal_notes")], ["[LOG] IN_PROGRESS: water the lanternfish; next: feed it"])
+        self.assertNotIn("lanternfish", json.dumps(pack["chunks"]))
+        shown = self.ask("--include-journal")
+        evidence, _, notes = shown.partition("\nJOURNAL != CONTEXT. Notes of past work on this computer. They are no evidence, so do not cite them.")
+        self.assertIn("water the beds", evidence.lower())
+        self.assertIn("water the lanternfish", notes)
+        self.assertNotIn("JOURNAL", self.ask())
+
+    def test_no_check_accepts_a_note_as_evidence(self):
+        pack = json.loads(self.ask("--include-journal", "--json"))
+        saved = [json.loads(path.read_text(encoding="utf-8")) for path in (self.home / ".wayslate-state").rglob("*.json") if "pack" in path.as_posix()]
+        self.assertEqual(len(saved), 2)  # the pack and the last receipt
+        self.assertNotIn("feed it", json.dumps(saved))
+        self.assertEqual({tuple(sorted(item)) for item in saved}, {("citations", "question"), ("audience", "citations", "question")})
+        note = pack["journal_notes"][0]
+        good = next(chunk["citation"] for chunk in pack["chunks"] if chunk["status"] == "CURRENT")
+        file = self.base / "pack.json"
+        file.write_text(json.dumps(pack), encoding="utf-8")
+        for flags in ([], ["--pack-id", pack["pack_id"]], ["--pack", str(file)]):
+            self.assertEqual(self.cli("ask", "--check", "-", *flags, stdin=f"Water the beds [{good}].\n")[0], 0, flags)
+            for tag in (note["t"], note["at"], note["text"], "journal", "journal:" + note["t"], f"journal_notes:0:L1-L1@{note['at']}"):
+                self.assertEqual(self.cli("ask", "--check", "-", *flags, stdin=f"The lanternfish is wet [{tag}].\n")[0], 1, tag)
+
+    def test_a_shared_answer_never_has_them(self):
+        for flags in (["--shared"], ["--shared", "--json"], ["--shared", "--read-only"]):
+            code, out, err = self.cli("ask", "lanternfish", "--include-journal", *flags)
+            self.assertEqual((code, out, "private to this computer" in err), (1, "", True), err)
+        self.assertNotIn("lanternfish", "".join(line for line in self.ask("--shared").splitlines()[1:]))
+        for flags in (["--check", "-"], ["--feedback", "miss"]):
+            self.assertIn("goes with a question", self.cli("ask", "x", "--include-journal", *flags)[2])
+
+    def test_since_and_a_journal_that_is_off(self):
+        log = next(self.folder.glob("*.jsonl"))
+        log.write_text(log.read_text(encoding="utf-8").replace('"t":"20', '"t":"19'), encoding="utf-8")
+        self.assertIn("- no note matches", self.ask("--include-journal", "--since", "7d"))
+        self.cli("journal", "off", "--yes")
+        code, out, err = self.cli("ask", "beds", "--include-journal")
+        self.assertEqual((code, journal.OFF in err, "- no note matches" in out), (0, True, True))
+
+
 class Recovery(Base):
     def setUp(self):
         super().setUp()

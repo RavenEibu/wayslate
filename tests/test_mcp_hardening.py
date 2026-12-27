@@ -78,7 +78,7 @@ class PolicyTests(Fixture):
 
     def test_new_tools_and_private_rules_resource(self):
         self.populate()
-        self.assertEqual(len(mcp_server.TOOLS), 16)
+        self.assertEqual(len(mcp_server.TOOLS), 18)
         error, text = self.call("rules_list")
         self.assertFalse(error, text)
         self.assertEqual([(r["scope"], r["text"]) for r in json.loads(text)["rules"]],
@@ -134,7 +134,7 @@ class PolicyTests(Fixture):
         self.populate()
         self.enterContext(contextlib.chdir(self.base / "vault"))
         mcp_server.set_policy(shared_only=True)
-        self.assertEqual({"learn", "review_list", "where", "fleet", "route", "check", "doctor", "team_status"}
+        self.assertEqual({"learn", "review_list", "where", "fleet", "route", "check", "doctor", "team_status", "journal", "reflect"}
                          & self.names(), set())
         self.assertNotIn("wayslate://home/rules/user.md", self.uris())
         self.assertNotIn("wayslate://skills/own", self.uris())
@@ -147,6 +147,8 @@ class PolicyTests(Fixture):
             ("doctor", {"repo": str(self.base / "shared"), "home": True}), ("route", {"root": str(self.home)}),
             ("doctor", {"repo": str(self.base / "shared")}), ("check", {"repo": str(self.base / "shared")}),
             ("doctor", {"repo": str(self.base / "mixed")}), ("team_status", {"repo": str(self.base)}),
+            ("journal", {}), ("journal", {"workspace": str(self.base / "shared")}), ("reflect", {}),
+            ("reflect", {"workspace": str(self.base / "shared")}), ("ask", {"question": "needle", "include_journal": True}),
             *(("slice", {"path": str(self.base / p), "outline": True}) for p in (
                 "home/rules/user.md", "home/learning/inbox/a.md", "home/.wayslate-state/index.sqlite", "vault/v.md",
                 "mixed/nested/n.md", "shared/omit.md", "shared/proposals/p.md", "shared/.env")))]

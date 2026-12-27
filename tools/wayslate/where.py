@@ -14,6 +14,6 @@ def register(commands):
     parser.set_defaults(run=run)
 
 
-def run(args):
+def run(args, out=None, err=None):
     return host_awareness.run(args.config, default_path=home() / "config" / "hosts.toml",
-                              no_network=args.no_network, as_json=args.json)
+                              no_network=args.no_network, as_json=args.json, out=out, err=err)

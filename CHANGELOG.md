@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.27.0
+
+Tipo: MENOR
+
+Every AI client connected in one step, one MCP server for several devices at once, a way from many lessons to one proposal, and notes of past work next to an answer. The parts that `0.26.0` announced are gone. Read the upgrade notes if you moved your Wayslate home.
+
+- **`wayslate connect`:** one table of every file that skills, rules, the MCP server and the hooks would change, one question, and then every step. `--journal` also turns the work journal on.
+  - `--client NAME` limits it to one client, and `--no-hooks`, `--no-mcp` and `--no-rules` leave a step out. `--portable PATH` starts everything from `wayslate.pyz`, and `--url` with `--token-env` uses a server on another device.
+  - What you chose before stays: the tool guard, a server with `--read-only`, an entry that calls another computer, and a client that `config/providers.toml` turns off.
+  - `--status` only reads, and `--disconnect` takes everything out again. In an agent session the hooks are left out and reported.
+- **Hooks:**
+  - `hooks install` and `hooks uninstall` take `--client all`.
+  - An install writes `--home PATH` into each command when your home is not `~/.wayslate`. `doctor --home` reports `HOOKS_OTHER_HOME` when hooks read another home, or one that is gone.
+- **An Obsidian vault without flags:** `wayslate start ~/Notes` knows a vault by its `.obsidian` folder, also when it holds scripts. It writes nothing into the vault, puts its files in a folder next to it, names the vault there with `role = "obsidian_vault"`, and registers it as a place to search. `--layout inline` puts the files into the vault instead. From a folder inside a vault, it takes the whole vault, also without Git.
+- **One MCP server for several clients:** requests over HTTP run at the same time.
+  - A warning about a private file can no longer reach another client. Until `0.26.0` it could, because tools printed to the streams of the whole process. Everyone with the token can still ask the same things, so different rights need different servers.
+  - Searching holds no lock. After an edit, one request refreshes the index, and the others wait up to 5 seconds and then answer from the last version, marked `STALE`. On Linux and macOS, a question can no longer take SQLite's lock away from a refresh in the same server.
+  - Every answer has a `Pack-ID`. `wayslate_ask_check` takes it as `pack_id`, and `ask --check` as `--pack-id`, so an answer is checked against its own evidence.
+  - `wayslate_ask` takes `project` or `workspace`, and `since`. The command line has `ask --project NAME`.
+- **MCP for small models and other devices:**
+  - `mcp --profile lite` offers five tools in 2,377 bytes. All 18 take 7,182.
+  - `mcp --allow-host "*.ts.net"` accepts every name below a domain of two labels or more. When the server refuses a name, it tells the operator which flag to add.
+  - `mcp --install CLIENT --url URL --token-env VAR` connects a client to a server elsewhere. The file gets the name of the variable, in the form that this client reads, and never the token. An address with a token in it is refused. Claude Desktop takes no address from its file, and Antigravity and Zed read no variable, so the install refuses them and says why.
+  - `mcp --install all` writes the entry into every client on the computer.
+- **`wayslate reflect`:** what a person or a model needs to turn lessons into a proposal, in at most 8,192 bytes: pending lessons by topic with their digests, recent notes and handoffs, model routing, skill use, and the rules that exist. It only reads, asks no model, and leaves out what could be private.
+  - `reflect --make-patch --lessons ... --from-dir ... --output ...` saves the edits in a folder as a proposal in `learning/proposals/`, linked to its lessons. It changes nothing else, refuses secrets, and refuses a change to lessons, proposals or decisions. Only a clone of your home can delete a file. It is no MCP tool, and only `wayslate apply` changes a rule.
+  - The `improve` skill uses both.
+- **Notes of past work:** `ask --include-journal` adds up to 5 notes of the work journal below the evidence. They are no evidence (`JOURNAL != CONTEXT`), so `--check` accepts none, and `--shared` refuses the flag. `keep_days` in `config/journal.toml` keeps notes from 1 to 90 days. The default is still 14.
+- **Two new MCP tools, 18 in all:** `wayslate_journal` shows or adds notes, and with `--read-only` it only shows. `wayslate_reflect` gives the packet. A server with `--shared-only` offers neither.
+- **Fix:** `mcp --install gemini-cli` wrote its entry in one line, and `hooks install` then refused that file. The entry has the layout of the file now.
+- **Removed, as announced in `0.26.0`:** the tag `v0.26.0` still has every part. [What to use instead](docs/ARCHITECTURE.md#what-left-in-0270).
+  - `tools/init/` (`framework_setup.py`, `workspace_mapper.py`). Use `wayslate start`, `wayslate init` and `wayslate fleet`.
+  - `seat_state.py` and `local_state.py` in `modules/private-state/`. `reconcile.py` and `acl_gateway.py` stay.
+  - `modules/capabilities/`.
+  - `tools/phase_context_plan.py`. Use `wayslate route` and `wayslate slice`.
+  - `tools/dev/context_budget_probe.py`.
+  - `core/EVOLUTION.md` is `docs/history/EVOLUTION.md` now, and no package carries it.
+  - The drivers of `tools/storage_connector.py` (local folders, WebDAV and the `approve` command) are [an example](examples/storage-connector/README.md) that no package carries. The check of a manifest stays in `wayslate doctor`. The old `approve` command ends with 1 and says where it went.
+  - `clients/genx/` did not change.
+- **Upgrade notes:**
+  - Run `wayslate upgrade` to refresh your Wayslate home, and restart your AI apps and MCP servers. No format changed, and the index does not rebuild.
+  - **You moved your Wayslate home:** run `wayslate hooks install` again with the options that you used before, and it writes `--home` into each hook. Wayslate `0.25` and older refuse every prompt at that option, so first upgrade each copy that shares the settings of the client. Hooks without the option go on working as before.
+  - **The MCP server still reads `WAYSLATE_HOME`** from the environment of the client that starts it. An entry has no option for it.
+  - **A script that parses `wayslate_ask`** finds a new line with the `Pack-ID` in the text, and `pack_id` in the JSON.
+  - **A script that imports the drivers or calls `tools/storage_connector.py approve`:** use `examples/storage-connector/storage_connector_drivers.py` from a checkout, or copy it.
+
 ## 0.26.0
 
 Tipo: MENOR

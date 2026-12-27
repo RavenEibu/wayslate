@@ -80,7 +80,7 @@ auto_update = false
 
 To check the answer later with `ask --check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command stops with `no saved evidence pack`, or reads an older pack if there is one. A server started with `mcp --read-only` keeps its packs in memory, so it can check answers until it stops.
 
-Each question replaces the receipt of the one before. To check several answers, or to check one with `--read-only`, save the pack yourself with `ask "QUESTION" --json > pack.json` and name it with `--check ANSWER --pack pack.json`. The pack only says which passages the answer was given. The index still decides whether each passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
+Each question replaces the receipt of the one before. An answer also shows a `Pack-ID`, and `ask --check ANSWER --pack-id ID` uses that pack while it is one of the last 32. To check older answers, or to check one with `--read-only`, save the pack yourself with `ask "QUESTION" --json > pack.json` and name it with `--check ANSWER --pack pack.json`. The pack only says which passages the answer was given. The index still decides whether each passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
 
 Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` and `wayslate pr-check --merged` work out a merge with `git merge-tree` in a temporary folder, which can hold merged copies of your files for a moment, and then delete it. Neither one writes to a workspace. The optional [work journal](cli.md#work-journal) stays inside your Wayslate home.
 
@@ -124,7 +124,7 @@ Wayslate reads the links that Obsidian and other note apps write, inside one roo
 
 The evidence budget charges one unit per UTF-8 byte of each serialized chunk, including citation and provenance. This conservative estimate works without a model tokenizer. The question, instructions and outer formatting are additional. A whole chunk must fit to enter the pack. A very small budget can yield zero chunks. The default is 4096, or 2048 in a [Lite workspace](cli.md#lite-profile).
 
-Write one claim per sentence with its exact pack citation in square brackets before the final period. Numbered and bulleted lists work, with one claim per item. Tables do not: the check reads sentences, so a Markdown table always fails. Write its rows as a list. Use `UNKNOWN` alone, with or without a period, when evidence is insufficient. Check reads the latest pack receipt for this OS login and audience, rechecks access and source bytes, and fails on missing, out-of-pack or stale citations. In concurrent sessions, check before issuing another question for the same audience. A successful check establishes citation coverage only. Interpretation, deployment and runtime claims require independent evidence.
+Write one claim per sentence with its exact pack citation in square brackets before the final period. Numbered and bulleted lists work, with one claim per item. Tables do not: the check reads sentences, so a Markdown table always fails. Write its rows as a list. Use `UNKNOWN` alone, with or without a period, when evidence is insufficient. Check reads the latest pack receipt for this OS login and audience, rechecks access and source bytes, and fails on missing, out-of-pack or stale citations. When several sessions ask at once, name the pack of the answer with `--pack-id ID` (`pack_id` over MCP), because the last receipt can belong to another question. A successful check establishes citation coverage only. Interpretation, deployment and runtime claims require independent evidence.
 
 Use the full citation when possible. A unique `short_ref` from the current pack also works. Text output prints it after the full tag, as `or [...]`. The checker reports `semantic_support: NOT_EVALUATED` even when all citations pass.
 
@@ -141,6 +141,14 @@ When a check fails, `problem` holds the first place that failed: `line` in the a
 The report also repeats the `question` of the pack it used, so you can tell when another question replaced it. With `--shared` it leaves the question out.
 
 A failed check returns exit 1. Add `--record-gap` to capture the original question on failure, or use `--feedback miss` to record a miss explicitly. Both use the deduplicating, secret-filtered learn command. The answer text stays out of the lesson.
+
+### Notes of past work are no evidence
+
+`wayslate ask "QUESTION" --include-journal` adds up to 5 matching notes of the [work journal](cli.md#work-journal) about this project, below the evidence and under their own heading: `JOURNAL != CONTEXT`. Use them to remember where you were, and read `CONTEXT` and the files before you go on.
+
+- They are outside the passages and citations of the pack. An answer that cites one fails `--check`.
+- Each note is checked again for secrets and your `deny_terms`, as if it were written now.
+- `--shared` refuses the flag, because the journal is private to this computer.
 
 ## Optional semantic ranking
 

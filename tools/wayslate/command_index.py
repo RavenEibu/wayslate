@@ -59,6 +59,8 @@ NEEDS = (
      "wayslate rules scan-output --staged", "check staged files, added lines and the message for terms you must not publish"),
     (("private methods", "my way of working", "personal methods"),
      "wayslate rules explain --project CONTEXT.toml --private FILE", "see which personal methods the project accepts"),
+    (("connect my clients", "connect everything", "connect all"),
+     "wayslate connect --all --dry-run", "preview connecting skills, rules, the server and hooks to every AI client"),
     (("connect to my ai", "mcp", "use wayslate in my client"),
      "wayslate mcp --install CLIENT --dry-run", "preview connecting the Wayslate server to a client"),
     (("goal", "keep going until", "done condition"),

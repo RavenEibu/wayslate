@@ -69,6 +69,26 @@
       <p>You are done when you see <code>WAYSLATE_CHECK=PASS</code> and a project entry point ending in <code>AI_BOOTSTRAP.md</code>. Open that folder in the AI client you prefer and ask, &ldquo;Where did we leave off?&rdquo;</p>
       <p>Solo projects are <strong>private</strong> to your computer login, so <code>--shared</code> exports leave them out. <code>--mode team</code> registers the project as <strong>shared</strong>. Review its contents before you export anything.</p>
 
+      <h2 data-slug="connect-your-ai-clients">3. Connect your AI clients in one step</h2>
+      <p><code>start</code> linked your skills and offered to copy your rules. <code>wayslate connect</code> adds the <a href="#mcp-integration">MCP server</a> and the <a href="#client-hooks">hooks</a>, for every AI app that it finds on this computer. Run it in your own terminal.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Preview, connect, look again</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code># Shows every file that would change and writes nothing
+wayslate connect --all --dry-run
+
+# The same table, one question, then every step
+wayslate connect --all
+
+wayslate connect --status</code></pre>
+      </div>
+      <ul>
+        <li><strong>One app only?</strong> <code>--client codex</code> instead of <code>--all</code>. <code>--no-hooks</code>, <code>--no-mcp</code> and <code>--no-rules</code> leave a step out.</li>
+        <li><strong>What you chose before stays,</strong> such as the tool guard or a server with <code>--read-only</code>. A second run changes only what is missing.</li>
+        <li><strong>Nothing installed?</strong> Add <code>--portable PATH</code> with the path of your <code>wayslate.pyz</code>.</li>
+        <li><strong>Undo:</strong> <code>wayslate connect --all --disconnect</code>.</li>
+      </ul>
+      <p>Restart your AI apps afterwards. Codex asks you to <a href="#client-hooks/codex-approve-the-hooks">approve the hooks</a> itself.</p>
+
       <h2>Already have a chat workspace?</h2>
       <p>Run <code>wayslate start</code> on the same folder. It adopts your files:</p>
       <ul>
@@ -90,7 +110,7 @@
       <p>Run <code>wayslate start ~/my-notes --profile full</code> on the same folder when you need more. It keeps your rules and notes. See the <a href="#examples">Lite example</a>.</p>
 
       <h2>Code projects keep a clean history</h2>
-      <p>For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
+      <p>An Obsidian vault gets the same treatment: <code>wayslate start ~/Notes</code> knows it by its <code>.obsidian</code> folder and <a href="#storage-local/search-an-obsidian-vault">writes nothing into it</a>. For a code repository, the wizard puts context in a sibling folder named <code>&lt;project&gt;-context</code>. Your code repository gets no new files. <code>check</code>, <code>doctor</code>, <code>route</code>, <code>ask</code>, and <code>rules</code> then find that folder on their own from the code repository, its subfolders, and its linked worktrees.</p>
       <ul>
         <li><code>--link-code-pointer</code> adds a local <code>AGENTS.md</code> that points to the context folder. Git ignores it.</li>
         <li><code>--layout inline</code> keeps everything in one folder. <code>--context-repo PATH</code> chooses another location.</li>
@@ -111,10 +131,12 @@
           <tbody>
             <tr><td><code>wayslate help</code></td><td>Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
             <tr><td><code>wayslate start [DIR]</code></td><td>Set up a project or adopt an existing folder.</td></tr>
+            <tr><td><code>wayslate connect --all</code></td><td>Connect your AI clients: skills, rules, the MCP server and hooks. It shows every file and asks once.</td></tr>
             <tr><td><code>wayslate ask "question"</code></td><td>Find the passages that answer a question, with citations you can check. It reads your latest edits first.</td></tr>
             <tr><td><code>wayslate rules list</code></td><td>Show the project, personal and core rules in force, and which skills start on their own.</td></tr>
             <tr><td><code>wayslate rules add "RULE" --global</code></td><td>Save a rule for every project after you confirm it. Use <code>--workspace DIR</code> for one project.</td></tr>
             <tr><td><code>wayslate learn SLUG -m "NOTE"</code></td><td>Keep a lesson for later review. It does not change any rule.</td></tr>
+            <tr><td><code>wayslate reflect</code></td><td>Gather the lessons that wait, by topic, to <a href="#learning/several-lessons-one-proposal">draft one proposal</a>. It only reads.</td></tr>
             <tr><td><code>wayslate check [DIR]</code></td><td>Check that the workspace is healthy. It changes nothing.</td></tr>
           </tbody>
         </table>
