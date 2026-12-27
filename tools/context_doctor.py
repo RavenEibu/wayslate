@@ -332,7 +332,7 @@ def check_team_state(root, report):
     config_rel = Path(".git/wayslate-team.toml")
     try:
         config = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
-    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError) as exc:
         report("TEAM_CONFIG_INVALID", "team", root / config_rel,
                "Invalid team configuration TOML", str(exc), "ERROR")
         return
@@ -418,7 +418,7 @@ def check_providers(home_dir, report):
         config = tomllib.loads((home_dir / "config" / "providers.toml").read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         config = {}
-    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError):
         return  # diagnose_home already reports an unreadable configuration
     try:
         configured = common.resolve_providers(home_dir, config.get("providers", {}))
@@ -575,7 +575,7 @@ def diagnose_home(home_path=None, *, workspace=None):
                         raise ValueError(f"[humans.{login}] must be a table")
                     if "language" in entry and (not isinstance(entry["language"], str) or not entry["language"].strip()):
                         raise ValueError(f"[humans.{login}].language must be a non-empty string")
-        except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, ValueError) as exc:
+        except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, ValueError, RecursionError) as exc:
             report_rel("HOME_HUMANS_CONFIG_INVALID", "home", "home/config/humans.toml",
                        "Invalid humans.toml configuration", str(exc), "ERROR")
 
@@ -793,7 +793,7 @@ def run(args, out=None):
                 "message": "The context folder of this repository is gone, so the tool guard refuses all but reads",
                 "evidence": problem,
             })
-    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+    except (OSError, ValueError, tomllib.TOMLDecodeError, RecursionError) as exc:
         target_repo = args.repo.expanduser().resolve()
         extra_findings.append({
             "severity": "ERROR",

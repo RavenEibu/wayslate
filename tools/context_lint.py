@@ -177,7 +177,7 @@ def load_registry(root: Path) -> tuple[dict[str, Any] | None, list[dict[str, str
         return None, [issue("ERROR", "CONTEXT_REGISTRY_MISSING", path, "CONTEXT.toml is missing")]
     try:
         data = tomllib.loads(read(path))
-    except (tomllib.TOMLDecodeError, UnicodeError) as exc:
+    except (tomllib.TOMLDecodeError, UnicodeError, RecursionError) as exc:
         return None, [issue("ERROR", "CONTEXT_REGISTRY_PARSE", path, f"invalid TOML: {exc}")]
     if not isinstance(data, dict):
         return None, [issue("ERROR", "CONTEXT_REGISTRY_SHAPE", path, "registry root must be a TOML table")]

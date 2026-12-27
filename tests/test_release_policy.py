@@ -25,17 +25,17 @@ class ReleasePolicyTests(unittest.TestCase):
                       (ROOT / "site/index.html").read_text(encoding="utf-8"))
 
     def test_increment_and_declaration(self):
-        for version, kind in (("0.22.0", "MENOR"), ("0.21.1", "PARCHE"), ("1.0.0", "MAYOR")):
-            text = f"## {version}\n\nTipo: {kind}\n\nRelease notes\n\n## 0.21.0\n"
+        for version, kind in (("0.22.0", "MINOR"), ("0.21.1", "PATCH"), ("1.0.0", "MAJOR")):
+            text = f"## {version}\n\nType: {kind}\n\nRelease notes\n\n## 0.21.0\n"
             self.assertEqual(check_changelog(text, version), [])
-            for bad in ("", "Tipo: internal", "Tipo: MENOR\nTipo: PARCHE"):
-                self.assertTrue(check_changelog(text.replace(f"Tipo: {kind}", bad), version))
+            for bad in ("", "Type: internal", "Tipo: MENOR", "Type: MINOR\nType: PATCH"):
+                self.assertTrue(check_changelog(text.replace(f"Type: {kind}", bad), version))
             self.assertTrue(check_changelog(text.replace("Release notes", ""), version))
             self.assertTrue(check_changelog(text + text, version))
             self.assertTrue(check_changelog(text, "0.22.1"))
-        for version, kind in (("0.23.0", "MENOR"), ("0.21.2", "PARCHE"), ("0.21.1", "MENOR"),
-                              ("0.22.0", "PARCHE"), ("0.22.1", "MENOR"), ("0.21.0", "MAYOR")):
-            text = f"## {version}\nTipo: {kind}\nNotes\n## 0.21.0\n"
+        for version, kind in (("0.23.0", "MINOR"), ("0.21.2", "PATCH"), ("0.21.1", "MINOR"),
+                              ("0.22.0", "PATCH"), ("0.22.1", "MINOR"), ("0.21.0", "MAJOR")):
+            text = f"## {version}\nType: {kind}\nNotes\n## 0.21.0\n"
             self.assertTrue(check_changelog(text, version), text)
 
     def test_portable_and_mutations(self):

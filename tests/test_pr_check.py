@@ -391,6 +391,25 @@ class Landed(Base):
         self.after(before, after, "--reviewed", reviewed)
         self.assertEqual(subprocess.run(["git", "-C", str(self.repo), "count-objects"], capture_output=True, text=True).stdout, loose)
 
+    def test_two_approved_changes_work_in_a_repo_path_with_pathsep(self):
+        middle = "".join(f"- rule {n}\n" for n in range(12))
+        self.write("RULES.md", "- first\n" + middle + "- last\n")
+        self.commit()
+        self.branch("work")
+        self.write("RULES.md", "- first\n" + middle + "- last changed\n")
+        reviewed = self.commit()
+        self.git("checkout", "-q", "main")
+        self.write("RULES.md", "- first changed\n" + middle + "- last\n")
+        self.commit()
+        before, after = self.merge("merge")
+        moved = self.base / (f'my{os.pathsep}"repo"\\' if os.name == "posix" else f"my{os.pathsep}repo")
+        self.repo.rename(moved)
+        self.repo = moved
+        with pr_check._expected(self.repo, before, reviewed) as (tree, env):
+            self.assertNotEqual(tree, reviewed)
+            self.assertIn("GIT_ALTERNATE_OBJECT_DIRECTORIES", env)
+        self.assertEqual(self.after(before, after, "--reviewed", reviewed)[0], 0)
+
 
 def script(text, job):
     """The shell script of one job in an example file, read by its indentation."""

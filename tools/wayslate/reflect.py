@@ -442,13 +442,6 @@ def _refuse_side_effects(source, home, staged, deleted, cloned):
             raise ValueError(f"{name} does not fit into your Wayslate home, where a file and a folder would need the same name")
 
 
-def _alternate(folder):
-    """One folder for GIT_ALTERNATE_OBJECT_DIRECTORIES, which is a list. In double quotes, Git reads the sign between two as text."""
-    if os.pathsep not in folder and '"' not in folder:
-        return folder
-    return '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
 def _changed_files(git, source, home, base, cloned):
     """Return (new and edited files, deleted ones) of a draft, or stop at one that a patch must not carry."""
     git("read-tree", base)
@@ -479,7 +472,7 @@ def _difference(root, source):
         (temporary / "objects").mkdir()
         env = {**common.clean_git_env(), "GIT_DIR": git_dir, "GIT_WORK_TREE": str(source),
                "GIT_INDEX_FILE": str(temporary / "index"), "GIT_OBJECT_DIRECTORY": str(temporary / "objects"),
-               "GIT_ALTERNATE_OBJECT_DIRECTORIES": _alternate(str((root / objects).resolve()))}
+               "GIT_ALTERNATE_OBJECT_DIRECTORIES": common.git_alternate_object_dir(str((root / objects).resolve()))}
 
         def git(*words, paths=None):
             given = None if paths is None else b"".join(os.fsencode(path) + b"\0" for path in paths)

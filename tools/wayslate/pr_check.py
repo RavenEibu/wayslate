@@ -6,6 +6,7 @@ here uses a model or the network, and nothing from the reviewed change is run.
 from contextlib import contextmanager
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 import posixpath
 import re
@@ -17,7 +18,7 @@ import unicodedata
 
 from ._version import __version__
 from .agent_guard import _fold
-from .common import clean_git_env, companion_for, git_root, kit_root, require_working_companion
+from .common import clean_git_env, companion_for, git_alternate_object_dir, git_root, kit_root, require_working_companion
 from .hook_clients import MARKERS
 
 _SETTINGS = [name for marker in MARKERS.values() for name in marker.get("settings", ()) if name != ".git"]
@@ -257,9 +258,10 @@ def _expected(repo, before, reviewed):
     Two approved changes to one rule file meet in a version that neither review saw whole, and that is still right. On a
     conflict, or with a Git older than 2.38, it is the reviewed commit itself. New objects stay out of the repository.
     """
-    objects = (repo / _git(repo, "rev-parse", "--git-path", "objects").decode().strip()).resolve().as_posix()
+    objects = os.fsdecode(_git(repo, "rev-parse", "--git-path", "objects").rstrip(b"\r\n"))
     with tempfile.TemporaryDirectory(prefix="wayslate-") as folder:
-        env = {"GIT_OBJECT_DIRECTORY": folder, "GIT_ALTERNATE_OBJECT_DIRECTORIES": objects}
+        env = {"GIT_OBJECT_DIRECTORY": folder,
+               "GIT_ALTERNATE_OBJECT_DIRECTORIES": git_alternate_object_dir(str((repo / objects).resolve()))}
         tree = _git(repo, "merge-tree", "--write-tree", "--no-messages", before, reviewed, missing=True, env=env)
         yield (tree.decode().split()[0], env) if tree else (reviewed, {})
 

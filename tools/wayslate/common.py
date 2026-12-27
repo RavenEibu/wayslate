@@ -41,6 +41,13 @@ def clean_git_env():
     return {key: value for key, value in os.environ.items() if key.upper() not in GIT_LOCATION_VARS}
 
 
+def git_alternate_object_dir(folder: str) -> str:
+    """One directory for GIT_ALTERNATE_OBJECT_DIRECTORIES, which Git splits on os.pathsep."""
+    if os.pathsep not in folder and '"' not in folder:
+        return folder
+    return '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _git_dir(*location, env=None):
     """The Git folder of one worktree, or None. Each linked worktree has its own."""
     found = subprocess.run(["git", *location, "rev-parse", "--absolute-git-dir"], capture_output=True,
@@ -280,7 +287,10 @@ def author():
 
 def read_toml(path):
     """Parse a TOML file. Some Windows editors start it with a byte order mark, which TOML does not allow."""
-    return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
+    try:
+        return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
+    except RecursionError as exc:
+        raise ValueError(f"{path.name}: TOML is nested too deeply") from exc
 
 
 def edit_text(path, change):
@@ -305,9 +315,12 @@ def edit_text(path, change):
 
 
 def read_config(name):
+    path = home() / "config" / f"{name}.toml"
     try:
-        return read_toml(home() / "config" / f"{name}.toml")
+        return read_toml(path)
     except FileNotFoundError:
+        if any(is_link(part) and not part.exists() for part in (path, path.parent)):
+            raise
         return {}
 
 

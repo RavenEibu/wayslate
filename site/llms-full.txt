@@ -57,7 +57,7 @@ Sections: What works with your client; The five hooks; Install; Codex: approve t
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.
 For: People whose AI app supports MCP, such as an editor or a desktop assistant. You get: Your app connected to Wayslate, with the limits you choose.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 18 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 18 MCP tools exposed; Client configuration example (JSON)
 
 ### Private documents and a cloud AI (`docs/private-documents.md`)
 Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.
@@ -138,7 +138,7 @@ Find passages you can cite and verify. Search runs locally, reads your latest ed
 For: Anyone who wants answers that point to a line in their own files. You get: Search over the folders you choose, with private ones kept out of shared results.
 Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; Search that keeps itself up to date; Links, aliases and tags of your notes; Optional: rank by meaning too; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
 
-### Context slicing for long files (`docs/gen11-compiler.md`)
+### Context slicing for long files (`docs/context-slicing.md`)
 Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.
 For: People with long files and a small window, and people who build AI clients. You get: The exact section you need, without sending the whole file.
 Sections: 1. Context compiler, a Python library (tools/context_compiler.py); 2. Deterministic Markdown slicing (wayslate slice); 3. Context epochs, a Python library (tools/context_epoch.py)

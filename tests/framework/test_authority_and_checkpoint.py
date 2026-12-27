@@ -1,4 +1,4 @@
-"""Standalone Gen9 contract/implementation regression suite (no provider access)."""
+"""Standalone authority workspace and response checkpoint regression suite (no provider access)."""
 from dataclasses import replace
 from pathlib import Path
 import sys

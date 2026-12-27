@@ -5,11 +5,11 @@
 - **For:** People with long files and a small window, and people who build AI clients.
 - **You get:** The exact section you need, without sending the whole file.
 
-HTML page: `gen11-compiler.html`
+HTML page: `context-slicing.html`
 
 **Which part of this page do you need?**
 
-**Working with long files?** Go to [`wayslate slice`](gen11-compiler.md#2-deterministic-markdown-slicing-wayslate-slice). It is a command you can run today.
+**Working with long files?** Go to [`wayslate slice`](context-slicing.md#2-deterministic-markdown-slicing-wayslate-slice). It is a command you can run today.
 
 **Building your own AI client in Python?** The context compiler and context epochs are **library modules**. No `wayslate` command, MCP tool or profile runs them. They follow fixed rules and never call a model.
 

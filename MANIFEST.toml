@@ -1,12 +1,11 @@
 # Wayslate kit manifest: what enters the kit, from where, and its disposition.
 # The kit is CUT from its pre-extraction source by this manifest; it is not a merge of repositories.
 # disposition: candidate | decided | core | module | adapter | dev-tool | history | deferred | excluded
-# Every framework generation 10 surface has a disposition in the [[gen10]] rows below.
+# Every initial baseline surface has a disposition in the [[baseline]] rows below.
 
 schema = 1
 source_repo = "pre-extraction-framework"
 source_ref = "f410dcb"          # observed main on 2026-12-17; pin the copied commit per surface
-base_generation = 10
 
 [[surface]]
 id = "bootstrap-template"
@@ -74,16 +73,16 @@ source = "tools/framework_setup.py, tools/workspace_mapper.py"
 target = "docs/history/"
 disposition = "history"
 source_commit = "f410dcb"
-note = "Owner decision 2 (2026-12-16): v1 as published in Gen10. Removed in 0.27.0: `wayslate start`, `wayslate init` and `wayslate fleet` do its work."
+note = "Owner decision 2 (2026-12-16): v1 initial setup scripts. Removed in 0.27.0: `wayslate start`, `wayslate init` and `wayslate fleet` do its work."
 
 [[surface]]
-id = "client-genx"
+id = "client-reference"
 layer = "clients"
-source = "clients/genx"
-target = "clients/genx/"
-disposition = "module"
+source = "initial reference terminal client"
+target = "docs/history/"
+disposition = "history"
 source_commit = "f410dcb"
-note = "Owner decision (2026-12-16): the genx client enters the kit."
+note = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
 [[surface]]
 id = "client-pi"
@@ -112,7 +111,7 @@ note = "Seeded to $WAYSLATE_HOME/rules/core.md alongside user-grown $WAYSLATE_HO
 [[surface]]
 id = "context-compiler"
 layer = "tools"
-source = "origin/gen11/context-compiler (tools/context_compiler.py + P1 rule cards/fidelity/recovery)"
+source = "tools/context_compiler.py + rule cards/fidelity/recovery"
 target = "tools/context_compiler.py"
 disposition = "core"
 source_commit = "e8e8d55"
@@ -340,403 +339,403 @@ target = "tools/structured_index_check.py"
 disposition = "core"
 
 # ---------------------------------------------------------------------------
-# Disposition of every surface published in framework generation 10
-# (framework-evolution 95afdf643968, 57 surfaces). Decided 2026-12-17 by the
+# Disposition of every baseline surface from the initial extraction
+# (57 surfaces). Decided 2026-12-17 by the
 # integrator from the owner decisions of 2026-12-16/17; the owner can change any row.
 
-[[gen10]]
+[[baseline]]
 path = "framework/README.md"
 features = ["F-001", "F-002", "F-003", "F-004", "F-005", "F-014"]
 disposition = "core"
 target = "core/FRAMEWORK.md"
 reason = "Framework overview; rewritten in English without the seat-first framing (cooperative model is the default)."
 
-[[gen10]]
+[[baseline]]
 path = "framework/evolution.md"
 features = ["F-010"]
 disposition = "history"
 target = "docs/history/EVOLUTION.md"
 reason = "Consumer contract for framework evolution (observed vs adopted). Moved out of core/ in 0.27.0."
 
-[[gen10]]
+[[baseline]]
 path = "framework/multi-seat-seat-context.md"
 features = ["F-001", "F-013", "F-014", "F-023"]
 disposition = "history"
 target = "docs/history/"
 reason = "Seat-first model superseded by cooperative-work-v2 (owner decision 1/3, 2026-12-16); private part survives as the private-state adapter."
 
-[[gen10]]
+[[baseline]]
 path = "framework/evidence-layer-claims.md"
 features = ["F-009"]
 disposition = "core"
 target = "core/EVIDENCE.md"
 reason = "Claim gate: evidence layers and precedence."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/evolution.schema.json"
 features = ["F-010"]
 disposition = "core"
 target = "contracts/"
 reason = "Contract."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/deployment.schema.json"
 features = ["F-004", "F-014"]
 disposition = "excluded"
 target = ""
 reason = "Kit ships deployment-v2 only."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/durable-delta.schema.json"
 features = ["F-003"]
 disposition = "core"
 target = "contracts/"
 reason = "Contract."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/environment.schema.json"
 features = ["F-005", "F-020"]
 disposition = "core"
 target = "contracts/"
 reason = "Contract."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/seat-context.schema.json"
 features = ["F-001"]
 disposition = "adapter"
 target = "modules/private-state/"
 reason = "Optional adapter, private state only (owner decision 1)."
 
-[[gen10]]
+[[baseline]]
 path = "framework/contracts/work-context.schema.json"
 features = ["F-002"]
 disposition = "core"
 target = "contracts/"
 reason = "Contract."
 
-[[gen10]]
+[[baseline]]
 path = "framework/multi-environment-seats.md"
 features = ["F-005", "F-020"]
 disposition = "module"
 target = "modules/private-state/"
 reason = "Multi-environment semantics kept for the private-state adapter."
 
-[[gen10]]
+[[baseline]]
 path = "framework/source-coherence.md"
 features = ["F-008"]
 disposition = "core"
 target = "core/SOURCE_COHERENCE.md"
 reason = "Preflight: local vs remote coherence."
 
-[[gen10]]
+[[baseline]]
 path = "projects/ai-orchestration/branch-lifecycle.md"
 features = ["F-032"]
 disposition = "module"
 target = "modules/team/"
 reason = "Branch lifecycle belongs to the team module."
 
-[[gen10]]
+[[baseline]]
 path = "tools/capability_action.py"
 features = ["F-007"]
 disposition = "history"
 target = "docs/history/"
 reason = "Execute-or-handoff by capability (K5 lane). Removed in 0.27.0: no command used it."
 
-[[gen10]]
+[[baseline]]
 path = "tools/evidence_claim_gate.py"
 features = ["F-009"]
 disposition = "core"
 target = "tools/"
 reason = "Gate tool."
 
-[[gen10]]
+[[baseline]]
 path = "tools/framework_evolution.py"
 features = ["F-010"]
 disposition = "core"
 target = "tools/"
 reason = "Evolution observer."
 
-[[gen10]]
+[[baseline]]
 path = "tools/framework_setup.py"
 features = ["F-014"]
 disposition = "history"
 target = "docs/history/"
 reason = "Setup v1 (owner decision 2). Removed in 0.27.0: `wayslate start` and `wayslate init` replace it."
 
-[[gen10]]
+[[baseline]]
 path = "tools/seat_state.py"
 features = ["F-001", "F-003"]
 disposition = "history"
 target = "docs/history/"
 reason = "Private-state store (seat adapter). Removed in 0.27.0: it needed the older layout."
 
-[[gen10]]
+[[baseline]]
 path = "tools/source_coherence.py"
 features = ["F-008"]
 disposition = "core"
 target = "tools/"
 reason = "Coherence preflight."
 
-[[gen10]]
+[[baseline]]
 path = "tools/workspace_mapper.py"
 features = ["F-004"]
 disposition = "history"
 target = "docs/history/"
 reason = "Mapper v1 (owner decision 2). Removed in 0.27.0: `wayslate fleet` replaces it."
 
-[[gen10]]
+[[baseline]]
 path = "framework/work-context-freshness.md"
 features = ["F-002"]
 disposition = "core"
 target = "core/FRESHNESS.md"
 reason = "Freshness gate."
 
-[[gen10]]
+[[baseline]]
 path = "tools/work_context_freshness.py"
 features = ["F-002"]
 disposition = "core"
 target = "tools/"
 reason = "Freshness tool."
 
-[[gen10]]
+[[baseline]]
 path = "framework/generation-8.md"
 features = ["F-024", "F-025", "F-026"]
 disposition = "history"
 target = "docs/history/"
-reason = "Generation notes; CHANGELOG source."
+reason = "Historical milestone notes; CHANGELOG source."
 
-[[gen10]]
+[[baseline]]
 path = "tools/phase_context_plan.py"
 features = ["F-024"]
 disposition = "history"
 target = "docs/history/"
 reason = "Context economy (K3). Removed in 0.27.0: `wayslate route` and `wayslate slice` replace it."
 
-[[gen10]]
+[[baseline]]
 path = "tools/route_context.py"
 features = ["F-024", "F-002"]
 disposition = "core"
 target = "tools/"
 reason = "Deterministic router."
 
-[[gen10]]
+[[baseline]]
 path = "tools/synthetic_answer_citation_gate.py"
 features = ["F-025", "F-009"]
 disposition = "core"
 target = "tools/"
 reason = "Citation gate."
 
-[[gen10]]
+[[baseline]]
 path = "tools/context_budget_probe.py"
 features = ["F-024", "F-026"]
 disposition = "history"
 target = "docs/history/"
 reason = "Budget probe for evaluation. Removed in 0.27.0: `wayslate doctor` with a declared [model] window replaces it."
 
-[[gen10]]
+[[baseline]]
 path = "framework/authority-first-workspace.md"
 features = ["F-006", "F-004", "F-008"]
 disposition = "core"
 target = "core/AUTHORITY.md"
 reason = "Authority-first workspace."
 
-[[gen10]]
+[[baseline]]
 path = "framework/response-checkpoint.md"
 features = ["F-002", "F-003", "F-021"]
 disposition = "core"
 target = "core/RESPONSE_CHECKPOINT.md"
 reason = "Response checkpoint contract."
 
-[[gen10]]
+[[baseline]]
 path = "framework/generation-9.md"
 features = ["F-006", "F-002", "F-007"]
 disposition = "history"
 target = "docs/history/"
-reason = "Generation notes; CHANGELOG source."
+reason = "Historical milestone notes; CHANGELOG source."
 
-[[gen10]]
+[[baseline]]
 path = "framework/generation-9-implementation.md"
 features = ["F-006", "F-002", "F-007", "F-021"]
 disposition = "history"
 target = "docs/history/"
-reason = "Generation notes."
+reason = "Historical milestone notes."
 
-[[gen10]]
+[[baseline]]
 path = "tools/authority_workspace.py"
 features = ["F-006", "F-004"]
 disposition = "core"
 target = "tools/"
 reason = "Authority workspace tool."
 
-[[gen10]]
+[[baseline]]
 path = "tools/response_checkpoint.py"
 features = ["F-002", "F-003", "F-021"]
 disposition = "core"
 target = "tools/"
 reason = "Checkpoint tool."
 
-[[gen10]]
+[[baseline]]
 path = "tests/test_gen9_features.py"
 features = ["F-026", "F-006", "F-002"]
 disposition = "dev-tool"
 target = "tests/"
 reason = "Travels with its tools."
 
-[[gen10]]
+[[baseline]]
 path = "framework/generation-10-candidate.md"
 features = ["F-010", "F-031"]
 disposition = "history"
 target = "docs/history/"
-reason = "Generation notes; CHANGELOG source for 0.10.0."
+reason = "Historical milestone notes; CHANGELOG source for 0.10.0."
 
-[[gen10]]
+[[baseline]]
 path = "framework/genx10-predisplay.md"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "Predisplay design, part of the genx client."
+disposition = "history"
+target = "docs/history/"
+reason = "Predisplay design of the earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0)."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/README.md"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/CHANGELOG.md"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx_core/__init__.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx_core/cli.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx_core/detail.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx_core/gate01.py"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/genx_core/host_store.py"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/adapters/__init__.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/adapters/claude_code.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/adapters/codex.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/pins.json"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/VERSION"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "clients/genx/SHA256SUMS"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tools/genx10_facade.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tools/predisplay_controller.py"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tools/agent_process.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tests/test_genx10_facade.py"
 features = ["F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tests/test_genx10_predisplay.py"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tests/test_genx10_predisplay_process.py"
 features = ["F-030", "F-031"]
-disposition = "module"
-target = "clients/genx/"
-reason = "genx client enters the kit (owner decision, 2026-12-16); its tests and helpers travel with it."
+disposition = "history"
+target = "docs/history/"
+reason = "Earlier reference terminal client; removed after 0.27.0 (archived at tag v0.27.0) and replaced by wayslate connect, mcp and hooks."
 
-[[gen10]]
+[[baseline]]
 path = "tests/test_gx_offline_recovery_and_corruption.py"
 features = ["F-003", "F-029"]
 disposition = "history"

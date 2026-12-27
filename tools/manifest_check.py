@@ -141,7 +141,7 @@ def check_root(root: Path) -> tuple[int, str]:
         m = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return 1, f"invalid MANIFEST.toml: {exc}"
-    for group in ("surface", "gen10"):
+    for group in ("surface", "baseline"):
         rows = m.get(group, [])
         if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
             return 1, f"{group} must be an array of tables"
@@ -167,17 +167,17 @@ def check_root(root: Path) -> tuple[int, str]:
             errors.append(f"{sid}: unknown layer {s.get('layer')!r}")
         if s.get("disposition") != "excluded" and s.get("target") and not (root / s["target"]).exists():
             errors.append(f"{sid}: missing target on disk: {s['target']}")
-    gen10 = m.get("gen10", [])
-    if gen10:
-        if len(gen10) != 57:
-            errors.append(f"gen10: expected 57 surfaces, found {len(gen10)}")
-        for g in gen10:
+    baseline = m.get("baseline", [])
+    if baseline:
+        if len(baseline) != 57:
+            errors.append(f"baseline: expected 57 surfaces, found {len(baseline)}")
+        for g in baseline:
             if g.get("disposition") not in DISPOSITIONS:
-                errors.append(f"gen10 {g.get('path')}: unknown disposition {g.get('disposition')!r}")
+                errors.append(f"baseline {g.get('path')}: unknown disposition {g.get('disposition')!r}")
             if g.get("disposition") != "excluded" and not g.get("target"):
-                errors.append(f"gen10 {g.get('path')}: missing target")
+                errors.append(f"baseline {g.get('path')}: missing target")
             elif g.get("disposition") != "excluded" and g.get("target") and not (root / g["target"]).exists():
-                errors.append(f"gen10 {g.get('path')}: missing target on disk: {g['target']}")
+                errors.append(f"baseline {g.get('path')}: missing target on disk: {g['target']}")
 
     try:
         custom_patterns = _load_custom_patterns()
@@ -211,7 +211,7 @@ def check_root(root: Path) -> tuple[int, str]:
         if check_kit_md:
             errors.extend(_scan_kit_markdown(Path(shown), file_lines))
     lines = list(errors)
-    lines.append(f"{'FAIL' if errors else 'OK'}: {len(ids)} surfaces, {len(m.get('gen10', []))} gen10 dispositions, {len(errors)} problems")
+    lines.append(f"{'FAIL' if errors else 'OK'}: {len(ids)} surfaces, {len(m.get('baseline', []))} baseline dispositions, {len(errors)} problems")
     return (1 if errors else 0), "\n".join(lines)
 
 

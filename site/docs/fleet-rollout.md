@@ -73,7 +73,7 @@ If you maintain Wayslate itself, check that a checkout declares the same version
 wayslate rollout --audit-release .
 ```
 
-The [release policy (in Spanish)](https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md) explains how each version number is chosen and who approves a release.
+The [release policy](https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md) explains how each version number is chosen and who approves a release.
 
 `wayslate rollout` collects intermediate `CHANGELOG.md` upgrade notes, preserves consumer-owned files, flags merge conflicts, respects per-repo `merge_policy`, and falls back to temporary clones when a local checkout is missing.
 

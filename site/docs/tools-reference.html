@@ -122,7 +122,7 @@
           <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
           <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
           <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li><a href="gen11-compiler.html" data-doc="gen11-compiler">Context slicing for long files</a></li>
+          <li><a href="context-slicing.html" data-doc="context-slicing">Context slicing for long files</a></li>
         </ul>
       </details>
       <details class="side-group" open>
@@ -201,7 +201,7 @@ wayslate doctor examples/team</code></pre>
             <tr role="row" id="sec-evidence_contracts" data-entry="evidence_contracts"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/evidence_contracts.py"><code>evidence_contracts.py</code></a></th><td role="cell"><strong>Library only.</strong> Validates bounded evidence contracts using built-in read-only local probes.<br><code>python3 tools/evidence_contracts.py <span class="nw">--help</span></code></td></tr>
             <tr role="row" id="sec-work_context_freshness" data-entry="work_context_freshness"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/work_context_freshness.py"><code>work_context_freshness.py</code></a></th><td role="cell"><strong>Used by <code>wayslate replay</code>.</strong> Provider-neutral <code>WorkContext</code> freshness gate (<code>STABLE</code>, <code>REVISION_BOUND</code>, <code>RUNTIME_SNAPSHOT</code>, <code>VOLATILE</code>).<br><code>python3 tools/work_context_freshness.py <span class="nw">--help</span></code></td></tr>
             <tr role="row" id="sec-source_coherence" data-entry="source_coherence"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/source_coherence.py"><code>source_coherence.py</code></a></th><td role="cell"><strong>Library only.</strong> Inspects Git source/remote topology and gates material source actions.<br><code>python3 tools/source_coherence.py <span class="nw">--help</span></code></td></tr>
-            <tr role="row" id="sec-response_checkpoint" data-entry="response_checkpoint"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/response_checkpoint.py"><code>response_checkpoint.py</code></a></th><td role="cell"><strong>Library only.</strong> Deterministic response checkpoint independent of provider or topology. The GenX client uses it.<br>Use ResponseFinalizer to check required writes before publishing a response.</td></tr>
+            <tr role="row" id="sec-response_checkpoint" data-entry="response_checkpoint"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/response_checkpoint.py"><code>response_checkpoint.py</code></a></th><td role="cell"><strong>Library only.</strong> Deterministic response checkpoint independent of provider or topology.<br>Use ResponseFinalizer to check required writes before publishing a response.</td></tr>
             <tr role="row" id="sec-context_epoch" data-entry="context_epoch"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/context_epoch.py"><code>context_epoch.py</code></a></th><td role="cell"><strong>Library only.</strong> Pure <code>uint64</code> context epoch codec and monotonic transition verifier.<br><code>python3 tools/context_epoch.py <span class="nw">--help</span></code></td></tr>
             <tr role="row" id="sec-profile_fit" data-entry="profile_fit"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/profile_fit.py"><code>profile_fit.py</code></a></th><td role="cell">Says whether a workspace's first read fits the model window you declared in <code>[model] context_tokens</code>; advice only, never inferred.<br><code>wayslate doctor .</code></td></tr>
             <tr role="row" id="sec-privacy_project" data-entry="privacy_project"><th scope="row" role="rowheader"><a href="https://github.com/RavenEibu/wayslate/blob/main/tools/privacy_project.py"><code>privacy_project.py</code></a></th><td role="cell">Projects structured JSON without rewriting immutable commit/hash provenance.<br><code>wayslate privacy-check <span class="nw">--help</span></code></td></tr>
@@ -316,7 +316,7 @@ wayslate doctor examples/team</code></pre>
         <ul>
           <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
           <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
-          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md">Release policy</a></li>
         </ul>
       </nav>
       <nav aria-labelledby="footSupport">

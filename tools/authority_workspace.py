@@ -1,4 +1,4 @@
-"""Generation 9 authority-first routing and operator-selected executors.
+"""Authority-first routing and operator-selected executors.
 
 Only a trusted host/registry may supply the operation's authority. This pure
 module never authenticates, performs writes or grants execution permissions.

@@ -22,7 +22,7 @@ from tests._env import isolated_env
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from wayslate import (ask, client_config, hook_clients, index, journal, mcp_http, mcp_install, mcp_policy,  # noqa: E402
+from wayslate import (ask, client_config, common, hook_clients, index, journal, mcp_http, mcp_install, mcp_policy,  # noqa: E402
                       mcp_server, replay)
 from modules.knowledge import store  # noqa: E402
 
@@ -609,6 +609,105 @@ class JournalAndReflect(Fixture):
                 self.assertTrue(reply["result"]["isError"], arguments)
                 self.assertIn("there is no Wayslate home on this machine yet", reply["result"]["content"][0]["text"], arguments)
         self.assertFalse((self.base / "gone").exists())
+
+    def test_rules_list_and_shared_reads_without_a_home(self):
+        self.write({"garden/RULES.md": "# Garden rules\n- Water at dawn.\n"})
+        gone = self.base / "gone"
+        with mock.patch.dict(os.environ, WAYSLATE_HOME=str(gone), WAYSLATE_MCP_ALLOWED_ROOTS=str(self.garden)), \
+                contextlib.chdir(self.garden):
+            reply = mcp_server.handle_rpc(tool_call("rules_list", project="garden"))
+            self.assertNotIn("error", reply)
+            self.assertTrue(reply["result"]["isError"])
+            self.assertIn("there is no Wayslate home on this machine yet", reply["result"]["content"][0]["text"])
+
+            ws_reply = mcp_server.handle_rpc(tool_call("rules_list", workspace=str(self.garden)))
+            self.assertNotIn("error", ws_reply)
+            self.assertFalse(ws_reply["result"]["isError"])
+            data = json.loads(ws_reply["result"]["content"][0]["text"])
+            self.assertEqual([r["scope"] for r in data["rules"]], ["core", "project"])
+            self.assertIn("Water at dawn.", data["rules"][1]["text"])
+
+            mcp_server.set_policy(shared_only=True)
+            try:
+                # Explicitly set WAYSLATE_HOME that is missing fails closed under --shared-only.
+                with contextlib.redirect_stderr(io.StringIO()):
+                    shared_proj = mcp_server.handle_rpc(tool_call("rules_list", project="garden"))
+                    shared_missing_ws = mcp_server.handle_rpc(tool_call("rules_list", workspace=str(self.garden)))
+                self.assertNotIn("error", shared_proj)
+                self.assertTrue(shared_proj["result"]["isError"])
+                self.assertNotIn(str(self.base), shared_proj["result"]["content"][0]["text"])
+
+                self.assertNotIn("error", shared_missing_ws)
+                self.assertTrue(shared_missing_ws["result"]["isError"])
+                self.assertNotIn("Water at dawn.", shared_missing_ws["result"]["content"][0]["text"])
+                self.assertNotIn(str(self.base), shared_missing_ws["result"]["content"][0]["text"])
+
+                # Unset WAYSLATE_HOME with no default ~/.wayslate works cleanly under --shared-only.
+                clean_env = {k: v for k, v in os.environ.items() if k != "WAYSLATE_HOME"}
+                with mock.patch.dict(os.environ, clean_env, clear=True):
+                    shared_ws = mcp_server.handle_rpc(tool_call("rules_list", workspace=str(self.garden)))
+                    self.assertNotIn("error", shared_ws)
+                    self.assertFalse(shared_ws["result"]["isError"])
+
+                    shared_slice = mcp_server.handle_rpc(tool_call("slice", path=str(Path(self.garden) / "RULES.md"), outline=True))
+                    self.assertNotIn("error", shared_slice)
+                    self.assertFalse(shared_slice["result"]["isError"])
+            finally:
+                mcp_server.set_policy()
+        self.assertFalse(gone.exists())
+
+    def _assert_shared_refused(self, notes, diary, env_overrides):
+        env = {k: v for k, v in os.environ.items() if k != "WAYSLATE_HOME"}
+        env.update({"WAYSLATE_MCP_ALLOWED_ROOTS": str(notes), **env_overrides})
+        mcp_server.set_policy(shared_only=True)
+        try:
+            with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stderr(io.StringIO()):
+                for call in (tool_call("rules_list", workspace=str(diary)),
+                             tool_call("slice", path=str(diary / "RULES.md"), lines="1:2")):
+                    reply = mcp_server.handle_rpc(call)
+                    self.assertNotIn("error", reply, call)
+                    self.assertTrue(reply["result"]["isError"], (env_overrides, call, reply))
+                    text = reply["result"]["content"][0]["text"]
+                    self.assertNotIn("SECRET_DIARY_RULE", text)
+                    self.assertNotIn(str(self.base), text)
+        finally:
+            mcp_server.set_policy()
+
+    def test_deeply_nested_knowledge_toml_fails_closed_without_rpc_error(self):
+        notes = self.base / "notes-deep"
+        diary = notes / "diary"
+        diary.mkdir(parents=True)
+        (diary / "RULES.md").write_text("# Private diary\n- SECRET_DIARY_RULE\n", encoding="utf-8")
+        deep_home = self.base / "deep-cfg-home"
+        (deep_home / "config").mkdir(parents=True)
+        (deep_home / "config" / "knowledge.toml").write_text(f"a = {'[' * 5000}{']' * 5000}\n", encoding="utf-8")
+        self._assert_shared_refused(notes, diary, {"WAYSLATE_HOME": str(deep_home)})
+        with self.assertRaisesRegex(ValueError, "knowledge.toml"):
+            common.read_toml(deep_home / "config" / "knowledge.toml")
+
+    @unittest.skipIf(os.name != "posix", "symlink fail-closed check uses POSIX symlinks")
+    def test_shared_only_fails_closed_when_home_or_config_symlink_is_dangling(self):
+        notes = self.base / "notes"
+        diary = notes / "diary"
+        diary.mkdir(parents=True)
+        (diary / "RULES.md").write_text("# Private diary\n- SECRET_DIARY_RULE\n", encoding="utf-8")
+
+        # 1. Default ~/.wayslate is a dangling symlink (WAYSLATE_HOME unset).
+        account = self.base / "acct-dangling"
+        account.mkdir()
+        (account / ".wayslate").symlink_to(self.base / "unmounted-target")
+        self._assert_shared_refused(notes, diary, {"HOME": str(account)})
+
+        # 2. WAYSLATE_HOME sits below a dangling ancestor symlink.
+        dangling_parent = self.base / "link-parent"
+        dangling_parent.symlink_to(self.base / "unmounted-parent")
+        self._assert_shared_refused(notes, diary, {"WAYSLATE_HOME": str(dangling_parent / "wl")})
+
+        # 3. config/knowledge.toml inside an existing home is a dangling symlink.
+        broken_cfg_home = self.base / "broken-cfg-home"
+        (broken_cfg_home / "config").mkdir(parents=True)
+        (broken_cfg_home / "config" / "knowledge.toml").symlink_to(self.base / "missing-knowledge.toml")
+        self._assert_shared_refused(notes, diary, {"WAYSLATE_HOME": str(broken_cfg_home)})
 
     def test_a_number_has_to_be_a_positive_one(self):
         for tool, name in (("journal", "limit"), ("reflect", "budget"), ("ask", "budget")):

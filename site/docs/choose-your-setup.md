@@ -57,7 +57,7 @@ The larger models we tested followed the written rules without extra help. Use t
 
 - **Start here:** [CLI quickstart](quickstart.md).
 - **Check that it fits.** The first read of a new Full workspace needs a window of about 19,000 tokens or more. [Declare your window](configuration.md#4-model-controls-and-commit_format), and `wayslate doctor` tells you.
-- **For long files,** [read one section at a time](gen11-compiler.md#2-deterministic-markdown-slicing-wayslate-slice).
+- **For long files,** [read one section at a time](context-slicing.md#2-deterministic-markdown-slicing-wayslate-slice).
 
 ## A local model and a cloud AI
 

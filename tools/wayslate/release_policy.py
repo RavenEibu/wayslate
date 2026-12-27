@@ -22,21 +22,21 @@ def check_changelog(text: str, version: str) -> list[str]:
     if len(headings) < 2:
         return ["CHANGELOG.md needs a preceding version to verify the increment"]
     entry = text[headings[0].end():headings[1].start()]
-    declarations = re.findall(r"^Tipo:([^\n]*)$", entry, re.M)
-    if len(declarations) != 1 or declarations[0].strip() not in {"MAYOR", "MENOR", "PARCHE"}:
-        return ["CHANGELOG.md needs one Tipo: MAYOR, MENOR or PARCHE for the current version"]
-    if not re.sub(r"^Tipo:.*$", "", entry, flags=re.M).strip():
+    declarations = re.findall(r"^Type:([^\n]*)$", entry, re.M)
+    if len(declarations) != 1 or declarations[0].strip() not in {"MAJOR", "MINOR", "PATCH"}:
+        return ["CHANGELOG.md needs one Type: MAJOR, MINOR or PATCH for the current version"]
+    if not re.sub(r"^Type:.*$", "", entry, flags=re.M).strip():
         return ["CHANGELOG.md needs release notes for the current version"]
     previous = headings[1].group(1)
     major, minor, patch = map(int, previous.split("."))
     increments = {
-        "MAYOR": f"{major + 1}.0.0",
-        "MENOR": f"{major}.{minor + 1}.0",
-        "PARCHE": f"{major}.{minor}.{patch + 1}",
+        "MAJOR": f"{major + 1}.0.0",
+        "MINOR": f"{major}.{minor + 1}.0",
+        "PATCH": f"{major}.{minor}.{patch + 1}",
     }
     kind = declarations[0].strip()
     if increments[kind] != version:
-        return [f"CHANGELOG.md Tipo: {kind} after {previous} requires {increments[kind]}, found {version}"]
+        return [f"CHANGELOG.md Type: {kind} after {previous} requires {increments[kind]}, found {version}"]
     return []
 
 

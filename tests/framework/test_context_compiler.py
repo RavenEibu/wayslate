@@ -1,4 +1,4 @@
-"""Synthetic Gen11 context compiler tests (P0 + P1). No live provider or host qualification."""
+"""Synthetic context compiler tests (P0 + P1). No live provider or host qualification."""
 import hashlib
 import sys
 import unittest
@@ -193,7 +193,7 @@ class CompilerTests(unittest.TestCase):
         with self.assertRaises(AttributeError):
             p.status = "AUTHORIZED"
         self.assertFalse(p.checkpoint_persisted)
-        self.assertEqual(p.schema, "genx/context-plan-v1-candidate")
+        self.assertEqual(p.schema, "wayslate/context-plan-v1-candidate")
 
     def test_a14_two_synthetic_domain_intents(self):
         p = self.plan()
