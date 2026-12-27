@@ -2,18 +2,22 @@
 import argparse
 import hashlib
 import json
+import re
 import sys
+import time
 from collections import Counter
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 
 from . import index, learn
-from .common import (atomic_write, companion_context_root, companion_for, home, positive_int, require_home,
-                     require_working_companion, workspace_profile)
+from .common import (atomic_write, companion_code_folders, companion_context_root, companion_for, home, positive_int,
+                     require_home, require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
-from modules.knowledge.query import citation, citation_problem, current, pack, projection, short_citation
-from modules.knowledge.embeddings import CachedEmbeddings, from_env as embeddings_from_env
-from modules.knowledge.store import database
+from modules.knowledge.query import citation, citation_problem, current, declared_sources, pack, projection, short_citation
+from modules.knowledge.embeddings import CachedEmbeddings
+from modules.knowledge.relations import fold
+from modules.knowledge.store import WORD_TABLES, database, word_tables
 
 
 DEFAULT_BUDGET = 4096
@@ -25,6 +29,47 @@ def default_budget(workspace, searched):
     profiles = ([workspace_profile(workspace)] if workspace else
                 [workspace_profile(root.path) for root in searched if root.name != "home"])
     return LITE_BUDGET if profiles and set(profiles) == {"lite"} else DEFAULT_BUDGET
+
+
+HOURS = {"h": 1, "d": 24, "w": 7 * 24, "m": 30 * 24}
+
+
+def since(value):
+    """The moment that `--since` names, in nanoseconds like the time of a file. A time without a zone is local."""
+    if span := re.fullmatch(r"([1-9][0-9]{0,5})([hdwm])", value):
+        return time.time_ns() - int(span[1]) * HOURS[span[2]] * 3600 * 10**9
+    try:
+        moment = datetime.fromisoformat(value)
+        return int(moment.replace(microsecond=0).timestamp()) * 10**9 + moment.microsecond * 1000
+    except (ValueError, OverflowError, OSError):
+        raise argparse.ArgumentTypeError(f"{value!r} is not a date. Use 2026-12-01, 2026-12-01T09:30, or a time back from now "
+                                         "such as 24h, 7d, 4w or 3m (months of 30 days)") from None
+
+
+def scoped_roots(context, configured, shared=False):
+    """The knowledge roots of a companion context: its own, and those that its [[sources]] point to.
+
+    A source names a folder, and only `config/knowledge.toml` makes one searchable, so nothing new becomes readable here.
+    """
+    folders = {context, *(path.resolve() for path in declared_sources(context))}
+    return [root.name for root in configured if root.path in folders and (not shared or root.visibility == "shared")]
+
+
+def _project_key(name):
+    return re.sub(r"[\W_]+", "-", fold(name)).strip("-")
+
+
+def handoff_projects(context, configured):
+    """The folder names below `handoffs/` that belong to a companion context: its root, its own folder and its code folders."""
+    names = {context.name, re.sub(r"-context$", "", context.name, flags=re.IGNORECASE), *(folder.name for folder in companion_code_folders(context)),
+             *(root.name for root in configured if root.path == context)}
+    return {_project_key(name) for name in names} - {""}
+
+
+def _foreign_handoff(path, projects):
+    """Whether a file of the home is a handoff of another project, or of none that is known."""
+    first, _, rest = path.partition("/")
+    return first == "handoffs" and not ("/" in rest and _project_key(rest.partition("/")[0]) in projects)
 
 
 def register(commands):
@@ -40,6 +85,9 @@ def register(commands):
     parser.add_argument("--budget", type=positive_int,
                         help=f"evidence budget in bytes (default: {DEFAULT_BUDGET}, or {LITE_BUDGET} in a Lite workspace)")
     parser.add_argument("--tokens", type=positive_int, help="approximate token budget (converted at ~4 chars/token; overrides --budget)")
+    parser.add_argument("--since", type=since, metavar="WHEN",
+                        help="only files changed since then, and always your standing rules: a date (2026-12-01), a date and time, "
+                             "or a time back from now (24h, 7d, 4w, 3m)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
@@ -83,6 +131,9 @@ def run(args):
     pack_file = getattr(args, "pack", None)
     if pack_file and not args.check:
         raise ValueError("--pack goes with --check")
+    changed_since = getattr(args, "since", None)
+    if changed_since is not None and (args.check or args.feedback):
+        raise ValueError("--since goes with a question")
     read_only = getattr(args, "read_only", False)
     if read_only and (args.feedback or getattr(args, "record_gap", False)):
         raise ValueError("--read-only cannot record a retrieval gap")
@@ -106,26 +157,38 @@ def run(args):
     key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     receipt = home() / ".wayslate-state" / f"last-pack-{key}.json"
     configured = index.sources()
+    scoped = scoped_roots(scoped_context, configured, args.shared) if scoped_context else []
     stale = False
-    embedder = None
+    embedder = provider = None
     if question and not args.check:
+        provider = index.embedder_from_config()
+        if provider and provider.warning:
+            # A shared answer may leave this machine with its warnings, so it says that text does, and not to which host.
+            print("warning: the embedding endpoint is outside this machine and gets the question and the visible passages"
+                  if args.shared else f"warning: {provider.warning}", file=sys.stderr)
         names = ({r.name for r in configured if r.visibility == "shared"} if args.shared else
-                 {"home", *(r.name for r in configured if r.path == scoped_context)} if scoped_context else None)
+                 {"home", *scoped} if scoped_context else None)
         stale = index.refresh(configured, names=names, write=not read_only and index.auto_update()
                               and not getattr(args, "no_auto_update", False), shared=args.shared)
     with database(home(), readonly=True) as db:
         if scoped_context:
-            # Keep the full source signature and access policy. Limit both retrieval
-            # and citation verification to the companion and home on this connection only.
-            name = next((r.name for r in configured if r.path == scoped_context), None)
-            if not name:
+            # Keep the full source signature and access policy. Limit both retrieval and citation
+            # verification to the companion, its sources and home on this connection only.
+            if not any(r.path == scoped_context for r in configured):
                 raise ValueError("companion not indexed; rerun wayslate start")
             db.execute("CREATE TEMP TABLE scope(repo TEXT)")
-            db.execute("INSERT INTO scope VALUES (?), ('home')", (name,))
-            db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope")
-            if not args.check and db.execute("SELECT 1 FROM sqlite_master WHERE name='lexical'").fetchone():
-                db.execute("CREATE VIRTUAL TABLE temp.lexical USING fts5(text)")
-                db.execute("INSERT INTO temp.lexical(rowid,text) SELECT id,text FROM chunks")
+            db.executemany("INSERT INTO scope VALUES (?)", ((name,) for name in ("home", *scoped)))
+            # The home also keeps the handoffs of every other project, and those stay out of this one.
+            projects = handoff_projects(scoped_context, configured)
+            db.execute("CREATE TEMP TABLE elsewhere(path TEXT PRIMARY KEY)")
+            db.executemany("INSERT INTO elsewhere VALUES (?)", [
+                (path,) for path, in db.execute("SELECT DISTINCT path FROM main.chunks WHERE repo='home'").fetchall()
+                if _foreign_handoff(path, projects)])
+            db.execute("CREATE TEMP VIEW chunks AS SELECT * FROM main.chunks WHERE repo IN scope "
+                       "AND NOT (repo='home' AND path IN elsewhere)")
+            for table in word_tables(db) if not args.check else ():
+                db.execute(f"CREATE VIRTUAL TABLE temp.{table} USING fts5(text{WORD_TABLES[table]})")
+                db.execute(f"INSERT INTO temp.{table}(rowid,text) SELECT id,text FROM chunks")
         if args.check:
             if question:
                 raise ValueError("use --check with an answer file only")
@@ -163,9 +226,9 @@ def run(args):
             if effective_budget is None:
                 searched = [r for r in configured if names is None or r.name in names]
                 effective_budget = default_budget(scoped_context or nearest_workspace(cwd), searched)
-            provider = embeddings_from_env()
-            embedder = CachedEmbeddings(provider, db) if provider else None
-            result = pack(db, configured, audience, question, effective_budget, embedder=embedder)
+            if provider:
+                embedder = CachedEmbeddings(provider, db, deadline=provider.timeout, max_uncached=provider.max_uncached)
+            result = pack(db, configured, audience, question, effective_budget, embedder=embedder, since_ns=changed_since)
             result["index"] = "STALE" if stale else "CURRENT"
             saved = {"question": question, "citations": [c["citation"] for c in result["chunks"]
                                                         if c["status"] == "CURRENT"]}
@@ -188,6 +251,9 @@ def run(args):
         index.save_vectors(embedder)
     if embedder and embedder.failed:
         print("warning: embedding endpoint did not answer; used word search only", file=sys.stderr)
+    if embedder and embedder.partial:
+        print("warning: embedding incomplete (deadline or endpoint error); ranked cached passages only "
+              "(run wayslate index embed to pre-warm)", file=sys.stderr)
     if stale and args.json:
         print(STALE, file=sys.stderr)
     if args.json:
@@ -205,7 +271,7 @@ def run(args):
                      if chunk["status"] == "CURRENT" and handles[chunk["short_ref"]] == 1 else "")
             print(f"\n[{chunk['citation']}] {chunk['status']} | {chunk['evidence_class']}{short}")
             if "via" in chunk:
-                print(f"EXPLICIT link from [{chunk['via']}]")
+                print(f"{'BACKLINK' if chunk['relation'] == 'BACKLINK' else 'EXPLICIT link'} from [{chunk['via']}]")
             print(chunk["text"])
         if result["omitted"]:
             print(f"\nOMITTED: {result['omitted_total']} matching sections did not fit the budget of "

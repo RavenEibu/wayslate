@@ -65,13 +65,23 @@ def resolve_login(humans, requested):
     return resolved
 
 
+def _language(table, name):
+    """The language of one table of humans.toml, or nothing when it names none."""
+    if not isinstance(table, dict):
+        raise ValueError(f"config/humans.toml: [{name}] must be a table, such as language = \"es\" below [{name}]")
+    language = table.get("language", "")
+    if not isinstance(language, str):
+        raise ValueError(f"config/humans.toml: the language of [{name}] must be a text, such as \"es\"")
+    return language.strip()
+
+
 def run(args):
     config = read_config("humans")
     requested = args.human or human()
     humans = config.get("humans", {})
     login = resolve_login(humans, requested)
     entry = humans.get(login, {})
-    language = entry.get("language") or config.get("default", {}).get("language") or "auto"
+    language = _language(entry, f"humans.{login}") or _language(config.get("default", {}), "default") or "auto"
     if args.json:
         print(json.dumps({"human": login, "name": entry.get("display_name", entry.get("name", "")), "language": language}, ensure_ascii=False))
     else:

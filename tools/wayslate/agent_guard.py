@@ -208,9 +208,10 @@ def _commit_skips_hooks(words):
 
 
 _POLICY = None  # the project's commit format while decide() runs
-# Options with which `git branch NAME` creates nothing: it lists, configures, removes or renames. `-v NAME` does create one.
+# Options with which `git branch NAME` creates nothing: it lists, configures, removes or renames. `-v NAME` does create one, and
+# so do `--sort KEY NAME` and `--format TEXT NAME`.
 BRANCH_KEEPS = re.compile(r"-[A-Za-z]*[acdlmruCDM][A-Za-z]*|-u.+|--(?:delete|move|copy|list|all|remotes|show-current|edit-description"
-                          r"|unset-upstream|(?:set-upstream-to|sort|format|(?:no-)?contains|(?:no-)?merged|points-at)(?:=.*)?)")
+                          r"|unset-upstream|(?:set-upstream-to|(?:no-)?contains|(?:no-)?merged|points-at)(?:=.*)?)")
 
 
 def _git_call(words):
@@ -236,7 +237,8 @@ def _format_problem(words):
     try:
         if sub in ("checkout", "switch", "branch"):
             flags = {"checkout": ("-b", "-B"), "switch": ("-c", "-C", "--create", "--force-create"), "branch": ()}[sub]
-            names = [a for a in arguments if not a.startswith("-")]
+            names = [a for before, a in zip(["", *arguments], arguments)
+                     if not a.startswith("-") and before not in ("--sort", "--format")]
             if sub == "branch" and names and not any(BRANCH_KEEPS.fullmatch(a) for a in arguments):
                 commit_format.check_branch(_POLICY, names[0])
             elif flags and any(a in flags for a in arguments):

@@ -1,9 +1,10 @@
 """Scan what is about to leave (a diff, file names, a commit message) for what you must not publish.
 
 Two lists apply. Your personal and project deny terms, and a short built-in one that needs no setup: payment card
-numbers, whole or masked, private key headers, well-known token prefixes and passwords or keys written next to their
-name. A hit is reported by kind, line and fingerprint, never by its text, and a file name that holds one is not printed
-either. Nothing here uses a model or the network.
+numbers, whole or masked, private key headers, well-known tokens, addresses that carry a password, and passwords or keys
+written next to their name. Its shapes are in secret_patterns.py, which the search index reads too. A hit is reported by
+kind, line and fingerprint, never by its text, and a file name that holds one is not printed either. Nothing here uses a
+model or the network.
 """
 import hashlib
 import hmac
@@ -14,64 +15,16 @@ import subprocess
 import sys
 
 from . import controls, drafts
+from .common import clean_git_env, staged_git_env
+
+try:
+    from tools import secret_patterns as shapes
+except ImportError:  # an installed copy, or the archive
+    import secret_patterns as shapes
 
 # Card numbers are short enough to guess back from a plain hash, above all when the last four digits are known.
 # This key lives as long as the process, so equal values share a fingerprint in one report and in no other place.
 _KEY = os.urandom(16)
-
-_SEP = "[ \\-\u00a0\u202f\u2010-\u2013]"  # one space or hyphen, also the ones that editors and models put instead
-_MASK = "[xX*#\u2022\u25cf\u00b7]"
-_BEFORE, _AFTER = r"(?<![A-Za-z0-9])(?<![0-9]\.)", r"(?![A-Za-z0-9])(?!\.[0-9])"  # not inside a word, hash or decimal
-# Each layout is tried at every position, so an expiry date, a security code or a year next to a card does not hide it.
-_CARDS = [re.compile(f"{_BEFORE}(?=({layout}){_AFTER})") for layout in (
-    "[0-9]{13,19}",
-    f"[0-9]{{4}}(?:{_SEP}[0-9]{{4}}){{2}}{_SEP}[0-9]{{1,4}}",
-    f"[0-9]{{4}}(?:{_SEP}[0-9]{{4}}){{3}}{_SEP}[0-9]{{1,3}}",
-    f"[0-9]{{4}}{_SEP}[0-9]{{6}}{_SEP}[0-9]{{4,5}}")]
-# The last digits must show, and so must an issuer digit or a whole masked number. A placeholder with no digits at all
-# passes, and so do masked phone and reference numbers.
-_MASKED = re.compile(
-    _BEFORE + rf"(?:[3-6][0-9]{{3}}{_SEP}(?:{_MASK}{{4}}|[0-9]{{2}}{_MASK}{{2}})(?:{_SEP}{_MASK}{{4}})?{_SEP}[0-9]{{4}}"
-    rf"|{_MASK}{{4}}(?:{_SEP}{_MASK}{{4}}){{2}}{_SEP}[0-9]{{4}}"
-    rf"|(?:3[0-9]{{3}}|{_MASK}{{4}}){_SEP}{_MASK}{{6}}{_SEP}{_MASK}?[0-9]{{4,5}}"
-    rf"|[3-6][0-9]{{3,7}}{_MASK}{{4,12}}[0-9]{{4}}|{_MASK}{{11,12}}[0-9]{{4}})" + _AFTER)
-# Issuer ranges and the lengths they use. The Luhn digit alone would still accept one timestamp or ID in ten.
-_ISSUERS = (
-    (r"4", (13, 16, 19)),
-    (r"5[1-5]|222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720", (16,)),
-    (r"3[47]", (15,)),
-    (r"30[0-5]|3[689]", (14, 16, 17, 18, 19)),
-    (r"35(?:2[89]|[3-8][0-9])", (16, 17, 18, 19)),
-    (r"6011|64[4-9]|65|62|50(?:18|20|38)|5893|6304|6759|676[1-3]", (16, 17, 18, 19)),
-)
-# Only prefixes that name their issuer, so ordinary code such as `token = read()` passes. A body of nothing but x is a
-# placeholder.
-_START, _BODY = r"(?<![A-Za-z0-9])", r"(?![xX]+(?![A-Za-z0-9]))"
-_CHUNK = "[A-Za-z0-9!@#%^&+/=_~-]"
-_SECRETS = (
-    ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
-    ("secret-token", re.compile(
-        _START + rf"(?:gh[pousr]_{_BODY}[A-Za-z0-9]{{20,}}|github_pat_{_BODY}[A-Za-z0-9_]{{20,}}"
-        rf"|gl(?:pat|rt|dt)-{_BODY}[A-Za-z0-9_-]{{20,}}"
-        rf"|sk-(?:(?:ant|proj|svcacct|admin|or)-{_BODY}[A-Za-z0-9_-]{{20,}}|{_BODY}[A-Za-z0-9]{{20,}})"
-        rf"|[sr]k_live_{_BODY}[A-Za-z0-9]{{16,}}|xox[abeprs]-{_BODY}[A-Za-z0-9-]{{10,}}|hf_{_BODY}[A-Za-z0-9]{{30,}}"
-        rf"|AIza{_BODY}[A-Za-z0-9_-]{{35}}(?![A-Za-z0-9_-])"
-        rf"|(?:AKIA|ASIA)(?!X{{16}}|[0-9A-Z]{{9}}EXAMPLE)[0-9A-Z]{{16}}(?![A-Za-z0-9]))")),
-    # A literal value next to its name. It needs a letter and a digit, and must not go on like code or a file name, so
-    # `password = read_password()`, `password = settings1.value` and `password: ask the owner` pass. A quoted value can hold
-    # dots. Without quotes, a dot at the end closes a sentence. Another one goes on when a digit follows it, or when the parts
-    # on both sides hold a digit. There, a part of 4 or 5 characters counts only next to a capital letter or a sign, because
-    # `s3.key1` is how code names an attribute.
-    ("secret-value", re.compile(
-        r"""(?<![A-Za-z0-9])(?:password|passwd|pwd|passphrase|contrase(?:ñ|n)a|api[_-]?key|access[_-]?key"""
-        r"""|client[_-]?secret|secret[_-]?key)[*_"'`]{0,3}[ \t]*[=:][*_ \t]*"""
-        r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
-        rf"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=(?:{_CHUNK}|\.(?={_CHUNK})){{8,}})"""
-        rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+"""
-        rf"""|(?=[^\s"'`]*(?-i:[A-Z!@#%^&+/=~-]))(?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{4,}})+"""
-        rf"""|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
-        r"""(?!\w|\.\w|[(\[{]))""", re.I)),
-)
 
 
 # Opt-in shapes for a document that must not identify anyone. They find a shape, not a name, and flag harmless numbers.
@@ -96,26 +49,6 @@ def identifier_hits(text):
             if m.lastgroup != "ip_address" or _is_ip(m[0])]
 
 
-def _is_card(digits):
-    if not any(len(digits) in lengths and re.match(prefix, digits) for prefix, lengths in _ISSUERS):
-        return False
-    values = [int(d) for d in reversed(digits)]
-    if len(digits) == 13 and (sum(values[::2]) + 3 * sum(values[1::2])) % 10 == 0:
-        return False  # a retail barcode: they also start with 4, and cards this short are no longer issued
-    return (sum(values[::2]) + sum(sum(divmod(v * 2, 10)) for v in values[1::2])) % 10 == 0
-
-
-def _cards(line):
-    """Return the digits of each card number in a line, once per place."""
-    found = {}
-    for layout in _CARDS:
-        for match in layout.finditer(line):
-            digits = re.sub(r"[^0-9]", "", match[1])
-            if _is_card(digits):
-                found.setdefault(match.start(), digits)
-    return [found[start] for start in sorted(found)]
-
-
 def builtin_hits(text):
     """Return [(fingerprint, line number)] for each card or secret in the text, never the value itself.
 
@@ -123,9 +56,9 @@ def builtin_hits(text):
     """
     found = []
     for number, line in enumerate(text.splitlines(), 1):
-        values = [("payment-card", digits) for digits in _cards(line)]
-        values += [("masked-card", m[0]) for m in _MASKED.finditer(line)]
-        values += [(kind, m[m.lastindex or 0]) for kind, pattern in _SECRETS for m in pattern.finditer(line)]
+        values = [("payment-card", digits) for digits in shapes.cards(line)]
+        values += [("masked-card", shown) for shown in shapes.masked_cards(line)]
+        values += [(kind, m[m.lastindex or 0]) for kind, pattern in shapes.refused().items() for m in pattern.finditer(line)]
         found += [(f"{kind}:{hmac.new(_KEY, value.encode('utf-8'), hashlib.sha256).hexdigest()[:8]}", number)
                   for kind, value in values]
     return found
@@ -142,7 +75,9 @@ _NAMES = ("--name-only", "--diff-filter=d", "-z")  # the name of a deleted file 
 
 
 def _git(args, root):
-    result = subprocess.run(["git", "-C", str(root), "--no-optional-locks", *args], capture_output=True)
+    """Read the repository in `root`, whichever one the hook that calls this belongs to."""
+    env = staged_git_env(root) if "--cached" in args else clean_git_env()
+    result = subprocess.run(["git", "-C", str(root), "--no-optional-locks", *args], capture_output=True, env=env)
     if result.returncode:  # an empty answer would pass for a clean one
         raise ValueError("Git could not read the changes. Check --repo and the revisions of --range")
     return result.stdout
@@ -193,7 +128,6 @@ def scan(terms, *, names=(), diff=b"", message=""):
 
 
 def run(args):
-    from .common import home
     from pathlib import Path
     try:
         project = args.project or controls.project_files()

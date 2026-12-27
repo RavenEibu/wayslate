@@ -9,6 +9,7 @@ from . import floor
 from ._version import __version__
 from .common import (TEAM_MODE, is_portable, kit_root, own_workspace, replace_text_file, workspace_entries,
                      workspace_profile)
+from .hook_clients import CORE_ADAPTER_CLIENTS, EXTRA_ADAPTER_FILES, canonical
 
 ADAPTER = "# Adapter\n\nRead `AI_BOOTSTRAP.md` first and follow it. Do not add rules here.\n"
 # Claude Code expands an @import again after it compacts a conversation. A plain mention would be summarized away.
@@ -28,11 +29,8 @@ CURSOR_MDC_ADAPTER = (
     "---\n\n"
     "Read `AI_BOOTSTRAP.md` first and follow it. Do not duplicate rules here.\n"
 )
-EXTRA_ADAPTERS = {
-    "copilot": (".github/copilot-instructions.md", ADAPTER),
-    "cursor": (".cursor/rules/wayslate.mdc", CURSOR_MDC_ADAPTER),
-    "windsurf": (".windsurf/rules/wayslate.md", ADAPTER),
-}
+EXTRA_ADAPTERS = {name: (path, CURSOR_MDC_ADAPTER if name == "cursor" else ADAPTER)
+                  for name, path in EXTRA_ADAPTER_FILES.items()}
 CONTEXT = """# Routing registry: a map, not the truth. Each project owns its truth.
 version = 1
 project = {name}
@@ -312,8 +310,20 @@ def adopt_bootstrap(repo, state, rules):
             stream.write("\n\n" + "\n".join(sections))
 
 
+def extra_adapters(spec):
+    """The adapters that --adapters adds to the core ones. A misspelled name must not pass for one that was written."""
+    names = [canonical(part.strip()) for part in spec.lower().split(",") if part.strip()]
+    unknown = [name for name in names if name not in ("all", "core", *EXTRA_ADAPTERS, *CORE_ADAPTER_CLIENTS)]
+    if unknown:
+        raise ValueError(f"unknown adapter: {', '.join(unknown)}. Choose from all, core, {', '.join(EXTRA_ADAPTERS)}. "
+                         "Nothing was written")
+    return [name for name in EXTRA_ADAPTERS if name in names or "all" in names]
+
+
 def run(args):
     repo = args.repo.expanduser().resolve()
+    adapters_spec = str(getattr(args, "adapters", None) or "").strip()
+    extra_keys = extra_adapters(adapters_spec)
     team = (getattr(args, "mode", None) or existing_mode(repo) or "solo") == "team"
     profile = resolve_profile(repo, getattr(args, "profile", None), full=getattr(args, "full", False), team=team)
     lite = profile == "lite"
@@ -351,7 +361,6 @@ def run(args):
     if (upgrading or lite) and "AI_BOOTSTRAP.md" in existing_names:
         if update_lite_bootstrap(repo, bootstrap, state, rules, "" if lite else "## Kept from Lite\n\n"):
             written.append("AI_BOOTSTRAP.md")
-    adapters_spec = str(getattr(args, "adapters", None) or "").strip().lower()
     adapters = [("AGENTS.md", ADAPTER), ("CLAUDE.md", CLAUDE_ADAPTER), ("GEMINI.md", GEMINI_ADAPTER)]
     files_to_write = [
         *([] if lite else [("README.md", README_MD.format(name=args.name, owner=args.owner, state=state))]),
@@ -361,12 +370,6 @@ def run(args):
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
         (rules, RULES_MD),
     ]
-    if adapters_spec == "all":
-        extra_keys = list(EXTRA_ADAPTERS)
-    elif adapters_spec in ("", "core"):
-        extra_keys = []
-    else:
-        extra_keys = [part.strip() for part in adapters_spec.split(",") if part.strip() in EXTRA_ADAPTERS]
     for key in extra_keys:
         files_to_write.append(EXTRA_ADAPTERS[key])
     for rel, text in files_to_write:

@@ -16,7 +16,7 @@
           </tbody>
         </table>
       </div>
-      <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="#choose-your-setup/a-team-or-a-company">a team or a company</a>.</p>
+      <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="#choose-your-setup/a-team-or-a-company">a team or a company</a>. A second computer fits any of them too: see <a href="#choose-your-setup/several-devices-or-remote-agents">several devices or remote agents</a>.</p>
 
       <h2>One AI in a web chat</h2>
       <p>You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. This is Wayslate <strong>without commands</strong>. The chat gets rules to follow and nothing to run, so no check runs by itself. The rules guide the assistant, and you look at the result.</p>
@@ -76,6 +76,33 @@
         <li><strong>Write down what worked.</strong> <code>wayslate route-log summary --days 14</code> compares the results you logged, so the next choice rests on them.</li>
       </ol>
       <p>The skill <a href="#skills-active/providers">providers</a> matches kinds of task to model tiers, <a href="#skills-active/local-model-run">local-model-run</a> covers small models, and <a href="#execution-modes/five-execution-layers">the five layers of work</a> explain the idea. For scripts, <a href="#cli-reference/plan"><code>wayslate plan</code></a> picks a layer from files that describe your policy and your task. It has its own names for the layers, from <code>DIRECT_TOOL</code> to <code>REMOTE_ENVIRONMENT</code>.</p>
+
+      <h2 data-slug="several-devices-or-remote-agents">Several devices or remote agents</h2>
+      <p>Your files are on one computer, and you want to ask them from a laptop, or from an agent that runs on another machine. That computer runs the MCP server, and a private network such as Tailscale, ZeroTier or your LAN carries the questions.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>Three private networks and how the MCP server uses each one</caption>
+          <thead><tr><th>Network</th><th>How the server listens</th><th>Encryption</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Tailscale</strong><br>Recommended</td><td>On <code>127.0.0.1</code>, with <code>tailscale serve</code> in front</td><td>HTTPS</td></tr>
+            <tr><td><strong>ZeroTier</strong></td><td>On the ZeroTier address of the computer</td><td>By ZeroTier, between its members</td></tr>
+            <tr><td><strong>Plain LAN</strong></td><td>On <code>127.0.0.1</code>, behind an HTTPS proxy or an SSH tunnel</td><td>Only what you add</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Start here:</strong> <a href="#mcp-integration/reach-your-files-from-other-devices">Reach your files from other devices</a>. Always set a token (<code>--token-env</code>) and the name of the server (<code>--allow-host</code>), and add <code>--shared-only</code> for an agent that should not read your private notes.</li>
+        <li><strong>Your notes are in Obsidian?</strong> <a href="#storage-local/search-an-obsidian-vault">Register the vault</a> first.</li>
+        <li><strong>You want to edit on both devices?</strong> The server answers questions and takes lessons. To change files, sync the folder or use <a href="#storage-git">Git</a>.</li>
+      </ul>
+
+      <h2 data-slug="automatic-memory-servers">What about an automatic memory server?</h2>
+      <p>Hindsight, Mem0 and Zep (Graphiti) let a model extract facts from your conversations, store them in a database or a graph, and bring them back later. That needs little from you. Wayslate keeps plain files, and a rule or a skill changes only after your yes, so you can trace an answer to a line and undo a mistake with an editor.</p>
+      <ul>
+        <li><strong>Take a memory server</strong> to recall a lot from many conversations without deciding what to keep.</li>
+        <li><strong>Take Wayslate</strong> for decisions, rules and notes that must stay exact, readable and yours.</li>
+        <li><strong>Both work together.</strong> <a href="https://github.com/RavenEibu/wayslate#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp">The comparison in the README</a> has six points side by side.</li>
+      </ul>
 
       <h2 data-slug="a-team-or-a-company">A team or a company</h2>
       <p>Everyone keeps the AI they like. The team shares one set of rules and one record per task, each person works on their own branch, and a person approves what changes for everybody.</p>

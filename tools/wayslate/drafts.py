@@ -15,7 +15,7 @@ import time
 
 from . import controls
 from .common import event_folder, tools_dir
-from .goal import DECISIONS
+from .hook_clients import STOP_DECISIONS as DECISIONS, canonical
 
 DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "prompt_response", "draft", "message", "text")
 TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
@@ -190,5 +190,5 @@ def add_arguments(parser):
     parser.add_argument("--audience", help="also refuse the terms listed for this audience")
     parser.add_argument("--project", type=Path, help="CONTEXT.toml with [controls] (default: the workspace's)")
     parser.add_argument("--mode", choices=("warn", "block"), default="block")
-    parser.add_argument("--format", choices=("plain", *DECISIONS), default="plain",
+    parser.add_argument("--format", type=canonical, choices=("plain", *DECISIONS), default="plain",
                         help="plain exits 1 on a hit; a client name prints that client's block decision")

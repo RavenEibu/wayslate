@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from .common import author, home, locked, positive_int
-from .learn import SECRET
+from .learn import has_secret
 
 TYPES = ("mechanical", "explore", "multimodal-web", "impl-scoped", "debug", "impl-broad", "design-risk", "review")
 VERDICTS = ("ok", "oversized", "undersized")
@@ -31,7 +31,7 @@ def register(commands):
 
 
 def record(args):
-    if any(SECRET.search(value) for value in (args.note, args.escalation, args.model)):
+    if any(has_secret(value) for value in (args.note, args.escalation, args.model)):
         print("REJECTED: possible secret value in routing metadata.", file=sys.stderr)
         return 3
     if not MODEL.fullmatch(args.model):

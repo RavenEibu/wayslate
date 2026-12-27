@@ -19,7 +19,7 @@ The Python `open_connector` function handles `local_fs`, `obsidian_vault` and ch
 
 A connector starts as a manifest, `storage-connector.json`: a small file that says where the files are, how changes get approved and how to notice that a file changed. A manifest describes intended behavior. Saving one does not sign you in, grant file access or sync documents. Test with a synthetic document first. Read its current revision, propose an edit and check that the original stays unchanged until approval. If the source changed in the meantime, read it again before applying anything.
 
-These drivers are hardened Python reference code, not a background sync service. No `wayslate` command writes through them. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
+These drivers are hardened Python reference code, not a background sync service. No `wayslate` command writes through them. In `0.27.0` they move to an example in the repository that no package carries. `commit_approved` refuses to write until an operator records a single-use receipt from a terminal:
 
 ```text
 python3 tools/storage_connector.py approve storage-connector.json update-01.md context.md

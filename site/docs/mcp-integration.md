@@ -14,7 +14,7 @@ MCP is a common plug that lets an AI app use tools on your computer. With it, yo
 
 With MCP, the model decides when to use a tool. To run a check every time, use [hooks](client-hooks.md) if your client has them.
 
-**Small window?** The descriptions of the 16 tools take about 8,400 bytes, and most apps send them with every request. With a small local model, the command line or hooks leave more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
+**Small window?** The list of the 16 tools takes 6,628 bytes as JSON, and the instructions that the server sends at the start another 1,780: 8,408 bytes in all. Most apps send them with every request. With `--shared-only`, the list has 7 tools and 3,286 bytes. With a small local model, the command line or hooks leave more room. See [how much a model reads first](local-models.md#how-much-it-reads-first).
 
 ## Connect a desktop client
 
@@ -26,7 +26,7 @@ wayslate mcp --install vscode --dry-run
 
 Review the destination and entry before writing. The preview shows only the Wayslate entry, never your other servers or their credentials. Run `wayslate mcp --install vscode` in the intended project to write `.vscode/mcp.json`. Restart the client, then ask it to list active skills and read `diagnose`. Expect the procedure text. To undo the entry, preview `wayslate mcp --uninstall vscode --dry-run`, then repeat without the preview flag.
 
-The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code`, `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal.
+The same command works for every supported client: `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-code` (or `claude`), `claude-desktop`, `codex`, `copilot` (same as vscode), `cursor`, `gemini-cli` (`~/.gemini/settings.json`), `opencode`, `vscode`, `windsurf` and `zed`. For any other MCP client, use the JSON example at the end of this page. When you run the install from `wayslate.pyz`, the entry starts that same file with the current Python. Use `--command` with the absolute executable path if the client cannot find Wayslate, and `--command-arg` for anything that must come before `mcp`. Use the same `--config-path` override for install and removal. The entry goes where the client itself looks, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. If an older release left an entry for OpenCode in `~/.config`, the install prints the command that removes it.
 
 ## Search stays current, upgrades need a restart
 
@@ -45,24 +45,82 @@ Point the client at `http://127.0.0.1:8765/mcp`. A successful `GET /health` only
 
 Three more flags go with `--http`:
 
-- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403.
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Write the full name, because it takes no wildcards, and repeat the flag for another one.
 - `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
 - `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
 For path errors check the server’s working directory. Allowed roots include that directory, the home, the kit, configured knowledge roots and extra directories listed in `WAYSLATE_MCP_ALLOWED_ROOTS`. The working directory does not count when it is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start the server in a narrowly scoped directory. The `shared` argument of a search does not limit direct file reads. Use `--shared-only` for that.
 
+## Reach your files from other devices
+
+One computer keeps the files and runs the server. A laptop, a second workstation or an agent on another machine asks it over a private network: Tailscale, ZeroTier or your LAN. Decide first what they may see: with `--shared-only`, the server gives out only the [roots you marked](knowledge.md) with `visibility = "shared"`. A private root, such as the one `wayslate start` registers for one person, stays closed. Without the flag, everyone with the token reads what you can read, your personal rules included.
+
+### Recommended: Tailscale with HTTPS
+
+Let the server listen on this computer only, and let `tailscale serve` put HTTPS in front of it. Replace `notes-pc.your-tailnet.ts.net` with the full name of this computer, which `tailscale serve status` shows.
+
+```text
+# A long random token. Keep it like a password
+export WAYSLATE_MCP_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+
+# HTTPS for your tailnet, forwarded to port 8765 of this computer
+tailscale serve --bg 8765
+tailscale serve status
+
+wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN --allow-host notes-pc.your-tailnet.ts.net --shared-only
+```
+
+On the other device, give the client this address and the header `Authorization: Bearer` with your token:
+
+```text
+{
+  "mcpServers": {
+    "wayslate": {
+      "url": "https://notes-pc.your-tailnet.ts.net/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+- **`--allow-host` is required here.** Tailscale passes on the name that the client asked for, and Wayslate answers 403 to a name that it does not know.
+- **The first time,** Tailscale asks you to turn on HTTPS certificates. The full name of the computer then appears in a public list of certificates. Your files do not.
+- **Do not use `tailscale funnel` for this.** It opens the address to the whole internet. For the same reason, a web chat in the cloud cannot reach this server: it is not in your network.
+- **To stop sharing,** run `tailscale serve --https=443 off`.
+
+### ZeroTier or another private network
+
+ZeroTier encrypts the traffic between its members and adds no HTTPS. Listen on the address that this computer has in that network, and not on `0.0.0.0`, which would open every network it is connected to:
+
+```text
+wayslate mcp --http 10.147.17.5:8765 --token-env WAYSLATE_MCP_TOKEN --allow-host notes-pc.home.arpa --shared-only
+```
+
+Clients use `http://10.147.17.5:8765/mcp`. You need `--allow-host` only for a name. The address itself already counts.
+
+### A plain LAN
+
+The same command works with a LAN address, but nothing encrypts it: anyone who can listen on that network can read the token and the answers. Put a proxy with HTTPS in front, or leave the server on `127.0.0.1` and open a tunnel from the other device with `ssh -N -L 8765:127.0.0.1:8765 notes-pc`. The client then uses `http://127.0.0.1:8765/mcp`.
+
+### Before you leave it running
+
+- **Outside this computer, Wayslate refuses to start without a token,** unless you add `--allow-unauthenticated`. Do not add it.
+- **One server for each person or agent** that must not see what another one asks. When several clients share a server, a warning that belongs to one can reach another, and it can name a private folder. Give each server its own port and token.
+- **Add `--read-only`** when nobody should write a lesson or a receipt. Then run `wayslate index update` yourself after you edit files.
+- **Try it from the other device:** `GET /health` answers without a token and only shows that the server is there. A list of tools shows that the token and the name are right.
+
 ## Limit what the server can do
 
 Two flags restrict every tool and resource. Clients cannot turn them off. Combine them, or add them to an install so the client always starts the server that way.
 
-- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index build` yourself first. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
+- `--read-only` refuses every write. It removes `wayslate_learn`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
 - `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, host details and the repository inventory. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
 
 ```text
 wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
 ```
 
-Direct reads of a shared file return its text as written. Search also drops passages that point to private roots, so keep private details out of shared prose.
+Direct reads of a shared file return its text as written, and a file that `exclude_tags` leaves out is not read at all. Search also drops passages that point to private roots, so keep private details out of shared prose.
 
 The server can read rules and capture lessons. It cannot approve them: saving a rule, deciding a review and applying a patch stay in your [terminal](learning.md).
 

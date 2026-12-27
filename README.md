@@ -165,9 +165,9 @@ Paste this **Full Web prompt** (in **any language**) into **any AI client** conn
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.26.0/SKILLS_INDEX.md
 ```
 
 > Why three links? Many web chats cannot read `github.com` pages and will not follow links inside a page they opened. Pasting the raw links lets any assistant read the setup steps, the rules and the directory of all 36 active skills in its first reply (about 8,000 tokens). It opens the storage and team guides only if you need them.
@@ -228,6 +228,8 @@ wayslate sync --rules --dry-run                                        # preview
 
 **Search that updates itself.** Ask right after you edit. `wayslate ask` and the MCP tool `wayslate_ask` pick up new and changed files before they answer. To turn that off, pass `--no-auto-update` or set `auto_update = false` in `config/knowledge.toml`. `--read-only` never writes to disk. [How search stays current](docs/knowledge.md#source-selection-and-updates)
 
+**Search that follows your links.** `ask` understands `[[wikilinks]]`, `aliases` and tags of an Obsidian vault, finds "commit" when you ask for "commits", and `--since 7d` limits it to recent files. `exclude_tags` keeps private notes out. [Links between notes](docs/knowledge.md#links-between-notes)
+
 **Runs on its own, with an off switch.** Twelve skills start without being asked, such as `diagnose` for a bug. They only draft. List the ones you do not want in `config/autonomy.toml`, and see what is on or off with `wayslate rules list`. The core rules and your approval have no off switch. [Choose what runs on its own](docs/cli.md#choose-what-runs-on-its-own)
 
 **After an upgrade, restart your AI app or MCP server.** A running server keeps the old code until then.
@@ -248,6 +250,8 @@ wayslate sync --rules --dry-run                                        # preview
 | What stops your AI, and what stops a teammate | [What stops whom](core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) |
 | MCP tools, `--read-only` and `--shared-only` | [MCP guide (site)](https://raveneibu.github.io/wayslate/docs/mcp-integration.html) |
 | Offline cited search | [`docs/knowledge.md`](docs/knowledge.md) |
+| Your Obsidian vault | [Search an Obsidian vault (site)](https://raveneibu.github.io/wayslate/docs/storage-local.html#sec-search-an-obsidian-vault) |
+| Your files from another device | [Remote MCP over Tailscale, ZeroTier or a LAN (site)](https://raveneibu.github.io/wayslate/docs/mcp-integration.html#sec-reach-your-files-from-other-devices) |
 | Long files on 27B and other local models | [`wayslate slice`](docs/cli.md#deterministic-slicing-for-long-capsules-wayslate-slice) |
 | Team branches, review gates and receipts | [`modules/team/README.md`](modules/team/README.md) |
 | JSON schemas | [`contracts/`](contracts/README.md) |
@@ -258,10 +262,27 @@ wayslate sync --rules --dry-run                                        # preview
 ## How Wayslate Works
 
 - **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all read the same files. Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
-- **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV; other services connect through your own client or MCP server.
+- **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. The repository includes hardened Python reference drivers for local folders and WebDAV, which move to an unpackaged example in `0.27.0`; other services connect through your own client or MCP server.
 - **Deterministic first.** Routing (`CONTEXT.toml`), privacy projection, slicing and replay are code and schemas, not prompts.
 - **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them. In team mode changes go through review first.
 - **Any domain, any language.** Software, operations, finance, CAD architecture, creative or personal projects. Framework rules stay in English for portability; responses default to `auto` (the language you write in). Names work in any script: set `WAYSLATE_HUMAN` to choose who is working ([details](docs/i18n.md)).
+
+## How Wayslate compares to agent-memory servers and Obsidian MCP
+
+Agent-memory servers such as Hindsight, Mem0 and Zep (with its open-source library Graphiti) let a model extract facts from conversations and bring them back later. An Obsidian MCP server lets an AI read and edit your vault. Wayslate keeps context and rules in files, and a person approves what becomes a rule.
+
+| | Wayslate | Automatic agent-memory servers | Plain Obsidian MCP |
+|---|---|---|---|
+| **Source of truth** | Plain files that you own, in Git if you want their history. The search index only holds copies | The store of the server: facts that a model extracted, in a database, a vector store or a graph | The notes in your vault |
+| **What has to run** | Python 3.11 or newer, no other dependency and no daemon. The portable `wayslate.pyz` is about 1.2 MB | A model that extracts, and a store. Hindsight uses PostgreSQL with pgvector and can bring its own. The Mem0 server uses PostgreSQL with pgvector, and its library a local Qdrant. Graphiti needs a graph database such as Neo4j or FalkorDB, or an embedded one | The MCP server, and for some of them Obsidian itself, open and with a plugin |
+| **Proof behind an answer** | File, lines and revision of each passage (`path:L4-L6@commit`). `ask --check` fails when a citation is missing, made up or out of date | The wording of a fact comes from a model. Some keep a link to its source: Graphiti to the episode, Hindsight to quotes behind its observations | The text of a note as it is now |
+| **What it learns** | A correction stays a draft until you say yes (`CANDIDATE != ACCEPTED`), so a wrong or planted sentence does not become a rule by itself. `CONTEXT` does change on its own, as text that you can read and compare | It learns from each conversation, without a review step in the default setup. That is less work for you, and a wrong or planted statement can be stored like a right one | Whatever the assistant writes, if you let it write |
+| **Secrets and private notes** | On by default. Passages that look like a password, token or key never enter the index, and each folder is private or shared. It knows common shapes, not every secret | Optional or up to you. Hindsight has a policy that you turn on, and Mem0 takes instructions for its model | Depends on the server |
+| **Using them together** | Index a vault with its `[[wikilinks]]`, aliases and `exclude_tags`, and serve it to your other devices with `wayslate mcp --http` behind `tailscale serve` | Let it remember conversations, and keep decisions and rules in your files | Let it edit notes, and ask Wayslate for passages with a source |
+
+Do you want an assistant that remembers a lot from many conversations, without deciding what to keep? Then a memory server fits better. We read the public documentation of these projects in December 2026, and they change often: [Hindsight](https://github.com/vectorize-io/hindsight), [Mem0](https://docs.mem0.ai/open-source/overview), [Graphiti](https://github.com/getzep/graphiti).
+
+To try it, see [an Obsidian vault](https://raveneibu.github.io/wayslate/docs/storage-local.html#sec-search-an-obsidian-vault) and [remote MCP](https://raveneibu.github.io/wayslate/docs/mcp-integration.html#sec-reach-your-files-from-other-devices).
 
 ## Examples
 
@@ -297,7 +318,7 @@ Start at the **[Documentation Hub (`docs/README.md`)](docs/README.md)** or jump 
 
 ## Status & License
 
-**Release `0.25.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 39 in total) with two independent choices over one file format (size: Lite or Full; way to run: without commands in a chat, or with commands, portable or installed), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus a `clients/pi/` extension (checked inside pi 1.7.0 and 1.11.0), prompt rule cards (`rules card`), start/compaction reload that also names `AI_BOOTSTRAP.md` (`rules reload`), an optional local work journal to pick up cut-off work (`journal`), a person's approval for rule changes before they merge on GitHub or GitLab (`pr-check`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`), with merges tied to the reviewed commit and approvals left to a person, and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
+**Release `0.26.0` (Apache-2.0):** stdlib-only CLI (8 everyday commands, 39 in total) with two independent choices over one file format (size: Lite or Full; way to run: without commands in a chat, or with commands, portable or installed), tightened Lite guardrails and starter `templates/cards.toml` for small/local models, `CONTEXT.md` duplicate-frontmatter/heading warnings in `check` and `doctor`, client hooks (`hooks install/remove/status/run`) with data-driven adapters and event wiring plus a `clients/pi/` extension (checked inside pi 1.7.0 and 1.11.0), prompt rule cards (`rules card`), start/compaction reload that also names `AI_BOOTSTRAP.md` (`rules reload`), an optional local work journal to pick up cut-off work (`journal`), a person's approval for rule changes before they merge on GitHub or GitLab (`pr-check`), personal hardening controls (`controls.toml`), audience draft review (`rules review-draft`) and outgoing change scanning (`rules scan-output`, including built-in payment-card, private-key, token, address-with-password and literal-password detection, and `--identifiers`), protected-repository receipts (`gate approve`, `gate guard --protect-repo`), with merges tied to the reviewed commit and approvals left to a person, and user hook-file protection (including `.pi/`), typed commit/branch format checks, write classes and verified `slice`, need-to-command routing, `doctor` connection and `PROFILE_FIT` checks, local `selfcheck`, offline release policy auditing (`rollout --audit-release`) and published-release rollout gating, closed-loop learning (`learn`, `review`, `rules`, transactional `apply`), ranked self-updating retrieval that follows `[[wikilinks]]`, aliases, tags and word forms, with optional embeddings (`[embeddings]`, `index embed`) and `ask --since`, `sync --rules` (including through symlinks), an MCP `2025-03-26` server with `--read-only`, `--shared-only`, and rule cards without hooks, single-file `wayslate.pyz`, 36 active skills and 102 optional catalog skills (including `peer-threads` for AI chats that work at the same time and `scrub-rehydrate` for private documents), a pre-rendered docs site for people and AI assistants, zero-CLI cloud start, and CI on Linux, macOS and Windows with Python 3.11 to 3.13. See [`CHANGELOG.md`](CHANGELOG.md) for upgrade notes.
 
 - **Wayslate core & code:** [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`), Copyright 2026 Agustín Arce Martínez.
 - **License scope & trademarks:** [`NOTICE.md`](NOTICE.md) (brand marks and motto are reserved under Apache-2.0 Section 6).

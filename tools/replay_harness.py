@@ -255,7 +255,19 @@ def _run_evaluator(evaluator: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def evaluate_case(case: dict[str, Any]) -> dict[str, Any]:
-    """Evaluate a single ReplayCase against its behavioral invariants."""
+    """Evaluate a single ReplayCase against its behavioral invariants. A malformed one is a failed case, not an exception."""
+    try:
+        return _evaluate_case(case)
+    except Exception as exc:  # noqa: BLE001 - a case can hold any JSON, and the other cases still have to run
+        return {
+            "case_id": case.get("case_id", "<unknown>") if isinstance(case, dict) else "<invalid>",
+            "ok": False,
+            "errors": [f"MALFORMED_CASE:{type(exc).__name__}: {exc}"],
+            "observed": {},
+        }
+
+
+def _evaluate_case(case: dict[str, Any]) -> dict[str, Any]:
     validation_errors = validate_replay_case(case)
     if validation_errors:
         return {
@@ -302,7 +314,7 @@ def run_replay_suite(fixtures_dir: Path) -> dict[str, Any]:
     for path in files:
         try:
             case = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             results.append({"case_id": path.name, "ok": False, "errors": [f"UNREADABLE:{exc}"], "observed": {}})
             continue
         results.append(evaluate_case(case))

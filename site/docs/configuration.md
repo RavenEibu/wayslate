@@ -15,7 +15,7 @@ HTML page: `configuration.html`
 | `storage-connector.json` | Project root | BYO-Storage backend descriptor (`wayslate-storage-connector/v1`). |
 | `RULES.md` | Project root | Rules for this project, in plain Markdown. Add one with `wayslate rules add "RULE" --workspace DIR`. |
 | `deployment.json` | Project root | Optional (`--full` or team mode). Deployment topology (`INDIVIDUAL_WORK` vs. `GIT_REVIEWED_TEAM`) and per-user language settings. |
-| `config/knowledge.toml` | `$WAYSLATE_HOME` | Indexed repository roots, glob includes/excludes, `shared`/`private` visibility, and `auto_update`. |
+| `config/knowledge.toml` | `$WAYSLATE_HOME` | Indexed repository roots, glob includes/excludes, `exclude_tags`, `shared`/`private` visibility, `auto_update`, and the optional [`[embeddings]`](configuration.md#embeddings-in-knowledgetoml). |
 | `config/autonomy.toml` | `$WAYSLATE_HOME` | Skills that should [not start on their own](proactive-loop.md#choose-what-runs-on-its-own). Everything is on by default. |
 | `config/humans.toml` | `$WAYSLATE_HOME` | Who works here: login, display name, aliases and language (`auto` or BCP 47 tag). Names can use any script. |
 | `config/providers.toml` | `$WAYSLATE_HOME` | Where each AI client keeps skills, global rules and session logs. Only needed to override a default or opt out. |
@@ -70,15 +70,15 @@ Most people never edit this file. Wayslate finds installed clients and links you
 | Client | Skills folder | Global rules file (`sync --rules`) |
 | --- | --- | --- |
 | `antigravity` | `~/.gemini/config/skills` | `~/.gemini/GEMINI.md` (shared with `gemini-cli`) |
-| `claude` | `~/.claude/skills` | `~/.claude/CLAUDE.md` |
-| `codex` | `~/.codex/skills` | `~/.codex/AGENTS.md` |
-| `copilot` | `~/.copilot/skills` | `~/.copilot/copilot-instructions.md` |
+| `claude` or `claude-code` | `~/.claude/skills`, or below `CLAUDE_CONFIG_DIR` | `~/.claude/CLAUDE.md` |
+| `codex` | `~/.codex/skills`, or below `CODEX_HOME` | `~/.codex/AGENTS.md` |
+| `copilot` | `~/.copilot/skills`, or below `COPILOT_HOME` | `~/.copilot/copilot-instructions.md` |
 | `cursor` | `~/.cursor/skills` | None. Set user rules inside Cursor. |
-| `gemini-cli` | `~/.gemini/skills` | `~/.gemini/GEMINI.md` (shared with `antigravity`) |
-| `opencode` | `~/.config/opencode/skills` | `~/.config/opencode/AGENTS.md` |
+| `gemini-cli` | `~/.gemini/skills`, with `.gemini` below `GEMINI_CLI_HOME` if you set it | `~/.gemini/GEMINI.md` (shared with `antigravity`) |
+| `opencode` | `~/.config/opencode/skills`, with `opencode` below `XDG_CONFIG_HOME` if you set it | `~/.config/opencode/AGENTS.md` |
 | `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` |
 
-Zed and other MCP clients connect through [the MCP server](mcp-integration.md). Web chats and local models without file access work from the files you paste or attach.
+When you set one of these variables, the rules file moves with it. `hooks` follows those of Claude Code, Codex and Gemini CLI, and `mcp --install` also the one of OpenCode. Zed and other MCP clients connect through [the MCP server](mcp-integration.md). Web chats and local models without file access work from the files you paste or attach.
 
 ```text
 # Move one client's skills folder
@@ -102,6 +102,19 @@ An existing `[providers.gemini]` table still works and covers both Gemini CLI an
 ## 3. `knowledge.toml`, `humans.toml` and `autonomy.toml`
 
 See [Cited Retrieval](knowledge.md) for full `knowledge.toml` root configuration and [Multi-Language (i18n)](i18n.md) for `humans.toml` precedence rules. `autonomy.toml` is explained under [Choose what runs on its own](proactive-loop.md#choose-what-runs-on-its-own).
+
+### `[embeddings]` in `knowledge.toml`
+
+Optional. It names a model server that ranks passages by meaning, next to the word search. Without `url`, nothing changes. [What it does and what it sends](knowledge.md#optional-rank-by-meaning-too).
+
+```text
+[embeddings]
+url = "http://127.0.0.1:11434"
+model = "nomic-embed-text"      # the default
+api_key_env = "MY_EMBED_KEY"    # the name of a variable, never the key
+timeout = 5                     # seconds for one question, at most 3600
+max_uncached = 64               # new passages that one question may embed
+```
 
 ## 4. `[model]`, `[controls]` and `[commit_format]`
 
@@ -134,7 +147,7 @@ deny_terms = ["internal-budget"]
 - `deny_terms`: words to refuse in drafts and commits, from 3 to 64 characters each.
 - `protect_repos`: absolute paths of [repositories that need your approval](gates.md#protected-repositories).
 - `require_receipt`: which of `edit`, `commit`, `push` and `merge-request` need it. Without this key, all four do for the repositories in this file, whatever another file names.
-- `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token or a literal password, even one made up for a test. [What it finds and misses](gates.md).
+- `scan_output`: turns on the scan in the [product guard's Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard). A commit then stops when it adds one of your terms, a card number, a private key, a well-known token, an address with a password in it or a literal password, even one made up for a test. [What it finds and misses](gates.md).
 
 `wayslate rules controls` shows what is in force, with fingerprints instead of your terms. The guard and the draft review apply after you [connect the hooks](client-hooks.md). In a code repository with a [companion folder](storage-git.md#companion-vs-inline-layout), the table of the companion counts, and so does one in the repository's own `CONTEXT.toml`. When that folder is gone, the guard lets only reads pass, because nobody knows what it protects.
 

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from .common import atomic_write, author, commit, git, git_root, home, locked
 from .lessons import newlines, parse
 
-from modules.knowledge.secrets import SECRET, has_secret
+from modules.knowledge.secrets import has_secret
 
 
 def register(commands):
@@ -33,8 +33,8 @@ def run(args):
 
 
 def capture(args, body):
-    lines = [str(number) for number, line in enumerate(body.splitlines(), 1) if SECRET.search(line)]
-    if lines or any(SECRET.search(value) for value in (args.slug, args.provider, args.task)):
+    lines = [str(number) for number, line in enumerate(body.splitlines(), 1) if has_secret(line)]
+    if lines or any(has_secret(value) for value in (args.slug, args.provider, args.task)):
         detail = f" on input lines {', '.join(lines)}" if lines else " in lesson metadata"
         print(f"REJECTED: possible secret value{detail}. Remove the value and retry.", file=sys.stderr)
         return 3

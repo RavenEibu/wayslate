@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.26.0
+
+Tipo: MENOR
+
+Search that follows the links, aliases and tags of your notes, ranking by meaning without the old limit of 128 passages, one list of secrets for every check, and guides for an Obsidian vault and for your other devices. The index rebuilds once. Some old parts leave in `0.27.0`: read the notice at the end.
+
+- **Links between notes:** `ask` follows `[[Note]]`, `[[folder/Note]]`, `[[Note#Heading]]`, `[[Note|shown text]]` and `![[Note]]`, and an alias from the frontmatter (`aliases:`) counts as a name. `[[../folder/Note]]` and `[[./Note]]` start from the folder of the note that they stand in. A link stays inside its root, and when two notes fit, it follows neither.
+  - Up to two notes that link to a hit come along as `BACKLINK`, when the budget has room.
+  - `[skill:x]` and `root:file.md` go on naming a skill and a file in another root.
+- **`exclude_tags` in a `[roots.*]` table:** a note with one of these tags in its frontmatter never enters the index. `private` also covers `private/diary`. A server that runs with `--shared-only` does not read such a file directly either. A note whose frontmatter cannot be read in full stays out too, because it could hide such a tag, and the command names it.
+- **`wayslate ask --since`:** only files changed since a date (`2026-12-01`), a date and time, or a time back from now (`24h`, `7d`, `4w`, `3m`). Your standing rules always stay. It reads the time of the file, so every file of a fresh clone looks new.
+- **Word forms:** "commits" finds "commit". A second full-text table compares the stems of English words, and a whole word counts twice as much. Other languages keep their exact match. A shared answer still never depends on private text.
+- **Order of the results:** archived notes, generated files and handoffs weigh less in the word search, so a live document that says the same comes first.
+- **Handoffs:** the files that the `handoff` skill saves in `handoffs/` of your Wayslate home are searchable now. They are private and never appear in a `--shared` answer. A question from a companion folder or its code sees only the handoffs of that project.
+- **Companion folders:** a question from a code repository, or from its `<project>-context` folder, also covers each folder that `[[sources]]` names, once it is registered as a root.
+- **Ranking by meaning:**
+  - Every passage that has a vector is ranked. Before, a question looked at 128 passages at most, and the rest never had a chance. Up to 64 new passages are embedded for each question. When the time runs out or the endpoint fails on the way, `ask` ranks what it has and says so.
+  - The endpoint can stand in `config/knowledge.toml`, in an `[embeddings]` table with `url`, `model`, `api_key_env`, `timeout` and `max_uncached`. The `WAYSLATE_EMBED_*` variables still work and win over the file. The file takes the name of a variable for the key and never the key itself. A mistake stops `ask`, and `doctor --home` reports it as `HOME_EMBEDDINGS_INVALID`.
+  - `wayslate index embed` prepares every passage before you ask, or those of one root with `--root`. It does not hold the index while the model works, and a run that was cut off goes on where it stopped. `index stats` counts the `vectors`.
+  - A rebuild of the index keeps the vectors, also those of a folder that is offline.
+- **Speed:** a question on 9,000 passages takes half the time, because the check of who may see each one compares paths as text.
+- **One list of secrets:** search, `rules scan-output`, the draft review, lessons, the work journal and `wayslate check` read the same shapes of tokens, cards and addresses.
+  - New kind `credential-uri`: a web or database address with a password in it. JSON Web Tokens and what follows the word `Bearer` count as tokens now.
+  - Whatever the scan refuses, `ask` leaves out. `ask` is a little stricter: it also withholds placeholders, test keys such as `sk_test_...` and the `postgres:postgres@` of a test database, and those stop no commit.
+- **One table of AI clients:** `hooks`, `mcp`, `sync`, `goal` and `init` take names and folders from one place.
+  - `claude` and `claude-code` work in all of them, also in `config/providers.toml`.
+  - `GEMINI_CLI_HOME` counts in `hooks`, `mcp` and `sync`.
+  - `mcp --install opencode` uses `XDG_CONFIG_HOME`, as `sync` did. When an older entry is left in `~/.config`, it prints the command that removes it.
+- **`wayslate hooks run HOOK --home PATH`:** the hook uses that Wayslate home, whatever the client passed on. When the folder is gone, the guard refuses and the other hooks print a warning. `hooks install` does not write the option yet.
+- **One list of what ships:** the wheel, the source archive and `wayslate.pyz` come from `tools/packaging.py`, and the release audit compares the finished files with it.
+- **Errors that say what is wrong:**
+  - `init --adapters` stops at a name that it does not know, and writes nothing. It ignored the name before.
+  - `lang` names the table of `humans.toml` with a wrong type, and `handoff-check` and `replay` report a wrong type instead of ending with a traceback. One malformed replay case no longer stops the others.
+  - `rollout --check-update` and `check` read long release notes, and warn when an answer is cut or damaged. That looked like "no update".
+- **Other fixes:**
+  - `fleet` reads a `projects.toml` with a byte order mark.
+  - `doctor` compares IDs inside each table, so a project and its source may share one.
+  - The tool guard checks the name in `git branch --sort KEY NAME` and `git branch --format TEXT NAME`, which create a branch.
+  - A receipt and a scan read the repository that they are asked about, also inside a Git hook of another one or of another worktree.
+  - `check` and `ask` no longer take a port for a password, as in `http://localhost:8080?email=sam@example.com`.
+  - `check_name.py` of the `deep-research` skill no longer calls a name free after a GitHub search that did not finish.
+- **Guides:**
+  - [An Obsidian vault](site/docs/storage-local.md#search-an-obsidian-vault) next to a companion folder, so that your Graph View stays clean.
+  - [Your files from other devices](site/docs/mcp-integration.md#reach-your-files-from-other-devices), over Tailscale, ZeroTier or a LAN. The handling of names and tokens was tested with the requests that `tailscale serve` forwards, and not inside a real tailnet.
+  - [How Wayslate compares](README.md#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp) to agent-memory servers and to a plain Obsidian MCP server.
+- **Upgrade notes:**
+  - **The index rebuilds once,** by itself, with your next `wayslate ask` (`INDEX_POLICY` is 7). The file grows by about 40 to 50 percent, and vectors stay. A server that you start with `mcp --read-only`, and `ask --read-only`, stop until you run `wayslate index update`.
+  - **Double brackets are links now:** `[[Note]]` names a note in the same root. If you used `[[...]]` for something else, `ask` may bring that note along. `[skill:name]` and `other-root:file.md` remain the way to name a skill and a file in another root. As with any other path, `[[../x]]` that leaves its root hides the passage, unless it reaches a folder that you may see.
+  - **Bare dotfiles repositories** (`git --git-dir=... --work-tree=...`): pass `--repo <gitdir>` when a hook runs `wayslate rules scan-output --staged`.
+  - No other migration is needed. Run `wayslate upgrade` to refresh your Wayslate home, and restart your AI apps and MCP servers.
+  - **Several versions on one home:** `0.25.0` and `0.26.0` work with the same home, but each one rebuilds the index of the other. `0.25.0` does not know `exclude_tags`: it puts those notes back into the index and shows them. Add that key only when every copy runs `0.26.0`, also the servers that are still open.
+  - **`GEMINI_CLI_HOME`:** if you set it, run `wayslate hooks install --client gemini-cli`, `wayslate sync --rules` and `wayslate mcp --install gemini-cli` again. Before, they wrote to `~/.gemini`, where that program does not look.
+  - **OpenCode with `XDG_CONFIG_HOME`:** run `wayslate mcp --install opencode` again.
+  - **Stricter:** a commit with `scan_output = true` also stops at an address with a password, a JSON Web Token and a `Bearer` value. `learn` refuses card numbers. `ask` withholds more passages than before and says how many. A script that passed a misspelled name to `init --adapters` ends with 1 now.
+- **Leaving in `0.27.0`:** these parts stay as they are in every `0.26.x`. No `wayslate` command uses the first five.
+  - `tools/init/` (`framework_setup.py`, `workspace_mapper.py`) is removed. Use `wayslate start`, `wayslate init` and `wayslate fleet`.
+  - `seat_state.py` and `local_state.py` in `modules/private-state/` are removed. `seat_state.py` leaves the packages with that.
+  - `modules/capabilities/` is removed.
+  - `tools/phase_context_plan.py` is removed. Use `wayslate route` and `wayslate slice`.
+  - `tools/dev/context_budget_probe.py` is removed. It was never in a package.
+  - `core/EVOLUTION.md` moves to `docs/history/EVOLUTION.md`.
+  - The drivers in `tools/storage_connector.py` (local folders, WebDAV and the `approve` command) move to an example that no package carries. The check of a manifest stays in `wayslate doctor`.
+  - `hooks install` begins to write `--home` for a home that you moved. An older Wayslate refuses every prompt at an option it does not know, so upgrade each copy that shares a client's settings to `0.26.0` first.
+  - `clients/genx/` does not change. It stays a reference client in the repository, and no package ever carried it.
+
 ## 0.25.0
 
 Tipo: MENOR

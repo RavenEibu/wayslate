@@ -15,12 +15,14 @@ from pathlib import Path
 
 try:
     from tools.synthetic_answer_citation_gate import MAX_BYTES, _read
+    from tools.text_files import BOM, as_list, read_frontmatter, read_utf8_bom_safe
 except ModuleNotFoundError:
     from synthetic_answer_citation_gate import MAX_BYTES, _read
+    from text_files import BOM, as_list, read_frontmatter, read_utf8_bom_safe
 
 from .embeddings import EMBED_CHARS, text_key
-from .relations import extract, rebuild_edges
-from .secrets import SECRET, has_secret, overlaps, private_key_ranges
+from .relations import extract, fold, rebuild_edges
+from .secrets import has_secret, overlaps, private_key_ranges, screening
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     "node_modules",
@@ -32,11 +34,16 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
     "__pycache__",
     "site-packages",
 })
-HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
+HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*", "handoffs/*")
+HOME_FOLDERS = frozenset(glob.partition("/")[0] for glob in HOME_INCLUDE if "/" in glob)
 # Bump when the built-in include, exclude or evidence rules change.
-INDEX_POLICY = 6
-# A changed secret pattern rebuilds the index without anyone remembering to bump the number above.
-SCREENING = hashlib.sha256(SECRET.pattern.encode()).hexdigest()[:16]
+INDEX_POLICY = 7
+# The full-text tables and what they need after the column. The first compares whole words in any language. The second one
+# compares English word stems, so that "commits" finds "commit".
+WORD_TABLES = {"lexical": "", "lexical_stem": ", tokenize='porter unicode61'"}
+_META = {"aliases": "alias", "alias": "alias", "tags": "tag", "tag": "tag"}
+# A changed rule about secrets, private keys or cards rebuilds the index without anyone remembering to bump the number above.
+SCREENING = screening()
 # Git exports these to hooks, where they override `git -C <root>`. See clean_git_env() in the CLI.
 _GIT_LOCATION = frozenset({"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
                            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE",
@@ -73,6 +80,7 @@ class Root:
     include: tuple
     exclude: tuple
     inside_home: str = ""  # location below the Wayslate home, for roots nested in it
+    exclude_tags: tuple = ()  # as tag_name() writes them
 
     def excluded(self, path):
         if self.name == "home":
@@ -87,6 +95,23 @@ class Root:
     def omits(self, path):
         return self._matches(path, self.exclude)
 
+    def withholds(self, meta, complete):
+        """Whether the frontmatter carries a tag that the owner left out. `private` also covers `private/diary`.
+
+        Without ``complete``, a tag may be hidden in what could not be read, so the note stays out as well.
+        """
+        return bool(self.exclude_tags) and (not complete or any(
+            kind == "tag" and (value == tag or value.startswith(tag + "/")) for kind, value in meta for tag in self.exclude_tags))
+
+    def withholds_file(self, file):
+        """The same for a file that is read directly. What cannot be read cannot be cleared either."""
+        if not self.exclude_tags:
+            return False
+        try:
+            return self.withholds(*file_meta(read_utf8_bom_safe(file)))
+        except (OSError, ValueError):
+            return True
+
     def accepts(self, path):
         if self.excluded(path) or self.omits(path):
             return False
@@ -95,6 +120,29 @@ class Root:
             include, exclude = ([glob.casefold() for glob in globs] for globs in (self.include, self.exclude))
             return self._matches(path.casefold(), include) and not self._matches(path.casefold(), exclude)
         return self._matches(path, self.include)
+
+
+def tag_name(text):
+    return fold(text.strip().lstrip("#").strip())
+
+
+def file_meta(text):
+    """The aliases and tags in the frontmatter of a note, as a set of (kind, value) for lookups in any letter case.
+
+    The second value says whether these are all of its tags. It is False when a part could not be read.
+    """
+    data, _, unread = read_frontmatter(text)
+    found = set()
+    for key, value in (data or {}).items():
+        kind = _META.get(fold(key))
+        if kind == "alias":
+            found.update((kind, fold(alias)) for alias in as_list(value))
+        elif kind == "tag":
+            # `tags: garden roses` is two tags. A list says itself where each one ends.
+            words = re.split(r"[\s,]+", value) if isinstance(value, str) else ()
+            found.update((kind, tag_name(tag)) for tag in [*as_list(value), *words])
+    complete = "" not in unread and not any(_META.get(fold(key)) == "tag" for key in unread)
+    return {(kind, value) for kind, value in found if value and not has_secret(value)}, complete
 
 
 def home_root(home, owner=""):
@@ -119,11 +167,15 @@ def roots(home, config, login):
         patterns = [spec.get("include", ["*.md"]), spec.get("exclude", [])]
         if any(not isinstance(p, list) or not all(isinstance(g, str) for g in p) for p in patterns):
             raise ValueError("expected glob lists")
+        tags = spec.get("exclude_tags", [])
+        if not isinstance(tags, list) or not all(isinstance(tag, str) and tag_name(tag) for tag in tags):
+            raise ValueError(f"exclude_tags in [roots.{name}] must be a list of tags")
         path = (home / Path(location).expanduser()).resolve()
         if any(path == r.path for r in result):
             raise ValueError("each knowledge root needs its own directory")
         inside = path.relative_to(home).as_posix() if path.is_relative_to(home) else ""
-        result.append(Root(name, path, visibility, owner, *map(tuple, patterns), inside_home=inside))
+        result.append(Root(name, path, visibility, owner, *map(tuple, patterns), inside_home=inside,
+                           exclude_tags=tuple(sorted(set(map(tag_name, tags))))))
     return result
 
 
@@ -136,7 +188,9 @@ def _configured(stored):
     """The owner's part of a signature: built-in home globs belong to the kit policy."""
     data = json.loads(stored)
     fields = ("name", "path", "visibility", "owner", "include", "exclude")
-    return [[root[f] for f in (fields[:4] if root["name"] == "home" else fields)] for root in data["roots"]]
+    # An index from before 0.26 has no exclude_tags. That is the same as an empty list, so an upgrade needs no decision.
+    return [[*(root[f] for f in (fields[:4] if root["name"] == "home" else fields)), root.get("exclude_tags", [])]
+            for root in data["roots"]]
 
 
 def policy_outdated(db, sources):
@@ -305,6 +359,8 @@ def evidence(path, home=False):
     parts = Path(path).parts
     if parts[:1] == ("rules",) if home else _parts(path) == ("rules.md",):
         return "standing rule"
+    if parts[:1] == ("handoffs",):  # first, because the next folder is the name of a project
+        return "handoff"
     if "generated" in parts or path.endswith(".patch"):
         return "generated"
     if "history" in parts or "archive" in parts:
@@ -392,7 +448,7 @@ def files(root, boundaries, blocked=None):
             if not d.startswith(".")
             and d not in DEFAULT_EXCLUDED_DIRS
             and os.path.join(directory, d) not in boundaries
-            and (root.name != "home" or prefix or d in ("skills", "learning", "rules"))
+            and (root.name != "home" or prefix or d in HOME_FOLDERS)
             and not root.excluded(prefix + d)
         )
         for name in sorted(names):
@@ -535,6 +591,9 @@ def _schema(db):
     db.execute("CREATE INDEX IF NOT EXISTS refs_src ON refs(src)")
     db.execute("""CREATE TABLE IF NOT EXISTS vectors(key TEXT, space TEXT, vector BLOB,
         PRIMARY KEY(key,space)) WITHOUT ROWID""")
+    db.execute("CREATE TABLE IF NOT EXISTS file_meta(repo TEXT, path TEXT, kind TEXT, value TEXT)")
+    db.execute("CREATE INDEX IF NOT EXISTS file_meta_lookup ON file_meta(repo, kind, value)")
+    db.execute("CREATE INDEX IF NOT EXISTS file_meta_path ON file_meta(repo, path)")
     try:
         db.execute("CREATE VIRTUAL TABLE temp.fts_probe USING fts5(text)")
         db.execute("DROP TABLE temp.fts_probe")
@@ -546,11 +605,26 @@ def _schema(db):
         return "python"
 
 
+def word_tables(db):
+    """The full-text tables that this index has. None on an SQLite without FTS5."""
+    return [name for name in WORD_TABLES if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (name,)).fetchone()]
+
+
+def _stemming(db):
+    try:
+        db.execute(f"CREATE VIRTUAL TABLE temp.stem_probe USING fts5(text{WORD_TABLES['lexical_stem']})")
+        db.execute("DROP TABLE temp.stem_probe")
+        return True
+    except sqlite3.OperationalError:
+        return False
+
+
 def update(db, sources, full=False, home_paths=None, *, names=None, lenient=False):
     """Apply every difference in one transaction. ``names`` limits the comparison to those roots.
 
     The result counts ``withheld`` passages, left out because they look like secrets, and ``unread`` files,
-    which are indexed or were before this rebuild but cannot be inspected now.
+    which are indexed or were before this rebuild but cannot be inspected now. ``unclear_files`` names those that stay out
+    because the root excludes tags and their frontmatter could not be read.
     """
     # A spilled page cache would lock readers out for the whole build instead of the final commit.
     db.execute("PRAGMA cache_spill=OFF")
@@ -558,15 +632,18 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
     backend = _schema(db)
     previous = db.execute("SELECT * FROM settings").fetchone()
     scope = set(names) if names is not None else None
-    reset = full or not previous or tuple(previous) != (signature(sources), backend)
+    tables = [] if backend != "fts5" else list(WORD_TABLES) if _stemming(db) else ["lexical"]
+    reset = full or not previous or tuple(previous) != (signature(sources), backend) or (
+        backend == "fts5" and tables != word_tables(db))
     before = {}
     if reset:
         for repo, path in db.execute("SELECT repo,path FROM files"):
             before.setdefault(repo, set()).add(path)
-        if backend == "fts5":
-            db.execute("DROP TABLE IF EXISTS lexical")
-            db.execute("CREATE VIRTUAL TABLE lexical USING fts5(text)")
-        for table in ("chunks", "files", "heads", "refs"):
+        for table in WORD_TABLES if tables else ():
+            db.execute(f"DROP TABLE IF EXISTS {table}")
+        for table in tables:
+            db.execute(f"CREATE VIRTUAL TABLE {table} USING fts5(text{WORD_TABLES[table]})")
+        for table in ("chunks", "files", "heads", "refs", "file_meta"):
             db.execute(f"DELETE FROM {table}")
         names = None
 
@@ -574,9 +651,10 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
         if reset:
             return
         ids = "(SELECT id FROM chunks WHERE repo=? AND path=?)"
-        if backend == "fts5":
-            db.execute(f"DELETE FROM lexical WHERE rowid IN {ids}", key)
+        for table in tables:
+            db.execute(f"DELETE FROM {table} WHERE rowid IN {ids}", key)
         db.execute(f"DELETE FROM refs WHERE src IN {ids}", key)
+        db.execute("DELETE FROM file_meta WHERE repo=? AND path=?", key)
         db.execute("DELETE FROM chunks WHERE repo=? AND path=?", key)
         db.execute("DELETE FROM files WHERE repo=? AND path=?", key)
 
@@ -590,7 +668,9 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             root = next(root for root in by_depth if absolute.is_relative_to(root.path))
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
     changed = removed = withheld = unread = 0
+    unclear = []
     relink = reset
+    whole = all(available(root) for root in sources)
     for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
         root, head = delta.root, delta.head
         if reset and delta.blocked:
@@ -604,6 +684,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             print(delta.warning(), file=sys.stderr)
         if scope is None or root.name in scope:
             unread += len(delta.unread)
+        whole = whole and not delta.unread
         if not delta:
             continue
         blobs = git_blobs(root.path, head)
@@ -638,7 +719,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                     # Anything else, such as a file another Windows program holds open, is tried again.
                     if os.name == "nt" or not isinstance(error, PermissionError):
                         remove(key)
-                        relink = True
+                        relink, whole = True, False
                         continue
                     print(f"warning: {root.name}:{path} cannot be read, so it is not indexed", file=sys.stderr)
             if b"\0" in raw:
@@ -656,6 +737,14 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             else:
                 remove(key)
                 relink = True
+                if lines:
+                    lines[0] = lines[0].removeprefix(BOM)  # it would hide the first heading and the frontmatter
+                meta, complete = file_meta("".join(lines))
+                if root.withholds(meta, complete):
+                    if not complete:
+                        unclear.append(f"{root.name}:{path}")
+                    lines, meta = [], ()  # its row in `files` still says that it was compared
+                db.executemany("INSERT INTO file_meta VALUES(?,?,?,?)", ((*key, *item) for item in sorted(meta)))
                 kind = evidence(path, root.name == "home")
                 keys = private_key_ranges(lines)
                 for start, end, body in _split(lines):
@@ -670,17 +759,19 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                                       digest, kind, root.visibility, blob))
                     db.executemany("INSERT INTO refs VALUES(?,?,?)",
                                    ((cur.lastrowid, *reference) for reference in extract(body)))
-                    if backend == "fts5":
-                        db.execute("INSERT INTO lexical(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
+                    for table in tables:
+                        db.execute(f"INSERT INTO {table}(rowid,text) VALUES(?,?)", (cur.lastrowid, body))
             db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?)", (*key, *stamp, blob, digest))
     if relink:
         rebuild_edges(db, {root.name for root in sources})
-        cached = {row[0] for row in db.execute("SELECT DISTINCT key FROM vectors")}
-        if cached:  # text that left the index leaves no vector behind
+        # Text that left the index leaves no vector behind. A folder that is only offline comes back with the same text, and
+        # a rebuild without it would throw away everything that was embedded for it.
+        cached = {row[0] for row in db.execute("SELECT DISTINCT key FROM vectors")} if whole else ()
+        if cached:
             live = {text_key(row[0]) for row in db.execute(f"SELECT substr(text,1,{EMBED_CHARS}) FROM chunks")}
             db.executemany("DELETE FROM vectors WHERE key=?", ((key,) for key in cached - live))
     if reset:
         db.execute("DELETE FROM settings")
         db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
     return {"backend": backend, "updated_files": changed, "removed_files": removed,
-            "withheld_passages": withheld, "unread_files": unread}
+            "withheld_passages": withheld, "unread_files": unread, "unclear_files": unclear}

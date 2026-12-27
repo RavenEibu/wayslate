@@ -72,6 +72,8 @@
           <li><a href="#sec-a-local-model-and-a-cloud-ai" data-toc="sec-a-local-model-and-a-cloud-ai">A local model and a cloud AI</a></li>
           <li><a href="#sec-several-ai-chats-at-the-same-time" data-toc="sec-several-ai-chats-at-the-same-time">Several AI chats at the same time</a></li>
           <li><a href="#sec-cheap-first-stronger-when-needed" data-toc="sec-cheap-first-stronger-when-needed">Cheap first, stronger when needed</a></li>
+          <li><a href="#sec-several-devices-or-remote-agents" data-toc="sec-several-devices-or-remote-agents">Several devices or remote agents</a></li>
+          <li><a href="#sec-automatic-memory-servers" data-toc="sec-automatic-memory-servers">What about an automatic memory server?</a></li>
           <li><a href="#sec-a-team-or-a-company" data-toc="sec-a-team-or-a-company">A team or a company</a></li>
           <li><a href="#sec-two-choices-that-fit-any-setup" data-toc="sec-two-choices-that-fit-any-setup">Two choices that fit any setup</a></li>
         </ul>
@@ -80,7 +82,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.25.0</p>
+      <p class="side-version">Wayslate 0.26.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -186,7 +188,7 @@
             <tr role="row"><th scope="row" role="rowheader"><strong>Cheap first, stronger when needed</strong></th><td role="cell" data-label="Good for">Saving money, quota, memory or energy.</td><td role="cell" data-label="Parts of Wayslate">Core rule 9, and the skills <code>local-model-run</code> and <code>providers</code>.</td><td role="cell" data-label="First step"><a href="choose-your-setup.html#sec-cheap-first-stronger-when-needed">Sort your tasks</a></td></tr>
           </tbody>
         </table></div>
-      <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="choose-your-setup.html#sec-a-team-or-a-company">a team or a company</a>.</p>
+      <p>The letter B stands for billions of parameters, the usual measure of a model's size. A team adds shared rules and a review step to any of these rows: see <a href="choose-your-setup.html#sec-a-team-or-a-company">a team or a company</a>. A second computer fits any of them too: see <a href="choose-your-setup.html#sec-several-devices-or-remote-agents">several devices or remote agents</a>.</p>
 
       <h2 id="sec-one-ai-in-a-web-chat">One AI in a web chat <a class="anchor" href="#sec-one-ai-in-a-web-chat" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>You paste a prompt, the assistant reads three public files and then creates five items in a folder you choose. This is Wayslate <strong>without commands</strong>. The chat gets rules to follow and nothing to run, so no check runs by itself. The rules guide the assistant, and you look at the result.</p>
@@ -247,6 +249,30 @@
       </ol>
       <p>The skill <a href="skills-active.html#sec-providers">providers</a> matches kinds of task to model tiers, <a href="skills-active.html#sec-local-model-run">local-model-run</a> covers small models, and <a href="execution-modes.html#sec-five-execution-layers">the five layers of work</a> explain the idea. For scripts, <a href="cli-reference.html#sec-plan"><code>wayslate plan</code></a> picks a layer from files that describe your policy and your task. It has its own names for the layers, from <code>DIRECT_TOOL</code> to <code>REMOTE_ENVIRONMENT</code>.</p>
 
+      <h2 id="sec-several-devices-or-remote-agents" data-slug="several-devices-or-remote-agents">Several devices or remote agents <a class="anchor" href="#sec-several-devices-or-remote-agents" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Your files are on one computer, and you want to ask them from a laptop, or from an agent that runs on another machine. That computer runs the MCP server, and a private network such as Tailscale, ZeroTier or your LAN carries the questions.</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Three private networks and how the MCP server uses each one</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Network</th><th scope="col" role="columnheader">How the server listens</th><th scope="col" role="columnheader">Encryption</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Tailscale</strong><br>Recommended</th><td role="cell" data-label="How the server listens">On <code>127.0.0.1</code>, with <code>tailscale serve</code> in front</td><td role="cell" data-label="Encryption">HTTPS</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>ZeroTier</strong></th><td role="cell" data-label="How the server listens">On the ZeroTier address of the computer</td><td role="cell" data-label="Encryption">By ZeroTier, between its members</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Plain LAN</strong></th><td role="cell" data-label="How the server listens">On <code>127.0.0.1</code>, behind an HTTPS proxy or an SSH tunnel</td><td role="cell" data-label="Encryption">Only what you add</td></tr>
+          </tbody>
+        </table></div>
+      <ul>
+        <li><strong>Start here:</strong> <a href="mcp-integration.html#sec-reach-your-files-from-other-devices">Reach your files from other devices</a>. Always set a token (<code><span class="nw">--token-env</span></code>) and the name of the server (<code><span class="nw">--allow-host</span></code>), and add <code><span class="nw">--shared-only</span></code> for an agent that should not read your private notes.</li>
+        <li><strong>Your notes are in Obsidian?</strong> <a href="storage-local.html#sec-search-an-obsidian-vault">Register the vault</a> first.</li>
+        <li><strong>You want to edit on both devices?</strong> The server answers questions and takes lessons. To change files, sync the folder or use <a href="storage-git.html">Git</a>.</li>
+      </ul>
+
+      <h2 id="sec-automatic-memory-servers" data-slug="automatic-memory-servers">What about an automatic memory server? <a class="anchor" href="#sec-automatic-memory-servers" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Hindsight, Mem0 and Zep (Graphiti) let a model extract facts from your conversations, store them in a database or a graph, and bring them back later. That needs little from you. Wayslate keeps plain files, and a rule or a skill changes only after your yes, so you can trace an answer to a line and undo a mistake with an editor.</p>
+      <ul>
+        <li><strong>Take a memory server</strong> to recall a lot from many conversations without deciding what to keep.</li>
+        <li><strong>Take Wayslate</strong> for decisions, rules and notes that must stay exact, readable and yours.</li>
+        <li><strong>Both work together.</strong> <a href="https://github.com/RavenEibu/wayslate#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp">The comparison in the README</a> has six points side by side.</li>
+      </ul>
+
       <h2 id="sec-a-team-or-a-company" data-slug="a-team-or-a-company">A team or a company <a class="anchor" href="#sec-a-team-or-a-company" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Everyone keeps the AI they like. The team shares one set of rules and one record per task, each person works on their own branch, and a person approves what changes for everybody.</p>
       <ul>
@@ -275,6 +301,8 @@
           <li><a href="#sec-a-local-model-and-a-cloud-ai" data-toc="sec-a-local-model-and-a-cloud-ai">A local model and a cloud AI</a></li>
           <li><a href="#sec-several-ai-chats-at-the-same-time" data-toc="sec-several-ai-chats-at-the-same-time">Several AI chats at the same time</a></li>
           <li><a href="#sec-cheap-first-stronger-when-needed" data-toc="sec-cheap-first-stronger-when-needed">Cheap first, stronger when needed</a></li>
+          <li><a href="#sec-several-devices-or-remote-agents" data-toc="sec-several-devices-or-remote-agents">Several devices or remote agents</a></li>
+          <li><a href="#sec-automatic-memory-servers" data-toc="sec-automatic-memory-servers">What about an automatic memory server?</a></li>
           <li><a href="#sec-a-team-or-a-company" data-toc="sec-a-team-or-a-company">A team or a company</a></li>
           <li><a href="#sec-two-choices-that-fit-any-setup" data-toc="sec-two-choices-that-fit-any-setup">Two choices that fit any setup</a></li>
         </ul>

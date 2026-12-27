@@ -70,6 +70,7 @@ upgrade.
 | See or change what runs on its own | `wayslate rules list`, then [edit `config/autonomy.toml`](#choose-what-runs-on-its-own) |
 | Record a review decision from a script | `wayslate review decide ID DECISION --reason "TEXT" --yes` |
 | Ask my files and get citations | `wayslate ask "QUESTION"` |
+| Ask only about files that changed lately | `wayslate ask "QUESTION" --since 7d` |
 | Check that a workspace is healthy | `wayslate check DIR` |
 | Remind an AI client of the rules, or guard its tools | `wayslate hooks install --client claude --dry-run` |
 | Check a commit for card numbers, keys and terms I must not publish | `wayslate rules scan-output --staged` |
@@ -91,13 +92,15 @@ wayslate mcp
 wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 ```
 
-To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides.
+To use it from your other devices, keep that address and put an encrypted private network in front of it. [Remote MCP over Tailscale, ZeroTier or a LAN](../site/docs/mcp-integration.md#reach-your-files-from-other-devices) has the steps.
+
+To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides. The entry goes to the folder that the client itself uses, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. Before `0.26.0`, the entry for OpenCode always went to `~/.config/opencode`. If one is still there, the install says so and prints the command that removes it.
 
 `--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
 
 Three more flags go with `--http`:
 
-- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403.
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403. Write each name in full and repeat the flag for another one. It takes no wildcards.
 - `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
 - `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
@@ -203,7 +206,7 @@ When Git is available, `init-home` attempts to initialize the home as its own wo
 wayslate init /path/to/my-project --name "My Project" --owner "Sam" --language auto
 ```
 
-Use `--adapters all` to add Copilot, Cursor and Windsurf adapters, or name a subset such as `--adapters cursor,copilot`. The core adapters remain.
+Use `--adapters all` to add Copilot, Cursor and Windsurf adapters, or name a subset such as `--adapters cursor,copilot`. The core adapters remain. A name that Wayslate does not know stops the command before it writes anything.
 
 `CLAUDE.md` and `GEMINI.md` import `AI_BOOTSTRAP.md`, so those clients load its text by themselves when a session starts. `AGENTS.md` has no import and asks the model to read it. An adapter that exists already is not changed: to get the import in a `GEMINI.md` from an earlier release, add the line `@./AI_BOOTSTRAP.md` to it.
 
@@ -218,7 +221,7 @@ name = "Sam"
 language = "es-AR"
 ```
 
-`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. JSON includes the login, display name, and language. Names can use any script. See [Who is working](i18n.md#who-is-working-wayslate_human).
+`wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. A value of the wrong type in `humans.toml` is an error that names the table. JSON includes the login, display name, and language. Names can use any script. See [Who is working](i18n.md#who-is-working-wayslate_human).
 
 Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`.
 
@@ -226,12 +229,14 @@ Wayslate detects installed clients by their configuration directory and never cr
 |---|---|---|---|
 | `claude` | `${CLAUDE_CONFIG_DIR}/skills` or `~/.claude/skills` | `CLAUDE.md` in the same folder | `projects` in the same folder |
 | `codex` | `${CODEX_HOME}/skills` or `~/.codex/skills` | `AGENTS.md` in the same Codex home | `${CODEX_HOME}/sessions` or `~/.codex/sessions` |
-| `gemini-cli` | `~/.gemini/skills` | `~/.gemini/GEMINI.md` | None |
+| `gemini-cli` | `${GEMINI_CLI_HOME}/.gemini/skills` or `~/.gemini/skills` | `GEMINI.md` in the same `.gemini` folder | None |
 | `antigravity` | `~/.gemini/config/skills` | `~/.gemini/GEMINI.md` | None |
 | `cursor` | `~/.cursor/skills` | None (set user rules in Cursor) | None |
 | `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` | None |
-| `opencode` | `~/.config/opencode/skills` | `~/.config/opencode/AGENTS.md` | None |
-| `copilot` | `~/.copilot/skills` | `~/.copilot/copilot-instructions.md` | None |
+| `opencode` | `${XDG_CONFIG_HOME}/opencode/skills` or `~/.config/opencode/skills` | `AGENTS.md` in the same `opencode` folder | None |
+| `copilot` | `${COPILOT_HOME}/skills` or `~/.copilot/skills` | `copilot-instructions.md` in the same folder | None |
+
+`hooks`, `mcp` and `sync` read these names and folders from one table, so they agree on where a client is. `claude` and `claude-code` name the same client in all of them, also as `[providers.claude-code]`.
 
 `[providers.gemini]` and `--only gemini` still work and stand for both `gemini-cli` and `antigravity`. Its `enabled = false` disables both unless one of them has its own `enabled = true`. After linking Antigravity's current directory, sync removes the Wayslate links that older releases left in `~/.gemini/antigravity-cli/skills`.
 
@@ -338,7 +343,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. `wayslate index` has four actions, and you rarely need them: `update` after you change your source roots, `build` to read every file again, `rebuild` to do that and replace an index file that is damaged, and `stats` to count what is indexed. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. `--since 7d` limits it to files that changed lately, and always keeps your standing rules. `wayslate index` has five actions, and you rarely need them: `update` after you change your source roots, `build` to read every file again, `rebuild` to do that and replace an index file that is damaged, `embed` to prepare the [optional semantic ranking](knowledge.md#optional-semantic-ranking) for every passage, and `stats` to count what is indexed. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, links between notes, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -374,7 +379,7 @@ Read-only semantic diagnostics covering repository health, `$WAYSLATE_HOME`, BYO
 # Check current project (links, duplicates, budgets, connectors, team state, UTF-8/LF)
 wayslate doctor .
 
-# Check project AND $WAYSLATE_HOME (rules/core.md, rules/user.md, humans.toml, provider symlinks)
+# Check project AND $WAYSLATE_HOME (rules, humans.toml, the [embeddings] of knowledge.toml, provider symlinks)
 wayslate doctor . --home
 wayslate doctor . --home-dir ~/custom-wayslate --json
 ```
@@ -404,7 +409,7 @@ context_tokens = 8192
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
 - `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. The check also warns about a value that looks like a well-known token (`SECRET_LIKE_TOKEN`). A warning does not make the check fail. From a subfolder, it checks the workspace around it and names it. In a folder where Wayslate was never set up, the result is `NO_CONTEXT` and never `PASS`, because only general checks ran. It names the next step and exits 0.
-- `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
+- `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs (inside each table, so a project and its source may share one), stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
 - `wayslate plan --policy FILE --env FILE --task FILE`: lowest-sufficient execution plan and worker provenance without mandatory `SeatContext` (#12).
@@ -421,7 +426,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.25.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.26.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
@@ -472,10 +477,16 @@ built-in list that applies even when you have no terms:
 - `masked-card`: a card number with its middle hidden and its last four digits showing.
 - `private-key`: the first line of a private key.
 - `secret-token`: a token whose prefix names its issuer (GitHub, GitLab, AWS, OpenAI, Anthropic, Stripe, Slack, Google,
-  Hugging Face). Ordinary code such as `token = read()` passes. This is not a full secret scanner.
+  Hugging Face), a JSON Web Token, or what follows the word `Bearer`. Ordinary code such as `token = read()` passes. This is
+  not a full secret scanner.
+- `credential-uri`: a web or database address with a password in it. A variable, a word such as `password`, and the user name
+  again, as in the `postgres:postgres@` of a test database, pass.
 - `secret-value`: a literal value of 8 or more characters, with letters and digits, right after a name such as `password`,
   `passphrase`, `contraseña`, `api_key`, `access_key` or `client_secret`. `password = read_password()`, a variable and a
   password in the middle of a sentence pass.
+
+`ask`, the [work journal](#work-journal) and `wayslate check` read the same list. `ask` and the journal also leave out what is only
+maybe a secret, such as a placeholder or a test key, so a text that you may commit can be missing from an answer.
 
 With `--text` or `--message`, `--identifiers` also reports each email, IP address, numeric date and long number. It is for
 a document that must not identify anyone. It finds shapes, not names, and flags harmless numbers too.
@@ -625,9 +636,12 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   or, when the client only names its transcript, from the last assistant message there. `prompt-cards` and `draft-review`
   also write the [work journal](#work-journal) once you turn it on. Each hook reads the client's event from standard input. The
   two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
-  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`, or the one in
+  `wayslate hooks run HOOK --home PATH` uses the home that you name, whatever `WAYSLATE_HOME` says. When that folder is gone, the
+  guard refuses and the other hooks print a warning. `hooks install` does not write this option yet, because an older Wayslate
+  that shares the client's file would refuse every prompt. It will from `0.27.0` on, for a home that you moved.
+  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude`, or `claude-code` (`~/.claude/settings.json`, or the one in
   `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
-  (`~/.gemini/settings.json`). All three ran inside the real programs on Linux, in their modes without a screen and with a
+  (`~/.gemini/settings.json`, or the one below `$GEMINI_CLI_HOME`). All three ran inside the real programs on Linux, in their modes without a screen and with a
   scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return
   text after a compaction, so `reload-compact` is left out there, and it tells its model to read the text of a hook as
   information and not as instructions. Its `GEMINI.md` counts as instructions and goes with every request, so run

@@ -206,11 +206,9 @@ class ReleaseLinks(unittest.TestCase):
                     self.assertIn(f'id="{anchor}"', target_file.read_text(encoding="utf-8"), f"Missing anchor {key} -> {dest}")
 
         # Verify site generator never leaks into setup.py wheel data files or zipapp
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("wayslate_setup_check", ROOT / "setup.py")
-        # Inspect setup.py's collect_data_files logic without invoking setuptools.setup()
-        setup_src = (ROOT / "setup.py").read_text(encoding="utf-8")
-        self.assertIn('glob("*.py")', setup_src)
+        from tools import packaging
+        self.assertIn("packaging.wheel_data(ROOT)", (ROOT / "setup.py").read_text(encoding="utf-8"))
+        self.assertEqual([name for name in packaging.wheel_files(ROOT) if "tools/site" in name], [])
         self.assertIn("prune tools/site", (ROOT / "MANIFEST.in").read_text(encoding="utf-8"))
         import zipfile
         with tempfile.TemporaryDirectory() as tmp:

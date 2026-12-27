@@ -29,13 +29,18 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 1. Look at the first lines of the answer. `Index: STALE` means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in `knowledge.toml` run `wayslate index update`.
 1. Check that automatic updates are on: no `auto_update = false` in `config/knowledge.toml`, and no `--no-auto-update` or `--read-only` in the command or in your AI app's MCP entry.
-1. Inspect `config/knowledge.toml` in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.
-1. Try one distinctive word and `--budget 8192 --json`. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.
+1. Inspect `config/knowledge.toml` in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root. A note with a tag from `exclude_tags` stays out on purpose.
+1. Try one distinctive word and `--budget 8192 --json`. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports. `--since` leaves out older files.
+1. A passage that looks like it holds a secret is left out, and so is a placeholder or a test key. `ask` says how many. Write the example in another way, such as `PASSWORD_HERE` without a name in front of it.
 1. If one passage is missing, look for a reference such as `notes:plan.md`. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since `0.20.0`.
 
 ## STALE or citations_valid is false
 
 Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. `problem` in the result names the line, the reason and the citation that failed. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
+
+## The knowledge index predates the current retrieval policy
+
+Wayslate was upgraded, and the index is from before. An ordinary `wayslate ask` rebuilds it by itself. With `--read-only` nothing may be written, so run `wayslate index update` once and start the server again.
 
 ## The knowledge index file is damaged
 

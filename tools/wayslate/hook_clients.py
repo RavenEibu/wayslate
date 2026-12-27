@@ -1,18 +1,195 @@
-"""Client table for hooks: where each client keeps its hooks and what it calls the events.
+"""The one table of AI clients: their names, folders, rules and skills, MCP entry, stop answer, and hooks.
 
-Data only. A new client is a new row; hooks.py and the guard never name one. A row marked `verified: False` is
-written from the client's documentation and not yet checked against the installed program, so installing it needs
---accept-unverified; read the --dry-run diff first.
+`hooks`, `sync`, `start`, `mcp --install`, `goal` and `init --adapters` all read it, so one client has one set of folders
+wherever it is named. Data and small path functions only, and nothing imported from Wayslate, so that every module can read
+it. A new client is a new row; hooks.py and the guard never name one.
 
-All three rows ran inside the real programs on Linux, in their modes without a screen and with a scripted model: Claude Code
-2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. tests/test_live_clients.py repeats that on request. Codex trusts a hook only
-after the person approves it in Codex itself.
+In CLIENTS, the rows for hooks, one marked `verified: False` is written from the client's documentation and not yet checked
+against the installed program, so installing it needs --accept-unverified; read the --dry-run diff first. All three rows ran
+inside the real programs on Linux, in their modes without a screen and with a scripted model: Claude Code 2.1.358, Codex
+0.179.0 and Gemini CLI 0.74.1. tests/test_live_clients.py repeats that on request. Codex trusts a hook only after the person
+approves it in Codex itself.
 
 pi has no row, because it has no JSON hook file: it loads JavaScript or TypeScript extensions. A row would write a table
 that pi ignores and report it as connected. clients/pi/ holds an extension that runs the same hooks instead.
 """
 import os
 from pathlib import Path
+import sys
+
+# ---- Names ----
+
+# Other names for a client -> its name in this file, in `config/providers.toml` and in what the commands print.
+ALIASES = {"claude-code": "claude", "gemini": "gemini-cli", "agy": "antigravity"}
+# In `sync` and `config/providers.toml`, "gemini" stays both clients that share ~/.gemini: older releases had one profile.
+LEGACY_ALIASES = {"gemini": ("gemini-cli", "antigravity")}
+
+
+def canonical(name):
+    """The name of a client in this file. An unknown name comes back as it is, for the caller to refuse."""
+    return ALIASES.get(name, name)
+
+
+# ---- Folders. A variable that a client reads for itself counts here too ----
+
+def _folder(variable, default):
+    """The folder that the person chose with this variable, or the usual one inside their home folder."""
+    chosen = os.environ.get(variable)
+    return Path(chosen).expanduser() if chosen else Path.home() / default
+
+
+def claude_folder():
+    return _folder("CLAUDE_CONFIG_DIR", ".claude")
+
+
+def codex_folder():
+    return _folder("CODEX_HOME", ".codex")
+
+
+def gemini_folder():
+    """GEMINI_CLI_HOME takes the place of the home folder, and Gemini CLI makes its .gemini inside it."""
+    return _folder("GEMINI_CLI_HOME", "") / ".gemini"
+
+
+def antigravity_folder():
+    """Antigravity shares the usual folder of Gemini CLI, and does not read that program's variable."""
+    return Path.home() / ".gemini"
+
+
+def antigravity_legacy_skills():
+    """The directory older releases linked skills into, before Antigravity had a shared one."""
+    return antigravity_folder() / "antigravity-cli" / "skills"
+
+
+def opencode_folder():
+    return _folder("XDG_CONFIG_HOME", ".config") / "opencode"
+
+
+def copilot_folder():
+    return _folder("COPILOT_HOME", ".copilot")
+
+
+def _desktop_folder(name):
+    """Where a desktop program keeps its settings on this system."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / name
+    if os.name == "nt":
+        return _folder("APPDATA", "AppData/Roaming") / name
+    return Path.home() / ".config" / name
+
+
+# ---- Which clients are on this machine ----
+
+def _antigravity_installed():
+    base = antigravity_folder()
+    if (base / "antigravity").is_dir() or (base / "config").is_dir():
+        return True
+    # Older releases created antigravity-cli/skills themselves, even without the client.
+    # Only contents that Wayslate did not put there show that the client is installed.
+    legacy = antigravity_legacy_skills()
+    if not legacy.parent.is_dir():
+        return False
+    if any(entry != legacy for entry in legacy.parent.iterdir()):
+        return True
+    return legacy.is_dir() and any(
+        not entry.is_symlink() and not (entry / ".wayslate-managed").is_file() for entry in legacy.iterdir())
+
+
+def _gemini_cli_installed():
+    base = gemini_folder()
+    own = ("settings.json", "installation_id", "oauth_creds.json", "google_accounts.json", "skills", "tmp", "history")
+    if any((base / name).exists() for name in own):
+        return True
+    if base != antigravity_folder():
+        return base.is_dir()
+    return base.is_dir() and not (base / "antigravity-cli").is_dir() and not _antigravity_installed()
+
+
+INSTALLED = {
+    "claude": lambda: claude_folder().is_dir(),
+    "codex": lambda: codex_folder().is_dir(),
+    "gemini-cli": _gemini_cli_installed,
+    "antigravity": _antigravity_installed,
+    "cursor": lambda: (Path.home() / ".cursor").is_dir(),
+    "windsurf": lambda: (Path.home() / ".codeium" / "windsurf").is_dir(),
+    "opencode": lambda: opencode_folder().is_dir(),
+    "copilot": lambda: copilot_folder().is_dir(),
+    "claude-desktop": lambda: _desktop_folder("Claude").is_dir(),
+    "vscode": lambda: (Path.home() / ".vscode").is_dir() or (_desktop_folder("Code") / "User").is_dir(),
+    "zed": lambda: (Path.home() / ".config" / "zed").is_dir() or _desktop_folder("Zed").is_dir(),
+}
+
+# ---- Skills, session logs and global rules: client -> (skills folder, log folders, rules file or None) ----
+
+PROFILES = {
+    "claude": lambda: (claude_folder() / "skills", (claude_folder() / "projects",), claude_folder() / "CLAUDE.md"),
+    "codex": lambda: (codex_folder() / "skills", (codex_folder() / "sessions",), codex_folder() / "AGENTS.md"),
+    "gemini-cli": lambda: (gemini_folder() / "skills", (), gemini_folder() / "GEMINI.md"),
+    "antigravity": lambda: (antigravity_folder() / "config" / "skills", (), antigravity_folder() / "GEMINI.md"),
+    # Cursor keeps user rules in its settings, not in a file.
+    "cursor": lambda: (Path.home() / ".cursor" / "skills", (), None),
+    "windsurf": lambda: (Path.home() / ".codeium" / "windsurf" / "skills", (),
+                         Path.home() / ".codeium" / "windsurf" / "memories" / "global_rules.md"),
+    "opencode": lambda: (opencode_folder() / "skills", (), opencode_folder() / "AGENTS.md"),
+    "copilot": lambda: (copilot_folder() / "skills", (), copilot_folder() / "copilot-instructions.md"),
+}
+
+# ---- The MCP server entry ----
+
+def _plain_entry(command, args):
+    return {"command": command, "args": args}
+
+
+def _claude_server_file():
+    # Without the variable, this file is next to the folder and not in it.
+    return (claude_folder() if os.environ.get("CLAUDE_CONFIG_DIR") else Path.home()) / ".claude.json"
+
+
+_VSCODE_SERVER = {"path": lambda: Path.cwd() / ".vscode" / "mcp.json", "key": "servers", "comments": True,
+                  "entry": lambda command, args: {"type": "stdio", "command": command, "args": args}}
+# `key` is the table that holds the servers. `comments` says that the client accepts comments in its JSON. `former` is a file
+# where an older release put the entry and that the client may not read.
+MCP = {
+    "claude-desktop": {"path": lambda: _desktop_folder("Claude") / "claude_desktop_config.json", "key": "mcpServers"},
+    "claude": {"path": _claude_server_file, "key": "mcpServers"},
+    "codex": {"path": lambda: codex_folder() / "config.toml", "key": "mcp_servers", "format": "toml"},
+    "gemini-cli": {"path": lambda: gemini_folder() / "settings.json", "key": "mcpServers", "comments": True},
+    "antigravity": {"path": lambda: antigravity_folder() / "config" / "mcp_config.json", "key": "mcpServers"},
+    "cursor": {"path": lambda: Path.home() / ".cursor" / "mcp.json", "key": "mcpServers"},
+    "windsurf": {"path": lambda: Path.home() / ".codeium" / "windsurf" / "mcp_config.json", "key": "mcpServers"},
+    "vscode": _VSCODE_SERVER,
+    "copilot": _VSCODE_SERVER,  # here, Copilot is the one inside VS Code. In `sync`, it is the command-line program
+    "opencode": {"path": lambda: opencode_folder() / "opencode.json", "key": "mcp", "comments": True,
+                 "former": lambda: Path.home() / ".config" / "opencode" / "opencode.json",  # before 0.26, also with the variable
+                 "entry": lambda command, args: {"type": "local", "command": [command, *args]}},
+    "zed": {"path": lambda: Path.home() / ".config" / "zed" / "settings.json", "key": "context_servers", "comments": True,
+            "entry": lambda command, args: {"command": {"path": command, "args": args}}},
+}
+# `mcp --install` lists and prints this name. Changing it would break scripts, and both names work in every command.
+MCP_NAMES = {"claude": "claude-code"}
+
+
+def mcp_name(name):
+    """The name that `mcp` uses for a client, from any of its names."""
+    name = canonical(name)
+    return MCP_NAMES.get(name, name)
+
+
+def mcp_target(name):
+    """The row of a client in MCP, with every field filled in."""
+    row = MCP[canonical(name)]
+    return {"format": "json", "comments": False, "entry": _plain_entry, "former": lambda: None, **row, "path": row["path"]()}
+
+
+# ---- The answer with which a stop hook asks the client to go on, and the project files that point it to the bootstrap ----
+
+STOP_DECISIONS = {"antigravity": "continue", "agy": "continue", "gemini-cli": "deny", "claude": "block", "codex": "block"}
+# These read AGENTS.md, CLAUDE.md or GEMINI.md, which every full workspace has. The others need a file of their own.
+CORE_ADAPTER_CLIENTS = ("claude", "codex", "gemini-cli", "antigravity", "opencode")
+EXTRA_ADAPTER_FILES = {"copilot": ".github/copilot-instructions.md", "cursor": ".cursor/rules/wayslate.mdc",
+                       "windsurf": ".windsurf/rules/wayslate.md"}
+
+# ---- Hooks ----
 
 # neutral event -> (client event name, default matcher or None)
 _GROUPED_EVENTS = {
@@ -28,18 +205,10 @@ _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent",
                   "session-start": ("SessionStart", None), "stop": ("AfterAgent", None)}
 
 
-def _claude_path():
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "settings.json"
-
-
-def _codex_path():
-    return Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser() / "hooks.json"
-
-
 CLIENTS = {
     "claude": {
         "label": "Claude Code",
-        "path": _claude_path,
+        "path": lambda: claude_folder() / "settings.json",
         "events": _GROUPED_EVENTS,
         "timeout_key": "timeout",
         "timeout_scale": 1,
@@ -51,7 +220,7 @@ CLIENTS = {
     # hook hears what it types into a program that already runs (`write_stdin`).
     "codex": {
         "label": "Codex",
-        "path": _codex_path,
+        "path": lambda: codex_folder() / "hooks.json",
         "events": _GROUPED_EVENTS,  # not PostCompact: Codex ignores the text that a hook prints there
         "timeout_key": "timeout",
         "timeout_scale": 1,
@@ -61,7 +230,7 @@ CLIENTS = {
     },
     "gemini-cli": {
         "label": "Gemini CLI",
-        "path": lambda: Path("~/.gemini/settings.json").expanduser(),
+        "path": lambda: gemini_folder() / "settings.json",
         "events": _GEMINI_EVENTS,
         "timeout_key": "timeout",
         "timeout_scale": 1000,  # milliseconds

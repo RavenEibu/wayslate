@@ -1,13 +1,20 @@
 """Resolve only explicit, unambiguous references into directed chunk edges."""
 import posixpath
 import re
+import unicodedata
 from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import NamedTuple
 from urllib.parse import unquote
 
+try:
+    from tools.text_files import split_frontmatter
+except ModuleNotFoundError:
+    from text_files import split_frontmatter
+
 REFERENCE = re.compile(
     r"\[[^\]\n]*\]\((?P<link>[^)\n]+)\)"
+    r"|!?\[\[(?P<wikilink>[^\]\n]+)\]\]"
     r"|(?<![\w-])(?P<named>(?:skill|lesson):[\w-]+)"
     r"|(?<![\w/.-])(?P<qualified>[\w-]+:(?!//)[\w./%-]+(?::L\d+(?:-L\d+)?(?:@[\w-]+)?)?)"
     r"|(?<![\w/.-])(?P<file>(?:[\w-]+:)?(?:[\w./-]+/)?[\w.-]+\.[\w-]+"
@@ -21,6 +28,39 @@ _SCHEMES = frozenset({"http", "https", "mailto", "tel", "sms", "ftp", "ftps", "f
                       "ws", "wss", "localhost"})
 _EXTENSION = re.compile(r"[^/]\.[A-Za-z][\w-]{0,15}$")
 _VERSION = re.compile(r"v?\d+(?:\.(?:\d+|[xX]))+$")
+
+
+def fold(text):
+    """One spelling for names that people type in any letter case, and that a Mac can store with separate accents."""
+    return unicodedata.normalize("NFC", text).casefold()
+
+
+def split_wikilink(raw):
+    """(target, heading) of the inside of `[[target#heading|shown text]]`, as written. A table writes the bar as `\\|`."""
+    target, _, heading = re.split(r"\\?\|", raw, maxsplit=1)[0].partition("#")
+    return target.strip(), heading.strip()
+
+
+def relative_wikilink(target):
+    """Whether a target is a path from the folder of its own note, such as `../garden/Rose` or `./Rose`."""
+    return target.startswith("./") or ".." in target.split("/")
+
+
+def _from_folder(folder, target):
+    return posixpath.normpath(posixpath.join(folder, target))
+
+
+def parse_wikilink(raw, folder=""):
+    """Return (target, heading or None), or None for what names no note below the same root.
+
+    `folder` is the one of the note with the link. A path that climbs out of the root from there names nothing.
+    """
+    target, heading = split_wikilink(raw)
+    if not target or "://" in target or target.startswith("/"):
+        return None
+    if relative_wikilink(target) and _from_folder(folder, target).split("/")[0] == "..":
+        return None
+    return target, heading or None
 
 
 class Reference(NamedTuple):
@@ -70,9 +110,71 @@ def extract(text):
         yield kind, match[kind]
 
 
+def _note(path):
+    return fold(posixpath.normpath(path)).removesuffix(".md")
+
+
+def _heading(text):
+    """Obsidian leaves these signs out when it links to a heading."""
+    return " ".join(fold(re.sub(r"[#|^:%\[\]\\]", " ", text)).split())
+
+
+class Notes:
+    """Finds the one chunk that a wikilink names. It never leaves the repository, and two candidates are none."""
+
+    def __init__(self, db, files):
+        self.db = db
+        self.exact, self.named, self.aliases = defaultdict(set), defaultdict(set), defaultdict(set)
+        for repo, path in files:
+            self.exact[repo, _note(path)].add(path)
+            self.named[repo, _note(path).rpartition("/")[2]].add(path)
+        for repo, alias, path in db.execute("SELECT repo,value,path FROM file_meta WHERE kind='alias'"):
+            if (repo, path) in files:
+                self.aliases[repo, alias].add(path)
+        self.leads = {}
+
+    def files(self, repo, target, folder=""):
+        """By path, then by the end of the path (for a bare name that is the file name), then by alias.
+
+        `../garden/Rose` counts only as the path from `folder`, that of the note with the link.
+        """
+        if relative_wikilink(target):
+            found = self.exact.get((repo, _note(_from_folder(folder, target))), ())
+            if found or ".." in target.split("/"):
+                return found
+        note = _note(target)
+        return (self.exact.get((repo, note))
+                or {path for path in self.named.get((repo, note.rpartition("/")[2]), ()) if f"/{_note(path)}".endswith(f"/{note}")}
+                or self.aliases.get((repo, fold(target)), ()))
+
+    def chunk(self, repo, raw, folder=""):
+        parsed = parse_wikilink(raw, folder)
+        files = self.files(repo, parsed[0], folder) if parsed else ()
+        if len(files) != 1:
+            return None
+        key = repo, next(iter(files))
+        if key not in self.leads:
+            self.leads[key] = self.db.execute("""SELECT id, CASE WHEN start=1 THEN text ELSE substr(text,1,1000) END
+                FROM chunks WHERE repo=? AND path=? ORDER BY start""", key).fetchall()
+        leads = self.leads[key]
+        if parsed[1]:
+            # `#Setup#Linux` names a heading below another one.
+            wanted = {_heading(parsed[1]), _heading(parsed[1].rpartition("#")[2])} - {""}
+            for chunk, text in leads:
+                for line in filter(str.strip, text.splitlines()):
+                    if not line.startswith("#"):
+                        break
+                    if _heading(line) in wanted:
+                        return chunk
+        first = leads[0][1]
+        # A chunk with nothing but the frontmatter says little about a note that has a text.
+        return leads[len(leads) > 1 and split_frontmatter(first)[1] == len(first.splitlines())][0]
+
+
 def rebuild_edges(db, names=()):
     db.execute("""CREATE TABLE IF NOT EXISTS edges(src INTEGER, dst INTEGER,
                kind TEXT DEFAULT 'EXPLICIT', PRIMARY KEY(src,dst))""")
+    db.execute("CREATE INDEX IF NOT EXISTS edges_dst ON edges(dst)")
     db.execute("DELETE FROM edges")
     paths = defaultdict(list)
     aliases = defaultdict(set)
@@ -87,10 +189,16 @@ def rebuild_edges(db, names=()):
         paths[repo, path].append((start, end, cid, revision))
 
     names = {*names, *(repo for repo, _ in paths)}
+    notes = Notes(db, paths.keys())
     edges = set()
     for repo, path, src, kind, raw in db.execute(
             "SELECT repo,path,src,kind,raw FROM refs JOIN chunks ON chunks.id=refs.src"):
         line = end_line = revision = None
+        if kind == "wikilink":
+            dst = notes.chunk(repo, raw, posixpath.dirname(path))
+            if dst not in (None, src):
+                edges.add((src, dst))
+            continue
         if kind in ("alias", "named"):
             alias = raw
             if kind == "named":

@@ -68,6 +68,7 @@
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-index-predates-the-policy" data-toc="sec-index-predates-the-policy">The knowledge index predates the current retrieval policy</a></li>
           <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
@@ -88,7 +89,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.25.0</p>
+      <p class="side-version">Wayslate 0.26.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -193,12 +194,15 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       <ol>
         <li>Look at the first lines of the answer. <code>Index: STALE</code> means that the refresh could not finish, for example because a source folder is missing or another process held the index. Fix that and ask again. File edits need no command, but after you change the roots in <code>knowledge.toml</code> run <code>wayslate index update</code>.</li>
         <li>Check that automatic updates are on: no <code>auto_update = false</code> in <code>config/knowledge.toml</code>, and no <code><span class="nw">--no-auto-update</span></code> or <code><span class="nw">--read-only</span></code> in the command or in your AI app's MCP entry.</li>
-        <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root.</li>
-        <li>Try one distinctive word and <code><span class="nw">--budget</span> 8192 <span class="nw">--json</span></code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports.</li>
+        <li>Inspect <code>config/knowledge.toml</code> in the active home. Resolve relative paths from that home. Check filename case, include and exclude patterns, symlinks and the owner of any nested root. A note with a tag from <code>exclude_tags</code> stays out on purpose.</li>
+        <li>Try one distinctive word and <code><span class="nw">--budget</span> 8192 <span class="nw">--json</span></code>. An entire chunk, including metadata, must fit. A shared query also excludes private passages and references to unknown or restricted roots. Keep that filter for exports. <code><span class="nw">--since</span></code> leaves out older files.</li>
+        <li>A passage that looks like it holds a secret is left out, and so is a placeholder or a test key. <code>ask</code> says how many. Write the example in another way, such as <code>PASSWORD_HERE</code> without a name in front of it.</li>
         <li>If one passage is missing, look for a reference such as <code>notes:plan.md</code>. When it points to a folder that is unknown or private, the passage that contains it stays hidden. Times, ratios and links do not cause this since <code>0.20.0</code>.</li>
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false <a class="anchor" href="#sec-stale-or-citations-valid-is-false" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code><span class="nw">--shared</span></code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <h2 id="sec-index-predates-the-policy" data-slug="index-predates-the-policy">The knowledge index predates the current retrieval policy <a class="anchor" href="#sec-index-predates-the-policy" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Wayslate was upgraded, and the index is from before. An ordinary <code>wayslate ask</code> rebuilds it by itself. With <code><span class="nw">--read-only</span></code> nothing may be written, so run <code>wayslate index update</code> once and start the server again.</p>
       <h2 id="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged <a class="anchor" href="#sec-the-knowledge-index-file-is-damaged" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>A crash or a full disk can leave the index file unreadable. Older versions said <code>file is not a database</code>. Run <code>wayslate index rebuild</code>. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.</p>
       <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack <a class="anchor" href="#sec-no-saved-evidence-pack" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -272,6 +276,7 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-index-predates-the-policy" data-toc="sec-index-predates-the-policy">The knowledge index predates the current retrieval policy</a></li>
           <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>

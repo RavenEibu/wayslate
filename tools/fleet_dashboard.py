@@ -7,9 +7,13 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-GIT_LOCATION_VARS = {"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
-                     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
-                     "GIT_PREFIX", "GIT_QUARANTINE_PATH"}
+if __package__:
+    from .text_files import read_utf8_bom_safe
+    from .wayslate.common import clean_git_env
+else:
+    from text_files import read_utf8_bom_safe
+    from wayslate.common import clean_git_env
+
 PROJECT_FIELDS = ("id", "label", "group", "status", "path", "truth", "entry")
 
 
@@ -18,8 +22,7 @@ def _local_path(value: str, base: Path) -> Path:
 
 
 def load_registry(path: Path):
-    with path.open("rb") as stream:
-        data = tomllib.load(stream)
+    data = tomllib.loads(read_utf8_bom_safe(path))
     git_root = data.get("git_root")
     if not isinstance(git_root, str) or not git_root.strip():
         raise ValueError("git_root must be a non-empty path")
@@ -54,8 +57,7 @@ def load_registry(path: Path):
 
 def local_git(directory: Path, *args: str):
     """Disable optional index writes and on-demand fetches from partial clones."""
-    env = {key: value for key, value in os.environ.items() if key not in GIT_LOCATION_VARS}
-    env.update(GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="")
+    env = {**clean_git_env(), "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": ""}
     return subprocess.run(
         ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(directory), *args],
         env=env,

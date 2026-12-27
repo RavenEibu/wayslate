@@ -13,10 +13,12 @@ exclude = ["drafts/*"]
 [roots.notes]
 path = "../notes"
 visibility = "private"
-owner = "seat-a"</code></pre>
+owner = "seat-a"
+exclude_tags = ["private", "draft"]</code></pre>
       </div>
-      <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>rules/core.md</code>, <code>rules/user.md</code>, <code>skills/</code>, <code>learning/applied/</code>, and <code>library.md</code> under <code>$WAYSLATE_HOME</code>. Rules appear as <code>standing rule</code> evidence and lead the pack when they match the question.</p>
+      <p>Wayslate takes identity from the OS login running the CLI (session display names and model prompts cannot grant access). The built-in private root automatically indexes <code>rules/core.md</code>, <code>rules/user.md</code>, <code>skills/</code>, <code>learning/applied/</code>, <code>handoffs/</code> and <code>library.md</code> under <code>$WAYSLATE_HOME</code>. It is private, so none of it appears in a <code>--shared</code> answer. Rules appear as <code>standing rule</code> evidence and lead the pack when they match the question.</p>
       <p>Unapproved material never enters the index, whatever the globs say: the learning inbox, proposals and decision records in the home, <code>proposals/</code> and <code>candidates/</code> folders and a root <code>PROPOSALS.md</code> in projects, and every <code>*.patch</code> file. A project's own <code>decisions/</code> folder stays searchable.</p>
+      <p><code>exclude_tags</code> leaves out each note whose frontmatter has one of these tags. <code>private</code> also covers <code>private/diary</code>, and a <code>#private</code> in the text of a note does not count. A server that runs with <code>--shared-only</code> does not read such a file directly either. A note whose frontmatter cannot be read in full, for example without its closing <code>---</code>, stays out too, and the command names it. After you change the list, run <code>wayslate index update</code>. Wayslate <code>0.25.0</code> and older ignore this key and show those notes, so upgrade every copy that uses the same home first.</p>
 
       <h2 data-slug="2-build-query-and-check-answers">2. Build, query, and check answers</h2>
       <div class="code-block" data-shell>
@@ -35,12 +37,16 @@ wayslate ask --shared --check answer.txt --pack pack.json
 # Record a retrieval miss into the secret-filtered learning inbox
 wayslate ask --feedback miss "Where are the reference rules?"
 
+# Only files changed in the last seven days, and always your standing rules
+wayslate ask "What did we decide about the retries?" --since 7d
+
 # Only after you change the roots in knowledge.toml
 wayslate index update
 wayslate index stats</code></pre>
       </div>
 
       <p>Before checking, write <code>answer.txt</code> from the returned passages. Keep both files outside indexed roots. A failed check alone does not capture a lesson. Add <code>--record-gap</code> to the check to save the original question on failure, or use <code>--feedback miss</code> for an explicit miss.</p>
+      <p><code>--since</code> takes a date (<code>2026-12-01</code>), a date and time (<code>2026-12-01T09:30</code>) or a time back from now (<code>24h</code>, <code>7d</code>, <code>4w</code>, or <code>3m</code> for three months of 30 days). It reads the time of the file, so every file of a fresh clone looks new.</p>
       <h2>Search that keeps itself up to date</h2>
       <p>Before each answer, <code>ask</code> and the MCP tool <code>wayslate_ask</code> compare your files with the last build and read only what changed. There is nothing to schedule and no background process. If the refresh cannot finish, you still get an answer from the last complete index, with the notice <code>Index: STALE</code>. The same notice appears while a folder with indexed files cannot be opened.</p>
       <div class="doc-table-wrap">
@@ -56,21 +62,53 @@ wayslate index stats</code></pre>
       </div>
       <p>To check the answer later with <code>--check</code>, use <code>--no-auto-update</code>: it leaves the index alone and still saves the receipt. <code>ask --read-only</code> saves none, so a later <code>--check</code> command <a href="#troubleshooting/no-saved-evidence-pack">has no pack to read</a>. A server started with <code>mcp --read-only</code> keeps its packs in memory until it stops.</p>
       <p>Each question replaces the receipt of the one before. To check several answers, save each pack with <code>--json</code> and name it with <code>--pack</code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
-      <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first <code>[roots.*]</code> table:</p>
+      <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first line in square brackets:</p>
       <div class="code-block">
         <div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>auto_update = false</code></pre>
       </div>
       <p>New folders are never searched by surprise. After you change the roots, run <code>wayslate index update</code> to confirm them. After you upgrade Wayslate itself, restart a running MCP server so that it loads the new code.</p>
+      <p>The step to <code>0.26.0</code> rebuilds the index once, by itself, with your next question. The file grows by about 40 to 50 percent. A server that you start with <code>--read-only</code> never writes, so run <code>wayslate index update</code> before you start it again.</p>
+
+      <h2 data-slug="links-aliases-and-tags">Links, aliases and tags of your notes</h2>
+      <p>Wayslate reads the links that Obsidian and other note apps write. When a passage matches, the notes it links to come along.</p>
+      <ul>
+        <li><strong>By name:</strong> <code>[[Suppliers]]</code> finds the note with that file name in any folder, <code>[[garden/Suppliers]]</code> the one at the end of that path, <code>[[../garden/Suppliers]]</code> the one at that path from the folder of your note, and <code>[[Suppliers#Seeds]]</code> the passage below that heading. Letter case does not matter.</li>
+        <li><strong>By alias:</strong> <code>aliases: [Spring plan]</code> in the frontmatter makes <code>[[Spring plan]]</code> lead to that note.</li>
+        <li><strong>Backlinks:</strong> up to two notes that link to a hit come along, marked <code>BACKLINK</code>, when the budget has room.</li>
+        <li><strong>Only inside one root, and only when it is clear.</strong> When two notes fit, Wayslate follows neither. For another root write <code>manual:guide.md</code>.</li>
+        <li><strong>From a companion folder:</strong> a question also covers each folder that <code>[[sources]]</code> in its <code>CONTEXT.toml</code> names, once you registered that folder as a root. Of your handoffs, it sees only those of that project.</li>
+      </ul>
+      <p><a href="#storage-local/search-an-obsidian-vault">Set up an Obsidian vault</a> in three steps.</p>
+
+      <h2 data-slug="rank-by-meaning-too">Optional: rank by meaning too</h2>
+      <p>Without this, search compares words and stays on your computer. To find passages that say the same in other words, name an embedding endpoint, such as Ollama on this computer:</p>
+      <div class="code-block">
+        <div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>[embeddings]
+url = "http://127.0.0.1:11434"
+model = "nomic-embed-text"</code></pre>
+      </div>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Prepare every passage once, then count the vectors</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code>wayslate index embed
+wayslate index stats</code></pre>
+      </div>
+      <ul>
+        <li><strong>Every passage with a vector is ranked.</strong> A question also embeds up to 64 passages that have none yet (<code>max_uncached</code>), within 5 seconds (<code>timeout</code>). When the time is up, it ranks what it has and says so.</li>
+        <li><strong><code>index embed</code> prepares all of them,</strong> or one root with <code>--root NAME</code>. You can go on asking meanwhile. If passages are left, it ends with 1, and the next run goes on from there.</li>
+        <li><strong>A key never goes into this file.</strong> Write the name of an environment variable in <code>api_key_env</code>. A key in <code>api_key</code> or a misspelled name stops <code>ask</code>, and <code>wayslate doctor . --home</code> reports <code>HOME_EMBEDDINGS_INVALID</code>.</li>
+        <li><strong>Variables win over the file:</strong> <code>WAYSLATE_EMBED_URL</code>, <code>WAYSLATE_EMBED_MODEL</code>, <code>WAYSLATE_EMBED_TIMEOUT</code>, <code>WAYSLATE_EMBED_MAX_UNCACHED</code> and <code>WAYSLATE_EMBED_API_KEY</code>.</li>
+      </ul>
       <h2>What leaves your computer?</h2>
-      <p>With <code>WAYSLATE_EMBED_URL</code> unset, retrieval uses local ranking. Setting it enables semantic ranking and sends the question and up to 1,000 characters from each of up to 128 eligible chunks to that endpoint, even when the final pack is small. An ordinary question includes your own private passages, such as your personal rules and private roots. Only <code>--shared</code> limits them to shared roots. If private text must stay on this computer, use <code>--shared</code> or a model server on this computer. Excluded files and passages that look like secrets are never sent. A server on your local network works too, and prints a warning because the text leaves this computer. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
+      <p>Without an embedding endpoint, nothing does. With one, it gets the question and the first 1,000 characters of each passage that has no vector yet, even when the final pack is small. An ordinary question includes your own private passages, such as your personal rules and private roots. Only <code>--shared</code> limits it to shared roots. <code>wayslate index embed</code> sends every passage that you may see, or those of the root you name. If private text must stay on this computer, use a model server on this computer. Excluded files and passages that look like secrets are never sent. A server on your local network works too, and prints a warning because the text leaves this computer. Review the destination before enabling it. A failed embedding request can fall back to lexical results.</p>
       <p>Use <code>--shared</code> for exports and inspect the prose. A visibility filter cannot redact a private fact copied into a shared document. Protect the index and receipts like the source files.</p>
-      <p>Passages that look like a password, token or key never enter the index, including web addresses with a user name and password. The command says how many were left out, without showing them.</p>
+      <p>Passages that look like a password, token or key never enter the index, including addresses with a user name and password. The command says how many were left out, without showing them. The index reads the same list as <a href="#gates/before-something-leaves-your-computer">the scan of a commit</a> and is a little stricter: it also withholds placeholders, test keys such as <code>sk_test_...</code> and the <code>postgres:postgres@</code> address of a test database, which a commit may hold.</p>
       <h2>3. How chunking, ranking, and 1-hop expansion work</h2>
       <ul>
         <li><strong>An index you can throw away:</strong> it is one file, <code>.wayslate-state/index.sqlite</code>, and Git ignores it. It only holds copies of your files. <code>wayslate index build</code> reads every file again, and <code>wayslate index rebuild</code> also replaces an index file that is damaged. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code>--read-only</code>, <code>ask</code> writes nothing and stops if the index is missing or needs a rebuild.</li>
         <li><strong>Passages (chunks):</strong> a file is cut at headings and blank lines. Each passage keeps its line numbers, counted from 1, the time of the last change, its Git commit, who may see it and what kind of evidence it is. Hidden paths, symbolic links, binary files and files over 2,000,000 bytes are skipped.</li>
-        <li><strong>The order, and one step further:</strong> results are ranked by their words with SQLite FTS5 BM25, or with the same method in plain Python where FTS5 is missing. A shared search builds a temporary index with only what may be seen, so private words never influence the order. From up to 20 results, Wayslate also follows links one step: Markdown links, file paths and line citations (<code>relation: EXPLICIT</code>).</li>
+        <li><strong>The order, and one step further:</strong> results are ranked by their words with SQLite FTS5 BM25, or with the same method in plain Python where FTS5 is missing. A second table compares the stems of English words, so "commits" finds "commit". Whole words count twice as much. Archived notes, generated files and handoffs weigh less than a live document that says the same. A shared search builds a temporary index with only what may be seen, so private words never influence the order. From up to 20 results, Wayslate also follows links one step: Markdown links, <a href="#knowledge/links-aliases-and-tags"><code>[[wikilinks]]</code></a>, file paths and line citations (<code>relation: EXPLICIT</code>).</li>
         <li><strong>The budget:</strong> it counts every UTF-8 byte of a passage with its citation and source data, 1 unit each, so it works the same with any model. The default is 4,096, or 2,048 in a <a href="#quickstart/lite-the-smallest-workspace">Lite workspace</a>. <code>--tokens N</code> overrides <code>--budget</code> with an estimate of four bytes per token.</li>
       </ul>
 

@@ -78,7 +78,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.25.0</p>
+      <p class="side-version">Wayslate 0.26.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -220,7 +220,7 @@ wayslate rules scan-output <span class="nw">--identifiers</span> <span class="nw
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><strong>1. The original</strong></th><td role="cell" data-label="Must end with">Exit code 1 and a count of forbidden terms</td><td role="cell" data-label="What it proves">Your list is loaded, because the check finds the names in the original. A card or password alone also gives exit code 1.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><strong>2. The copy</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">None of the listed names, card numbers or secrets it knows is left.</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>3. Other identifiers</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token or password next to its name.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>3. Other identifiers</strong></th><td role="cell" data-label="Must end with">Exit code 0</td><td role="cell" data-label="What it proves">Again none of those names, and no email, IP address, numeric date, long number, private key, well-known token, address with a password or password next to its name.</td></tr>
           </tbody>
         </table></div>
       <p><strong>Exit code 2 means that the check could not run,</strong> for example because a file name was wrong or no control defines that audience. It is never a clean result. In most shells, <code>echo $?</code> right after a command shows its exit code.</p>

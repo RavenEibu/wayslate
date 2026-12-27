@@ -132,6 +132,20 @@ def indexed_home_files(root):
     return home_files(root)
 
 
+def embedding_problems(config):
+    """What `ask` would refuse in [embeddings] of config/knowledge.toml. Without the knowledge module, `ask` is missing too."""
+    if "embeddings" not in config:
+        return []
+    bundle = str(Path(__file__).resolve().parents[1])
+    if bundle not in sys.path:
+        sys.path.append(bundle)
+    try:
+        from modules.knowledge.embeddings import setting_problems
+    except ModuleNotFoundError:
+        return []
+    return setting_problems(config["embeddings"])
+
+
 def check_index(root, report):
     index = root / ".wayslate-state/index.sqlite"
     if not index.is_file():
@@ -550,10 +564,14 @@ def diagnose_home(home_path=None, *, workspace=None):
         cfg_file = home_dir / "config" / cfg_name
         if cfg_file.is_file():
             try:
-                tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
+                config = tomllib.loads(cfg_file.read_text(encoding="utf-8-sig"))
             except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
                 report_rel("HOME_CONFIG_INVALID", "home", f"home/config/{cfg_name}",
                            f"Invalid {cfg_name} configuration", str(exc), "ERROR")
+                continue
+            for problem in embedding_problems(config) if cfg_name == "knowledge.toml" else ():
+                report_rel("HOME_EMBEDDINGS_INVALID", "home", f"home/config/{cfg_name}",
+                           "Invalid [embeddings] table, so wayslate ask stops", problem, "ERROR")
 
     check_storage_connectors(home_dir, report_path)
     check_index(home_dir, report_path)
@@ -586,17 +604,17 @@ def diagnose(root):
     current = {}
     superseded = set()
 
-    def register(kind, value, path):
+    def register(kind, value, path, table=""):
         if isinstance(value, str) and value.strip():
-            key = kind, " ".join(value.casefold().split())
+            key = kind, table, " ".join(value.casefold().split())
             if key in seen:
                 report("DUPLICATE_" + kind, "duplicates", path, "Repeated " + kind.lower(),
                        seen[key].relative_to(root).as_posix())
             seen[key] = path
 
-    def inspect(item, path, *, source=False):
+    def inspect(item, path, *, source=False, table=""):
         key = item.get("id")
-        register("ID", key, path)
+        register("ID", key, path, table)
         register("RULE", item.get("rule"), path)
         if isinstance(key, str) and (item.get("current") is True or
                                      str(item.get("status")).lower() in ("current", "active")):
@@ -638,8 +656,10 @@ def diagnose(root):
             report(error["code"], "registry", registry, error["message"], "TOML", "ERROR")
         sources = data.get("sources", []) if data else []
         source_ids = {id(s) for s in sources} if isinstance(sources, list) else set()
+        # A project, its source and its specialist may share an ID, because each is looked up in its own table.
+        tables = {id(item): name for name in ("projects", "sources", "specialists") for item in records((data or {}).get(name))}
         for item in records(data):
-            inspect(item, registry, source=id(item) in source_ids)
+            inspect(item, registry, source=id(item) in source_ids, table=tables.get(id(item), ""))
             if isinstance(item.get("rules"), list):
                 for rule in item["rules"]:
                     register("RULE", rule, registry)

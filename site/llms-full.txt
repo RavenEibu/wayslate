@@ -1,4 +1,4 @@
-# Wayslate 0.25.0 Manual Overview
+# Wayslate 0.26.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 39 CLI commands, 36 active skills, 102 inactive catalog skills.
@@ -15,7 +15,7 @@ Sections: The idea in one minute; What to expect: Day 1 is the foundation, not t
 ### Choose your setup (`docs/choose-your-setup.md`)
 Seven common ways to use AI, the parts of Wayslate that fit each one, and the first step to take.
 For: People who already use AI, or are about to, and want to know which parts they need. You get: One row that matches how you work, and where to begin.
-Sections: Find your row; One AI in a web chat; A cloud agent with your repository; One small local model; One larger local model; A local model and a cloud AI; Several AI chats at the same time; Cheap first, stronger when needed; A team or a company; Two choices that fit any setup
+Sections: Find your row; One AI in a web chat; A cloud agent with your repository; One small local model; One larger local model; A local model and a cloud AI; Several AI chats at the same time; Cheap first, stronger when needed; Several devices or remote agents; What about an automatic memory server?
 
 ### Get started in a chat (`docs/start-with-ai.md`)
 Give your AI a folder for project rules, decisions and next steps. You can pick up the work in a different chat without copying the conversation.
@@ -40,7 +40,7 @@ Sections: Why start from an example; The 6 reference workspaces; Try a question 
 ### Troubleshooting (`docs/troubleshooting.md`)
 Start with the symptom. Keep the original files and the exact error until you know which workspace, account and settings produced it.
 For: Anyone with an error, an empty result or an AI that ignores a rule. You get: The likely cause and the next command to run.
-Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The knowledge index file is damaged; No saved evidence pack; The assistant ignores a rule; A session was cut off in the middle; The tool guard refuses a merge, or refuses everything; PROFILE_TOO_LARGE
+Sections: Command not found or unrecognized arguments; My project looks empty; No chunks or missing results; STALE or citations_valid is false; The knowledge index predates the current retrieval policy; The knowledge index file is damaged; No saved evidence pack; The assistant ignores a rule; A session was cut off in the middle; The tool guard refuses a merge, or refuses everything
 
 ## Ways to use AI
 
@@ -57,7 +57,7 @@ Sections: What works with your client; The five hooks; Install; Codex: approve t
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 16 MCP tools. Works with any MCP client.
 For: People whose AI app supports MCP, such as an editor or a desktop assistant. You get: Your app connected to Wayslate, with the limits you choose.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 16 MCP tools exposed; Client configuration example (JSON); Optional terminal client: GenX (clients/genx/)
 
 ### Private documents and a cloud AI (`docs/private-documents.md`)
 Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.
@@ -121,7 +121,7 @@ Sections: What works with the included drivers?; Six connector primitives; MCP c
 ### Local folders, NAS and S3 (`docs/storage-local.md`)
 Use plain folders, Obsidian vaults, CAD project folders, Nextcloud (WebDAV) or S3 buckets with versions. No Git needed.
 For: People who keep files on a computer, a home server or a bucket. You get: A connector file that passes `wayslate doctor`.
-Sections: Choosing a non-Git storage backend; Example: local folder or Obsidian vault; Validating any connector manifest
+Sections: Choosing a non-Git storage backend; Example: local folder or Obsidian vault; Validating any connector manifest; Search an Obsidian vault
 
 ### Google Drive (`docs/storage-gdrive.md`)
 Use Google Drive for personal finance, spreadsheets, receipts and documents, without Git.
@@ -136,7 +136,7 @@ Sections: When to use Git; Companion vs. inline layout; Example connector manife
 ### Local search and citations (`docs/knowledge.md`)
 Find passages you can cite and verify. Search runs locally, reads your latest edits first and returns evidence for you or your model.
 For: Anyone who wants answers that point to a line in their own files. You get: Search over the folders you choose, with private ones kept out of shared results.
-Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; Search that keeps itself up to date; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
+Sections: 1. Configure source roots (knowledge.toml); 2. Build, query, and check answers; Search that keeps itself up to date; Links, aliases and tags of your notes; Optional: rank by meaning too; What leaves your computer?; 3. How chunking, ranking, and 1-hop expansion work; 4. Citations, staleness, and answer checking
 
 ### Context slicing for long files (`docs/gen11-compiler.md`)
 Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.

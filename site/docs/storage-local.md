@@ -50,3 +50,61 @@ wayslate doctor ~/Documents/studio-context
 ```
 
 **Security note:** Never embed passwords, WebDAV tokens, or S3 secret keys inside `storage-connector.json`. Reference an OS keyring entry or environment variable via `auth.credential_ref`; inline secrets fail `wayslate doctor` automatically.
+
+## Search an Obsidian vault
+
+For a vault on this computer you need no connector. Keep the vault as it is, put the files of Wayslate in a folder next to it, and register the vault as a place to search. Then no `AI_BOOTSTRAP` or `RULES` note shows up in your Graph View.
+
+### 1. Create the companion folder
+
+```text
+# Creates ~/Notes-context next to the vault and writes nothing into the vault
+wayslate start ~/Notes --layout companion
+```
+
+The new folder has a `CONTEXT.toml` that names the vault as a source. The role says `code_repository`, because the same layout serves code projects. It changes nothing for notes:
+
+```text
+[[sources]]
+id = "notes-code"
+project = "notes"
+repository = "Notes"
+path = "../Notes"
+role = "code_repository"
+```
+
+### 2. Register the vault as a search root
+
+Add this table to `config/knowledge.toml` in your Wayslate home, with the name of your login on this computer as `owner`. The source above only names the folder. This table is what makes it searchable.
+
+```text
+[roots.vault]
+path = "~/Notes"
+visibility = "private"
+owner = "sam"
+exclude_tags = ["private", "draft"]
+```
+
+- **`.obsidian/` and `.trash/` stay out by themselves.** Wayslate skips every folder whose name starts with a dot.
+- **`exclude_tags`** leaves out notes with one of these tags in their properties (`tags` in the frontmatter). `private` also covers `private/diary`. A `#private` in the text of a note does not count. Wayslate `0.25.0` and older ignore this key, so upgrade every copy that uses the same home first.
+- **To leave out a folder,** add `exclude = ["Templates/*"]`.
+
+### 3. Ask from the vault or from the companion
+
+```text
+cd ~/Notes
+wayslate index update
+wayslate ask "When do we plant the tomatoes?"
+wayslate ask "What did I decide about the garden?" --since 7d
+```
+
+An answer can use the vault, the companion folder and your home. Each passage names its note and its lines, such as `vault:Garden%20plan.md:L5-L7`.
+
+### How it reads your links
+
+- **`[[Suppliers]]`, `[[garden/Suppliers]]` and `[[Suppliers#Seeds]]`** bring the linked note or the passage below that heading along with a hit. `[[Suppliers|our shops]]` and `![[Suppliers]]` work too.
+- **An alias counts as a name.** With `aliases: [Spring plan]` in the properties of a note, `[[Spring plan]]` leads there.
+- **Backlinks:** up to two notes that link to a hit come along, marked `BACKLINK`, when the budget has room.
+- **Two notes with the same name** are no link. Write the folder, as in `[[garden/Suppliers]]`.
+
+Wayslate only reads the vault. It does not edit notes, and it does not run plugins or Dataview queries. [Local search and citations](knowledge.md) has the details, and [the MCP guide](mcp-integration.md#reach-your-files-from-other-devices) shows how to reach the vault from your other devices. A server with `--shared-only` serves the vault only after you change its table to `visibility = "shared"` and run `wayslate index update`. The notes with an excluded tag stay out there too.
