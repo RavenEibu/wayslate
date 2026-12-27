@@ -41,7 +41,7 @@ AUTOLEARNING != ACCUMULATE_DATA
 
 Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.
 
-What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code, Codex and Gemini CLI. pi has an extension that you copy by hand, checked on Linux. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
+What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Antigravity, Claude Code, Codex and Gemini CLI. pi has an extension that you copy by hand, checked on Linux. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
 
 ## One framework across every domain
 
@@ -64,7 +64,7 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.27.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.28.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
 - **Every AI app connected in one step.** [`wayslate connect`](quickstart.md#3-connect-your-ai-clients-in-one-step) shows every file that skills, rules, the MCP server and hooks would change, asks once, and can take it all out again.
 - **Several clients on one server.** The [MCP server](mcp-integration.md#several-clients-at-once) answers them at the same time, each answer has its own `Pack-ID`, and `--profile lite` offers five tools to a small model.

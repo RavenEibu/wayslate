@@ -491,7 +491,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.27.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.28.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
@@ -602,7 +602,7 @@ A client that cannot run a hook still gets the same cards. Mark a card `always =
 client can call the `wayslate_rule_cards` tool with the request, which returns the same text `rules card` prints.
 Topic cards need a hook or MCP; always-on cards work everywhere a rules file does.
 
-With `--format json` or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
+With `--format json`, `--format inject-steps`, or a hook event on standard input (`{"prompt": "..."}`) it fits a client's
 prompt hook. It never blocks a request: a broken cards file prints a warning and no cards.
 
 ## Reloading rules after compaction
@@ -626,8 +626,8 @@ Connect it to a client's session-start and compaction events with `wayslate hook
 say "read AI_BOOTSTRAP". The text reaches the model every time, and a model can still ignore it. The bootstrap is named
 and not copied: a Full one takes more than half of the space that a client gives to a hook, and your rules need it. A
 limit smaller than the floor is an error, never a silent cut. Rules or state that look like they hold a secret are left
-out. It needs no model or network and runs from `wayslate.pyz`. `--format json` wraps the text for a client whose hooks may
-print only JSON. `hooks install` adds it where it is needed.
+out. It needs no model or network and runs from `wayslate.pyz`. `--format json` and `--format inject-steps` wrap the text
+for clients whose hooks expect JSON. `hooks install` adds the right flag where it is needed.
 
 ## Work journal
 
@@ -673,9 +673,10 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   `gate approve` in the operator terminal and `gate consume` from the trusted
   [hook adapter](../modules/product-guard/README.md). Never grant the agent
   access to broker state or the approval terminal.
-- `wayslate gate guard --root ROOT --state STATE` is an optional pre-tool hook that
-  denies agent edits to broker state, Git hooks and workspace settings; `gate approve`
-  refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).
+- `wayslate gate guard --root ROOT --state STATE [--format exit|json-decision]` is an optional pre-tool hook that
+  denies agent edits to broker state, Git hooks and workspace settings (`--format json-decision` exits 0 with a JSON
+  decision object for clients where non-zero exit codes fail open); `gate approve` refuses to run in an agent session.
+  See the [guard module](../modules/product-guard/README.md).
 - `wayslate hooks install --client claude --portable ./wayslate.pyz --root ROOT --state STATE --dry-run`
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
   confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
@@ -708,13 +709,15 @@ not that anything was saved. Write a checked result to `CONTEXT.md`. A decision 
   two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
   `wayslate hooks run HOOK --home PATH` uses the home that you name, whatever `WAYSLATE_HOME` says. When that folder is gone, the
   guard refuses and the other hooks print a warning.
-  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude`, or `claude-code` (`~/.claude/settings.json`, or the one in
-  `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
-  (`~/.gemini/settings.json`, or the one below `$GEMINI_CLI_HOME`). All three ran inside the real programs on Linux, in their modes without a screen and with a
-  scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return
-  text after a compaction, so `reload-compact` is left out there, and it tells its model to read the text of a hook as
-  information and not as instructions. Its `GEMINI.md` counts as instructions and goes with every request, so run
-  `wayslate sync --rules` for this client as well. A row that nobody checked inside the program would need
+  Clients are rows of data in `tools/wayslate/hook_clients.py`: `antigravity`, or `agy` (`~/.gemini/config/hooks.json`,
+  written under the `"wayslate"` key while keeping sibling named hooks untouched), `claude`, or `claude-code`
+  (`~/.claude/settings.json`, or the one in `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to
+  trust a new hook the first time), and `gemini-cli` (`~/.gemini/settings.json`, or the one below `$GEMINI_CLI_HOME`).
+  All four ran inside the real programs on Linux: Antigravity CLI 1.6.4, Claude Code 2.1.358, Codex 0.179.0 and Gemini
+  CLI 0.74.1 (the last three also with a scripted model in `tests/test_live_clients.py`). Neither Antigravity nor Gemini
+  CLI has a compaction hook event, so `reload-compact` is left out there. Gemini CLI tells its model to read the text of
+  a hook as information and not as instructions; its `GEMINI.md` counts as instructions and goes with every request, so
+  run `wayslate sync --rules` for it as well. A row that nobody checked inside the program would need
   `--accept-unverified`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
@@ -824,7 +827,7 @@ itself.
 
 When a merge request changes a rule file, its pipeline waits at `wayslate-approve`. Read the lines in the log of
 `wayslate-scan` and press play. After you change `[pr_check]`, print the file again. GitLab takes at most 50 paths there, and
-35 are the ones of Wayslate. With more, the command stops and says so, so name a folder and not each of its files. Merge requests from a fork are not
+36 are the ones of Wayslate. With more, the command stops and says so, so name a folder and not each of its files. Merge requests from a fork are not
 covered, because their pipeline runs in the fork, with the settings of the fork. Push such a change to a branch of your
 project first.
 

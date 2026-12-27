@@ -45,33 +45,32 @@ Detached and unborn branches fail closed. Keep spent receipts private.
 
 ## Agent tool guard (optional)
 
-`wayslate gate guard --root ROOT --state STATE [--protect PATH]` reads one tool
-call as JSON on stdin (`tool_name`, `tool_input`, optional `cwd`, or the
-equivalent fields of other clients) and exits 2
-with a short message when the call would change the gate's own surface; it
-exits 0 otherwise. Register it as a pre-tool hook of the agent client, using the
+`wayslate gate guard --root ROOT --state STATE [--protect PATH] [--format exit|json-decision]` reads one tool
+call as JSON on stdin (`tool_name`, `tool_input`, optional `cwd`, nested `toolCall`, or the
+equivalent fields of other clients) and denies when the call would change the gate's own surface (exit 2 on stderr with
+`--format exit`, or exit 0 with `{"decision": "deny", "reason": "..."}` on stdout with `--format json-decision`). Register it as a pre-tool hook of the agent client, using the
 client's own hook configuration. It denies, for any tool other than plain
 reads:
 
 - writes to the approval state directory, the repository's `.git` directory
   (including hooks), agent and editor settings folders (`.claude`, `.codex`,
-  `.gemini`, `.pi`, `.cursor`, `.vscode`, `.windsurf`, `.opencode`), `opencode.json`,
+  `.gemini`, `.agents`, `.agent`, `.pi`, `.cursor`, `.vscode`, `.windsurf`, `.opencode`), `opencode.json`,
   `.mcp.json`, `.github/copilot-instructions.md` and any `--protect` path, with
   `..` and symbolic links resolved;
-- shell commands that mention those locations, run `gate approve`, set
+- shell commands (including `manage_task` `send_input` text) that mention those locations, run `gate approve`, set
   `core.hooksPath` or pass `--no-verify`;
 - malformed or ambiguous tool calls, including a missing tool name.
 
 `gate approve` also refuses to run when the environment shows an agent session
-(`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, `PI_CODING_AGENT`, or
+(`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `ANTIGRAVITY_*`, `T3CODE_*`, `GEMINI_CLI`, `PI_CODING_AGENT`, or
 `WAYSLATE_AGENT_SESSION`). Documented settings that people export in their own
-shell, such as `CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK` or
+shell or IDE terminal, such as `CODEX_HOME`, `ANTIGRAVITY_CLI_ALIAS`, `CLAUDE_CODE_USE_BEDROCK` or
 `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, do not count as a session. The refusal names the
 variable that it found, so that you can look for it in your shell profile.
 `consume` is unaffected so hooks keep working.
 
 This is a convenience layer, not a boundary: an agent can edit a shell command
-in ways a text check misses or clear its own environment. Keep the hook
+in ways a text check misses, split input across several `send_input` / `write_stdin` calls, or clear its own environment. Keep the hook
 configuration in a location the agent cannot write (for example a managed
 settings file) and keep the OS permissions described above as the real control.
 
