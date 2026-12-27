@@ -120,7 +120,7 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 
 | Status | Scripts in `tools/` |
 |---|---|
-| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `storage_connector` (only its validator), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `upstream_lock`, `wayslate_http` |
+| Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (only its validator), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
 | Governance, also under `wayslate gov` | `bounded_discovery`, `ephemeral_workspace`, `execution_plan`, `handoff_preflight`, `privacy_project`, `replay_harness`, `task_threads` |
 | Only in `wayslate replay` | `authority_workspace`, `evidence_claim_gate`, `output_profile`, `work_context_freshness` |
 | Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `phase_context_plan`, `response_checkpoint` (used by GenX), `source_coherence` |

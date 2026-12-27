@@ -38,6 +38,18 @@ def clean_git_env():
     return {key: value for key, value in os.environ.items() if key.upper() not in GIT_LOCATION_VARS}
 
 
+def staged_git_env():
+    """clean_git_env() for a hook that reads what is being committed.
+
+    `git commit FILE` and `git commit -a` prepare that in an index of their own, which only GIT_INDEX_FILE names. Without
+    it, a check would read the usual index and approve something else than what is committed.
+    """
+    env = clean_git_env()
+    if os.environ.get("GIT_INDEX_FILE"):
+        env["GIT_INDEX_FILE"] = os.environ["GIT_INDEX_FILE"]
+    return env
+
+
 def _login():
     try:
         return getpass.getuser()

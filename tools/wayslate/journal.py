@@ -16,19 +16,13 @@ import time
 
 from .common import git, git_root, home, positive_int
 
-from modules.knowledge.secrets import has_secret
+from modules.knowledge.secrets import has_secret, shapes
 
 OPEN, DONE = "IN_PROGRESS", "DONE"
 KEEP_DAYS, EXCERPT, MAX_TEXT = 14, 240, 200_000
 NO_TEXT = "no-text"  # a file with this name in the folder: note times and branches only
-# A value next to the name of a secret, whatever it looks like. Other checks let `password = settings.value` pass, because
-# they read code. Here a note that is left out costs nothing.
-NAMED_VALUE = re.compile(
-    r"(?:passw(?:or)?d|pwd|passphrase|contrase(?:ñ|n)a|secret|credentials?|(?:api|access|private)[_ -]?key)"
-    r"""[\w-]{0,20}[*"'`]{0,3}[ \t]{0,9}(?:[=:][* \t]{0,9}(?:(?P<q1>["'`])(?!(?P=q1))[^\s\n](?:(?!(?P=q1))[^\n]){3}"""
-    r"""|[^\s"'`][^"'`\n]{3})"""  # a passphrase has spaces, and may hold an apostrophe inside double quotes
-    r"""|(?:is|es)\b[ \t]{0,9}:?[* \t]{0,9}(?:(?P<q2>["'`])(?!(?P=q2))[^\s\n](?:(?!(?P=q2))[^\n]){3}"""
-    r"""|[^\s"'`]{4}))""", re.IGNORECASE)
+# Wider than the other checks, which let `password = settings.value` pass because they read code.
+NAMED_VALUE = re.compile(shapes.SPOKEN_VALUE)
 LOG_LINE = re.compile(r"^\W*\[LOG\][ \t]*(?!DONE\b)(\S.*)$", re.M)
 NOTICE = ("JOURNAL != CONTEXT. JOURNAL != ACCEPTED_DECISION. These are notes of work, not proof that anything was saved.\n"
           "Before you continue: read CONTEXT, run `git status`, open the files, and redo only what is missing.\n")
@@ -55,7 +49,7 @@ def workspace(directory):
 def excerpt(text, directory, part=None):
     """One short line of a text, or of a part of it. None when anything in the whole text could be a secret, a card number or a
     term you listed."""
-    from . import controls, drafts, outputscan
+    from . import controls, drafts
     if (folder() / NO_TEXT).exists() or len(text) > MAX_TEXT:
         return None
     line = " ".join(text.split())
@@ -63,8 +57,7 @@ def excerpt(text, directory, part=None):
         listed = controls.effective(controls.project_files(directory))
         terms = {*listed["deny_terms"], *(term for terms in listed["audience"].values() for term in terms)}
         for form in (text, line):  # joined into one line, a value that a line break split becomes whole
-            if (NAMED_VALUE.search(form) or has_secret(form) or outputscan.builtin_hits(form)
-                    or terms and drafts.hits(form, terms)):
+            if NAMED_VALUE.search(form) or has_secret(form) or terms and drafts.hits(form, terms):
                 return None
     except ValueError:  # controls with a mistake, or a companion folder that is gone, cannot say which terms are private
         return None

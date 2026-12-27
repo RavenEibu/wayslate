@@ -9,12 +9,15 @@ import secrets
 import subprocess
 import time
 
+from .common import clean_git_env, staged_git_env
+
 OPERATIONS = ("edit", "commit", "push", "merge-request")
 LIFETIME = 300
 
 
-def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args])
+def git(root, *args, env=None):
+    """Run Git in the named repository, also from a hook of another one, whose variables would win over `-C`."""
+    return subprocess.check_output(["git", "-C", str(root), *args], env=clean_git_env() if env is None else env)
 
 
 def command_scope(words):
@@ -39,7 +42,7 @@ def intent(root, operation, files, refs=b""):
             paths.append(target.as_posix())
         scope = sorted(set(paths))
     elif operation == "commit":
-        scope = git(root, "write-tree").decode().strip()
+        scope = git(root, "write-tree", env=staged_git_env()).decode().strip()
     elif operation in ("push", "merge-request") and refs.strip():
         scope = hashlib.sha256(refs).hexdigest()
     else:

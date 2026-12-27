@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 from . import _version
+from .common import git
 
 SUITES = (("tests", ["-s", "tests", "-p", "test_*.py"]),
           ("modules/knowledge/tests", ["-s", "modules/knowledge/tests"]),
@@ -37,9 +38,9 @@ def commit(root):
     if root is None or not (root / ".git").exists():
         return "n/a"
     try:
-        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
-        dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
-        return (out.stdout.strip() or "n/a") + ("+dirty" if dirty else "")
+        out = git(root, "rev-parse", "--short", "HEAD", check=False).stdout.decode().strip()
+        dirty = git(root, "status", "--porcelain", check=False).stdout.strip()
+        return (out or "n/a") + ("+dirty" if dirty else "")
     except OSError:
         return "n/a"
 

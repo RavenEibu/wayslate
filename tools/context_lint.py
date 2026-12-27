@@ -76,11 +76,13 @@ except ModuleNotFoundError:
         )
 
 if __package__:
+    from . import secret_patterns
     from .route_context import escapes_root, extension_errors
     from .structured_index_check import FORMATS, check_indexes
 else:
     if str(Path(__file__).resolve().parent) not in sys.path:  # `python -I` leaves the script's own folder out
         sys.path.append(str(Path(__file__).resolve().parent))
+    import secret_patterns
     from route_context import escapes_root, extension_errors
     from structured_index_check import FORMATS, check_indexes
 
@@ -742,21 +744,18 @@ def check_secrets(root: Path) -> list[dict[str, str]]:
         r"(?i)\b(password|passwd|token|api[_-]?key|secret)\b\s*[:=]\s*[\"']?([^\s\"']{6,})"
     )
     uri = re.compile(r"(?i)\b(?:https?|mysql|postgres(?:ql)?|oracle)://[^\s/:@]+:[^\s/@]+@")
-    # Well-known token shapes only. modules/knowledge/secrets.py and wayslate/outputscan.py also look for literal values.
-    token = re.compile(
-        r"(?<![A-Za-z0-9])(?:gh[opsur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|rt|dt)-[A-Za-z0-9_.-]{16,}"
-        r"|xox[abeoprs]-[A-Za-z0-9-]{12,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])|AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"
-        r"|sk_live_[A-Za-z0-9]{16,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})"
-    )
+    # Well-known shapes only. The search index and the outgoing scan, which read the same list, also look for literal values.
+    shapes = [secret_patterns.refused()[kind] for kind in ("secret-token", "credential-uri")]
     placeholders = {"<secret>", "<password>", "<token>", "changeme", "example", "redacted", "***"}
     for p in iter_text_files(root):
         text = read(p)
         if "-----BEGIN " in text and "PRIVATE KEY-----" in text:
             out.append(issue("ERROR", "PRIVATE_KEY_MATERIAL", p, "private key marker found in tracked text"))
         for lineno, line in enumerate(text.splitlines(), 1):
-            if uri.search(line):
+            rest = uri.sub(" ", line)
+            if rest != line:
                 out.append(issue("ERROR", "CREDENTIAL_URI", p, f"credential-like URI at line {lineno}"))
-            if token.search(line):
+            if any(pattern.search(rest) for pattern in shapes):
                 out.append(issue("WARN", "SECRET_LIKE_TOKEN", p, f"token-like value at line {lineno}; remove it and revoke the token"))
                 continue
             m = assignment.search(line)

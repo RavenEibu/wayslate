@@ -20,7 +20,7 @@ except ModuleNotFoundError:
 
 from .embeddings import EMBED_CHARS, text_key
 from .relations import extract, rebuild_edges
-from .secrets import SECRET, has_secret, overlaps, private_key_ranges
+from .secrets import has_secret, overlaps, private_key_ranges, screening
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     "node_modules",
@@ -35,8 +35,8 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
 HOME_INCLUDE = ("library.md", "rules/core.md", "rules/user.md", "skills/*", "learning/applied/*")
 # Bump when the built-in include, exclude or evidence rules change.
 INDEX_POLICY = 6
-# A changed secret pattern rebuilds the index without anyone remembering to bump the number above.
-SCREENING = hashlib.sha256(SECRET.pattern.encode()).hexdigest()[:16]
+# A changed rule about secrets, private keys or cards rebuilds the index without anyone remembering to bump the number above.
+SCREENING = screening()
 # Git exports these to hooks, where they override `git -C <root>`. See clean_git_env() in the CLI.
 _GIT_LOCATION = frozenset({"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
                            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE",

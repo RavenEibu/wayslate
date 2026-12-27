@@ -10,6 +10,7 @@ import tempfile
 import time
 
 from . import agent_guard, commit_format
+from .common import clean_git_env
 from .hook_clients import ATTRIBUTION_SIGNATURES
 from .receipts import OPERATIONS, command_scope, consume, git, intent, receipt  # noqa: F401
 
@@ -52,7 +53,7 @@ def _show_merge(root, kind, commit):
         raise ValueError(f"This merge is not tied to a commit. {agent_guard.PIN}")
 
     def found(*command):
-        return subprocess.run(["git", "-C", str(root), *command], capture_output=True).returncode == 0
+        return subprocess.run(["git", "-C", str(root), *command], capture_output=True, env=clean_git_env()).returncode == 0
 
     if not found("cat-file", "-e", f"{commit}^{{commit}}"):
         raise ValueError(f"Commit {commit[:12]} is not in this clone. Fetch it and review it first")

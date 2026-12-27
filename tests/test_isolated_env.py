@@ -78,7 +78,7 @@ class IsolatedEnvironmentTests(unittest.TestCase):
         (share / "tools").mkdir(parents=True)
         (share / "contracts").mkdir(parents=True)
         for name in ("context_doctor.py", "context_lint.py", "route_context.py",
-                     "structured_index_check.py", "storage_connector.py",
+                     "secret_patterns.py", "structured_index_check.py", "storage_connector.py",
                      "upstream_lock.py", "wayslate_http.py", "profile_fit.py"):
             (share / "tools" / name).write_bytes((repo_root / "tools" / name).read_bytes())
         (share / "contracts" / "storage-connector.schema.json").write_bytes(
