@@ -693,11 +693,11 @@ def missing_companion(directory: Path) -> str:
             f"{home() / '.wayslate-state/companions.toml'}")
 
 
-def warn_missing_companion(directory: Path) -> None:
+def warn_missing_companion(directory: Path, err=None) -> None:
     """A read goes on with the code folder itself, so say that this is not the registered context."""
     problem = missing_companion(directory)
     if problem:
-        print(f"warning: {problem}", file=sys.stderr)
+        print(f"warning: {problem}", file=sys.stderr if err is None else err)
 
 
 def require_working_companion(directory: Path) -> None:

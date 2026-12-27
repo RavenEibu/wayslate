@@ -52,11 +52,12 @@ def _next_step(repo):
             f"folder. If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
 
 
-def run(args):
+def run(args, out=None, err=None):
+    err = sys.stderr if err is None else err
     repo = workspace_root(args.repo)
     if not repo.is_dir():
         raise ValueError(f"repository is not a directory: {repo}")
-    warn_missing_companion(args.repo)
+    warn_missing_companion(args.repo, err)
     around = None
     if repo != home() and not own_workspace(repo) and not any(
             (repo / name).is_file() for name in ("AI_BOOTSTRAP.md", "MANIFEST.toml")):
@@ -101,32 +102,32 @@ def run(args):
     if update_info and update_info.get("status") != "NO_FRAMEWORK_LOCK":
         report["update"] = update_info
     if args.json:
-        print(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2), file=out)
     else:
-        print(f"WAYSLATE_CHECK={report['status']} ({len(checks)} checks)")
+        print(f"WAYSLATE_CHECK={report['status']} ({len(checks)} checks)", file=out)
         if around:
             print(f"This folder belongs to the workspace {repo}, so that is what was checked"
-                  if report["status"] != "NO_CONTEXT" else f"Checked {repo}, the folder around this one that has settings")
+                  if report["status"] != "NO_CONTEXT" else f"Checked {repo}, the folder around this one that has settings", file=out)
         for item in checks:
             mark = "OK" if item["ok"] else "FAIL"
-            print(f"- {item['script']}: {mark} (exit {item['exit_code']})")
+            print(f"- {item['script']}: {mark} (exit {item['exit_code']})", file=out)
             output = item["stdout"]
             if not all_ok and item["script"] == "context_doctor.py":
                 try:
                     for finding in json.loads(output)["findings"]:
-                        print("  {severity} {id} {path}: {message} ({evidence})".format(**finding))
+                        print("  {severity} {id} {path}: {message} ({evidence})".format(**finding), file=out)
                     output = ""
                 except (ValueError, KeyError, TypeError):
                     pass
             for line in output.splitlines():
                 if not item["ok"] or line.startswith(("WARN ", "ERROR")):
-                    print(f"  {line}")
+                    print(f"  {line}", file=out)
             if not all_ok and item["stderr"]:
-                print(item["stderr"], file=sys.stderr)
+                print(item["stderr"], file=err)
         if "next" in report:
-            print(report["next"])
+            print(report["next"], file=out)
         if update_info and update_info.get("update_available"):
-            print(f"NOTE: {update_info['notice']}")
+            print(f"NOTE: {update_info['notice']}", file=out)
         if update_info and update_info.get("warning"):
-            print(f"warning: {update_info['warning']}", file=sys.stderr)
+            print(f"warning: {update_info['warning']}", file=err)
     return 0 if all_ok else 1

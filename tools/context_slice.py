@@ -378,10 +378,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(run=run)
 
 
-def run(args: argparse.Namespace) -> int:
+def evaluate(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
+    """Return the exit code and the report of one request, and print nothing."""
     if args.section and args.lines:
-        print("wayslate slice: use either --section or --lines, not both", file=sys.stderr)
-        return 2
+        return 2, {"ok": False, "error": "SLICE_USAGE", "message": "use either --section or --lines, not both"}
     try:
         repo = None
         if args.commit and not args.source:
@@ -396,61 +396,57 @@ def run(args: argparse.Namespace) -> int:
             result = outline_file(args.file, shallow=args.shallow)
         if repo:
             result["repo"] = repo
-    except BudgetExceededError as exc:
-        if args.json:
-            print(json.dumps({"ok": False, "error": exc.code, "message": str(exc), **exc.details}, indent=2))
-        else:
-            print(f"ERROR {exc.code}: {exc}", file=sys.stderr)
-            for item in exc.details.get("sub_outline", []):
-                indent = "  " * (item["level"] - 1)
-                print(
-                    f"{indent}#{item['index']} [{item['slug']}] {item['title']} "
-                    f"(L{item['start_line']}-L{item['end_line']}, {item['bytes']} B)",
-                    file=sys.stderr,
-                )
-        return 3
     except SliceError as exc:
-        if args.json:
-            print(json.dumps({"ok": False, "error": exc.code, "message": str(exc), **exc.details}, indent=2))
-        else:
-            print(f"ERROR {exc.code}: {exc}", file=sys.stderr)
-        return 2
+        return (3 if isinstance(exc, BudgetExceededError) else 2), {
+            "ok": False, "error": exc.code, "message": str(exc), **exc.details}
+    return 0, result
 
-    if args.json:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-        return 0
 
-    if result["mode"] == "outline":
-        print(f"FILE={result['file']} ({result['total_lines']} lines, {result['total_bytes']} B, sha256:{result['file_sha256'][:12]})")
+def _heading(item: dict[str, Any]) -> str:
+    return (f"{'  ' * (item['level'] - 1)}#{item['index']} [{item['slug']}] {item['title']} "
+            f"(L{item['start_line']}-L{item['end_line']}, {item['bytes']} B)")
+
+
+def _literal(content: str, out) -> None:
+    out.write(content)
+    if content and not content.endswith("\n"):
+        out.write("\n")
+
+
+def show(code: int, result: dict[str, Any], *, as_json: bool = False, out=None, err=None) -> None:
+    """Print what evaluate() returned: the text to ``out`` and what went wrong to ``err``."""
+    out = sys.stdout if out is None else out
+    err = sys.stderr if err is None else err
+    if code and result["error"] == "SLICE_USAGE":
+        print(f"wayslate slice: {result['message']}", file=err)
+    elif as_json:
+        print(json.dumps(result, indent=2, ensure_ascii=bool(code)), file=out)
+    elif code:
+        print(f"ERROR {result['error']}: {result['message']}", file=err)
+        for item in result.get("sub_outline", []):
+            print(_heading(item), file=err)
+    elif result["mode"] == "outline":
+        print(f"FILE={result['file']} ({result['total_lines']} lines, {result['total_bytes']} B, sha256:{result['file_sha256'][:12]})", file=out)
         if not result["outline"]:
-            print("(no Markdown headings found)")
-            return 0
+            print("(no Markdown headings found)", file=out)
         for item in result["outline"]:
-            indent = "  " * (item["level"] - 1)
-            print(
-                f"{indent}#{item['index']} [{item['slug']}] {item['title']} "
-                f"(L{item['start_line']}-L{item['end_line']}, {item['bytes']} B)"
-            )
-        return 0
+            print(_heading(item), file=out)
+    elif result["mode"] == "lines":
+        print(f"# {result['file']}:L{result['start_line']}-L{result['end_line']} ({result['bytes']} B, sha256:{result['sha256'][:12]})", file=out)
+        _literal(result["content"], out)
+    else:
+        for idx, section in enumerate(result["sections"]):
+            if idx > 0:
+                print(file=out)
+            print(f"# {result['file']}:L{section['start_line']}-L{section['end_line']} "
+                  f"[{section['path']}] ({section['bytes']} B, sha256:{section['sha256'][:12]})", file=out)
+            _literal(section["content"], out)
 
-    if result["mode"] == "lines":
-        print(f"# {result['file']}:L{result['start_line']}-L{result['end_line']} ({result['bytes']} B, sha256:{result['sha256'][:12]})")
-        sys.stdout.write(result["content"])
-        if result["content"] and not result["content"].endswith("\n"):
-            sys.stdout.write("\n")
-        return 0
 
-    for idx, section in enumerate(result["sections"]):
-        if idx > 0:
-            print()
-        print(
-            f"# {result['file']}:L{section['start_line']}-L{section['end_line']} "
-            f"[{section['path']}] ({section['bytes']} B, sha256:{section['sha256'][:12]})"
-        )
-        sys.stdout.write(section["content"])
-        if section["content"] and not section["content"].endswith("\n"):
-            sys.stdout.write("\n")
-    return 0
+def run(args: argparse.Namespace) -> int:
+    code, result = evaluate(args)
+    show(code, result, as_json=args.json)
+    return code
 
 
 if __name__ == "__main__":

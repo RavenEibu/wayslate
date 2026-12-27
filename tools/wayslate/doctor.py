@@ -1,8 +1,8 @@
 """CLI registration for doctor."""
 if __package__ == "wayslate":
-    from context_doctor import configure
+    from context_doctor import configure, run
 else:
-    from ..context_doctor import configure
+    from ..context_doctor import configure, run
 
 
 def register(commands):

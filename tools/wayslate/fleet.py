@@ -17,12 +17,16 @@ def register(commands):
     parser.set_defaults(run=run)
 
 
-def run(args):
-    registry = args.registry
+def inventory(registry=None, *, check=False):
+    """The report on the repositories of one registry, or of the usual one: ./projects.toml, then the one in the home."""
     if registry is None:
         candidate = Path.cwd() / "projects.toml"
         registry = candidate if candidate.is_file() else home() / "config" / "projects.toml"
-    report = fleet_dashboard.dashboard(registry.expanduser(), check=args.check)
+    return fleet_dashboard.dashboard(registry.expanduser(), check=check)
+
+
+def run(args):
+    report = inventory(args.registry, check=args.check)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
     else:

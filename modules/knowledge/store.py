@@ -8,6 +8,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import threading
 import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -226,11 +227,55 @@ def _snapshot(source):
         source.close()
 
 
-def _write_ahead(path):
+# On POSIX, closing any descriptor of a file drops every lock that this process holds on it, and SQLite's locks are of that
+# kind. A server answers several questions at once, so a descriptor of our own is only closed while no connection of this
+# process has the index open. Until then it waits here, and the next question reads through it.
+_index_files = threading.Lock()  # held for a few system calls, never during a query
+_connections = {}  # index file -> how many connections of this process have it open
+_waiting = {}  # index file -> descriptors to close after the last of them
+
+
+@contextmanager
+def _in_use(path):
+    """Count one connection from before it opens until after it closes."""
+    with _index_files:
+        _connections[path] = _connections.get(path, 0) + 1
+    try:
+        yield
+    finally:
+        with _index_files:
+            _connections[path] -= 1
+            if not _connections[path]:
+                del _connections[path]
+                for descriptor in _waiting.pop(path, ()):
+                    os.close(descriptor)
+
+
+def _header(path, *, create=False):
+    """The first bytes of the index file. ``create`` makes a missing one, that only its owner can open."""
+    with _index_files:
+        waiting = _waiting.get(path, ())
+        try:
+            now = os.stat(path)
+            descriptor = next((item for item in waiting if os.path.samestat(os.fstat(item), now)), None)
+        except FileNotFoundError:
+            descriptor = None
+        kept = descriptor is not None
+        if not kept:
+            descriptor = os.open(path, (os.O_CREAT | os.O_RDWR if create else os.O_RDONLY) | getattr(os, "O_BINARY", 0), 0o600)
+        try:
+            os.lseek(descriptor, 0, os.SEEK_SET)
+            return os.read(descriptor, 20)
+        finally:
+            if path in _connections and not kept:
+                _waiting.setdefault(path, []).append(descriptor)
+            elif not kept:
+                os.close(descriptor)
+
+
+def _write_ahead(path, *, create=False):
     """Whether opening this index would create -wal and -shm files next to it, even for a read."""
-    with path.open("rb") as stream:
-        header = stream.read(20)
-    return header[18:20] == b"\x02\x02" or _log(path).exists()
+    return _header(path, create=create)[18:20] == b"\x02\x02" or _log(path).exists()
 
 
 def _log(path):
@@ -289,8 +334,10 @@ def _database(home, readonly, timeout):
         if _write_ahead(path):
             raise ValueError("the knowledge index uses SQLite's write-ahead log, so reading it would write files. "
                              "Run `wayslate index update` once to convert it, then retry")
-        db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=timeout)
-        db = _snapshot(db)
+        with _in_use(path):
+            db = _snapshot(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=timeout))
+        with _session(db):
+            yield db
     else:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         try:
@@ -298,15 +345,21 @@ def _database(home, readonly, timeout):
                 ignore.write("*\n")
         except FileExistsError:
             pass
-        os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
-        write_ahead = _write_ahead(path)
-        db = sqlite3.connect(path, timeout=timeout)
-        if write_ahead:
-            try:
-                _use_rollback_journal(db, path)
-            except BaseException:
-                db.close()
-                raise
+        write_ahead = _write_ahead(path, create=True)
+        with _in_use(path):
+            db = sqlite3.connect(path, timeout=timeout)
+            if write_ahead:
+                try:
+                    _use_rollback_journal(db, path)
+                except BaseException:
+                    db.close()
+                    raise
+            with _session(db):
+                yield db
+
+
+@contextmanager
+def _session(db):
     db.row_factory = sqlite3.Row
     try:
         # Temporary tables hold visible text. Keep them out of files for all queries.
@@ -619,8 +672,13 @@ def _stemming(db):
         return False
 
 
-def update(db, sources, full=False, home_paths=None, *, names=None, lenient=False):
-    """Apply every difference in one transaction. ``names`` limits the comparison to those roots.
+def to_stderr(message):
+    """Where a message goes when nobody asked for it. A server that answers several clients passes a function of its own."""
+    print(message, file=sys.stderr)
+
+
+def update(db, sources, full=False, home_paths=None, *, names=None, lenient=False, say=to_stderr):
+    """Apply every difference in one transaction. ``names`` limits the comparison to those roots, and ``say`` gets each warning.
 
     The result counts ``withheld`` passages, left out because they look like secrets, and ``unread`` files,
     which are indexed or were before this rebuild but cannot be inspected now. ``unclear_files`` names those that stay out
@@ -681,7 +739,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             db.executemany("INSERT OR REPLACE INTO files VALUES(?,?,-1,-1,-1,NULL,NULL)",
                            ((root.name, path) for path in delta.unread))
         if delta.blocked and (reset or delta.unread):
-            print(delta.warning(), file=sys.stderr)
+            say(delta.warning())
         if scope is None or root.name in scope:
             unread += len(delta.unread)
         whole = whole and not delta.unread
@@ -721,7 +779,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                         remove(key)
                         relink, whole = True, False
                         continue
-                    print(f"warning: {root.name}:{path} cannot be read, so it is not indexed", file=sys.stderr)
+                    say(f"warning: {root.name}:{path} cannot be read, so it is not indexed")
             if b"\0" in raw:
                 lines = []
             last = db.execute("SELECT digest,blob FROM files WHERE repo=? AND path=?", key).fetchone()
@@ -751,8 +809,8 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                     if has_secret(body) or overlaps(keys, start, end):
                         withheld += 1
                         if kind == "standing rule":
-                            print(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, "
-                                  "so `wayslate ask` cannot show these rules. Remove the value", file=sys.stderr)
+                            say(f"warning: {root.name}:{path} lines {start}-{end} look like they contain a secret, "
+                                "so `wayslate ask` cannot show these rules. Remove the value")
                         continue
                     cur = db.execute("INSERT INTO chunks VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?)",
                                      (*key, start, end, body, revision, head, stamp[1],

@@ -1,8 +1,8 @@
 """CLI registration for deterministic capsule slicing (`wayslate slice`)."""
 if __package__ == "wayslate":
-    from context_slice import configure
+    from context_slice import configure, evaluate, show
 else:
-    from ..context_slice import configure
+    from ..context_slice import configure, evaluate, show
 
 
 def register(commands):

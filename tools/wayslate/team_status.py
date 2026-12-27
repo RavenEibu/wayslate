@@ -35,7 +35,7 @@ def register(commands):
     parser.set_defaults(run=run)
 
 
-def _write_branch_receipt(repo: Path, args) -> int:
+def _write_branch_receipt(repo: Path, args, out=None) -> int:
     user_id = args.user
     if not user_id:
         raise ValueError("--write-receipt requires --user <user_id>")
@@ -81,14 +81,14 @@ def _write_branch_receipt(repo: Path, args) -> int:
         next_action=next_action,
     )
     atomic_write(target, (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
-    print(json.dumps(payload, indent=2, ensure_ascii=False) if args.json else f"receipt: wrote {target}")
+    print(json.dumps(payload, indent=2, ensure_ascii=False) if args.json else f"receipt: wrote {target}", file=out)
     return 0
 
 
-def run(args):
+def run(args, out=None):
     repo = args.repo.expanduser().resolve()
     if getattr(args, "write_receipt", None):
-        return _write_branch_receipt(repo, args)
+        return _write_branch_receipt(repo, args, out)
     include_remote = getattr(args, "include_remote", False)
     branches = args.branch if args.branch is not None else user_branches(
         repo, include_remote=include_remote, remote=getattr(args, "remote", "origin"))
@@ -119,18 +119,18 @@ def run(args):
                     had_invalid_receipt = True
                 row["receipt_error"] = msg
     if args.json:
-        print(json.dumps({"branches": rows}, ensure_ascii=False, indent=2))
+        print(json.dumps({"branches": rows}, ensure_ascii=False, indent=2), file=out)
     elif not rows:
-        print("No local user branches.")
+        print("No local user branches.", file=out)
     else:
         for row in rows:
-            print(f"{row['branch']} vs {row['main']}: {row['classification']}")
+            print(f"{row['branch']} vs {row['main']}: {row['classification']}", file=out)
             for path in row["overlap"]:
-                print(f"  {path}")
+                print(f"  {path}", file=out)
             if "receipt" in row:
-                print("  " + json.dumps(row["receipt"], ensure_ascii=False, sort_keys=True))
+                print("  " + json.dumps(row["receipt"], ensure_ascii=False, sort_keys=True), file=out)
             elif "receipt_status" in row:
-                print(f"  receipt {row['receipt_status']}: {row.get('receipt_error', '')}")
+                print(f"  receipt {row['receipt_status']}: {row.get('receipt_error', '')}", file=out)
     if had_invalid_receipt:
         return 1
     if had_conflict and not getattr(args, "no_fail_on_conflict", False):

@@ -758,7 +758,7 @@ def configure(parser):
     parser.set_defaults(run=run)
 
 
-def run(args):
+def run(args, out=None):
     extra_findings = []
     try:
         target_repo = workspace_root(args.repo)
@@ -795,17 +795,17 @@ def run(args):
             payload["connection"] = connection
         if home_dir is not None:
             payload["home"] = str(home_dir)
-        print(json.dumps(payload))
+        print(json.dumps(payload), file=out)
     else:
         if connection is not None:
             label = {None: "not checked", False: "no", True: "yes"}
             print(f"Kit copied: {label[connection['copied']]} | Runtime: {connection['runtime']} | "
-                  f"Connected: {label[connection['connected']]}")
+                  f"Connected: {label[connection['connected']]}", file=out)
             if connection["next"]:
-                print(f"Next: {connection['next']}")
+                print(f"Next: {connection['next']}", file=out)
         for item in findings:
-            print("{severity} {id} {path} {message} ({evidence})".format(**item))
-        print(len(findings), "findings")
+            print("{severity} {id} {path} {message} ({evidence})".format(**item), file=out)
+        print(len(findings), "findings", file=out)
     return int(any(f["severity"] == "ERROR" for f in findings))
 
 

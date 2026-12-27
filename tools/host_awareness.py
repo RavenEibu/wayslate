@@ -157,26 +157,26 @@ def observe(config, *, no_network: bool = False):
     return {"schema": SCHEMA, "local": local, "peers": peers}
 
 
-def print_human(report):
+def print_human(report, out=None):
     if not report["local"] and not report["peers"]:
-        print("No host probes configured.")
+        print("No host probes configured.", file=out)
     for name, value in report["local"].items():
-        print(f"{name}: {json.dumps(value) if isinstance(value, (dict, bool)) else value}")
+        print(f"{name}: {json.dumps(value) if isinstance(value, (dict, bool)) else value}", file=out)
     for peer in report["peers"]:
         capabilities = ", ".join(peer["capabilities"])
         suffix = f" ({capabilities})" if capabilities else ""
-        print(f"{peer['name']}: {peer['status']}{suffix}")
+        print(f"{peer['name']}: {peer['status']}{suffix}", file=out)
 
 
-def run(config_path, *, default_path, no_network=False, as_json=False):
+def run(config_path, *, default_path, no_network=False, as_json=False, out=None, err=None):
     try:
         config = load_config((config_path or default_path).expanduser(), optional=config_path is None)
         report = observe(config, no_network=no_network)
     except (OSError, ValueError) as exc:
-        print(f"where: {exc}", file=sys.stderr)
+        print(f"where: {exc}", file=sys.stderr if err is None else err)
         return 1
     if as_json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(report, ensure_ascii=False, indent=2), file=out)
     else:
-        print_human(report)
+        print_human(report, out)
     return 0
