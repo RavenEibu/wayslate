@@ -34,7 +34,7 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | F-003 | DurableDelta / WAL / recovery | Optional private-state adapter | Removed | `contracts/durable-delta.schema.json` | `tools/dev/release_audit.py` |
 | F-004 | Workspace mapper | Core | Removed. Replaced by `start`, `init` and `onboard` | `tools/wayslate/start.py`, `tools/onboarding.py` | `tests/test_start.py`, `tests/framework/test_onboarding.py` |
 | F-005 | Multi-environment seat | Optional adapter | Legacy | `contracts/environment.schema.json`, `modules/private-state/` | `tests/framework/test_onboarding.py` |
-| F-006 | Capability provider authority | Core | Replay only | `core/AUTHORITY.md`, `tools/authority_workspace.py` | `tests/framework/test_gen9_features.py` |
+| F-006 | Capability provider authority | Core | Replay only | `core/AUTHORITY.md`, `tools/authority_workspace.py` | `tests/framework/test_authority_and_checkpoint.py` |
 | F-007 | Execute-or-handoff progression | Core + CLI | Governance | `tools/handoff_preflight.py`, `wayslate handoff-check` | `tests/framework/test_handoff_preflight.py` |
 | F-008 | Source/remote/checkout coherence | Core | Library | `core/SOURCE_COHERENCE.md`, `tools/source_coherence.py` | `tests/framework/test_source_coherence*.py` |
 | F-009 | Evidence-layer claim gate | Core | Replay only | `core/EVIDENCE.md`, `tools/evidence_claim_gate.py`, `claim-calibrate` skill | `tests/framework/test_evidence_claim_gate.py` |
@@ -58,7 +58,7 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | F-027 | Approved-root bounded discovery | Core + CLI | Governance | `tools/bounded_discovery.py`, `wayslate discover` | `tests/framework/test_bounded_discovery.py` |
 | F-028 | Task thread lifecycle | Core + CLI | Governance | `contracts/task-thread.schema.json`, `tools/task_threads.py`, `wayslate thread` | `tests/framework/test_task_threads.py` |
 | F-029 | Replay & regression harness | Core + CLI | Governance | `contracts/replay-case.schema.json`, `tools/replay_harness.py`, `wayslate replay`, `tests/replay_fixtures/` | `tests/framework/test_replay_harness.py` |
-| F-030 | Safe bounded write & receipts | Core + module | `response_checkpoint.py`: Library, used by GenX. Receipts: Checkout | `core/SAFE_WRITE.md`, `tools/response_checkpoint.py`, `modules/team/tools/team_receipt.py` | `modules/team/tests/test_team.py`, `tests/framework/test_genx_host.py` |
+| F-030 | Safe bounded write & receipts | Core + module | `response_checkpoint.py`: Library. Receipts: Checkout | `core/SAFE_WRITE.md`, `tools/response_checkpoint.py`, `modules/team/tools/team_receipt.py` | `modules/team/tests/test_team.py`, `tests/framework/test_authority_and_checkpoint.py` |
 | F-031 | Provider adapter replaceability | Core + CLI | Live | Thin `AGENTS.md`/`CLAUDE.md`/`GEMINI.md` adapters, `wayslate init`, `wayslate sync` | `tests/test_cli.py` |
 | F-032 | Branch lifecycle / anti-sprawl | Core + module | Guard: Checkout. `peer_drift.py`: Library | `modules/team/tools/cooperative_branch_guard.py`, `tools/peer_drift.py` | `modules/team/tests/test_team.py`, `tests/framework/test_peer_drift.py` |
 | F-033 | Ephemeral workspace lifecycle | Core + CLI | Governance | `contracts/ephemeral-workspace.schema.json`, `tools/ephemeral_workspace.py`, `wayslate clean`, `workspace-hygiene` skill | `tests/framework/test_ephemeral_workspace.py` |

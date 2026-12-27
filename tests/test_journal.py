@@ -316,6 +316,27 @@ class KeepDays(Base):
         self.configure(f"keep_days = {'[' * 5000}{']' * 5000}\n")  # deeper than the parser goes
         self.assertEqual([(code, severity) for code, severity, _ in found()], [("HOME_CONFIG_INVALID", "ERROR")])
 
+    def test_doctor_reports_deeply_nested_toml_across_configs(self):
+        deep = f"a = {'[' * 5000}{']' * 5000}\n"
+        (self.home / "config" / "humans.toml").write_text(deep, encoding="utf-8")
+        (self.home / "config" / "providers.toml").write_text(deep, encoding="utf-8")
+        (self.home / "config" / "model.toml").write_text(deep, encoding="utf-8")
+        (self.home / ".wayslate-state").mkdir(exist_ok=True)
+        (self.home / ".wayslate-state" / "companions.toml").write_text(deep, encoding="utf-8")
+        (self.ws / "CONTEXT.toml").write_text(deep, encoding="utf-8")
+        if not (self.ws / ".git").exists():
+            subprocess.run(["git", "-C", str(self.ws), "init", "-q"], check=True)
+        (self.ws / ".git" / "wayslate-team.toml").write_text(deep, encoding="utf-8")
+        code, out, err = self.cli("doctor", str(self.ws), "--home", "--json")
+        self.assertEqual(code, 1, err)
+        self.assertNotIn("RecursionError", err)
+        by_path = {(item["path"], item["id"]) for item in json.loads(out)["findings"]}
+        self.assertIn(("home/config/humans.toml", "HOME_HUMANS_CONFIG_INVALID"), by_path)
+        self.assertIn(("home/config/providers.toml", "HOME_CONFIG_INVALID"), by_path)
+        self.assertIn(("home/.wayslate-state/companions.toml", "COMPANION_CONFIG_INVALID"), by_path)
+        self.assertIn(("CONTEXT.toml", "CONTEXT_REGISTRY_PARSE"), by_path)
+        self.assertIn((".git/wayslate-team.toml", "TEAM_CONFIG_INVALID"), by_path)
+
 
 class Search(Base):
     def setUp(self):

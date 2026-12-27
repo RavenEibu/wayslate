@@ -19,7 +19,7 @@ A text here does not enforce itself. The status says what does.
 | `SAFE_WRITE.md` | How to write after authorization | Partly enforced by `wayslate check` |
 | `EVIDENCE.md`, `FRESHNESS.md` | Limits on claims, and on old state | Checked only in `wayslate replay` |
 | `AUTHORITY.md`, `CONVENTIONS.md`, `EXECUTION_TOPOLOGY.md`, `TOOLING_BASELINE.md`, `FRAMEWORK.md` | Reference texts | Guidance |
-| `RESPONSE_CHECKPOINT.md` | Saving state before an answer is shown | Used by the GenX client |
+| `RESPONSE_CHECKPOINT.md` | Saving state before an answer is shown | Library only (`tools/response_checkpoint.py`) |
 | `SOURCE_COHERENCE.md`, `BENCHMARK_INTEGRITY.md`, `CONTEXT_COMPILER.md` | Rules with a script, and no command | Library only |
 
 ## `AI_BOOTSTRAP.template.md` placeholders

@@ -27,7 +27,7 @@ BYTES_PER_TOKEN = 3  # a cautious figure for mixed prose, code and non-English t
 def _toml(path: Path) -> dict:
     try:
         return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError):
         return {}
 
 

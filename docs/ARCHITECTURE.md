@@ -29,7 +29,7 @@ flowchart TB
 | `tools/wayslate/` | Commands, hooks, the guard, the MCP server | Search and team logic |
 | `tools/*.py` | Engines behind the commands, and some libraries | The `wayslate` command line |
 | `modules/` | Search, skills, team, product guard, optional adapters | Commands and hooks |
-| `clients/` | The pi extension, and GenX as a reference client | Decisions of the pi extension, which stay in Wayslate |
+| `clients/` | The pi extension | Decisions of the pi extension, which stay in Wayslate |
 
 `tools/*.py` is not a lower layer. Several engines import `tools/wayslate` back.
 
@@ -171,7 +171,7 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | Live, behind everyday and setup commands | `context_doctor`, `context_lint`, `context_slice`, `fleet_dashboard`, `host_awareness`, `manifest_check`, `onboarding`, `profile_fit`, `rollout_upgrade`, `route_context`, `secret_patterns` (what a secret looks like, for every check), `storage_connector` (the check of a manifest), `structured_index_check`, `synthetic_answer_citation_gate` (one function), `text_files` (byte order marks and frontmatter), `upstream_lock`, `wayslate_http` |
 | Governance, also under `wayslate gov` | `bounded_discovery`, `ephemeral_workspace`, `execution_plan`, `handoff_preflight`, `privacy_project`, `replay_harness`, `task_threads` |
 | Only in `wayslate replay` | `authority_workspace`, `evidence_claim_gate`, `output_profile`, `work_context_freshness` |
-| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `response_checkpoint` (used by GenX), `source_coherence` |
+| Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `response_checkpoint`, `source_coherence` |
 | Build and release | `build_skills_index`, `build_zipapp`, `packaging` (the list of what ships), `dev/`, `site/` |
 
 ## What ships
@@ -203,19 +203,16 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | `core/EVOLUTION.md` | Moved to [`history/EVOLUTION.md`](history/EVOLUTION.md), which no package carries | [`rollout.md`](rollout.md), the live upgrade path |
 | The drivers in `tools/storage_connector.py` (`LocalFsConnector`, `WebDavConnector`, `open_connector`, the `approve` command) | Moved to [an example](../examples/storage-connector/README.md) that no package carries. The check of a manifest stays | Your own client or MCP server, or a copy of the example |
 
-`clients/genx/` did not change. It stays in the repository as a reference client, and no package ever carried it.
-
 ## Words with two meanings
 
 | Word | Meanings |
 |---|---|
 | `L0` to `L4` | Execution layers in [`core/EXECUTION_TOPOLOGY.md`](../core/EXECUTION_TOPOLOGY.md), and context layers in [`learnings.md`](learnings.md). `wayslate plan` has its own names, `DIRECT_TOOL` to `REMOTE_ENVIRONMENT`. The discovery ladder has levels 0 to 5 |
-| Gen 1 to 11 | Generations before the kit was extracted. See [the history](history/README.md) |
 | Portable | Only the file `wayslate.pyz` |
 | WorkContext | A JSON format of the older layout. Today the state is `CONTEXT.md` or `context.md` |
 
 ## Change it safely
 
 - [Which documents to update](README.md#5-documentation-scope-repository-vs-website-wiki) for each kind of change.
-- [How versions and releases work](releasing.md) (in Spanish).
+- [How versions and releases work](releasing.md).
 - [What was open after `0.25.0`](history/open-points-0.25.0.md). The [changelog](../CHANGELOG.md) says which of these points `0.26.0` closed. The others are still open.

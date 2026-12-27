@@ -172,7 +172,7 @@ Edit `site/src/pages/`, `site/src/nav.json`, `site/index.html` and `tools/site/b
 
 ### C7. `CHANGELOG.md`
 
-Text and help only, with no new command or option, so it fits a `PARCHE` release in [`releasing.md`](../releasing.md). The owner decides the version and the date.
+Text and help only, with no new command or option, so it fits a `PATCH` release in [`releasing.md`](../releasing.md). The owner decides the version and the date.
 
 ## Rules for the work
 

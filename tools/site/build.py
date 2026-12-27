@@ -593,7 +593,7 @@ def render_footer(prefix: str) -> str:
         <ul>
           <li><a href="{REPO_URL}" rel="noopener">GitHub</a></li>
           <li><a href="{REPO_URL}/blob/main/CHANGELOG.md">Changelog</a></li>
-          <li><a href="{REPO_URL}/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+          <li><a href="{REPO_URL}/blob/main/docs/releasing.md">Release policy</a></li>
         </ul>
       </nav>
       <nav aria-labelledby="footSupport">

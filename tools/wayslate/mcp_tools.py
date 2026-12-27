@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from . import _ensure_runtime_paths, common
-from .mcp_policy import (failure_text, operator_log, owner_root, policy, resolve_allowed_path, resolve_workspace, shareable_text,
-                         slice_is_shareable, working_root)
+from .mcp_policy import (configured_sources, failure_text, operator_log, owner_root, policy, resolve_allowed_path,
+                         resolve_workspace, shareable_text, slice_is_shareable, working_root)
 
 SAFE_SKILL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 USER_RULES_URI = "home/rules/user.md"
@@ -356,6 +356,7 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
     from . import index
 
     if project:
+        common.require_home()  # without one, there are no configured roots to read
         root = next((r for r in index.sources() if r.name == project and r.name != "home"), None)
         directory = resolve_allowed_path(str(root.path)) if root else None
         if directory is None:
@@ -386,7 +387,7 @@ def _project_rules(workspace: str | None, project: str | None) -> tuple[dict[str
     text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if policy().shared_only and not (resolve_allowed_path(str(path)) and shareable_text(path, [text])):
         return None, "This workspace's RULES.md is withheld by --shared-only."
-    owner = owner_root(path, index.sources())
+    owner = owner_root(path, configured_sources())
     entry = {"scope": "project", "visibility": owner.visibility if owner else "private",
              "sha256": hashlib.sha256(raw).hexdigest(), "text": text}
     if project:
@@ -674,7 +675,7 @@ def _rules_list(args: dict[str, Any]) -> dict[str, Any]:
     if scope in (None, "project"):
         try:
             entry, reason = _project_rules(workspace, project)
-        except ValueError as exc:
+        except (ValueError, OSError) as exc:
             return _text_result(failure_text(exc, policy().shared_only), is_error=True)
         if entry:
             payload["rules"].append(entry)
@@ -815,6 +816,8 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
         return handler(args)
     except _Refused as refusal:
         return _text_result(str(refusal), is_error=True)
+    except (OSError, ValueError, RuntimeError) as error:
+        return _text_result(failure_text(error, policy().shared_only), is_error=True)
 
 
 def list_resources() -> list[dict[str, Any]]:

@@ -1,9 +1,8 @@
-"""Gen11 adaptive context compiler: pure, non-authorizing planning over host-bound snapshots.
+"""Adaptive context compiler: pure, non-authorizing planning over host-bound snapshots.
 
 No filesystem, network, subprocess, credentials, persistence or dispatch. The
 trusted caller supplies the registry, allowed source handles, optional rule
-cards and snapshot reader; this module cannot attest that caller. Gen10
-remains independent and unchanged.
+cards and snapshot reader; this module cannot attest that caller.
 """
 from __future__ import annotations
 
@@ -120,7 +119,7 @@ class ContextPlan:
     recovery_mode: str | None = None
     recovery_rule_cards: tuple[RuleCard, ...] = ()
     recovery_cost: int | None = None
-    schema: str = "genx/context-plan-v1-candidate"
+    schema: str = "wayslate/context-plan-v1-candidate"
     authority_status: str = "NOT_EVALUATED"
     executed: bool = False
     checkpoint_persisted: bool = False

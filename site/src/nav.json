@@ -275,7 +275,7 @@
           "need": "The command line. No model and no network."
         },
         {
-          "id": "gen11-compiler",
+          "id": "context-slicing",
           "title": "Context slicing for long files",
           "lead": "Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.",
           "for": "People with long files and a small window, and people who build AI clients.",

@@ -37,7 +37,7 @@ Moving the documentation to **one pre-rendered HTML page per section** (`site/do
 | 8 | Ambiguous "Privacy" naming (site privacy vs. user data privacy) | WCAG 3.2.4 | **Resolved (`0.18.0`):** distinct labels for website privacy and personal/data privacy. |
 | 9 | Multiple labels for one destination ("CLI Command Reference", "Open the manual" -> About) | WCAG 3.2.4, NN/g 4 | **Resolved (`0.18.0`):** "Open the manual" points to the manual index (`docs.html`). |
 | 10 | Hand-typed command/skill counts drifted across pages and tables | NN/g 4 | **Resolved (`0.18.0`):** CLI, skill and catalog counts are computed at build time. |
-| 11 | Internal jargon in sidebar titles (`Gen11`, `BYO-Storage`, `Inactive MIT Catalog (99)`, `Deterministic Routing`) | NN/g 2, GOV.UK | **Resolved (`0.18.0`):** plain-language titles in navigation; technical IDs remain only in URLs. |
+| 11 | Internal jargon in sidebar titles (internal compiler slugs, `BYO-Storage`, `Inactive MIT Catalog (99)`, `Deterministic Routing`) | NN/g 2, GOV.UK | **Resolved (`0.18.0`):** plain-language titles in navigation; technical IDs cleaned up later. |
 | 12 | Mixed capitalization and inconsistent `WAYSLATE` / `Wayslate` casing | GOV.UK, NN/g 4 | **Resolved (`0.24.0`):** headings, labels, notes and table headers use sentence case. Only the case changed, so no anchor moved. |
 | 13 | Desktop sidebar did not scroll to active section and hid release version | APG, NN/g 1 | **Resolved (`0.18.0`):** the active sidebar link scrolls into view and the sidebar shows the version. |
 | 14 | Footer mixed donation links with site navigation; footer logo linked to brand page | NN/g 4, WCAG 2.4.4 | **Resolved (`0.18.0`):** "Support" links are separate from "Site" links; the footer logo links to Home. |

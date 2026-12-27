@@ -2,7 +2,7 @@
 
 ## 0.27.0
 
-Tipo: MENOR
+Type: MINOR
 
 Every AI client connected in one step, one MCP server for several devices at once, a way from many lessons to one proposal, and notes of past work next to an answer. The parts that `0.26.0` announced are gone. Read the upgrade notes if you moved your Wayslate home.
 
@@ -48,7 +48,7 @@ Every AI client connected in one step, one MCP server for several devices at onc
 
 ## 0.26.0
 
-Tipo: MENOR
+Type: MINOR
 
 Search that follows the links, aliases and tags of your notes, ranking by meaning without the old limit of 128 passages, one list of secrets for every check, and guides for an Obsidian vault and for your other devices. The index rebuilds once. Some old parts leave in `0.27.0`: read the notice at the end.
 
@@ -113,7 +113,7 @@ Search that follows the links, aliases and tags of your notes, ranking by meanin
 
 ## 0.25.0
 
-Tipo: MENOR
+Type: MINOR
 
 A guard that also covers merging, approving and publishing, a check that waits for a person before rule changes merge, sessions that read your rules without being asked, and an optional journal to pick up work that was cut off. Protected repositories are stricter than before: read the upgrade notes.
 
@@ -212,7 +212,7 @@ A guard that also covers merging, approving and publishing, a check that waits f
 
 ## 0.24.0
 
-Tipo: MENOR
+Type: MINOR
 
 An audit of all 36 active skills, two optional skills, a smaller first read for web chats, outgoing checks that no longer pass when they checked nothing, and a redesigned website.
 
@@ -255,7 +255,7 @@ An audit of all 36 active skills, two optional skills, a smaller first read for 
 
 ## 0.23.1
 
-Tipo: PARCHE
+Type: PATCH
 
 Clearer rules, hints and error messages, and an updated website. There are no new commands, options or settings.
 
@@ -290,7 +290,7 @@ Clearer rules, hints and error messages, and an updated website. There are no ne
 
 ## 0.23.0
 
-Tipo: MENOR
+Type: MINOR
 
 `0.22.0` below was merged on `main` but never tagged or published (no retroactive tag is created). `0.23.0` is the first tagged release since `0.21.0`, carrying everything listed under `0.22.0` below plus the following additions and hardening.
 
@@ -310,7 +310,7 @@ Tipo: MENOR
 
 ## 0.22.0
 
-Tipo: MENOR
+Type: MINOR
 
 - **Portable client hooks and data-driven adapters:**
   - Added `wayslate hooks install`, `remove`, `status`, and `run` with neutral hook definitions (`tool-guard`, `prompt-cards`, `reload-start`, `reload-compact`, `draft-review`), `--dry-run` diffs, explicit confirmation, and `--portable path/to/wayslate.pyz` launchers so hooks run with stdlib-only Python and no `pip install`, network, or local model.
@@ -326,7 +326,7 @@ Tipo: MENOR
   - Separated profile size (`Lite` vs `Full`) from distribution (`installed` vs `portable` `.pyz` or chat starter) across `README.md`, docs, site, and a parameterized acceptance matrix (`tests/_matrix.py`, `tests/test_profile_matrix.py`).
   - Added `PROFILE_FIT` recommendations in `doctor` using `[model] context_tokens`, separated copied kits from actual connected client hooks in `doctor`, and added `wayslate selfcheck [--suite]` to run CI gates locally from a checkout or `.pyz`.
 - **Release numbering policy, rollout publication gate, and governance:**
-  - Documented the release numbering and continuity policy in `docs/releasing.md`, added offline `wayslate rollout --audit-release` parity and `Tipo:` increment validation shared with `tools/dev/release_audit.py`, and required a reviewed published release record before `rollout_upgrade` updates consumers.
+  - Documented the release numbering and continuity policy in `docs/releasing.md`, added offline `wayslate rollout --audit-release` parity and `Type:` increment validation shared with `tools/dev/release_audit.py`, and required a reviewed published release record before `rollout_upgrade` updates consumers.
   - Clarified the work-return policy (`docs/rollout.md`, `README.md`, `site/`): only rewritten, domain-free mechanisms may be proposed back by explicit human submission; no content, data, examples, tasks, or lessons return.
   - Stabilized macOS and Windows CI runs (`macos-15-intel` default pool with manual ARM64 option, `TemporaryWorkspace` retry for transient macOS teardown races, `USERPROFILE` isolation in Windows hook tests, and deterministic conflict synchronization in GenX host tests).
 - **Upgrade notes:**
@@ -335,7 +335,7 @@ Tipo: MENOR
 
 ## 0.21.0
 
-Tipo: MENOR
+Type: MINOR
 
 `0.20.0` was superseded before tagging; `0.21.0` is the first tagged and published release since `0.18.0`, carrying everything listed under `0.20.0` below plus the following additions and hardening.
 
@@ -367,7 +367,7 @@ Tipo: MENOR
 
 ## 0.20.0
 
-**Versión no publicada.** Included in 0.21.0.
+**Unpublished version.** Included in 0.21.0.
 
 There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
@@ -450,7 +450,7 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
 ## 0.16.0
 
-**Versión no publicada.** Included in 0.16.1.
+**Unpublished version.** Included in 0.16.1.
 
 - **Companion `<project>-context` layout for code repositories (`wayslate start`, `START_WITH_AI.md`):**
   - `wayslate start [REPO]` now detects code repositories (`pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `Makefile`, `src/`, `.github/workflows/`, etc.) and recommends/uses a separate sibling `<project>-context` workspace by default (`--layout auto|companion|inline`, `--context-repo PATH`), linking the code repository via `[[sources]]` in `CONTEXT.toml` while keeping the code repository clean.
@@ -459,7 +459,7 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
 ## 0.15.0
 
-**Versión no publicada.** Included in 0.16.1.
+**Unpublished version.** Included in 0.16.1.
 
 - **Passive update detection (default for all users):**
   - Added non-blocking passive update detection (`wayslate rollout --check-update [REPO]` and `wayslate check --check-updates`): compares a consumer workspace's `framework/upstream.lock.json` (or `CONTEXT.toml` `[framework]`) against the latest Wayslate version (local kit or optional upstream check with short timeout; fails open / silent when offline so it never blocks work).
@@ -471,7 +471,7 @@ There is no `0.19.0` release. This one covers everything since `0.18.0`.
 
 ## 0.14.1
 
-**Versión no publicada.** Included in 0.16.1.
+**Unpublished version.** Included in 0.16.1.
 
 - **Plain language by default & generalist skills:**
   - Added `explain-simply` as an active skill and promoted plain-language communication to the default baseline in `core/CORE_RULES.md` and `core/PROACTIVE_LOOP.md`: communicate in everyday language without unnecessary programming/tooling jargon while respecting the user's professional domain vocabulary, expanding into explicit technical detail on request.

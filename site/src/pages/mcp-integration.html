@@ -178,15 +178,3 @@ wayslate mcp --install all --url https://notes-pc.your-tailnet.ts.net/mcp --toke
   }
 }</code></pre>
       </div>
-
-      <h2>Optional terminal client: GenX (<code>clients/genx/</code>)</h2>
-      <p><code>clients/genx</code> is a reference client from Generation 10, built around its <code>PreDisplayController</code>. It is in no package, so it needs a source checkout, and a POSIX system such as Linux or macOS. It is not developed further. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.</p>
-      <div class="code-block" data-shell>
-        <div class="code-head"><span>GenX basic commands</span><button class="copy-mini" data-copy>Copy</button></div>
-        <pre><code># Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
-clients/genx/genx init --scope sandbox-demo
-clients/genx/genx ask "What is recorded for this scope?"
-clients/genx/genx chat
-clients/genx/genx grant work off     # revoke write grant while preserving stored context
-clients/genx/genx reconcile          # complete partial write after restoring grant</code></pre>
-      </div>

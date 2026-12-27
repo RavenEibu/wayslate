@@ -1,6 +1,5 @@
 """One test for each fix that came out of the 0.25.0 architecture audit."""
 import contextlib
-import hashlib
 import io
 import json
 import os
@@ -232,12 +231,6 @@ class Repository(Base):
     def test_the_team_example_is_a_team_workspace(self):
         copy = shutil.copytree(ROOT / "examples/team", self.base / "team")
         self.assertEqual(standing_rules.declared_mode(copy), "team")
-
-    def test_the_genx_checksums_match(self):
-        folder = ROOT / "clients/genx"
-        listed = dict(reversed(line.split("  ", 1)) for line in (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines())
-        actual = {name: hashlib.sha256((folder / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in listed}
-        self.assertEqual(actual, listed)
 
     @unittest.skipIf(shutil.which("sh") is None or os.name == "nt", "needs a POSIX shell")
     def test_a_push_with_nothing_to_send_passes_and_another_one_still_needs_a_receipt(self):

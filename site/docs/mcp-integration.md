@@ -207,16 +207,3 @@ Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE
   }
 }
 ```
-
-## Optional terminal client: GenX (`clients/genx/`)
-
-`clients/genx` is a reference client from Generation 10, built around its `PreDisplayController`. It is in no package, so it needs a source checkout, and a POSIX system such as Linux or macOS. It is not developed further. Every model answer is published only after a verified compare-and-swap (CAS) checkpoint and readback, or after verifying that the turn requires no writes.
-
-```text
-# Default adapter is Claude Code; set GENX_ADAPTER=codex for Codex
-clients/genx/genx init --scope sandbox-demo
-clients/genx/genx ask "What is recorded for this scope?"
-clients/genx/genx chat
-clients/genx/genx grant work off     # revoke write grant while preserving stored context
-clients/genx/genx reconcile          # complete partial write after restoring grant
-```

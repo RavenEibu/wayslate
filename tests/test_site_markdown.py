@@ -245,7 +245,7 @@ class TestCopiedCommands(unittest.TestCase):
         block = re.compile(r'<div class="code-block[^"]*"([^>]*)>\s*<div class="code-head">.*?<pre[^>]*><code>(.*?)</code>', re.S)
         for page in sorted((ROOT / "site/src/pages").glob("*.html")):
             for attributes, code in block.findall(page.read_text(encoding="utf-8")):
-                shell = re.search(r"^(?:wayslate|pipx|uv|pip|python3|clients/genx/genx) ", code, re.M)
+                shell = re.search(r"^(?:wayslate|pipx|uv|pip|python3) ", code, re.M)
                 with self.subTest(page=page.stem, code=code[:60]):
                     if shell and re.search(r"(?:^|\s)# ", code):
                         self.assertIn("data-shell", attributes)

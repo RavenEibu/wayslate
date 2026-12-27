@@ -79,7 +79,7 @@ A long prompt makes a small model lose the thread. A very short one leaves room 
 1. **Read back every save.** Open the file, or ask for the exact line. `wayslate check` warns when the model added a second copy instead of updating the first.
 1. **Check a text before it leaves.** `wayslate rules review-draft --file draft.md` finds card numbers, keys and the terms you listed.
 1. **Keep tasks short and chats fresh.** One task, one chat, one repair attempt. After that, use a stronger model.
-1. **Send less.** [`wayslate slice`](gen11-compiler.md#2-deterministic-markdown-slicing-wayslate-slice) gives the model one section of a long file, with its line numbers.
+1. **Send less.** [`wayslate slice`](context-slicing.md#2-deterministic-markdown-slicing-wayslate-slice) gives the model one section of a long file, with its line numbers.
 
 ## What not to leave to a small model
 

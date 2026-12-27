@@ -1,7 +1,0 @@
-{
-  "schema": 1,
-  "ai_context": {
-    "commit": "495b284fcf26e88c24139dace45ae6a24d453115",
-    "note": "Legacy compatibility pin for an explicitly configured external tools checkout."
-  }
-}

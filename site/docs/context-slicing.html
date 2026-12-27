@@ -7,13 +7,13 @@
   <meta name="description" content="Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/gen11-compiler.html">
-  <link rel="alternate" type="text/markdown" href="gen11-compiler.md">
+  <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/context-slicing.html">
+  <link rel="alternate" type="text/markdown" href="context-slicing.md">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
   <meta property="og:title" content="Context slicing for long files: Wayslate Docs">
   <meta property="og:description" content="Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.">
-  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/gen11-compiler.html">
+  <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/context-slicing.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
@@ -32,7 +32,7 @@
   </script>
   <link rel="stylesheet" href="../css/style.css">
 </head>
-<body data-page="doc-page" data-doc-id="gen11-compiler" data-site-root="..">
+<body data-page="doc-page" data-doc-id="context-slicing" data-site-root="..">
   <a class="skip" href="#docContent">Skip to content</a>
   <header class="masthead">
     <div class="wrap">
@@ -64,7 +64,7 @@
       <summary>On this page</summary>
       <nav aria-label="On this page">
         <ul class="toc-list">
-          <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
+          <li><a href="#sec-1-context-compiler-tools-context-compiler-py" data-toc="sec-1-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
           <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (wayslate slice)</a></li>
           <li><a href="#sec-3-context-epochs-tools-context-epoch-py" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (tools/context_epoch.py)</a></li>
         </ul>
@@ -118,7 +118,7 @@
           <li><a href="storage-gdrive.html" data-doc="storage-gdrive">Google Drive</a></li>
           <li><a href="storage-git.html" data-doc="storage-git">Git repositories</a></li>
           <li><a href="knowledge.html" data-doc="knowledge">Local search and citations</a></li>
-          <li><a href="gen11-compiler.html" data-doc="gen11-compiler" aria-current="page">Context slicing for long files</a></li>
+          <li><a href="context-slicing.html" data-doc="context-slicing" aria-current="page">Context slicing for long files</a></li>
         </ul>
       </details>
       <details class="side-group" open>
@@ -162,15 +162,15 @@
       <h1>Context slicing for long files</h1>
       <p class="doc-lead">Read exact sections of long files with one command. Plus two Python libraries for people who build their own AI client.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People with long files and a small window, and people who build AI clients.</dd></div><div><dt>You get</dt><dd>The exact section you need, without sending the whole file.</dd></div></dl>
-      <p class="page-tools"><a href="gen11-compiler.md">Read as Markdown (.md)</a><button type="button" data-copy-page="gen11-compiler.md" hidden>Copy page for an AI</button></p>
+      <p class="page-tools"><a href="context-slicing.md">Read as Markdown (.md)</a><button type="button" data-copy-page="context-slicing.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
 <div class="callout">
         <div class="callout-title">Which part of this page do you need?</div>
-        <p><strong>Working with long files?</strong> Go to <a href="gen11-compiler.html#sec-2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
+        <p><strong>Working with long files?</strong> Go to <a href="context-slicing.html#sec-2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
         <p><strong>Building your own AI client in Python?</strong> The context compiler and context epochs are <strong>library modules</strong>. No <code>wayslate</code> command, MCP tool or profile runs them. They follow fixed rules and never call a model.</p>
       </div>
 
-      <h2 id="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>) <a class="anchor" href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" aria-hidden="true" tabindex="-1">#</a></h2>
+      <h2 id="sec-1-context-compiler-tools-context-compiler-py" data-slug="1-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>) <a class="anchor" href="#sec-1-context-compiler-tools-context-compiler-py" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Your client has many possible texts to send to a model, and a limited window. The context compiler decides which ones fit. You give it a list of sources (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and a budget, and it returns a fixed plan, a <code>ContextPlan</code>. The same input always gives the same plan. It reads no files, uses no network and starts no other program. The full rules are in <code>core/CONTEXT_COMPILER.md</code>.</p>
       <ul>
         <li><strong>What must be there:</strong> it takes the modules in <code>registry.kernel</code>, <code>intent.required</code> and <code>explicit</code>, with everything they depend on, always in the same order. If a required source is missing, old, changed or out of scope, it stops with <code>status="BLOCKED"</code>.</li>
@@ -197,7 +197,7 @@ wayslate slice docs/cli.md <span class="nw">--section</span> "Installation" <spa
       <p>When several agents work on one task, one can come back with an answer that rests on an old decision. <code>tools/context_epoch.py</code> gives each version of the shared state (<code>WorkContext</code>) a number that only grows, a <code>uint64</code> epoch. A result made from an earlier number is marked, so it cannot overwrite a newer decision.</p>
 
       </div>
-      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/gen11-compiler.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
+      <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/context-slicing.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="knowledge.html"><span>Previous</span> Local search and citations</a><a class="pager-next" rel="next" href="gates.html"><span>Next</span> Evidence and safety checks</a></nav>
     </main>
 
@@ -205,7 +205,7 @@ wayslate slice docs/cli.md <span class="nw">--section</span> "Installation" <spa
       <nav aria-labelledby="tocTitle">
         <p class="toc-title" id="tocTitle">On this page</p>
         <ul class="toc-list" id="docToc">
-          <li><a href="#sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py" data-toc="sec-1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
+          <li><a href="#sec-1-context-compiler-tools-context-compiler-py" data-toc="sec-1-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (tools/context_compiler.py)</a></li>
           <li><a href="#sec-2-deterministic-markdown-slicing-wayslate-slice" data-toc="sec-2-deterministic-markdown-slicing-wayslate-slice">2. Deterministic Markdown slicing (wayslate slice)</a></li>
           <li><a href="#sec-3-context-epochs-tools-context-epoch-py" data-toc="sec-3-context-epochs-tools-context-epoch-py">3. Context epochs, a Python library (tools/context_epoch.py)</a></li>
         </ul>
@@ -241,7 +241,7 @@ wayslate slice docs/cli.md <span class="nw">--section</span> "Installation" <spa
         <ul>
           <li><a href="https://github.com/RavenEibu/wayslate" rel="noopener">GitHub</a></li>
           <li><a href="https://github.com/RavenEibu/wayslate/blob/main/CHANGELOG.md">Changelog</a></li>
-          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md" hreflang="es">Release policy (ES)</a></li>
+          <li><a href="https://github.com/RavenEibu/wayslate/blob/main/docs/releasing.md">Release policy</a></li>
         </ul>
       </nav>
       <nav aria-labelledby="footSupport">

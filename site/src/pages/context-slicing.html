@@ -1,10 +1,10 @@
 <div class="callout">
         <div class="callout-title">Which part of this page do you need?</div>
-        <p><strong>Working with long files?</strong> Go to <a href="#gen11-compiler/2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
+        <p><strong>Working with long files?</strong> Go to <a href="#context-slicing/2-deterministic-markdown-slicing-wayslate-slice"><code>wayslate slice</code></a>. It is a command you can run today.</p>
         <p><strong>Building your own AI client in Python?</strong> The context compiler and context epochs are <strong>library modules</strong>. No <code>wayslate</code> command, MCP tool or profile runs them. They follow fixed rules and never call a model.</p>
       </div>
 
-      <h2 data-slug="1-gen11-adaptive-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>)</h2>
+      <h2 data-slug="1-context-compiler-tools-context-compiler-py">1. Context compiler, a Python library (<code>tools/context_compiler.py</code>)</h2>
       <p>Your client has many possible texts to send to a model, and a limited window. The context compiler decides which ones fit. You give it a list of sources (<code>scope</code>, <code>key</code>, <code>revision</code>, <code>sha256</code>) and a budget, and it returns a fixed plan, a <code>ContextPlan</code>. The same input always gives the same plan. It reads no files, uses no network and starts no other program. The full rules are in <code>core/CONTEXT_COMPILER.md</code>.</p>
       <ul>
         <li><strong>What must be there:</strong> it takes the modules in <code>registry.kernel</code>, <code>intent.required</code> and <code>explicit</code>, with everything they depend on, always in the same order. If a required source is missing, old, changed or out of scope, it stops with <code>status="BLOCKED"</code>.</li>

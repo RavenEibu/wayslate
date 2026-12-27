@@ -195,11 +195,34 @@ def owner_root(path: Path, sources):
                key=lambda root: len(root.path.parts), default=None)
 
 
-def is_shared(candidate: Path) -> bool:
-    """Apply the retrieval boundary to a direct file or directory read."""
+def _has_dangling_link(path: Path) -> bool:
+    """True when ``path`` or any ancestor is a symlink/junction whose target is missing."""
+    return any(common.is_link(part) and not part.exists() for part in (path, *path.parents))
+
+
+def configured_sources():
+    """Configured knowledge roots, or none when no Wayslate home exists yet.
+
+    Any dangling symlink on or above the home path, and under ``--shared-only`` an
+    explicit WAYSLATE_HOME that does not exist, fails closed instead of returning [].
+    """
+    chosen = os.environ.get("WAYSLATE_HOME")
+    raw_home = Path(chosen).expanduser() if chosen else Path("~/.wayslate").expanduser()
+    anchored = raw_home if raw_home.is_absolute() else Path.cwd() / raw_home
+    if _has_dangling_link(anchored):
+        raise FileNotFoundError(f"Wayslate home link target is missing: {anchored}")
+    if not anchored.exists():
+        if chosen and _policy.shared_only:
+            raise FileNotFoundError(f"WAYSLATE_HOME does not exist: {anchored}")
+        return []
     from . import index
 
-    sources = index.sources()
+    return index.sources()
+
+
+def is_shared(candidate: Path) -> bool:
+    """Apply the retrieval boundary to a direct file or directory read."""
+    sources = configured_sources()
     private = [root.path for root in sources if root.visibility != "shared"]
     # A directory that contains private material cannot be checked as a whole.
     if any(path.is_relative_to(candidate) for path in private):
@@ -223,11 +246,10 @@ def is_shared(candidate: Path) -> bool:
 
 def shareable_text(path: Path, texts: list[str], lines: tuple[int, int] | None = None) -> bool:
     """Apply the index's text screening to a direct read from a ``--shared-only`` server."""
-    from . import index
     from modules.knowledge.query import visibility
     from modules.knowledge.secrets import has_secret, overlaps, private_key_ranges
 
-    sources = index.sources()
+    sources = configured_sources()
     owner = owner_root(path, sources)
     if owner is None and path.is_relative_to(common.kit_root()):
         return True  # published with Wayslate itself

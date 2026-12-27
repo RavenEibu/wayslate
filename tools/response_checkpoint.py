@@ -1,4 +1,4 @@
-"""Generation 9 deterministic response checkpoint, independent of provider/topology.
+"""Deterministic response checkpoint, independent of provider/topology.
 
 Trusted host resolves identity and work/seat resources; AuthorizedStore authenticates
 all operations and enforces grants, branch protections and CAS. No host integration
