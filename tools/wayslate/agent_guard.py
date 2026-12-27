@@ -29,8 +29,10 @@ STATIC_CONFIG_ENV = {name for marker in MARKERS.values() for name in marker.get(
 # Directories and files that configure agents or hooks inside a workspace.
 SETTINGS = tuple(dict.fromkeys(name for marker in MARKERS.values() for name in marker.get("settings", ())))
 READ_ONLY = {"read", "grep", "glob", "ls", "list", "view", "search", "websearch", "webfetch", "find",
-             "read_file", "read_many_files", "list_directory", "grep_search", "search_file_content", "web_fetch",
-             "google_web_search", "read_mcp_resource", "list_mcp_resources", "view_image", "lsp", "reportfindings"}
+             "read_file", "read_many_files", "list_directory", "list_dir", "grep_search", "search_file_content",
+             "find_by_name", "view_file", "view_file_outline", "view_code_item", "web_fetch", "search_web",
+             "google_web_search", "read_mcp_resource", "list_mcp_resources", "read_resource", "list_resources",
+             "view_image", "lsp", "reportfindings"}
 SHELL_HINTS = ("bash", "shell", "exec", "command", "terminal", "run")
 # Compared without case or underscores: clients spell the same field as file_path, filePath or TargetFile.
 PATH_KEYS = {"filepath", "path", "notebookpath", "paths", "file", "files", "filename", "targetfile",
@@ -45,8 +47,8 @@ COMMAND_KEYS = {"command", "commandline", "cmd", "script"}
 EDIT_STEPS = {"create", "write", "insert", "str_replace", "undo_edit", "rename", "delete"}
 # Text a tool writes or sends. It may mention any path, so it is not read as a path itself.
 CONTENT_KEYS = {"content", "contents", "text", "oldstring", "newstring", "oldstr", "newstr", "oldtext", "newtext",
-                "filetext", "codecontent", "newsource", "description", "prompt", "message", "query", "pattern",
-                "instruction", "instructions", "explanation"}
+                "filetext", "codecontent", "newsource", "replacement", "targetcontent", "replacementcontent",
+                "description", "prompt", "message", "query", "pattern", "instruction", "instructions", "explanation"}
 # Where a review tool takes its verdict.
 VERDICT_KEYS = {"method", "event", "verdict", "action", "state", "decision"}
 SOURCE_KEYS = {"source", "sourcepath", "src", "from", "folder", "directory", "dirpath"}
@@ -160,18 +162,24 @@ def protected_paths(root, state, extra=()):
     return paths
 
 
-def _entries(value, key=""):
+def _entries(value, key="", *, edit_tool=False):
     """Yield (normalized key, string) at any depth: batched edits nest their targets."""
     if isinstance(value, str):
         yield key, value
     elif isinstance(value, dict):
+        keys = {_key(name) for name in value}
+        target_is_text = (edit_tool and "replacement" in keys and not (keys & SOURCE_KEYS)
+                          and ((key == "" and bool(keys & PATH_KEYS))
+                               or (key in ("edits", "replacementchunks") and not (keys & PATH_KEYS))))
         for name, item in value.items():
             name = _key(name)
+            if name == "target" and target_is_text:
+                name = "targetcontent"
             # A path field keeps its meaning for whatever it holds.
-            yield from _entries(item, key if key in PATH_KEYS and name not in CONTENT_KEYS else name)
+            yield from _entries(item, key if key in PATH_KEYS and name not in CONTENT_KEYS else name, edit_tool=edit_tool)
     elif isinstance(value, list):
         for item in value:
-            yield from _entries(item, key)
+            yield from _entries(item, key, edit_tool=edit_tool)
 
 
 def _segments(tokens):
@@ -1387,11 +1395,24 @@ def normalize(event):
     """Return {tool_name, tool_input, cwd} from any supported client shape, or None if ambiguous."""
     if not isinstance(event, dict):
         return None
+    nested = event.get("toolCall")
+    if nested is not None and not isinstance(nested, dict):
+        return None
     names = [event[key] for key in NAME_KEYS if key in event]
     inputs = [event[key] for key in INPUT_KEYS if key in event]
+    if nested is not None:
+        if names or inputs:
+            return None
+        if "name" in nested:
+            names = [nested["name"]]
+        if "args" in nested:
+            inputs = [nested["args"]]
     if len(names) != 1 or len(inputs) > 1:
         return None
-    event = {"tool_name": names[0], "tool_input": inputs[0] if inputs else None, "cwd": event.get("cwd")}
+    cwd = event.get("cwd")
+    if (cwd is None or (isinstance(cwd, str) and not cwd.strip())) and isinstance(event.get("workspacePaths"), list) and event["workspacePaths"]:
+        cwd = event["workspacePaths"][0]
+    event = {"tool_name": names[0], "tool_input": inputs[0] if inputs else None, "cwd": cwd}
     if not (isinstance(event.get("tool_name"), str) and event["tool_name"].strip()):
         return None
     if isinstance(event["tool_input"], str):  # some clients send their arguments as JSON text
@@ -1407,6 +1428,33 @@ def normalize(event):
     if not isinstance(event["tool_input"], dict) or not isinstance(event["cwd"], (str, type(None))):
         return None
     event["tool_name"] = event["tool_name"].strip().lower()
+    if _key(event["tool_name"]) == "callmcptool":
+        raw_items = [(_key(k), v) for k, v in event["tool_input"].items()]
+        raw_keys = [k for k, _ in raw_items]
+        if len(raw_keys) != len(set(raw_keys)):
+            return None
+        fields = dict(raw_items)
+        server_keys = [k for k in ("servername", "server") if k in fields]
+        tool_keys = [k for k in ("toolname", "tool") if k in fields]
+        arg_keys = [k for k in ("arguments", "args", "input") if k in fields]
+        if (len(server_keys) != 1 or len(tool_keys) != 1 or len(arg_keys) != 1
+                or set(fields) - set(server_keys + tool_keys + arg_keys)):
+            return None
+        server, tool = fields[server_keys[0]], fields[tool_keys[0]]
+        if not (isinstance(server, str) and server.strip() and isinstance(tool, str) and tool.strip()):
+            return None
+        raw_args = fields[arg_keys[0]]
+        if raw_args is None:
+            raw_args = {}
+        elif isinstance(raw_args, str):
+            try:
+                raw_args = json.loads(raw_args) if raw_args.strip() else {}
+            except ValueError:
+                return None
+        if not isinstance(raw_args, dict):
+            return None
+        event["tool_name"] = f"mcp__{server.strip().lower()}__{tool.strip().lower()}"
+        event["tool_input"] = raw_args
     event["tool_input"] = _without_edits(event["tool_name"], event["tool_input"])
     return event
 
@@ -1441,7 +1489,9 @@ def _decide(event, root, state, extra=()):
     # so it adds a reading of each relative path and never replaces the event's own.
     bases = [root / _expand(event["cwd"] or ".")]
     keys = {_key(key) for key in tool_input}
-    shell = any(hint in name for hint in SHELL_HINTS) or not COMMAND_KEYS.isdisjoint(keys)
+    send_input = (any(_key(k) == "action" and isinstance(v, str) and _key(v) == "sendinput" for k, v in tool_input.items())
+                  and any(_key(k) == "input" and isinstance(v, str) for k, v in tool_input.items()))
+    shell = any(hint in name for hint in SHELL_HINTS) or not COMMAND_KEYS.isdisjoint(keys) or send_input
     for key, value in tool_input.items():
         if _key(key) in CWD_KEYS and isinstance(value, str):
             bases.append(bases[0] / _expand(value))
@@ -1450,7 +1500,8 @@ def _decide(event, root, state, extra=()):
     removes, moves = (any(word in name for word in group) for group in (REMOVING_TOOLS, MOVING_TOOLS))
     # A move may put a file into a parent directory. Only its source is at risk.
     at_risk = PATH_KEYS | SOURCE_KEYS | DESTINATION_KEYS if removes else (PATH_KEYS | SOURCE_KEYS) - DESTINATION_KEYS
-    entries = list(_entries(tool_input))
+    edit_tool = _key(name) in {"edit", "editfile", "replacefilecontent", "multireplacefilecontent"}
+    entries = list(_entries(tool_input, edit_tool=edit_tool))
     for key, text in entries:
         explicit = [path.strip("\"'") for path in (_patched(text) if key not in CONTENT_KEYS or "patch" in name else ())]
         paths = [*explicit]
@@ -1545,8 +1596,13 @@ def run(args):
         reason = "Unrecognized tool call"
     if reason:
         reason += ": the gate surface is read-only for agents." if reason in PROTECTED else ""
+        if getattr(args, "format", "exit") == "json-decision":
+            print(json.dumps({"decision": "deny", "reason": f"{reason} The call did not run. Say so in your reply."}))
+            return 0
         print(f"{reason}\nThe call did not run. Say so in your reply.", file=sys.stderr)
         return 2
+    if getattr(args, "format", "exit") == "json-decision":
+        print(json.dumps({"decision": "allow"}))
     return 0
 
 
@@ -1558,3 +1614,5 @@ def add_arguments(parser):
     parser.add_argument("--protect-repo", action="append", metavar="PATH[=REMOTE]",
                         help="repository that needs the operator's receipt to write, commit, push or open a merge request")
     parser.add_argument("--project", type=Path, help="CONTEXT.toml with [controls] (default: the workspace's)")
+    parser.add_argument("--format", choices=("exit", "json-decision"), default="exit",
+                        help="exit denies with code 2 on stderr; json-decision exits 0 with a JSON decision object on stdout")

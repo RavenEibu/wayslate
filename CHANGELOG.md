@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.28.0
+
+Type: MINOR
+
+Native hooks for Antigravity, tighter fail-closed checks on broken or unmounted homes and deeply nested TOML files, English release policy declarations, and removal of the archived reference client and old generation labels.
+
+- **Native Antigravity hooks (`--client antigravity` / `--client agy`):**
+  - `wayslate hooks install/remove/status` and `wayslate connect` now wire `~/.gemini/config/hooks.json` under the named `"wayslate"` hook key while preserving sibling named hooks byte-for-byte.
+  - Installs four hooks (`tool-guard` on grouped `PreToolUse` with `--format json-decision` and a fail-closed shell fallback, `prompt-cards` on flat `PreInvocation` with `--format inject-steps` gated to `invocationNum == 0`, `reload-start` on flat `SessionStart` with `--format inject-steps`, and `draft-review` on flat `Stop` with `--format antigravity --mode block`), plus work journal recording (`conversationId`, `lastUserInput`, `PLANNER_RESPONSE` transcripts, leaving cancelled/errored turns open). `reload-compact` is left out because Antigravity has no compaction hook event.
+  - `agent_guard` unwraps nested `toolCall` payloads and `call_mcp_tool` calls, checks `manage_task` `send_input` text, treats `edit_file` `Target` text as content rather than a path, falls back to `workspacePaths[0]` when `cwd` is absent, recognizes Antigravity read-only tools and workspace settings (`.agents`, `.agent`), refuses hook edits inside `ANTIGRAVITY_*` sessions (while allowing `ANTIGRAVITY_CLI_ALIAS`), and exits `0` with `{"decision": "deny"}` under `--format json-decision` so user and workspace hooks fail closed even on timeout, crash, or missing archive (within the limits of shell hooks).
+  - `hooks status` reports `installed-but-outdated` when `--format json-decision`, its fail-closed fallback, or `--format inject-steps` is missing, when a flat/grouped shape does not match, when a Wayslate hook is duplicated or misplaced in another section, or when `"enabled": false` disables Wayslate's section.
+  - Verified end-to-end inside Antigravity CLI 1.6.4 on Linux using `wayslate.pyz`.
+- **Hardening fixes:**
+  - `mcp --shared-only` now fails closed when the default `~/.wayslate` symlink, an ancestor symlink of `WAYSLATE_HOME`, an explicit missing `WAYSLATE_HOME`, or a linked `config/knowledge.toml` points to a missing target.
+  - `wayslate_rules_list` and all MCP tool calls now return `isError: true` (never a raw `-32602` error) when `WAYSLATE_HOME` is missing or damaged, and redact private paths in `--shared-only` mode.
+  - `doctor --home`, `check`, `ask`, and `common.read_toml` catch `RecursionError` on deeply nested TOML files and report the file cleanly instead of crashing.
+  - `pr-check` shares `common.git_alternate_object_dir` quoting (fixing paths containing `:`) and deduplicates client setting folders before counting GitLab's 50-path limit.
+- **English release policy and documentation cleanup:**
+  - `tools/wayslate/release_policy.py`, `docs/releasing.md`, and `CHANGELOG.md` now use `Type: MAJOR`, `Type: MINOR`, and `Type: PATCH` (`**Unpublished version.**` for drafts).
+  - Removed leftover Spanish labels from English documentation and site builder output while preserving the intentional `es-AR` example (`examples/creative/`) and the site's language selector.
+- **Removed archived `clients/genx/` and generation labels:**
+  - Removed `clients/genx/` (archived at tag `v0.27.0`; superseded by `wayslate connect`, `wayslate mcp`, and `wayslate hooks`) and its standalone tests.
+  - Renamed the site page `docs/gen11-compiler.html` to `docs/context-slicing.html`, renamed `tests/framework/test_gen9_features.py` to `tests/framework/test_authority_and_checkpoint.py`, renamed `MANIFEST.toml` `[[gen10]]` rows to `[[baseline]]`, and updated `context_compiler.py`'s plan schema identifier to `wayslate/context-plan-v1-candidate`.
+- **Upgrade notes:**
+  - Run `wayslate upgrade` to refresh your Wayslate home, and restart your AI apps and MCP servers. No workspace or index format changed.
+  - If you use Antigravity, run `wayslate connect --client antigravity --dry-run` (or `wayslate hooks install --client antigravity --dry-run`) from your terminal to wire its hooks.
+  - Any script or bookmark pointing to `docs/gen11-compiler.html` should update to `docs/context-slicing.html`.
+  - Release audits now check for `Type: MAJOR|MINOR|PATCH` in `CHANGELOG.md` rather than Spanish `Tipo:` headers.
+
 ## 0.27.0
 
 Type: MINOR

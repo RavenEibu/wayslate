@@ -1,4 +1,4 @@
-# Wayslate 0.27.0 Manual Overview
+# Wayslate 0.28.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 41 CLI commands, 36 active skills, 102 inactive catalog skills.
@@ -51,7 +51,7 @@ Sections: What we saw; How much it reads first; Seven ways to help a small model
 
 ### Connect your AI client (`docs/client-hooks.md`)
 Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
-For: People who use Claude Code, Codex, Gemini CLI or pi. You get: Rules that come back by themselves, and a way to check that they do.
+For: People who use Antigravity, Claude Code, Codex, Gemini CLI or pi. You get: Rules that come back by themselves, and a way to check that they do.
 Sections: What works with your client; The five hooks; Install; Codex: approve the hooks; Copied is not connected; Pick up work that was cut off; Disconnect; pi; Without hooks
 
 ### MCP server and AI clients (`docs/mcp-integration.md`)

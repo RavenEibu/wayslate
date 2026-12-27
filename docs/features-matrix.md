@@ -247,6 +247,14 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Two more MCP tools | `wayslate_journal`, which only shows with `--read-only`, and `wayslate_reflect`. Neither is in the lite profile or on a shared server | `tools/wayslate/mcp_tools.py` | `tests/test_027_mcp_remote.py` |
 | Old parts removed | Seven parts that `0.26.0` announced. [What left](ARCHITECTURE.md#what-left-in-0270), and what to use instead | `tools/packaging.py`, `examples/storage-connector/`, `docs/history/EVOLUTION.md` | `tests/test_026_foundation.py`, `tests/test_storage_approvals.py` |
 
+## Added in `0.28.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| Native Antigravity hooks | `--client antigravity` (`agy`) wires `~/.gemini/config/hooks.json` under `"wayslate"` while keeping sibling named hooks; supports `tool-guard` (`--format json-decision`), `prompt-cards` and `reload-start` (`--format inject-steps`), `draft-review`, and the work journal | `tools/wayslate/hook_clients.py`, `hooks.py`, `agent_guard.py`, `cards.py`, `reload.py`, `drafts.py`, `journal.py`, `connect.py` | `tests/test_hooks.py`, `tests/test_hooks_wiring.py`, `tests/test_connect.py` |
+| Fail-closed home and TOML hardening | `--shared-only` refuses dangling home/ancestor/config symlinks and explicit missing `WAYSLATE_HOME`; MCP tools return `isError` instead of `-32602`; `read_toml`, `doctor --home`, `check`, and `ask` catch deeply nested TOML cleanly; shared `git_alternate_object_dir` quoting in `pr-check` | `tools/wayslate/mcp_policy.py`, `mcp_tools.py`, `common.py`, `pr_check.py`, `tools/context_doctor.py` | `tests/test_027_mcp_remote.py`, `tests/test_pr_check.py`, `tests/framework/test_context_doctor.py` |
+| English release policy and archive cleanup | `Type: MAJOR/MINOR/PATCH` release policy declarations, removal of archived `clients/genx/` and old generation labels, and `docs/context-slicing.html` | `tools/wayslate/release_policy.py`, `MANIFEST.toml`, `docs/releasing.md`, `site/src/pages/context-slicing.html` | `tests/test_release_policy.py`, `tools/manifest_check.py`, `tools/dev/release_audit.py` |
+
 ## Commands without a feature ID
 
 | Command | Scope | Concrete surfaces | Verification |

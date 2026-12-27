@@ -5,10 +5,10 @@ wherever it is named. Data and small path functions only, and nothing imported f
 it. A new client is a new row; hooks.py and the guard never name one.
 
 In CLIENTS, the rows for hooks, one marked `verified: False` is written from the client's documentation and not yet checked
-against the installed program, so installing it needs --accept-unverified; read the --dry-run diff first. All three rows ran
-inside the real programs on Linux, in their modes without a screen and with a scripted model: Claude Code 2.1.358, Codex
-0.179.0 and Gemini CLI 0.74.1. tests/test_live_clients.py repeats that on request. Codex trusts a hook only after the person
-approves it in Codex itself.
+against the installed program, so installing it needs --accept-unverified; read the --dry-run diff first. All four rows ran
+inside the real programs on Linux: Claude Code 2.1.358, Codex 0.179.0, Gemini CLI 0.74.1 and Antigravity CLI 1.6.4.
+tests/test_live_clients.py repeats the first three with a scripted model. Codex trusts a hook only after the person approves
+it in Codex itself.
 
 pi has no row, because it has no JSON hook file: it loads JavaScript or TypeScript extensions. A row would write a table
 that pi ignores and report it as connected. clients/pi/ holds an extension that runs the same hooks instead.
@@ -229,6 +229,16 @@ _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent",
                   "session-start": ("SessionStart", None), "stop": ("AfterAgent", None)}
 
 
+# No "after-compact": Antigravity has no compaction hook event. PreToolUse uses a matcher group; SessionStart, PreInvocation
+# and Stop take a flat list of command handlers inside a top-level named hook key in ~/.gemini/config/hooks.json.
+_ANTIGRAVITY_EVENTS = {
+    "before-tool": ("PreToolUse", "*"),
+    "prompt": ("PreInvocation", None),
+    "session-start": ("SessionStart", None),
+    "stop": ("Stop", None),
+}
+
+
 CLIENTS = {
     "claude": {
         "label": "Claude Code",
@@ -263,6 +273,24 @@ CLIENTS = {
         "context_format": "json",  # it shows plain text to the person as a notice, and the model never sees it
         "verified": True,
     },
+    # User/workspace PreToolUse hooks fail open on non-zero exit, so denials exit 0 with {"decision": "deny", "reason": ...}
+    # and the installed command adds a shell fallback if the launcher fails. Input typed into a running task across several
+    # send_input calls can still evade a text check.
+    "antigravity": {
+        "label": "Antigravity",
+        "path": lambda: antigravity_folder() / "config" / "hooks.json",
+        "layout": "named",
+        "section": "wayslate",
+        "flat_events": frozenset({"SessionStart", "PreInvocation", "PostInvocation", "Stop"}),
+        "events": _ANTIGRAVITY_EVENTS,
+        "timeout_key": "timeout",
+        "timeout_scale": 1,
+        "decision": "antigravity",
+        "context_limit": 9000,
+        "context_format": "inject-steps",  # strict protojson: {"injectSteps": [{"systemMessage": {"systemMessage": ...}}]}
+        "guard_format": "json-decision",
+        "verified": True,
+    },
 }
 
 
@@ -282,6 +310,8 @@ MARKERS = {
                    "OAUTH_TOKEN", "SHELL", "SUBAGENT_MODEL"))},
     "codex": {"env_prefixes": ("CODEX_",), "settings": (".codex",), "static_env": ("CODEX_HOME",)},
     "gemini-cli": {"env": ("GEMINI_CLI",), "settings": (".gemini",)},
+    "antigravity": {"env_prefixes": ("ANTIGRAVITY_",), "settings": (".agents", ".agent"),
+                    "static_env": ("ANTIGRAVITY_CLI_ALIAS",)},
     # Seen in commands run by pi 1.7.0 and 1.11.0. Only this exact name marks a session: people export other PI_ settings.
     "pi": {"env": ("PI_CODING_AGENT",), "settings": (".pi",)},
     "t3code": {"env": ("T3CODE_THREAD_ID",), "env_prefixes": ("T3CODE_",)},

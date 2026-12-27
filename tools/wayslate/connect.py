@@ -137,12 +137,12 @@ def _hook_options(name, action, args=None):
     if args is None:
         return options
     data = hooks.load(hooks.client_path(name))[0]
-    kept = hooks.installed_options(data)
+    kept = hooks.installed_options(data, name)
     if {"root", "state"} <= kept.keys():
         options.root, options.state = Path(kept["root"]), Path(kept["state"])
     options.audience = kept.get("audience")
     options.portable = args.portable
-    options.words = None if args.portable else hooks.installed_launcher(data)
+    options.words = None if args.portable else hooks.installed_launcher(data, name)
     if options.words is None:
         options.python = hooks.archive_python()
     return options

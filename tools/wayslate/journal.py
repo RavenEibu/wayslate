@@ -165,7 +165,7 @@ def note(state, raw):
     from .drafts import DRAFT_KEYS, _last_reply
     try:
         event = json.loads(raw)
-        session = event.get("session_id") or event.get("sessionId")
+        session = event.get("session_id") or event.get("sessionId") or event.get("conversationId")
         if not isinstance(session, str) or not session:
             return  # without a session, nothing could tell which start an end belongs to
         part = None

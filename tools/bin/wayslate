@@ -10,7 +10,13 @@ try:
 except Exception:
     if "tool-guard" not in sys.argv and "guard" not in sys.argv:
         raise
-    print("wayslate: the guard could not start, because this checkout is incomplete", file=sys.stderr)
+    msg = "wayslate: the guard could not start, because this checkout is incomplete"
+    if "--format=json-decision" in sys.argv or any(
+        a == "--format" and b == "json-decision" for a, b in zip(sys.argv, sys.argv[1:])
+    ):
+        print('{"decision": "deny", "reason": "' + msg + '. The call did not run."}')
+        sys.exit(0)
+    print(msg, file=sys.stderr)
     sys.exit(2)  # a client lets a tool call through on any other code
 
 sys.exit(main())

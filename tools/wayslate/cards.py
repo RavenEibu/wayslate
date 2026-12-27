@@ -13,7 +13,7 @@ from .common import tools_dir
 
 MAX_CARDS, MAX_TOPICS, MAX_TEXT, DEFAULT_BUDGET = 64, 8, 400, 1600
 CARD_KEYS = {"id", "topics", "text", "always"}
-PROMPT_KEYS = ("prompt", "user_prompt", "userPrompt")
+PROMPT_KEYS = ("prompt", "user_prompt", "userPrompt", "lastUserInput")
 
 
 def _router():
@@ -111,6 +111,11 @@ def for_model(event, text, name=None):
     return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": text}} if name and text else {}
 
 
+def inject_steps(text):
+    """Strict protojson envelope for clients whose hooks inject a systemMessage step."""
+    return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]} if text else {}
+
+
 def request_text(event):
     """What the person asked. A client can put the text of our own session-start hook in front of the first request."""
     text = next((event[k] for k in PROMPT_KEYS if isinstance(event.get(k), str)), "")
@@ -129,14 +134,23 @@ def card_files(args, event):
 
 def run(args):
     event = {} if args.query is not None else read_event(sys.stdin)
+    step = event.get("invocationNum")
+    if args.query is None and isinstance(step, int) and not isinstance(step, bool) and step != 0:
+        if args.format == "inject-steps":
+            print("{}")
+        return 0
     try:
         cards = [card for path in card_files(args, event) for card in load(path)]
     except (OSError, ValueError) as error:
         print(f"warning: {error}; no cards shown", file=sys.stderr)
+        if args.format == "inject-steps":
+            print("{}")
         return 0  # advice never blocks a request
     text = render(select(cards, request_text(event) if args.query is None else args.query, args.budget))
     if args.format == "json":
         print(json.dumps({"cards": text, **for_model(event, text)}))
+    elif args.format == "inject-steps":
+        print(json.dumps(inject_steps(text)))
     elif text:
         print(text, end="")
     return 0
@@ -147,4 +161,4 @@ def add_arguments(parser):
     parser.add_argument("--cards", type=Path, action="append",
                         help="cards file (repeatable); default: the workspace's and your own rules/cards.toml")
     parser.add_argument("--budget", type=int, default=DEFAULT_BUDGET, help="most bytes to print")
-    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--format", choices=("text", "json", "inject-steps"), default="text")

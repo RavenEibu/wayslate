@@ -139,7 +139,7 @@
           "id": "client-hooks",
           "title": "Connect your AI client",
           "lead": "Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.",
-          "for": "People who use Claude Code, Codex, Gemini CLI or pi.",
+          "for": "People who use Antigravity, Claude Code, Codex, Gemini CLI or pi.",
           "get": "Rules that come back by themselves, and a way to check that they do.",
           "need": "A terminal, and `wayslate` or `wayslate.pyz`."
         },

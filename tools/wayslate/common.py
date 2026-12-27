@@ -753,6 +753,8 @@ def event_folder(event: dict, base: str | Path = "") -> Path | None:
     Only the event itself counts. What the call of a tool carries comes from the model.
     """
     named = event.get("cwd")
+    if (not isinstance(named, str) or not named.strip()) and isinstance(event.get("workspacePaths"), list):
+        named = next((item for item in event["workspacePaths"] if isinstance(item, str) and item.strip()), None)
     if not isinstance(named, str) or not named.strip():
         return None
     folder = Path(os.path.abspath(Path(base, named)))

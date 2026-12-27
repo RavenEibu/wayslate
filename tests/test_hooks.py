@@ -211,7 +211,10 @@ class Clients(ClientFiles):
             with mock.patch.dict(os.environ, self.env, clear=True):
                 path = row["path"]()
             path.parent.mkdir(parents=True, exist_ok=True)
-            original = json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}}, indent=2) + "\n"
+            sample = ({"other": {"Stop": [{"type": "command", "command": "keep"}]}}
+                      if row.get("layout") == "named"
+                      else {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}})
+            original = json.dumps(sample, indent=2) + "\n"
             path.write_text(original, encoding="utf-8")
             self.assertEqual(self.install(name, "--yes"), 0, name)
             self.assertNotEqual(path.read_text(), original)
@@ -352,18 +355,139 @@ class Clients(ClientFiles):
             with mock.patch.dict(os.environ, self.env, clear=True):
                 data = json.loads(row["path"]().read_text())
             event = row["events"]["before-tool"][0]
-            commands[name] = data["hooks"][event][0]["hooks"][0]["command"]
-        self.assertGreaterEqual(len(commands), 2)
-        calls = ((self.base / "state" / "receipt.json", 2), (self.base / "product" / "notes.md", 0))
-        for name, command in commands.items():
-            for target, expected in calls:
-                payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(target)}})
-                words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
+            table = data[row["section"]] if row.get("layout") == "named" else data["hooks"]
+            commands[name] = (table[event][0]["hooks"][0]["command"], row.get("guard_format") == "json-decision")
+        self.assertGreaterEqual(len(commands), 4)
+        calls = ((self.base / "state" / "receipt.json", True), (self.base / "product" / "notes.md", False))
+        for name, (command, json_decision) in commands.items():
+            for target, denied in calls:
+                payload = json.dumps({"toolCall": {"id": "c1", "name": "write_file", "args": {"Path": str(target)}}}
+                                     if json_decision else {"tool_name": "Write", "tool_input": {"file_path": str(target)}})
+                words = hooks._words(command)
                 words[0] = sys.executable
                 words[1:2] = ["-m", "tools.wayslate"] if words[1].endswith(".pyz") else words[1:2]
                 run = subprocess.run(words, input=payload, text=True, capture_output=True, cwd=ROOT,
                                      env={**os.environ, "PYTHONPATH": str(ROOT)})
-                self.assertEqual(run.returncode, expected, (name, target, run.stderr))
+                if json_decision:
+                    self.assertEqual(run.returncode, 0, (name, target, run.stderr))
+                    self.assertEqual(json.loads(run.stdout)["decision"], "deny" if denied else "allow", (name, target))
+                else:
+                    self.assertEqual(run.returncode, 2 if denied else 0, (name, target, run.stderr))
+
+    def test_antigravity_named_layout_preserves_siblings_and_detects_outdated_hooks(self):
+        archive = build_zipapp.build_zipapp(self.archive)
+        path = self.base / ".gemini" / "config" / "hooks.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sibling = {"custom-hook": {"enabled": True, "PostToolUse": [],
+                                   "Stop": [{"type": "command", "command": "custom-check", "timeout": 15}]}}
+        original = json.dumps(sibling, indent=2) + "\n"
+        path.write_text(original, encoding="utf-8")
+
+        def cli(*args):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+                code = self.run_cli(*args)
+            return code, shown.getvalue()
+
+        code, text = cli("install", "--client", "agy", "--portable", str(archive), "--python", sys.executable,
+                         "--root", str(self.base / "product"), "--state", str(self.base / "state"), "--yes")
+        self.assertEqual(code, 0, text)
+        self.assertIn("so it is left out", text)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["custom-hook"], sibling["custom-hook"])  # empty PostToolUse list preserved too
+        ws = data["wayslate"]
+        self.assertEqual(set(ws), {"PreToolUse", "PreInvocation", "SessionStart", "Stop"})
+        self.assertEqual(ws["PreToolUse"][0]["matcher"], "*")
+        self.assertIn("--format json-decision", ws["PreToolUse"][0]["hooks"][0]["command"])
+        self.assertIn(" || ", ws["PreToolUse"][0]["hooks"][0]["command"])
+        self.assertIn("--format inject-steps", ws["PreInvocation"][0]["command"])
+        self.assertIn("--format inject-steps", ws["SessionStart"][0]["command"])
+        self.assertIn("--format antigravity --mode block", ws["Stop"][0]["command"])
+        self.assertIn("antigravity: connected", cli("status", "--client", "antigravity")[1])
+
+        # Each form of misconfiguration is flagged as installed-but-outdated.
+        saved = path.read_text(encoding="utf-8")
+        guard_cmd = ws["PreToolUse"][0]["hooks"][0]["command"]
+        for broken in (
+            saved.replace(" --format json-decision", ""),
+            json.dumps({**data, "wayslate": {**ws, "PreToolUse": [{"matcher": "*", "hooks": [{**ws["PreToolUse"][0]["hooks"][0], "command": guard_cmd.split(" || ")[0]}]}]}}, indent=2) + "\n",
+            saved.replace(" --format inject-steps", ""),
+            json.dumps({**data, "wayslate": {**ws, "SessionStart": [{"hooks": ws["SessionStart"]}]}}, indent=2) + "\n",
+            json.dumps({**data, "wayslate": {**ws, "PreToolUse": ws["PreToolUse"][0]["hooks"]}}, indent=2) + "\n",
+            json.dumps({**data, "wayslate": {"enabled": False, **ws}}, indent=2) + "\n",
+            json.dumps({"misplaced": ws}, indent=2) + "\n",
+            json.dumps({**data, "wayslate": {**ws, "Stop": [*ws["Stop"], *ws["Stop"]]}}, indent=2) + "\n",
+        ):
+            path.write_text(broken, encoding="utf-8")
+            self.assertIn("antigravity: installed-but-outdated", cli("status", "--client", "antigravity")[1])
+
+        # Re-installing clears `"enabled": false` even when "wayslate" had no Wayslate hooks or held a custom sibling handler.
+        for disabled_case in (
+            {"wayslate": {"enabled": False}},
+            {"wayslate": {"enabled": False, "Stop": [{"type": "command", "command": "custom-stop"}, *ws["Stop"]]}},
+            {**data, "wayslate": {"enabled": False, **ws}},
+        ):
+            path.write_text(json.dumps(disabled_case, indent=2) + "\n", encoding="utf-8")
+            self.assertEqual(cli("install", "--client", "antigravity", "--portable", str(archive), "--python", sys.executable,
+                                 "--root", str(self.base / "product"), "--state", str(self.base / "state"), "--yes")[0], 0)
+            self.assertIn("antigravity: connected", cli("status", "--client", "antigravity")[1])
+            self.assertNotIn("enabled", json.loads(path.read_text(encoding="utf-8"))["wayslate"])
+        path.write_text(saved, encoding="utf-8")
+
+        # Missing --home on a json-decision guard denies with exit 0 + JSON decision (never fail-open exit 2).
+        cmd = [sys.executable, "-I", str(archive), "hooks", "run", "tool-guard", "--format", "json-decision",
+               "--root", str(self.base / "product"), "--state", str(self.base / "state"), "--home", str(self.base / "gone")]
+        sub_env = {**self.env, "XDG_CACHE_HOME": str(self.base / "cache"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+        missing_home = subprocess.run(cmd, input="{}", text=True, capture_output=True, env=sub_env)
+        self.assertEqual(missing_home.returncode, 0, missing_home.stderr)
+        self.assertEqual(json.loads(missing_home.stdout)["decision"], "deny")
+
+        # Shell fallback keeps a missing, 0-byte, shebang-only, or truncated archive fail-closed under json-decision.
+        moved_archive = archive.rename(self.base / "wayslate.pyz.bak")
+        try:
+            cases = (None, b"", b"#!/usr/bin/env python3\n", b"not-a-zip") if os.name != "nt" else (None, b"not-a-zip")
+            for payload_bytes in cases:
+                if payload_bytes is not None:
+                    archive.write_bytes(payload_bytes)
+                shell_run = subprocess.run(guard_cmd, shell=True, input="{}", text=True, capture_output=True, env=sub_env)
+                self.assertEqual(shell_run.returncode, 0, (payload_bytes, shell_run.stderr))
+                self.assertEqual(json.loads(shell_run.stdout)["decision"], "deny", payload_bytes)
+                if payload_bytes is not None:
+                    archive.unlink()
+        finally:
+            moved_archive.rename(archive)
+        # Normal allow and deny calls also succeed when invoked through the full shell wrapper.
+        for target, expected in ((self.base / "state/r.json", "deny"), (self.base / "product/ok.md", "allow")):
+            ev = json.dumps({"toolCall": {"id": "s1", "name": "write_file", "args": {"Path": str(target), "Content": "x"}}})
+            shell_run = subprocess.run(guard_cmd, shell=True, input=ev, text=True, capture_output=True, env=sub_env)
+            self.assertEqual(shell_run.returncode, 0, (target, shell_run.stderr))
+            self.assertEqual(json.loads(shell_run.stdout)["decision"], expected, target)
+
+        # Malformed sibling still leaves hooks.json protected by installed_paths() even without a registry.
+        hooks_reg = self.base / "home" / "config" / "hooks-installed.json"
+        hooks_reg.unlink(missing_ok=True)
+        path.write_text(json.dumps({"bad": [1], "wayslate": ws}, indent=2) + "\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            self.assertIn(path, hooks.installed_paths())
+        self.assertEqual(cli("status", "--client", "antigravity")[0], 2)
+
+        # 0-byte file loads cleanly as an empty hooks object.
+        path.write_text("", encoding="utf-8")
+        self.assertEqual(cli("status", "--client", "antigravity")[0], 0)
+        path.write_text(saved, encoding="utf-8")
+
+        # ANTIGRAVITY_CLI_ALIAS (IDE terminal) is not an agent session, while ANTIGRAVITY_CONVERSATION_ID is.
+        self.env["ANTIGRAVITY_CLI_ALIAS"] = "agy"
+        self.assertEqual(cli("install", "--client", "antigravity", "--portable", str(archive), "--python", sys.executable,
+                             "--root", str(self.base / "product"), "--state", str(self.base / "state"), "--yes")[0], 0)
+        self.env.pop("ANTIGRAVITY_CLI_ALIAS")
+        self.env["ANTIGRAVITY_CONVERSATION_ID"] = "conv-1"
+        self.assertEqual(cli("remove", "--client", "antigravity", "--yes")[0], 2)
+        self.env.pop("ANTIGRAVITY_CONVERSATION_ID")
+
+        # Removing strips only Wayslate and keeps sibling hooks (including empty lists) byte-for-byte.
+        self.assertEqual(cli("remove", "--client", "antigravity", "--yes")[0], 0)
+        self.assertEqual(path.read_text(encoding="utf-8"), original)
 
     def test_an_unverified_row_needs_an_explicit_flag(self):
         self.enterContext(mock.patch.dict(hook_clients.CLIENTS["gemini-cli"], verified=False))
@@ -382,7 +506,7 @@ class EveryClient(ClientFiles):
     def setUp(self):
         super().setUp()
         self.files = {"claude": self.base / ".claude/settings.json", "codex": self.base / "codex/hooks.json",
-                      "gemini-cli": self.base / ".gemini/settings.json"}
+                      "gemini-cli": self.base / ".gemini/settings.json", "antigravity": self.base / ".gemini/config/hooks.json"}
 
     def every(self, action, *extra, code=0):
         shown = io.StringIO()
@@ -392,22 +516,22 @@ class EveryClient(ClientFiles):
 
     def make(self, *names):
         for name in names:
-            self.files[name].parent.mkdir(parents=True)
+            self.files[name].parent.mkdir(parents=True, exist_ok=True)
         (self.base / ".gemini/tmp").mkdir(parents=True, exist_ok=True)
 
     def test_every_installed_client_gets_them_and_loses_them(self):
-        self.make("claude", "codex")
+        self.make("claude", "codex", "antigravity")
         self.files["gemini-cli"].write_text('{\n  "model": "x"\n}\n', encoding="utf-8")
         self.every("install", "--dry-run")
         self.assertFalse(self.files["claude"].exists())
         shown = self.every("install", "--portable", str(self.archive), "--yes")
-        self.assertIn("so it is left out", shown)  # gemini-cli has no moment after a compaction
-        for name, count in (("claude", 4), ("codex", 4), ("gemini-cli", 3)):
+        self.assertIn("so it is left out", shown)  # gemini-cli and antigravity have no moment after a compaction
+        for name, count in (("claude", 4), ("codex", 4), ("gemini-cli", 3), ("antigravity", 3)):
             self.assertEqual(self.files[name].read_text(encoding="utf-8").count("hooks run"), count, name)
-        self.assertEqual(self.every("status").count("\n"), 3)
-        self.assertEqual(self.every("uninstall", "--yes").count(": updated "), 3)
+        self.assertEqual(self.every("status").count("\n"), 4)
+        self.assertEqual(self.every("uninstall", "--yes").count(": updated "), 4)
         self.assertEqual(self.files["gemini-cli"].read_text(encoding="utf-8"), '{\n  "model": "x"\n}\n')
-        self.assertFalse(self.files["claude"].exists() or self.files["codex"].exists())
+        self.assertFalse(self.files["claude"].exists() or self.files["codex"].exists() or self.files["antigravity"].exists())
         self.every("uninstall", "--yes")  # and again
 
     def test_one_that_is_off_or_absent_or_broken_stops_no_other(self):
@@ -711,6 +835,55 @@ class Startup(unittest.TestCase):
             run = self.python(old, *argv)
             self.assertEqual(run.returncode, code, argv)
             self.assertIn("needs Python 3.11 or newer, and this one is 3.9", run.stderr)
+
+    def test_json_decision_guard_fails_closed_on_timeout_crash_bad_args_and_old_python(self):
+        flags = [*self.GUARD, *self.folders, "--format", "json-decision"]
+        # Timeout returns exit 0 + JSON deny even when imports hang (zero imports inside timer).
+        timeout_code = ("import builtins, sys, time; from unittest import mock; from wayslate import __main__, agent_guard\n"
+                        "__main__.ANSWER_WITHIN = 0.1\n"
+                        "real_import = builtins.__import__\n"
+                        "def slow_import(name, *a, **kw):\n"
+                        "    if name == 'json':\n        time.sleep(20)\n    return real_import(name, *a, **kw)\n"
+                        "def hang(args):\n"
+                        "    builtins.__import__ = slow_import\n    time.sleep(20)\n"
+                        "with mock.patch.object(agent_guard, '_reason', hang):\n    sys.exit(__main__.main())")
+        run = self.python(timeout_code, *flags, timeout=15)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["decision"], "deny")
+        self.assertIn("no answer after 0.1 seconds", json.loads(run.stdout)["reason"])
+        # Crash on import returns exit 0 + JSON deny.
+        crash_code = ("import sys; from unittest import mock; from wayslate import __main__\n"
+                      "with mock.patch.object(__main__, 'import_module', side_effect=ImportError('x')):\n    sys.exit(__main__.main())")
+        run = self.python(crash_code, *flags)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["decision"], "deny")
+        # Bad/missing CLI options return exit 0 + JSON deny, while --help still exits 0 cleanly without JSON deny.
+        main_code = "import sys; from wayslate.__main__ import main; sys.exit(main())"
+        bad = self.python(main_code, *self.GUARD, "--format", "json-decision")
+        self.assertEqual(bad.returncode, 0, bad.stderr)
+        self.assertEqual(json.loads(bad.stdout)["decision"], "deny")
+        help_run = self.python(main_code, *self.GUARD, "--format", "json-decision", "--help")
+        self.assertEqual(help_run.returncode, 0, help_run.stderr)
+        self.assertIn("usage:", help_run.stdout)
+        self.assertNotIn('"decision"', help_run.stdout)
+        # Old Python returns exit 0 + JSON deny in the zipapp entry point.
+        old = f"import sys; sys.version_info = (3, 9, 6); exec({build_zipapp.ENTRY!r})"
+        run = self.python(old, *flags)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["decision"], "deny")
+        # Damaged zipapp and incomplete checkout return exit 0 + JSON deny under --format json-decision.
+        shutil.copytree(ROOT / "tools", self.base / "broken_tools", ignore=shutil.ignore_patterns("__pycache__"))
+        archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut_jd.pyz"
+        with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
+            for item in whole.infolist():
+                if item.filename != "wayslate/__main__.py":
+                    damaged.writestr(item, whole.read(item))
+        (self.base / "broken_tools/wayslate/__main__.py").unlink()
+        for start in ([str(self.base / "broken_tools/bin/wayslate")], [str(cut)]):
+            damaged_run = subprocess.run([sys.executable, *start, *flags], input="{}", env=self.env, cwd=self.base,
+                                         capture_output=True, text=True)
+            self.assertEqual(damaged_run.returncode, 0, (start, damaged_run.stderr))
+            self.assertEqual(json.loads(damaged_run.stdout)["decision"], "deny", start)
 
     @unittest.skipUnless(os.name == "posix", "the stand-in is a shell script")
     def test_hooks_are_not_installed_for_a_python_that_cannot_run_them(self):

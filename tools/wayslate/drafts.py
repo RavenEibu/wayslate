@@ -18,7 +18,7 @@ from .common import event_folder, tools_dir
 from .hook_clients import STOP_DECISIONS as DECISIONS, canonical
 
 DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "prompt_response", "draft", "message", "text")
-TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
+TURN_KEYS = ("session_id", "sessionId", "conversationId", "turn_id", "turnId", "transcript_path", "transcriptPath")
 MAX_DRAFT = 1_000_000
 TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath")
 MAX_TRANSCRIPT = 20_000_000
@@ -97,13 +97,17 @@ def _last_reply(event):
         if not isinstance(record, dict):
             continue
         message = record.get("message") if isinstance(record.get("message"), dict) else record
-        if record.get("type") == "assistant" or message.get("role") == "assistant":
+        if record.get("type") in ("user", "USER_INPUT") or message.get("role") == "user":
+            break  # do not cross into an earlier turn when this turn has no reply text
+        if record.get("type") in ("assistant", "PLANNER_RESPONSE") or message.get("role") == "assistant":
             content = message.get("content")
-            if isinstance(content, str):
+            if isinstance(content, str) and content.strip():
                 return content
             if isinstance(content, list):
-                return "\n".join(part["text"] for part in content
-                                 if isinstance(part, dict) and isinstance(part.get("text"), str))
+                joined = "\n".join(part["text"] for part in content
+                                   if isinstance(part, dict) and isinstance(part.get("text"), str))
+                if joined.strip():
+                    return joined
     return ""
 
 
@@ -114,9 +118,15 @@ def _marker(event, text, home):
     return home / ".wayslate-state" / "draft-review" / hashlib.sha256(basis).hexdigest()[:32]
 
 
+def _stop_active(event):
+    if "continuationActive" in event:
+        return event.get("continuationActive")
+    return event.get("stop_hook_active")
+
+
 def _begin_turn(event, text, home):
-    """Forget the hold of the turn before. Without a turn ID, only `stop_hook_active: false` tells that a new one began."""
-    if event.get("stop_hook_active") is False and not (event.get("turn_id") or event.get("turnId")):
+    """Forget the hold of the turn before. Without a turn ID, only `stop_hook_active`/`continuationActive: false` tells that a new one began."""
+    if _stop_active(event) is False and not (event.get("turn_id") or event.get("turnId")):
         with suppress(OSError):
             _marker(event, text, home).unlink(missing_ok=True)
 
@@ -124,9 +134,9 @@ def _begin_turn(event, text, home):
 def _already_blocked(event, text, home):
     """Record that this turn was held. Return True when it already had been.
 
-    `stop_hook_active: true` says that some hook made the model go on, and it can have been another one than this.
+    `stop_hook_active`/`continuationActive: true` says that some hook made the model go on, and it can have been another one than this.
     """
-    active = event.get("stop_hook_active")
+    active = _stop_active(event)
     if active is True and not any(event.get(k) for k in TURN_KEYS):
         return True  # nothing tells one turn from the next
     marker = _marker(event, text, home)
@@ -143,13 +153,19 @@ def _already_blocked(event, text, home):
     return False
 
 
+def _allow(args):
+    if DECISIONS.get(args.format) == "continue":
+        print("{}")
+    return 0
+
+
 def _hold(args, event, text, reason):
     """Hold a reply in the client's own format, once per turn. A client reads exit 2 as "do not stop", with no end to it."""
     from .common import home
     if args.mode == "warn" or _already_blocked(event, text, home()):
         print(f"warning: {reason}", file=sys.stderr)
-    else:
-        print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
+        return _allow(args)
+    print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
     return 0
 
 
@@ -159,6 +175,8 @@ def run(args):
     text, event = "", {}
     try:
         text, event = _read(args)
+        if event.get("terminationReason") in ("USER_CANCELED", "ERROR"):
+            return _allow(args)
         _begin_turn(event, text, wayslate_home())
         require_layer(args.project, args.audience)
         terms = terms_for(args.project or controls.project_files(event_folder(event), None), args.audience)
@@ -170,7 +188,7 @@ def run(args):
             return 2
         return _hold(args, event, text, f"The draft was not reviewed. {error}. Tell the person")
     if not listed and not secret:
-        return 0
+        return _allow(args)
     lines = sorted({n for _, n in listed + secret})
     shown = ", ".join(map(str, lines[:10])) + (" and more" if len(lines) > 10 else "")
     parts = [f"{len(listed)} forbidden term(s)"] if listed else []

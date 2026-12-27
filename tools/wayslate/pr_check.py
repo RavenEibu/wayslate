@@ -21,14 +21,14 @@ from .agent_guard import _fold
 from .common import clean_git_env, companion_for, git_alternate_object_dir, git_root, kit_root, require_working_companion
 from .hook_clients import MARKERS
 
-_SETTINGS = [name for marker in MARKERS.values() for name in marker.get("settings", ()) if name != ".git"]
+_SETTINGS = list(dict.fromkeys(name for marker in MARKERS.values() for name in marker.get("settings", ()) if name != ".git"))
 # What tells an AI what to do, and what runs these checks. A project adds to this list and cannot shorten it.
-FILES = ("AI_BOOTSTRAP.md", "RULES.md", "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md",
-         "CONTEXT.toml", "/deployment.json", "CODEOWNERS", ".cursorrules", ".windsurfrules", ".gitlab-ci.yml",
-         *(name for name in _SETTINGS if posixpath.splitext(name)[1]))
-FOLDERS = ("/rules", "/skills", ".agents", "/.gitlab",
-           *(f"/.github/{name}" for name in ("workflows", "actions", "instructions", "prompts", "agents", "skills")),
-           *(name for name in _SETTINGS if not posixpath.splitext(name)[1]))
+FILES = tuple(dict.fromkeys(("AI_BOOTSTRAP.md", "RULES.md", "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md",
+                             "GEMINI.md", "CONTEXT.toml", "/deployment.json", "CODEOWNERS", ".cursorrules", ".windsurfrules",
+                             ".gitlab-ci.yml", *(name for name in _SETTINGS if posixpath.splitext(name)[1]))))
+FOLDERS = tuple(dict.fromkeys(("/rules", "/skills", ".agents", "/.gitlab",
+                               *(f"/.github/{name}" for name in ("workflows", "actions", "instructions", "prompts", "agents", "skills")),
+                               *(name for name in _SETTINGS if not posixpath.splitext(name)[1]))))
 FORGES = ("github", "gitlab")
 MAX_LINKS = 40  # on the way to one file, as in Linux. More than that is a circle
 MAX_FILES, MAX_LINES, MAX_WIDTH = 100, 400, 500
@@ -340,6 +340,7 @@ def workflow(forge, extra=()):
     """The example file of a forge, with this release and, for GitLab, the paths that show the button."""
     listed = [("" if "/" in name.rstrip("/") else "**/") + name.strip("/") for name in FILES]
     listed += [("" if "/" in name else "**/") + name.strip("/") + "/**/*" for name in FOLDERS]
+    listed = list(dict.fromkeys(listed))
     own = len(listed)
     for glob in extra:
         # The forge gives these signs a meaning that they do not have here.

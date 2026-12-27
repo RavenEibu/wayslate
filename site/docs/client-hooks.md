@@ -2,7 +2,7 @@
 
 > Optional hooks remind the model of your rules and guard risky steps. What works with each client, how to install it and how to check it.
 
-- **For:** People who use Claude Code, Codex, Gemini CLI or pi.
+- **For:** People who use Antigravity, Claude Code, Codex, Gemini CLI or pi.
 - **You get:** Rules that come back by themselves, and a way to check that they do.
 - **You need:** A terminal, and `wayslate` or `wayslate.pyz`.
 
@@ -18,14 +18,15 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 
 | Client | Hooks | How to connect it |
 | --- | --- | --- |
+| **Antigravity** | Verified with CLI 1.6.4 on Linux. Four hooks, without `reload-compact` | `--client antigravity` or `agy`. Writes the `"wayslate"` key in `~/.gemini/config/hooks.json` and keeps your other named hooks untouched. |
 | **Claude Code** | Verified | `--client claude` or `claude-code`. Writes `~/.claude/settings.json`, or the one in `CLAUDE_CONFIG_DIR` if you set that variable. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
 | **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`, or the one below `GEMINI_CLI_HOME` if you set that variable. Its model reads the text of a hook as information, so also run `wayslate sync --rules`. |
 | **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
-| Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
+| Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
 
-**Verified** means that the hooks ran inside the real program on Linux, with a scripted model in place of a real one, that the rules, the cards and the review reached it, and that the tool guard stopped a protected write: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1 without a screen, and pi 1.7.0 and 1.11.0. Clients change often. After an update, ask for the first rule of your workspace in a new session. Use `--config FILE` if your client keeps its settings somewhere else.
+**Verified** means that the hooks ran inside the real program on Linux, that the rules, the cards and the review reached the model, and that the tool guard stopped a protected write: Antigravity CLI 1.6.4, Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1 without a screen, and pi 1.7.0 and 1.11.0. Clients change often. After an update, ask for the first rule of your workspace in a new session. Use `--config FILE` if your client keeps its settings somewhere else.
 
 ## The five hooks
 
@@ -34,7 +35,7 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | `tool-guard` | Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your [protected repositories](gates.md#protected-repositories). | `--root` and `--state` |
 | `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
 | `reload-start` | When a session starts, resumes or is cleared, tells the model to read `AI_BOOTSTRAP.md` first, and hands it the core rules, the project's rules, yours and a short `CONTEXT.md`. You do not have to ask. | Nothing else |
-| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. Gemini CLI has no moment for it, and sends its `GEMINI.md` with every request instead. | Nothing else |
+| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. Antigravity and Gemini CLI have no compaction hook event; both send `GEMINI.md` with every request instead. | Nothing else |
 | `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
 A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. When the rules changed since your last session, `reload-start` also names the files and asks the model to tell you. Hooks run with Python alone and use no network and no model.
