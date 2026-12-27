@@ -268,7 +268,8 @@ def _is_shared(candidate: Path) -> bool:
     if candidate.is_file():
         from modules.knowledge.store import DEFAULT_EXCLUDED_DIRS
 
-        return owner.accepts(text) and DEFAULT_EXCLUDED_DIRS.isdisjoint(relative.parts[:-1])
+        return (owner.accepts(text) and DEFAULT_EXCLUDED_DIRS.isdisjoint(relative.parts[:-1])
+                and not owner.withholds_file(candidate))
     return not relative.parts or not (owner.excluded(text) or owner.omits(text))
 
 

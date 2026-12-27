@@ -161,6 +161,11 @@ class CachedEmbeddings:
                 for key, vector in self.db.execute("SELECT key, vector FROM vectors WHERE space=?", (self.space,))
                 if keys is None or key in keys}
 
+    def uncached(self, passages: Sequence[tuple[int, str]]) -> set[int]:
+        """The numbers of the passages that have no vector yet."""
+        stored = {key for key, in self.db.execute("SELECT key FROM vectors WHERE space=?", (self.space,))}
+        return {number for number, text in passages if text_key(text) not in stored}
+
     def score_all(self, question: str, passages: Sequence[tuple[int, str]], *, uncached_order: Sequence[int],
                   max_uncached: int = MAX_UNCACHED) -> tuple[list[float] | None, dict[int, Sequence[float]]]:
         """Return the vector of the question and one for every passage that has one, all at length one.
@@ -319,11 +324,11 @@ def rerank_rrf(
     semantic_ids: Sequence[int],
     *,
     k: int = 60,
+    weights: tuple[float, float] = (1.0, 1.0),
 ) -> list[int]:
-    """Combine lexical and semantic rankings using Reciprocal Rank Fusion."""
+    """Combine two rankings, such as a lexical and a semantic one, using weighted Reciprocal Rank Fusion."""
     scores: dict[int, float] = {}
-    for rank, doc_id in enumerate(lexical_ids, 1):
-        scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
-    for rank, doc_id in enumerate(semantic_ids, 1):
-        scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
+    for weight, ranking in zip(weights, (lexical_ids, semantic_ids)):
+        for rank, doc_id in enumerate(ranking, 1):
+            scores[doc_id] = scores.get(doc_id, 0.0) + weight / (k + rank)
     return sorted(scores, key=lambda doc_id: -scores[doc_id])
