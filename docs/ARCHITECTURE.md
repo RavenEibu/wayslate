@@ -125,15 +125,17 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 | Only in `wayslate replay` | `authority_workspace`, `evidence_claim_gate`, `output_profile`, `work_context_freshness` |
 | Library or standalone script | `context_compiler`, `context_epoch`, `eval_integrity`, `evidence_contracts`, `framework_evolution`, `partition_evidence`, `peer_drift`, `phase_context_plan`, `response_checkpoint` (used by GenX), `source_coherence` |
 | Cannot run with what the kit ships | `init/framework_setup`, `init/workspace_mapper` |
-| Build and release | `build_skills_index`, `build_zipapp`, `dev/`, `site/` |
+| Build and release | `build_skills_index`, `build_zipapp`, `packaging` (the list of what ships), `dev/`, `site/` |
 
 ## What ships
+
+`tools/packaging.py` lists it. The wheel and `wayslate.pyz` are built from that list, and the release audit compares the finished files with it.
 
 | Content | Repository | Wheel | sdist | `wayslate.pyz` |
 |---|---|---|---|---|
 | `tools/wayslate/`, `core/`, `contracts/`, `templates/`, skills, product guard | Yes | Yes | Yes | Yes |
-| `tools/*.py`, except the two build scripts | Yes | Yes | Yes | Yes |
-| `build_zipapp.py`, `build_skills_index.py` | Yes | No | Yes | No |
+| `tools/*.py`, except the three build scripts | Yes | Yes | Yes | Yes |
+| `build_zipapp.py`, `build_skills_index.py`, `packaging.py` | Yes | No | Yes | No |
 | `tools/init/` | Yes | No | Yes | Yes, unused |
 | `modules/knowledge`, `modules/team/git_coordination.py` | Yes | Yes | Yes | Yes |
 | `modules/team/tools/`, `modules/capabilities/` | Yes | No | No | No |

@@ -9,6 +9,7 @@ sandbox of a chat product, so none is named here.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import shutil
 import tempfile
 import zipapp
@@ -31,39 +32,9 @@ except Exception:
 raise SystemExit(main())
 '''
 
-# Top-level modules from tools/ copied into archive root
-TOOL_PACKAGES = ("wayslate", "init")
-ASSET_TREES = (
-    "core",
-    "contracts",
-    "templates",
-    "modules/skills-learning",
-    "modules/product-guard",
-    "modules/team/skills",
-    "tests/replay_fixtures",
-)
-EXTRA_ASSETS = (
-    "CHANGELOG.md",
-    "LICENSE",
-    "NOTICE.md",
-    "THIRD_PARTY_NOTICES.md",
-    "START_WITH_AI.md",
-    "SKILLS_INDEX.md",
-    "modules/private-state/reconcile.py",
-    "modules/private-state/README.md",
-    "modules/private-state/acl_gateway.py",
-    "modules/private-state/seat_state.py",
-)
-
-
-def _copy_tree(src: Path, dst: Path) -> None:
-    for item in sorted(src.rglob("*")):
-        if not item.is_file() or item.is_symlink() or "__pycache__" in item.parts or item.suffix == ".pyc":
-            continue
-        rel = item.relative_to(src)
-        target = dst / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(item, target)
+_spec = importlib.util.spec_from_file_location("wayslate_packaging", Path(__file__).with_name("packaging.py"))
+packaging = importlib.util.module_from_spec(_spec)  # by its path, because setuptools has a library with this name
+_spec.loader.exec_module(packaging)
 
 
 def build_zipapp(output: Path) -> Path:
@@ -74,41 +45,12 @@ def build_zipapp(output: Path) -> Path:
         stage = Path(tmp) / "stage"
         stage.mkdir()
 
-        # 1. Python code from tools/ (packages + standalone .py modules)
-        tools_dir = ROOT / "tools"
-        for pkg in TOOL_PACKAGES:
-            pkg_src = tools_dir / pkg
-            if pkg_src.is_dir():
-                _copy_tree(pkg_src, stage / pkg)
-        for py_file in sorted(tools_dir.glob("*.py")):
-            if py_file.name in ("build_zipapp.py", "build_skills_index.py"):
-                continue
-            shutil.copy2(py_file, stage / py_file.name)
+        for place, source in packaging.archive_files(ROOT).items():
+            target = stage / place
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / source, target)
+        (stage / "modules" / "__init__.py").write_text("", encoding="utf-8")
 
-        # 2. Runtime modules
-        modules = stage / "modules"
-        modules.mkdir()
-        (modules / "__init__.py").write_text("", encoding="utf-8")
-        for name in ("knowledge", "team"):
-            dest = modules / name
-            dest.mkdir()
-            for source in sorted((ROOT / "modules" / name).glob("*.py")):
-                shutil.copy2(source, dest / source.name)
-
-        # 3. Bundled kit assets under share/wayslate/
-        share_root = stage / "share" / "wayslate"
-        for tree in ASSET_TREES:
-            src = ROOT / tree
-            if src.is_dir():
-                _copy_tree(src, share_root / tree)
-        for rel in EXTRA_ASSETS:
-            src = ROOT / rel
-            if src.is_file():
-                dst = share_root / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, dst)
-
-        # 4. Entrypoint __main__.py
         (stage / "__main__.py").write_text(
             ENTRY,
             encoding="utf-8",

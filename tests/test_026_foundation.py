@@ -11,14 +11,18 @@ import tempfile
 import time
 import unittest
 from unittest import mock
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import build_zipapp  # noqa: E402
 import context_lint  # noqa: E402
 import fleet_dashboard  # noqa: E402
 import text_files  # noqa: E402
 from modules.knowledge import secrets, store  # noqa: E402
-from tools.wayslate import journal, outputscan, receipts  # noqa: E402
+from tools import packaging  # noqa: E402
+from tools.dev import release_audit  # noqa: E402
+from tools.wayslate import hook_clients, hooks, journal, outputscan, receipts  # noqa: E402
 from tools.wayslate.__main__ import main  # noqa: E402
 
 BOM = b"\xef\xbb\xbf"
@@ -237,6 +241,50 @@ class CleanGit(Base):
             self.assertEqual(self.cli("rules", "scan-output", "--staged", "--repo", str(self.mine))[0], 1)
             self.assertEqual(receipts.intent(self.mine, "commit", [])[4], tree)
         self.assertNotEqual(receipts.intent(self.mine, "commit", [])[4], tree)
+
+
+class OneListOfWhatShips(Base):
+    def test_the_archive_holds_the_list_and_nothing_else(self):
+        with zipfile.ZipFile(build_zipapp.build_zipapp(self.base / "wayslate.pyz")) as app:
+            names = {name for name in app.namelist() if not name.endswith("/")}
+        self.assertEqual(names, {*packaging.archive_files(ROOT), "__main__.py", "modules/__init__.py"})
+        self.assertIn("secret_patterns.py", names)
+        self.assertIn("init/framework_setup.py", names)
+
+    def test_the_wheel_leaves_out_what_only_the_repository_needs(self):
+        files = packaging.wheel_files(ROOT)
+        for name in ("wayslate/hook_clients.py", "share/wayslate/tools/secret_patterns.py", "share/wayslate/modules/knowledge/secrets.py",
+                     "share/wayslate/core/CORE_RULES.md"):
+            self.assertIn(name, files)
+        self.assertEqual([name for name in files if "/init/" in name or name.endswith(("build_zipapp.py", "/packaging.py", ".pyc"))
+                          or "/tests/test_" in name or release_audit.is_forbidden_packaged_path(name)], [])
+
+    def test_the_audit_names_a_file_that_is_extra_or_missing(self):
+        listed = packaging.wheel_files(ROOT)
+        for change, said in ((lambda files: files | {"wayslate/stray.py"}, "does not list: wayslate/stray.py"),
+                             (lambda files: files - {"wayslate/hooks.py"}, "lacks files that tools/packaging.py lists: wayslate/hooks.py")):
+            with zipfile.ZipFile(self.base / "wayslate-1.0-py3-none-any.whl", "w") as wheel:
+                for name in change(listed):
+                    wheel.writestr(f"wayslate-1.0.data/data/{name}" if name.startswith("share/") else name, "")
+                wheel.writestr("wayslate-1.0.dist-info/METADATA", "")
+            errors = release_audit.inspect_dist_archives(self.base, ROOT)["errors"]
+            self.assertTrue(any(said in error for error in errors), errors)
+        app = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        with zipfile.ZipFile(app, "a") as archive:
+            archive.writestr("stray.py", "")
+        with mock.patch.object(release_audit, "build_dist_archives", return_value=("SKIPPED", "")):
+            errors = release_audit.check_packaging_leaks(ROOT, zipapp_path=app)["errors"]
+        self.assertEqual(errors, ["wayslate.pyz holds files that tools/packaging.py does not list: stray.py"])
+
+    def test_the_file_never_stands_in_for_the_library_of_the_same_name(self):
+        # setuptools imports `packaging`, and tools/ comes first on the path of the audit and of these tests.
+        self.write("library/packaging/__init__.py", "")
+        self.write("library/packaging/version.py", "NAME = 'the library'\n")
+        run = lambda *folders: subprocess.run(  # noqa: E731
+            [sys.executable, "-B", "-S", "-c", "import sys; sys.path[:0] = sys.argv[1:]; import packaging.version as v; print(v.NAME)",
+             str(ROOT / "tools"), *folders], capture_output=True, text=True, cwd=self.base)
+        self.assertEqual(run(str(self.base / "library")).stdout.strip(), "the library")
+        self.assertIn("No module named 'packaging'", run().stderr)
 
 
 if __name__ == "__main__":

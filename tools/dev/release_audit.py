@@ -35,6 +35,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from wayslate.release_policy import check_release, read_version as _read_expected_version
 
+_spec = importlib.util.spec_from_file_location("wayslate_packaging", ROOT / "tools" / "packaging.py")
+packaging = importlib.util.module_from_spec(_spec)  # by its path, because setuptools has a library with this name
+_spec.loader.exec_module(packaging)
+
 EXPECTED_EXAMPLES = ("architecture", "creative", "individual", "personal-gdrive", "personal-lite", "team")
 FORBIDDEN_ANYWHERE_PREFIXES = ("tools/dev/", "docs/batches/", "tools/site/")
 FORBIDDEN_ROOT_PREFIXES = ("dev/",)
@@ -348,8 +352,27 @@ def _strip_sdist_root(member_name: str) -> str:
     return norm
 
 
-def inspect_dist_archives(dist_dir: Path) -> dict[str, Any]:
-    """Inspect real .whl and .tar.gz archives under dist_dir for forbidden leaked paths."""
+def _differences(name: str, found: set[str], listed: set[str], *, more: bool = False) -> list[str]:
+    """Compare an archive with tools/packaging.py. With `more`, the archive may hold other files too."""
+    problems = []
+    if missing := sorted(listed - found):
+        problems.append(f"{name} lacks files that tools/packaging.py lists: {', '.join(missing)}")
+    if not more and (extra := sorted(found - listed)):
+        problems.append(f"{name} holds files that tools/packaging.py does not list: {', '.join(extra)}")
+    return problems
+
+
+def _wheel_content(names: list[str]) -> set[str]:
+    """The files of a wheel as they get installed, without its metadata."""
+    installed = (re.sub(r"^[^/]+\.data/data/", "", name) for name in names if not name.endswith("/"))
+    return {name for name in installed if not re.match(r"[^/]+\.dist-info/", name)}
+
+
+def inspect_dist_archives(dist_dir: Path, root: Path | None = None) -> dict[str, Any]:
+    """Inspect real .whl and .tar.gz archives under dist_dir for forbidden leaked paths.
+
+    With the checkout that they were built from, also compare their files with the list in tools/packaging.py.
+    """
     dist_dir = dist_dir.resolve()
     errors: list[str] = []
     wheel_entries = 0
@@ -380,6 +403,8 @@ def inspect_dist_archives(dist_dir: Path) -> dict[str, Any]:
                 leaked = sorted(n for n in names if is_forbidden_packaged_path(n))
                 if leaked:
                     errors.append(f"{whl.name} leaked forbidden files: {', '.join(leaked)}")
+                if root is not None:
+                    errors.extend(_differences(whl.name, _wheel_content(names), packaging.wheel_files(root)))
         except (OSError, zipfile.BadZipFile) as exc:
             errors.append(f"failed to read wheel {whl.name}: {type(exc).__name__}: {exc}")
 
@@ -391,6 +416,9 @@ def inspect_dist_archives(dist_dir: Path) -> dict[str, Any]:
                 leaked = sorted(m for m in members if is_forbidden_packaged_path(_strip_sdist_root(m)))
                 if leaked:
                     errors.append(f"{sdist.name} leaked forbidden files: {', '.join(leaked)}")
+                if root is not None:
+                    held = {_strip_sdist_root(member) for member in members}
+                    errors.extend(_differences(sdist.name, held, packaging.source_files(root), more=True))
         except (OSError, tarfile.TarError) as exc:
             errors.append(f"failed to read sdist {sdist.name}: {type(exc).__name__}: {exc}")
 
@@ -457,7 +485,8 @@ def check_packaging_leaks(
     dist_dir: Path | None = None,
     strict_dist: bool = False,
 ) -> dict[str, Any]:
-    """Verify wayslate.pyz, MANIFEST.in, and real .whl/.tar.gz archives exclude tools/dev/ and docs/batches/."""
+    """Verify that wayslate.pyz, MANIFEST.in, and real .whl/.tar.gz archives hold what tools/packaging.py lists, and never
+    tools/dev/ or docs/batches/."""
     root = root.resolve()
     errors: list[str] = []
     zipapp_entries = 0
@@ -489,6 +518,8 @@ def check_packaging_leaks(
                 leaked_zip = sorted(n for n in names if is_forbidden_packaged_path(n))
                 if leaked_zip:
                     errors.append(f"wayslate.pyz leaked forbidden files: {', '.join(leaked_zip)}")
+                listed = {*packaging.archive_files(root), "__main__.py", "modules/__init__.py"}
+                errors.extend(_differences("wayslate.pyz", {n for n in names if not n.endswith("/")}, listed))
         except (OSError, zipfile.BadZipFile) as exc:
             errors.append(f"failed to inspect zipapp {pyz}: {type(exc).__name__}: {exc}")
 
@@ -510,10 +541,11 @@ def check_packaging_leaks(
             leaked_sdist = sorted(f for f in sdist_files if is_forbidden_packaged_path(f))
             if leaked_sdist:
                 errors.append(f"MANIFEST.in/sdist file list leaked forbidden files: {', '.join(leaked_sdist)}")
+            errors.extend(_differences("MANIFEST.in", sdist_files, packaging.source_files(root), more=True))
 
         # Real wheel + sdist inspection
         if dist_dir is not None:
-            dist_res = inspect_dist_archives(dist_dir)
+            dist_res = inspect_dist_archives(dist_dir, root)
             wheel_entries = dist_res["wheel_entries"]
             sdist_archive_entries = dist_res["sdist_archive_entries"]
             dist_status = "OK" if dist_res["ok"] else "FAIL"
@@ -529,7 +561,7 @@ def check_packaging_leaks(
                 dist_status = "FAIL"
                 errors.append(detail)
             else:
-                dist_res = inspect_dist_archives(temp_dist)
+                dist_res = inspect_dist_archives(temp_dist, root)
                 wheel_entries = dist_res["wheel_entries"]
                 sdist_archive_entries = dist_res["sdist_archive_entries"]
                 dist_status = "OK" if dist_res["ok"] else "FAIL"

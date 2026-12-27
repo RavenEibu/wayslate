@@ -78,6 +78,7 @@ Expect project `billing-api` and task `tasks/invoice-idempotency/current.md`. Re
 | [`upstream_lock.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/upstream_lock.py) | Versioned, backward-compatible consumer upstream lockfile reader and writer.<br>Use load_lock and write_lock to read canonical or legacy lockfiles and detect duplicates. |
 | [`build_skills_index.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/build_skills_index.py) | Generates `SKILLS_INDEX.md` with direct raw GitHub URLs.<br>Maintainers run python3 tools/build_skills_index.py to rewrite SKILLS_INDEX.md. Inspect the diff before committing. |
 | [`build_zipapp.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/build_zipapp.py) | Builds the self-contained single-file `wayslate.pyz` zipapp.<br>`python3 tools/build_zipapp.py --output dist/wayslate.pyz` |
+| [`packaging.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/packaging.py) | **Library only.** The list of what ships. The wheel and `wayslate.pyz` are built from it.<br>`python3 tools/dev/release_audit.py` compares the finished files with it. |
 | [`wayslate_http.py`](https://github.com/RavenEibu/wayslate/blob/main/tools/wayslate_http.py) | Sends private request bodies and credentials strictly to the configured endpoint.<br>Use open_direct for endpoint requests where redirects must be refused. |
 
 ## 4. Cooperative team guards (`modules/team/tools/`)
