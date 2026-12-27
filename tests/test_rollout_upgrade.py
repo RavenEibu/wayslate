@@ -147,6 +147,15 @@ class TestRolloutUpgrade(unittest.TestCase):
             self.assertIn("Rebuild knowledge index.", steps[1]["upgrade_notes"])
             self.assertTrue(steps[0]["highlights"])
 
+    def test_the_upgrade_notes_of_the_real_changelog_reach_a_consumer(self):
+        changelog = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+        steps = {s["version"]: s for s in rollout_upgrade.parse_changelog_upgrades(changelog, "0.17.0", KIT_VERSION)}
+        for version in ("0.18.0", "0.20.0", "0.21.0", "0.24.0", KIT_VERSION):  # one note on the heading's line, or a list below it
+            section = changelog.read_text(encoding="utf-8").split(f"\n## {version}", 1)[1].split("\n## ", 1)[0]
+            self.assertEqual(bool(steps[version]["upgrade_notes"]), "**Upgrade notes" in section, version)
+        self.assertTrue(steps["0.18.0"]["upgrade_notes"][0].startswith("`core/AI_BOOTSTRAP.template.md`"))
+        self.assertGreater(len(steps["0.24.0"]["upgrade_notes"]), 3)
+
     def test_allowlist_and_exclusions(self):
         policy = {
             "exclude_scopes": ["work"],

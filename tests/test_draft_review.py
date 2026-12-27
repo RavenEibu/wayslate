@@ -68,8 +68,58 @@ class Review(unittest.TestCase):
         self.assertIn("warning", second.stderr)
         other_turn = json.dumps({"session_id": "s1", "turn_id": "t2", "last_assistant_message": "moonlight project"})
         self.assertEqual(json.loads(self.run_cli(other_turn, "--format", "gemini-cli").stdout)["decision"], "deny")
-        active = json.dumps({"session_id": "s9", "stop_hook_active": True, "last_assistant_message": "moonlight project"})
+        # Without any ID, nothing could end the holds of a client that says that it already goes on.
+        active = json.dumps({"stop_hook_active": True, "last_assistant_message": "moonlight project"})
         self.assertEqual(self.run_cli(active, "--format", "claude").stdout, "")
+
+    def test_a_client_that_sends_no_turn_id_is_held_in_every_turn(self):
+        def stop(active):
+            event = {"session_id": "s2", "transcript_path": "/x/s2.jsonl", "stop_hook_active": active,
+                     "last_assistant_message": "moonlight project"}
+            return self.run_cli(json.dumps(event), "--format", "claude").stdout
+
+        for turn in (1, 2, 3):
+            self.assertEqual(json.loads(stop(False))["decision"], "block", f"turn {turn}")
+            self.assertEqual(stop(True), "", f"turn {turn}")  # it goes on after one hold
+
+    def test_a_client_that_sends_no_id_at_all_is_held_in_every_turn(self):
+        for turn in (1, 2):
+            shown = [self.run_cli(json.dumps({"stop_hook_active": active, "last_assistant_message": "the moonlight project"}),
+                                  "--format", "claude").stdout for active in (False, True)]
+            self.assertEqual([bool(text) for text in shown], [True, False], f"turn {turn}")
+
+    def test_a_turn_that_another_hook_kept_going_is_still_reviewed_once(self):
+        def stop(active, text, **turn):
+            event = {"session_id": "s3", "stop_hook_active": active, "last_assistant_message": text, **turn}
+            return bool(self.run_cli(json.dumps(event), "--format", "claude").stdout)
+
+        clean, private = "All done.", "the moonlight project"
+        for turn in (1, 2):  # the hold of the first turn does not count for the second
+            self.assertEqual([stop(False, clean), stop(True, clean), stop(True, private), stop(True, private)],
+                             [False, False, True, False], f"turn {turn}")
+        for turn in ("t1", "t2"):
+            self.assertEqual([stop(True, private, turn_id=turn), stop(True, private, turn_id=turn)], [True, False], turn)
+
+    @unittest.skipUnless(os.name == "posix" and os.getuid(), "needs a folder that its owner cannot write")
+    def test_a_home_that_cannot_be_written_still_holds_the_first_reply_of_a_turn(self):
+        state = self.base / "home" / ".wayslate-state"
+        state.mkdir(exist_ok=True)
+        state.chmod(0o500)
+        self.addCleanup(state.chmod, 0o700)
+        event = {"session_id": "s4", "last_assistant_message": "the moonlight project"}
+        for active, held in ((False, True), (True, False), (None, False)):  # the last two would have no end
+            done = self.run_cli(json.dumps({**event, "stop_hook_active": active}), "--format", "claude")
+            self.assertEqual((done.returncode, bool(done.stdout)), (0, held), active)
+
+    def test_broken_controls_hold_a_reply_once_and_say_why(self):
+        (self.base / "home" / "rules" / "controls.toml").write_text("[controls]\ndeny_term = []\n", encoding="utf-8")
+        event = json.dumps({"session_id": "s1", "turn_id": "t1", "last_assistant_message": "hello"})
+        first, second = (self.run_cli(event, "--format", "claude") for _ in range(2))
+        self.assertEqual(first.returncode, 0)  # a client reads exit 2 as "go on", so the reply would never end
+        self.assertIn("Unknown key 'deny_term'", json.loads(first.stdout)["reason"])
+        self.assertEqual((second.returncode, second.stdout), (0, ""))
+        self.assertIn("was not reviewed", second.stderr)
+        self.assertEqual(self.run_cli("hello").returncode, 2)
 
     def test_no_terms_means_no_review(self):
         (self.base / "home" / "rules" / "controls.toml").unlink()

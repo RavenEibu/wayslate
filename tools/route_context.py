@@ -239,7 +239,9 @@ def task_matches(meta: dict[str, Any], query: str, *, root: Path = ROOT) -> list
             # Filename fallback is only for legacy numeric task files that do not
             # declare task identity in frontmatter. This prevents dates/SHAs/numbers
             # embedded in filenames from being misclassified as ticket IDs.
-            if task_id in ids and "task" not in meta_block and path.name.startswith(f"{task_id}-"):
+            # A name that starts with a full date, such as 2026-12-01-notes.md, holds a year and no task.
+            if (task_id in ids and "task" not in meta_block and path.name.startswith(f"{task_id}-")
+                    and not DATED_NAME_RE.match(path.name)):
                 filename_fallback.append((path, meta_block))
 
         exact = frontmatter_exact if frontmatter_exact else filename_fallback
@@ -541,7 +543,7 @@ def result_for(
         "task_matches": _task_matches_variants(meta, query_variants(query, registry), root=root),
         "routes": routes,
         "sources": project_sources(registry, project_id),
-        "routing_contract": registry.get("routing", "DISCOVERY_ROUTING.md"),
+        "routing_contract": registry.get("routing", ""),
         **extra,
     }
 
@@ -632,7 +634,9 @@ def check_registry(registry: dict[str, Any], *, root: Path = ROOT) -> list[str]:
                 errors.append(
                     f"route target projects.{project_id}.routes.{route_name} is outside the repository: {rel}")
             elif not _nonempty(rel) or not (root / rel).exists():
-                errors.append(f"missing route target projects.{project_id}.routes.{route_name}: {rel}")
+                # A table that ended up here can hold a private term, so only a path is shown.
+                errors.append(f"missing route target projects.{project_id}.routes.{route_name}: "
+                              f"{rel if isinstance(rel, str) else 'it is not a path'}")
 
     return errors + _claim_topic_aliases(registry, alias_owner)
 
@@ -659,7 +663,8 @@ def print_human(result: dict[str, Any]) -> None:
     if result["task_matches"]:
         print("TASK=" + ";".join(result["task_matches"]))
     print("STARTUP=" + ";".join(result["startup"]))
-    print("ROUTING_CONTRACT=" + str(result["routing_contract"]))
+    if result["routing_contract"]:
+        print("ROUTING_CONTRACT=" + str(result["routing_contract"]))
     for name, path in sorted(result["routes"].items()):
         print(f"ROUTE_{name.upper()}={path}")
     for source in result["sources"]:

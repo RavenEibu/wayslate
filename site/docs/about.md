@@ -41,7 +41,7 @@ AUTOLEARNING != ACCUMULATE_DATA
 
 Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats read the same files. If you leave one, your rules, context and skills come with you.
 
-What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code and Codex. Gemini CLI is supported but unverified, so installing there needs `--accept-unverified`. pi has an extension that you copy by hand, checked on Linux. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
+What differs is how much each client can do by itself. [Hooks](client-hooks.md) are verified for Claude Code, Codex and Gemini CLI. pi has an extension that you copy by hand, checked on Linux. The others get your rules through `wayslate sync --rules`, [MCP](mcp-integration.md) or both.
 
 ## One framework across every domain
 
@@ -49,6 +49,10 @@ What differs is how much each client can do by itself. [Hooks](client-hooks.md) 
 - **Analysis & business work:** Data, reconciliation, and stakeholder requirements where source records outrank chat memory and learning stays transparent (`INTERESTING != LEARNING`).
 - **Creative & authorial projects:** Writing, music, and design where authorial decisions outrank AI drafts (`EXPERIMENT != ACCEPTED_CANON`).
 - **Software, infrastructure & teams:** Deterministic routing, cooperative branches, privacy projection, local executors, and verified readback.
+
+## How the parts fit
+
+Four layers, from text to code. The **rules** are plain text in `core/`. The **commands**, the [hooks](client-hooks.md) and the [MCP server](mcp-integration.md) are three doors to the same Python code. That code reads and writes **files you own**. The [architecture guide](https://github.com/RavenEibu/wayslate/blob/main/docs/ARCHITECTURE.md) has the details for people who change Wayslate or build on it.
 
 ## Team safeguards
 
@@ -60,11 +64,15 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.24.0`**, with 37 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.25.0`**, with 39 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
+- **A person approves rule changes.** [`wayslate pr-check`](gates.md#rule-changes-in-a-pull-request) lists the lines that change your rules, and a check on GitHub or GitLab waits for your yes before they merge.
+- **A guard for the last steps too.** In a [protected repository](gates.md#protected-repositories), an agent needs your approval to merge or publish, a merge names the commit you reviewed, and approving stays with you.
+- **Rules without asking.** The [hooks](client-hooks.md) tell each session what to read first, and bring your rules back after a long chat is compacted.
+- **Work that was cut off.** An optional [journal on your computer](client-hooks.md#pick-up-work-that-was-cut-off) shows what was under way when a crash or a quota ended the session.
 - **Private documents and a cloud AI.** The optional skill [`scrub-rehydrate`](private-documents.md) replaces the names on your device, checks the copy, waits for your yes and restores the names in the answer. It lowers exposure. It does not make a text anonymous or certify compliance.
 - **Several AI chats at once.** The optional skill [`peer-threads`](parallel-chats.md) gives each file one writer and keeps approvals with you.
-- **A smaller first read.** The 102 optional skills moved to [their own catalog page](skills-catalog.md), so a web chat starts with 28,839 bytes, 2,978 less than before.
+- **A smaller first read.** The 102 optional skills have [their own catalog page](skills-catalog.md), so a web chat starts without them.
 - **Checks that do not pass by accident.** A check that read nothing, or could not find a file, now [ends with an error](gates.md#before-something-leaves-your-computer) instead of a clean result.
 - **Guardrails for small models.** [Lite](quickstart.md#lite-the-smallest-workspace) now says what to read first and never to invent a missing value. `check` warns when a model duplicated part of `CONTEXT.md`, and a starter file has four [rule cards](examples.md) for frequent mistakes.
 - **Checks before something leaves.** [`rules scan-output`](gates.md) finds payment card numbers, private keys, well-known tokens and literal passwords in a commit without any setup, and never shows the value. It is not a full secret scanner.

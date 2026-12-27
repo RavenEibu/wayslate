@@ -47,6 +47,7 @@ _ISSUERS = (
 # Only prefixes that name their issuer, so ordinary code such as `token = read()` passes. A body of nothing but x is a
 # placeholder.
 _START, _BODY = r"(?<![A-Za-z0-9])", r"(?![xX]+(?![A-Za-z0-9]))"
+_CHUNK = "[A-Za-z0-9!@#%^&+/=_~-]"
 _SECRETS = (
     ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("secret-token", re.compile(
@@ -57,13 +58,19 @@ _SECRETS = (
         rf"|AIza{_BODY}[A-Za-z0-9_-]{{35}}(?![A-Za-z0-9_-])"
         rf"|(?:AKIA|ASIA)(?!X{{16}}|[0-9A-Z]{{9}}EXAMPLE)[0-9A-Z]{{16}}(?![A-Za-z0-9]))")),
     # A literal value next to its name. It needs a letter and a digit, and must not go on like code or a file name, so
-    # `password = read_password()` and `password: ask the owner` pass. Quoted values and dot-digit parts count too.
+    # `password = read_password()`, `password = settings1.value` and `password: ask the owner` pass. A quoted value can hold
+    # dots. Without quotes, a dot at the end closes a sentence. Another one goes on when a digit follows it, or when the parts
+    # on both sides hold a digit. There, a part of 4 or 5 characters counts only next to a capital letter or a sign, because
+    # `s3.key1` is how code names an attribute.
     ("secret-value", re.compile(
         r"""(?<![A-Za-z0-9])(?:password|passwd|pwd|passphrase|contrase(?:ñ|n)a|api[_-]?key|access[_-]?key"""
         r"""|client[_-]?secret|secret[_-]?key)[*_"'`]{0,3}[ \t]*[=:][*_ \t]*"""
         r"""(?:(?P<q>["'`])(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)([A-Za-z0-9.!@#%^&+/=_~-]{8,})(?P=q)"""
-        r"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=[A-Za-z0-9.!@#%^&+/=_~-]{8,})"""
-        r"""([A-Za-z0-9!@#%^&+/=_~-]+(?:\.[0-9][A-Za-z0-9!@#%^&+/=_~-]*)*)(?![\w.(\[{]))""", re.I)),
+        rf"""|(?=[^\s"'`]*[A-Za-z])(?=[^\s"'`]*\d)(?=(?:{_CHUNK}|\.(?={_CHUNK})){{8,}})"""
+        rf"""((?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{6,}})+"""
+        rf"""|(?=[^\s"'`]*(?-i:[A-Z!@#%^&+/=~-]))(?=[^\s.]*\d){_CHUNK}+(?:\.(?=[^\s.]*\d){_CHUNK}{{4,}})+"""
+        rf"""|{_CHUNK}+(?:\.[0-9]{_CHUNK}*)*)"""
+        r"""(?!\w|\.\w|[(\[{]))""", re.I)),
 )
 
 
@@ -129,11 +136,25 @@ def _hits(text, terms):
     return (drafts.hits(text, terms) if terms else []) + builtin_hits(text)
 
 
+# Git shows no lines of a file that it takes for binary or that .gitattributes marks `-diff`, and the change itself can say so.
+_DIFF = ("-U0", "--no-color", "--no-ext-diff", "--text", "--no-textconv")
+_NAMES = ("--name-only", "--diff-filter=d", "-z")  # the name of a deleted file does not go out
+
+
 def _git(args, root):
     result = subprocess.run(["git", "-C", str(root), "--no-optional-locks", *args], capture_output=True)
     if result.returncode:  # an empty answer would pass for a clean one
         raise ValueError("Git could not read the changes. Check --repo and the revisions of --range")
     return result.stdout
+
+
+def _readable(line):
+    """The parts of a line that hold text. In a binary file, one line can be a megabyte of zeros."""
+    if "\0" not in line and line.count("\ufffd") * 4 < len(line):
+        return line
+    if re.search("[^\0]\0[^\0]\0[^\0]\0", line):  # UTF-16, which Windows PowerShell writes
+        line += "\n" + line.replace("\0", "")
+    return "\n".join(part for part in re.split("[\0-\x08\x0a-\x1f\x7f\ufffd]+", line) if len(part) > 3)
 
 
 def _added_lines(diff):
@@ -146,7 +167,7 @@ def _added_lines(diff):
     for line in diff.decode("utf-8", errors="replace").split("\n"):
         if left and line.startswith("+"):
             number, left = number + 1, left - 1
-            yield path, number, line[1:]
+            yield path, number, _readable(line[1:])
         elif line.startswith("+++ "):
             path = None if line[4:].strip() == "/dev/null" else line[4:].strip().removeprefix("b/")
         elif line.startswith("@@"):
@@ -173,12 +194,9 @@ def scan(terms, *, names=(), diff=b"", message=""):
 
 def run(args):
     from .common import home
-    from .standing_rules import nearest_workspace
     from pathlib import Path
-    project = args.project
-    if project is None and (workspace := nearest_workspace(Path.cwd())):
-        project = workspace / "CONTEXT.toml"
     try:
+        project = args.project or controls.project_files()
         merged = controls.effective(project)
         if args.if_enabled and not merged["scan_output"]:
             return 0
@@ -191,11 +209,11 @@ def run(args):
         names, diff, message = [], b"", ""
         root = Path(args.repo or ".").resolve()
         if args.staged:
-            names = _git(["diff", "--cached", "--name-only", "-z"], root).decode("utf-8", "replace").split("\0")
-            diff = _git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff"], root)
+            names = _git(["diff", "--cached", *_NAMES], root).decode("utf-8", "replace").split("\0")
+            diff = _git(["diff", "--cached", *_DIFF], root)
         elif args.range:
-            names = _git(["diff", "--name-only", "-z", args.range], root).decode("utf-8", "replace").split("\0")
-            diff = _git(["diff", "-U0", "--no-color", "--no-ext-diff", args.range], root)
+            names = _git(["diff", *_NAMES, args.range], root).decode("utf-8", "replace").split("\0")
+            diff = _git(["diff", *_DIFF, args.range], root)
         if args.message:
             message = args.message.read_text(encoding="utf-8", errors="replace")
         if args.text:

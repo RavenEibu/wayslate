@@ -1,12 +1,12 @@
 # Wayslate
 
-> Wayslate 0.24.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
+> Wayslate 0.25.0 (Apache-2.0) keeps notes, rules and skills in files the user owns, so any AI can pick up where the last one left off. It is a local-first, federated context and learning environment. Learning means approved text, not model training.
 
 Two independent choices over one file format. Size: Lite (`wayslate start DIR --profile lite`, small projects and small local models, tested from 4B up) or Full (`wayslate start DIR`, several projects, teams, MCP). Way to run: without commands (a prompt pasted into a chat), or with commands on your computer or a cloud machine: portable (`python3 wayslate.pyz`) or installed (`wayslate`).
 
 ## Setup prompt and overview
 
-- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
+- [START_WITH_AI.md (canonical raw setup prompt)](https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/START_WITH_AI.md): Zero-terminal setup instructions for any web chat or AI assistant.
 - [Full compact manual overview (llms-full.txt)](llms-full.txt): Bounded overview sized for local 27B models.
 
 ## Guide by setup
@@ -72,10 +72,10 @@ Two independent choices over one file format. Size: Lite (`wayslate start DIR --
 
 ## Reference
 
-- [CLI command reference (37)](docs/cli-reference.md): All 37 top-level CLI commands and the built-in MCP server.
+- [CLI command reference (39)](docs/cli-reference.md): All 39 top-level CLI commands and the built-in MCP server.
 - [Configuration files](docs/configuration.md): Find the settings that control your workspace, search roots, provider connections and team checkout.
 - [Installation and home layout](docs/installation.md): Where Wayslate stores rules, active skills, the optional skill catalog, lessons, and rebuildable caches.
-- [Tools and safety guards](docs/tools-reference.md): Every Python tool behind Wayslate (`tools/`) and the Git guards for teams (`modules/team/tools/`)...
+- [Tools and safety guards](docs/tools-reference.md): The Python scripts in `tools/` and the Git guards for teams (`modules/team/tools/`), with their...
 - [JSON schemas and contracts](docs/schemas.md): All 23 JSON Schema (Draft 2020-12) contracts in `contracts/` plus the optional private-state seat schema.
 - [About Wayslate](docs/about.md): What local-first, federated and learning mean here, why Wayslate exists, and what is new in this version.
 - [Brand and visual identity](docs/brand.md): The name, the motto and the three marks, with a square one ready to download: pure monochrome, with...

@@ -26,6 +26,21 @@ REFERENCE != CANONICAL TRUTH
 GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION</code></pre>
       </div>
 
+      <h2 data-slug="what-stops-whom">What stops whom</h2>
+      <p>Everyone runs their AI under their own account. So GitHub or GitLab can tell two people apart, and cannot tell a person from their own AI.</p>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>What limits each person and each AI</caption>
+          <thead><tr><th>Between</th><th>What stops them</th><th>How strong it is</th></tr></thead>
+          <tbody>
+            <tr><td>Two teammates</td><td>The forge: separate accounts, protected branches and required checks</td><td>The server refuses, even when an AI ignores every rule. This does not hold for an administrator, or for anyone who may bypass the rule.</td></tr>
+            <tr><td>You and your AI, with your full login</td><td>Written rules, <a href="#client-hooks">hooks</a> and the <a href="#gates/protected-repositories">guard</a> on your computer</td><td>They catch mistakes. The AI can press every button that you can.</td></tr>
+            <tr><td>You and your AI, with a smaller token of your account</td><td>The forge refuses what the token lacks</td><td>The server refuses, as long as the AI cannot reach your full login.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The <a href="https://github.com/RavenEibu/wayslate/blob/main/core/AUTHORITY.md#what-stops-whom-with-one-account-per-person">authority guide</a> says which rights a smaller token needs. The startup check below names the role of your account, and warns when an AI session runs with the account of a maintainer. To have a person read every change to the shared rules, use <a href="#gates/rule-changes-in-a-pull-request">a check in the pull request</a>.</p>
+
       <h2>Prepare a team checkout</h2>
       <p><code>wayslate start --mode team</code> records the intended workflow in the standard deployment file. Hook installation and remote branch protections are separate steps. Use a primary Git checkout with the team module committed, Python 3.11+, POSIX shell hooks and a filesystem that supports hard links.</p>
       <ol>

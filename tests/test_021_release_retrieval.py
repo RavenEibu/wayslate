@@ -359,6 +359,47 @@ class Screening(Fixture):
         self.assertNotIn("secret", reply)
 
 
+class Rebuild(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.write({"garden/a.md": "Garden needle.\n"})
+        self.roots("garden")
+        self.built = json.loads(self.cli("index", "build").stdout)
+
+    def test_a_damaged_index_names_the_command_that_replaces_it(self):
+        healthy, log = self.db.read_bytes(), self.db.with_name(self.db.name + "-journal")
+        for damaged in (b"needle " * 2000, healthy[:len(healthy) // 2]):
+            self.db.write_bytes(damaged)
+            for args in (("ask", "needle"), ("ask", "needle", "--read-only"), ("index", "build"), ("index", "update")):
+                shown = self.cli(*args, code=1).stderr
+                self.assertIn("the knowledge index file is damaged", shown, args)
+                self.assertIn("wayslate index rebuild", shown, args)
+                self.assertNotIn(str(self.base), shown)
+            log.write_bytes(b"left over")
+            rebuilt = self.cli("index", "rebuild")
+            self.assertEqual(json.loads(rebuilt.stdout), self.built)
+            self.assertIn("a new one takes its place", rebuilt.stderr)
+            self.assertFalse(log.exists())
+            self.assertEqual(self.paths(self.ask("needle")), {"a.md": "CURRENT"})
+
+    def test_a_healthy_index_is_built_again_in_place_and_keeps_its_vectors(self):
+        with store.database(self.home) as db:
+            text = db.execute("SELECT text FROM chunks").fetchone()[0]
+            db.execute("INSERT INTO vectors VALUES(?, 'space', 'vector')", (store.text_key(text),))
+        rebuilt = self.cli("index", "rebuild")
+        self.assertEqual((json.loads(rebuilt.stdout), rebuilt.stderr), (self.built, ""))
+        with store.database(self.home, readonly=True) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM vectors").fetchone()[0], 1)
+
+    def test_a_busy_index_is_not_taken_for_a_damaged_one(self):
+        holder = sqlite3.connect(self.db)
+        self.addCleanup(holder.close)
+        holder.execute("BEGIN EXCLUSIVE")
+        with self.assertRaises(sqlite3.OperationalError):
+            with store.database(self.home, timeout=0.05) as db:
+                db.execute("SELECT * FROM files").fetchall()
+
+
 class SavedPack(Fixture):
     def setUp(self):
         super().setUp()
@@ -420,6 +461,51 @@ class SavedPack(Fixture):
         self.cli("ask", "--shared", "--check", "-", input="UNKNOWN")
         self.ask("needle")
         self.cli("ask", "--check", "-", input="UNKNOWN")
+
+    def saved(self, name, *args):
+        """What `wayslate ask QUESTION --json > NAME` leaves on disk."""
+        path = self.base / name
+        path.write_text(self.cli("ask", *args, "--json").stdout, encoding="utf-8")
+        return path
+
+    def test_an_answer_is_checked_against_the_pack_it_was_written_from(self):
+        self.write({"garden/b.md": "Harbor hammer.\n"})
+        pack = self.saved("needle.json", "needle")
+        good = f"The garden has a needle [{json.loads(pack.read_text(encoding='utf-8'))['chunks'][0]['citation']}]."
+        self.assertEqual([c["path"] for c in self.ask("hammer")["chunks"]], ["b.md"])  # it replaces the receipt
+        self.cli("ask", "--check", "-", code=1, input=good)
+        passed = json.loads(self.cli("ask", "--check", "-", "--pack", pack, input=good).stdout)
+        self.assertEqual(passed, {"citations_valid": True, "semantic_support": "NOT_EVALUATED", "question": "needle"})
+        pack.write_bytes(pack.read_text(encoding="utf-8").encode("utf-16"))  # `>` in Windows PowerShell 5
+        self.cli("ask", "--check", "-", "--pack", pack, input=good)
+        self.write({"garden/a.md": "Another needle.\n"})
+        stale = json.loads(self.cli("ask", "--check", "-", "--pack", pack, code=1, input=good).stdout)
+        self.assertEqual(stale["problem"]["reason"], "CITATION_NOT_VALID")
+
+    def test_a_pack_works_with_nothing_written_to_the_home(self):
+        pack = self.saved("needle.json", "needle", "--read-only")
+        self.cli("ask", "--check", "-", "--pack", pack, "--read-only", input="UNKNOWN")
+        self.assertEqual(list((self.base / "home/.wayslate-state").glob("last-pack-*")), [])
+
+    def test_a_pack_cannot_vouch_for_what_the_index_does_not_show(self):
+        self.roots("garden", visibility="private")
+        self.cli("index", "update")
+        private, invented = self.ask("needle")["chunks"][0]["citation"], "garden:none.md:L1-L1@worktree-" + "0" * 64
+        forged = self.base / "forged.json"
+        forged.write_text(json.dumps({"question": "lanternfish", "citations": [private, invented]}), encoding="utf-8")
+        self.cli("ask", "--check", "-", "--pack", forged, input=f"A needle [{private}].")
+        self.cli("ask", "--check", "-", "--pack", forged, code=1, input=f"A needle [{invented}].")
+        shared = self.cli("ask", "--check", "-", "--pack", forged, "--shared", code=1, input=f"A needle [{private}].")
+        self.assertNotIn("lanternfish", shared.stdout + shared.stderr)
+
+    def test_a_file_that_is_not_a_pack_is_refused_with_the_way_to_save_one(self):
+        self.ask("needle")
+        for text in ("", "[]", "{}", '{"question": "q", "citations": [1]}', '{"question": "q", "citations": "garden"}', '{"question": "q", "chunks": [{}]}', "needle"):
+            (self.base / "notes.json").write_text(text, encoding="utf-8")
+            shown = self.cli("ask", "--check", "-", "--pack", self.base / "notes.json", code=1, input="UNKNOWN").stderr
+            self.assertIn("notes.json is not an evidence pack", shown, text)
+            self.assertIn("--json > pack.json", shown)
+        self.assertIn("--pack goes with --check", self.cli("ask", "needle", "--pack", self.base / "notes.json", code=1).stderr)
 
     def test_a_missing_answer_file_is_still_named(self):
         self.ask("needle")

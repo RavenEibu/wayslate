@@ -20,9 +20,9 @@ This is Wayslate **without commands**, with nothing to install. Copy the **Full 
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/SKILLS_INDEX.md
 ```
 
 **If your assistant cannot open a link,** download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.
@@ -62,6 +62,10 @@ Share the same workspace with the assistant you choose. Try asking it to pick up
 ```text
 Read AI_BOOTSTRAP in my project folder and follow its instructions. What did we decide last time, and what should we do next?
 ```
+
+If your app has project or custom instructions, save the first sentence there once. Then every new chat reads the file without being asked.
+
+**Can your chat stop in the middle,** for example on a free plan? Add the [`[LOG]` rule](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line) to your `RULES`. A chat that is cut off then leaves one line that says what was under way, and you can paste it into the next one.
 
 ## Test a handoff without sharing your chat
 

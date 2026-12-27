@@ -503,8 +503,8 @@ def issue_approval_receipt(
     Without ``confirm`` this asks on an interactive terminal. ``confirm`` exists for test
     harnesses and trusted adapters. Both are refused inside an agent session.
     """
-    if _common()[1].in_agent_session():
-        raise StorageConnectorError("Approval is refused inside an agent session")
+    if sign := _common()[1].session_sign():
+        raise StorageConnectorError(f"Approval is refused inside an agent session, and {sign} is set here")
     if decision not in ("APPROVE", "REJECT"):
         raise StorageConnectorError("decision must be APPROVE or REJECT")
     _check_write(connector.manifest, target_rel_path, commit=True)

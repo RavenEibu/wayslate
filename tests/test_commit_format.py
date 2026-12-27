@@ -142,7 +142,8 @@ class Portable(unittest.TestCase):
             repo.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "feat/PROJ-1-add-retry", str(repo)], check=True)
             (repo / "CONTEXT.toml").write_text(POLICY, encoding="utf-8")
-            env = {"PATH": os.environ["PATH"], "HOME": str(base), "XDG_CACHE_HOME": str(base / "cache")}
+            env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base),
+                   "XDG_CACHE_HOME": str(base / "cache"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             for text, code in (("feat: add retry\n", 0), ("Add retry.\n", 1)):
                 message = base / "msg"
                 message.write_text(text, encoding="utf-8")

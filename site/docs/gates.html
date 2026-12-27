@@ -67,6 +67,7 @@
           <li><a href="#sec-invariants-enforced-in-code" data-toc="sec-invariants-enforced-in-code">Principles the checks are built on</a></li>
           <li><a href="#sec-what-stops-a-change-and-what-only-reports" data-toc="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</a></li>
           <li><a href="#sec-protected-repositories" data-toc="sec-protected-repositories">Protected repositories</a></li>
+          <li><a href="#sec-rule-changes-in-a-pull-request" data-toc="sec-rule-changes-in-a-pull-request">Rule changes in a pull request</a></li>
           <li><a href="#sec-commit-and-branch-formats" data-toc="sec-commit-and-branch-formats">Commit and branch formats</a></li>
           <li><a href="#sec-before-something-leaves-your-computer" data-toc="sec-before-something-leaves-your-computer">Before something leaves your computer</a></li>
           <li><a href="#sec-freshness-gate-freshness-classes" data-toc="sec-freshness-gate-freshness-classes">Freshness checker and freshness classes</a></li>
@@ -78,7 +79,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -145,7 +146,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -185,17 +186,33 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED</code></pre>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate check</code>, <code>wayslate doctor</code></th><td role="cell" data-label="When it runs">When you or your AI run them</td><td role="cell" data-label="Can it stop something?">No. They report and return an exit code.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate learn</code>, <code>wayslate rules add</code></th><td role="cell" data-label="When it runs">Every time</td><td role="cell" data-label="Can it stop something?">Yes. Suspected secrets are refused.</td></tr>
             <tr role="row"><th scope="row" role="rowheader">Tool guard and draft review</th><td role="cell" data-label="When it runs">After you <a href="client-hooks.html">connect the hooks</a></td><td role="cell" data-label="Can it stop something?">Yes, in that client.</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>wayslate pr-check</code></th><td role="cell" data-label="When it runs">When you run it, or in <a href="gates.html#sec-rule-changes-in-a-pull-request">a check on GitHub or GitLab</a></td><td role="cell" data-label="Can it stop something?">On the forge, yes, when it is a required check. On your computer it only reports.</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>gate message</code>, <code>rules scan-output</code></th><td role="cell" data-label="When it runs">When you run them, or in every commit with the <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Git hooks</a></td><td role="cell" data-label="Can it stop something?">Yes, as a Git hook. Someone can still bypass a local Git hook.</td></tr>
             <tr role="row"><th scope="row" role="rowheader">Freshness and evidence checkers</th><td role="cell" data-label="When it runs">When a program calls them, and in <code>wayslate replay</code></td><td role="cell" data-label="Can it stop something?">Not by themselves. The caller has to respect the answer.</td></tr>
           </tbody>
         </table></div>
 
       <h2 id="sec-protected-repositories" data-slug="protected-repositories">Protected repositories <a class="anchor" href="#sec-protected-repositories" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>With the tool guard on, an agent needs your approval to edit, commit, push or open a merge request in the repositories you name. List them once in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> (<code>protect_repos</code>), or pass <code>gate guard <span class="nw">--protect-repo</span> PATH</code>. You approve one exact action with <code>wayslate gate approve</code> in your own terminal. The approval works once and expires in five minutes.</p>
-      <p>Commands that rewrite history or the working tree, such as <code>git reset</code> or <code>git rebase</code>, stay with you. Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents">guard module</a> has the details.</p>
+      <p>With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, start or stop a run, change the repository on the forge, or publish a package from the repositories you name. List them once in your <a href="configuration.html#sec-model-controls-and-commit-format">controls</a> (<code>protect_repos</code>), or pass <code>gate guard <span class="nw">--protect-repo</span> PATH</code>. You approve one exact action with <code>wayslate gate approve</code> in your own terminal. The approval works once and expires in five minutes.</p>
+      <p>If you moved your Wayslate home, your AI client must start with the same <code>WAYSLATE_HOME</code>. Otherwise the hooks read <code>~/.wayslate</code>, and your rules, cards and protected repositories do not count.</p>
+      <ul>
+        <li><strong>Edits:</strong> the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as <code>patch <span class="nw">-p</span>1</code>, cannot be approved. The agent has to name each file.</li>
+        <li><strong>Merges:</strong> the command names the commit you reviewed, as in <code>gh pr merge N <span class="nw">--match-head-commit</span> SHA</code> or <code>glab mr merge N <span class="nw">--sha</span> SHA</code>. If somebody pushes after your review, the forge refuses the merge.</li>
+        <li><strong>One approval, one run:</strong> the same forge command twice in one call, or in a loop, is refused.</li>
+        <li><strong>Only you:</strong> approving a request, starting a manual job, merging with <code><span class="nw">--admin</span></code>, or on GitHub with <code><span class="nw">--auto</span></code>, and commands that rewrite history or the working tree, such as <code>git reset</code> or <code>git rebase</code>. No approval opens these for an agent.</li>
+      </ul>
+      <p>Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents">guard module</a> has the details, and <a href="team-mode.html#sec-what-stops-whom">What stops whom</a> compares it with the rules of the forge.</p>
+
+      <h2 id="sec-rule-changes-in-a-pull-request" data-slug="rule-changes-in-a-pull-request">Rule changes in a pull request <a class="anchor" href="#sec-rule-changes-in-a-pull-request" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An AI can also edit the files that tell every AI what to do. <code>wayslate pr-check</code> lists those changed lines, so that a person reads them before they merge. The list of rule files comes from the branch that receives the change, so a change cannot take a file off it.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>See the lines, then print a check for your forge</span><button type="button" class="copy-mini" data-copy aria-label="Copy: See the lines, then print a check for your forge">Copy</button></div><pre tabindex="0" role="group" aria-label="See the lines, then print a check for your forge" data-scroller><code>wayslate pr-check <span class="nw">--base</span> origin/main <span class="nw">--head</span> HEAD
+wayslate pr-check <span class="nw">--workflow</span> github</code></pre>
+      </div>
+      <p>The second command prints an example file for GitHub, and <code><span class="nw">--workflow</span> gitlab</code> prints one for GitLab. With it, a request that changes a rule file waits until a person presses a button, and a new push asks again. On GitHub, the button needs a public repository or an Enterprise plan. The <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request">CLI guide</a> has the steps, and says what each plan allows and what we have not tried yet.</p>
+      <p><code>wayslate pr-check <span class="nw">--audit</span> github</code>, or <code><span class="nw">--audit</span> gitlab</code>, then reads the settings of the forge with <code>gh</code> or <code>glab</code> and says which are missing. It changes nothing. Add files of your own with the <a href="configuration.html#sec-pr-check"><code>[pr_check]</code></a> table.</p>
 
       <h2 id="sec-commit-and-branch-formats" data-slug="commit-and-branch-formats">Commit and branch formats <a class="anchor" href="#sec-commit-and-branch-formats" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>Describe the format in the project's <a href="configuration.html#sec-model-controls-and-commit-format"><code>CONTEXT.toml</code></a> and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. <code>gate message</code> also refuses AI attribution footers such as &ldquo;Generated with&rdquo;.</p>
+      <p>Describe the format in the project's <a href="configuration.html#sec-model-controls-and-commit-format"><code>CONTEXT.toml</code></a> and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. Use each field once, and put a character such as <code>/</code> or <code>:</code> between them: a format with more than three <code>word</code> or <code>text</code> fields in a row is refused. <code>gate message</code> also refuses AI attribution footers such as &ldquo;Generated with&rdquo;.</p>
       <div class="code-block" data-shell><div class="code-head"><span>Check a message and a branch name</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Check a message and a branch name">Copy</button></div><pre tabindex="0" role="group" aria-label="Check a message and a branch name" data-scroller><code>wayslate gate message .git/COMMIT_EDITMSG
 wayslate gate branch feat/lighthouse-map</code></pre>
       </div>
@@ -243,6 +260,7 @@ wayslate gate branch feat/lighthouse-map</code></pre>
           <li><a href="#sec-invariants-enforced-in-code" data-toc="sec-invariants-enforced-in-code">Principles the checks are built on</a></li>
           <li><a href="#sec-what-stops-a-change-and-what-only-reports" data-toc="sec-what-stops-a-change-and-what-only-reports">What stops a change, and what only reports</a></li>
           <li><a href="#sec-protected-repositories" data-toc="sec-protected-repositories">Protected repositories</a></li>
+          <li><a href="#sec-rule-changes-in-a-pull-request" data-toc="sec-rule-changes-in-a-pull-request">Rule changes in a pull request</a></li>
           <li><a href="#sec-commit-and-branch-formats" data-toc="sec-commit-and-branch-formats">Commit and branch formats</a></li>
           <li><a href="#sec-before-something-leaves-your-computer" data-toc="sec-before-something-leaves-your-computer">Before something leaves your computer</a></li>
           <li><a href="#sec-freshness-gate-freshness-classes" data-toc="sec-freshness-gate-freshness-classes">Freshness checker and freshness classes</a></li>

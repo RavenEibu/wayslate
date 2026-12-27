@@ -14,7 +14,7 @@ Another contributor resumes shared work from accepted `WorkContext` without read
 
 ## Operation Routing
 
-The trusted adapter classifies the actual operation *before* any state write (`tools/authority_workspace.py`). Agents may not disable a guard by self-declaring a marker.
+A trusted adapter classifies the actual operation *before* any state write. `tools/authority_workspace.py` is a reference for that, and only `wayslate replay` runs it. The live control is the tool guard (`modules/product-guard/README.md`). Agents may not disable a guard by self-declaring a marker.
 
 | Operation | Minimum Reads | Persist Only on Change | Non-Bypassable Boundary |
 | --- | --- | --- | --- |
@@ -26,6 +26,39 @@ The trusted adapter classifies the actual operation *before* any state write (`t
 | Change product / QA / production | Applicable product / runtime | Applicable owner | Separate maintainer/grant; never delegated here |
 
 Do not require an unrelated private repository checkout merely to read shared work, and do not require unrelated projects to be fresh when their content is unused.
+
+## What stops whom, with one account per person
+
+Every person runs their AI under their own GitHub or GitLab account, and there is no bot account. So the forge can tell two people apart, and it cannot tell a person from their own AI.
+
+| Between | What stops them | How strong it is |
+| --- | --- | --- |
+| Alice and Bob | The forge: separate accounts, protected branches, required checks | A server boundary. It holds even if Bob's AI ignores every rule, as long as Bob is not an administrator and the rule has no bypass |
+| You and your AI, with your full login | Written rules, hooks and the guard on your computer | It catches mistakes. The AI can press every button that you can |
+| You and your AI, with a smaller token of your account | The forge refuses what the token lacks | A server boundary for those rights, as long as the AI cannot reach your full login: the browser session, a saved CLI login or an SSH key |
+
+Say which of these you rely on, and never call one by the name of a stronger one. From weakest to strongest:
+
+1. **Caution:** a sentence in the chat. It lasts as long as the model remembers it.
+2. **Written rule:** a line in `RULES`. Every session reads it, and a model can still miss it.
+3. **Deterministic guard:** a hook that gives the same answer every time. It runs only on this computer, and a command that it cannot read goes around it.
+4. **Forge rule:** the server refuses. It covers every client and every computer.
+
+A quota or a refusal of the AI service is none of these. You do not set it, and it does not protect your repository.
+
+### Raise rights one step at a time
+
+Think of `sudo`. Your normal shell cannot change the system, and raising your rights is a separate step that you see.
+
+1. **Every day:** the AI works with a smaller token. It reads, pushes its branch and opens requests.
+2. **An exception:** you approve one command, for one use within five minutes (`wayslate gate approve`), such as the merge of one reviewed commit. It is never a standing permission.
+3. **The top:** approving, skipping a rule and changing the rules of the forge stay with you, in a session that the AI cannot reach.
+
+### A smaller token from the same account
+
+- **GitHub, fine-grained token:** give it Contents and Pull requests (read and write). Leave out Administration, Workflows, Deployments, Actions and Commit statuses. Contents also allows a merge, so the token alone does not stop one: `main` needs a ruleset with no bypass and a required check that waits for you. `wayslate pr-check --workflow github` prints one. If you work alone, do not require an approving review instead: your AI opens the pull request as you, and GitHub does not let an author approve their own.
+- **GitLab 19.2 or later, fine-grained token:** let it push, and create and update merge requests. Leave out Merge Request: Merge, Merge Request: Approve and Job: Run.
+- The team tools report the role of the account, not what a token leaves out. Try a merge with the token on a test repository before you rely on it.
 
 ## Conflicting Sources (`CONFLICTING_SOURCE`)
 

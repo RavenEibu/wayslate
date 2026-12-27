@@ -47,7 +47,7 @@ class Wiring(unittest.TestCase):
         run = subprocess.run(
             [sys.executable, "-I", str(self.pyz), "hooks", "install", "--client", client, "--config", str(config),
              "--portable", str(self.pyz), "--python", sys.executable, "--root", str(self.work / "product"),
-             "--state", str(self.work / "state"), "--yes"],
+             "--state", str(self.work / "state"), "--yes", "--accept-unverified"],
             cwd=self.work / "ws", env=self.env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         from tools.wayslate.hook_clients import CLIENTS
@@ -96,12 +96,48 @@ class Wiring(unittest.TestCase):
             second = self.fire(commands["stop"], event)
             self.assertEqual((second.returncode, second.stdout), (0, ""))
 
+    def test_a_client_that_reads_only_json_gets_json(self):
+        """The events and the envelope of Gemini CLI, from its documentation."""
+        commands = self.install("gemini-cli")
+        self.assertEqual(set(commands), {"before-tool", "prompt", "session-start", "stop"})
+        base = {"session_id": "s", "transcript_path": str(self.work / "t.json"), "cwd": str(self.work / "ws"), "timestamp": "x"}
+
+        def told(name, **fields):
+            event = {"BeforeAgent": "prompt", "SessionStart": "session-start"}[name]
+            result = self.fire(commands[event], {**base, "hook_event_name": name, **fields})
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            output = json.loads(result.stdout).get("hookSpecificOutput", {})
+            self.assertEqual(output.get("hookEventName", name), name)
+            return output.get("additionalContext")
+
+        self.assertIn("[commit-review]", told("BeforeAgent", prompt="ready to commit?"))
+        self.assertIsNone(told("BeforeAgent", prompt="hello"))
+        rules = told("SessionStart", source="startup")
+        self.assertIn("session start", rules)
+        self.assertIn("Project rule: keep changes small", rules)
+        # Without a screen, it puts that text in front of the first request. A word in our rules is not what the person asked.
+        wrapped = f"<hook_context>{rules}\nready to commit?</hook_context>\n\n"
+        self.assertIsNone(told("BeforeAgent", prompt=wrapped + "hello"))
+        self.assertIn("[commit-review]", told("BeforeAgent", prompt=wrapped + "ready to commit?"))
+        (self.work / "home/.wayslate-state/journal").mkdir(parents=True)  # as `wayslate journal on` does
+        told("BeforeAgent", prompt=wrapped + "draw a map")
+        noted = next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8")
+        self.assertEqual(json.loads(noted)["text"], "draw a map")
+        blocked = self.fire(commands["before-tool"], {**base, "hook_event_name": "BeforeTool", "tool_name": "write_file",
+                                                      "tool_input": {"file_path": str(self.work / "state/r.json")}})
+        self.assertEqual((blocked.returncode, blocked.stdout), (2, ""))
+        self.assertIn("The call did not run", blocked.stderr)
+        for active, decision in ((False, "deny"), (True, None), (False, "deny")):  # the second turn is held too
+            reply = self.fire(commands["stop"], {**base, "hook_event_name": "AfterAgent", "prompt": "hi", "stop_hook_active": active,
+                                                 "prompt_response": "the Moonlight Project plan"}).stdout
+            self.assertEqual(json.loads(reply)["decision"] if reply else None, decision)
+
     def test_a_stop_event_that_only_names_a_transcript_is_read(self):
         commands = self.install("claude")
         transcript = self.work / "t.jsonl"
         transcript.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": "hi"}}) + "\n" +
                               json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
-                                  {"type": "text", "text": "notes on the moonlight project"}]}}) + "\n", encoding="utf-8")
+                                  {"type": "text", "text": "notes on the moonlight project"}]}}) + "\n[1]\n", encoding="utf-8")
         result = self.fire(commands["stop"], {"session_id": "s", "turn_id": "x", "transcript_path": str(transcript)})
         self.assertEqual(json.loads(result.stdout)["decision"], "block")
 

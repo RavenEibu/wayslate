@@ -21,6 +21,8 @@ wayslate doctor . --home
 wayslate route --root . --check
 ```
 
+`WAYSLATE_CHECK=NO_CONTEXT` means that no context belongs to this folder. If it lives in another repository, clone that one next to the code, as `<project>-context`, and run `wayslate start .` in the code folder. The message `there is no Wayslate home on this machine yet` has the same cure. A new computer or cloud machine starts without both. See [the order that works there](choose-your-setup.md#a-cloud-agent-with-your-repository).
+
 If routing returns exit 3 for your question, use the exact project ID from [CONTEXT.toml](configuration.md) with `--project`. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.
 
 ## No chunks or missing results
@@ -35,12 +37,17 @@ If routing returns exit 3 for your question, use the exact project ID from [CONT
 
 Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. `problem` in the result names the line, the reason and the citation that failed. Keep `--shared` on both commands if you used it on the first. See the [failure and recovery exercise](first-answer.md).
 
+## The knowledge index file is damaged
+
+A crash or a full disk can leave the index file unreadable. Older versions said `file is not a database`. Run `wayslate index rebuild`. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.
+
 ## No saved evidence pack
 
 `wayslate ask --check` compares an answer with the last pack that `ask` saved for your login and audience. This message means that there is none:
 
 - Ask the question first, then check the answer.
 - `ask --read-only` saves no pack. Ask again without it. Use `--no-auto-update` if you only want to leave the index alone.
+- If you saved the pack yourself with `--json > pack.json`, add `--pack pack.json`.
 - Use `--shared` on both commands or on neither.
 
 ## The assistant ignores a rule
@@ -48,6 +55,18 @@ Confirm the original login, home and audience. Each new question replaces the la
 1. In a chat, say “Check RULES and try again.” Long chats lose track of early instructions, so start a fresh one if it happens again.
 1. Confirm that the rule was saved: ask for the exact line, or run `wayslate rules list` (from either the workspace or its linked code repository).
 1. If the client cannot read outside the open project, preview `wayslate sync --rules --dry-run`. See [copying rules into each client](learning.md).
+1. If you have to say “read AI_BOOTSTRAP” in every session, [connect the hooks](client-hooks.md). They tell the model at the start and again after a compaction.
+
+## A session was cut off in the middle
+
+Open `CONTEXT`, run `git status` and look at the files. They show what was really saved. With the [work journal](client-hooks.md#pick-up-work-that-was-cut-off) on, `wayslate journal` shows the last turns of this folder and `wayslate journal show --open` the unfinished ones. If a chat left a `[LOG]` line, paste it into the next one. Then redo only what is missing.
+
+## The tool guard refuses a merge, or refuses everything
+
+- **A merge:** name the full ID of the commit you reviewed, and approve that exact command. See [protected repositories](gates.md#protected-repositories). Merges with `--admin` or `--auto` are always yours to run.
+- **Everything except reading:** `controls.toml` or the `[controls]` table of the project has a mistake, or the context folder of this repository was moved. The message names the file and the key, or the folder. Run `wayslate rules controls` after you fix it.
+- **A command that names no file,** such as `patch -p1` or `xargs rm`: ask the agent to name each file, so that you can approve exactly those.
+- **A guard with no answer after 7 seconds:** ask the agent to try again, or to split a long command into smaller steps.
 
 ## PROFILE_TOO_LARGE
 
@@ -68,7 +87,8 @@ If it keeps happening, the [starter rule cards](client-hooks.md) include one tha
 A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with `wayslate hooks status`:
 
 - `not-installed`: preview `wayslate hooks install --client CLIENT --dry-run` and then install.
-- `installed-but-launcher-missing`: the client's settings name a file or command that moved. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
+- `installed-but-launcher-missing`: the client's settings name a file or command that moved. When the file is gone, the client refuses every prompt. Claude Code and Gemini CLI show `can't open file`, and Codex says only `UserPromptSubmit Blocked`. Preview `wayslate hooks install --client CLIENT --dry-run` with the right path and install again.
+- `installed-but-outdated`: a hook runs, and its text reaches nobody. Install again with the same options. In Codex, approve the hook again.
 - `connected`, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a `rules/cards.toml` file. Draft review finds card numbers and secrets by itself, and needs `deny_terms` for your own words.
 
 The pi extension never appears in this list. See [Connect your AI client](client-hooks.md#pi).

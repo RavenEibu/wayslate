@@ -1,0 +1,56 @@
+# A person approves changes to the rule files before they merge.
+# Set it up once. The steps, and what each GitLab tier allows, are in
+# https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request
+# Keep this file in another project. In the same one, a merge request could edit its own check.
+# Merge requests from a fork are not covered: their pipeline runs in the fork, with the settings of the fork.
+.wayslate-rule-files: &rule-files  # GitLab takes at most 50. After you change [pr_check] in CONTEXT.toml, print this file again
+{{PATHS}}
+
+wayslate-scan:
+  stage: test  # any normal stage of your project: a pipeline with only .pre and .post jobs does not run
+  image: python:3.12
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *rule-files
+      variables:
+        WAYSLATE_BUTTON: "1"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - pip install --quiet wayslate=={{VERSION}}
+    - git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    # A rule file without its button fails here. That happens when the target branch protects a path that is not listed above.
+    - |
+      code=0
+      wayslate pr-check --base FETCH_HEAD --head "$CI_COMMIT_SHA" || code=$?
+      [ "$code" = 0 ] || { [ "$code" = 1 ] && [ "$WAYSLATE_BUTTON" = 1 ]; }
+
+wayslate-approve:
+  stage: .post
+  # Every developer of the project can press it. On Premium and Ultimate, add `environment: rules` and protect that
+  # environment: then only the people you name can.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *rule-files
+      when: manual
+      allow_failure: false
+  script:
+    - echo "Approved for one commit. A new push asks again."
+
+wayslate-merged:
+  stage: test
+  image: python:3.12
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  allow_failure: true  # the change is already there, so this is a warning
+  script:
+    - pip install --quiet wayslate=={{VERSION}}
+    # It compares with the merge request that the commit message names. It cannot see who pressed the button.
+    - |
+      number=$(git log -1 --format=%B | sed -n 's/^See merge request .*!\([0-9]*\)$/\1/p' | tail -1)
+      reviewed=""
+      if [ -n "$number" ]; then git fetch --quiet origin "refs/merge-requests/$number/head"; reviewed=$(git rev-parse FETCH_HEAD); fi
+      wayslate pr-check --merged --base "$CI_COMMIT_BEFORE_SHA" --head "$CI_COMMIT_SHA" ${reviewed:+--reviewed "$reviewed"}

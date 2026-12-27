@@ -1,7 +1,9 @@
 """Exercise the team workflow with disposable Git repos and synthetic API responses."""
 
+import contextlib
 from dataclasses import replace
 import hashlib
+import io
 import os
 from pathlib import Path
 import shutil
@@ -16,12 +18,15 @@ from urllib.parse import quote
 MODULE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MODULE / "tools"))
 
+import cooperative_branch_guard
 import cooperative_mr
 import install_cooperative_hooks
-from cooperative_branch_guard import authorize_push, verify_live_context
+from cooperative_branch_guard import MAINTAINER_AI, SMALLER_TOKEN, authorize_push, verify_live_context
 from forge import Forge
+import pre_push_check
 from pre_push_check import collect_coordination_advisories
 from single_checkout import require_single_checkout
+import team_common
 from team_common import Blocked, canonical, load_config
 from team_receipt import update, verify_receipt
 from write_authorization_check import evaluate_intent
@@ -142,6 +147,18 @@ class CheckoutAndPushTests(RepoCase):
         with self.assertRaises(Blocked):
             self.push(line, url="https://other.example/group/project")
 
+    def test_a_push_with_nothing_to_send_passes_once_the_identity_is_known(self):
+        # Git runs pre-push without refs when the remote has everything already.
+        for module, argv in ((pre_push_check, ["origin", self.config.push_url]), (cooperative_branch_guard, ["--action", "push"])):
+            for forge, code in ((self.forge, 0), (Blocked("No identity"), 2)):
+                shown = io.StringIO()
+                with patch.object(module, "Forge", **({"return_value": forge} if code == 0 else {"side_effect": forge})), \
+                        patch.object(module, "load_config", return_value=self.config), \
+                        patch.object(sys, "argv", ["hook", "--root", str(self.root), *argv]), \
+                        patch.object(sys, "stdin", io.StringIO("")), contextlib.redirect_stdout(shown), \
+                        contextlib.redirect_stderr(shown):
+                    self.assertEqual(module.main(), code, (module.__name__, shown.getvalue()))
+
     def test_config_rejects_weak_or_malformed_inputs(self):
         source = self.config_file.read_text()
         for variant in ('provider = "unknown"', 'api_url = "http://forge.example"',
@@ -153,6 +170,65 @@ class CheckoutAndPushTests(RepoCase):
             self.config_file.write_text(invalid)
             with self.subTest(variant=variant), self.assertRaises(Blocked):
                 load_config(self.root)
+
+
+class RoleTests(RepoCase):
+    """What the account may do on the forge, and a warning when an AI session has all of it."""
+
+    def role(self, forge):
+        account = forge.contributor()
+        return account["role"], account["provider_role"]
+
+    def test_github_permissions(self):
+        permissions = self.api[self.forge.project]["permissions"]
+        for extra, expected in (({}, ("developer", "write")), ({"maintain": True}, ("maintainer", "maintain")),
+                                ({"maintain": True, "admin": True}, ("maintainer", "admin")),
+                                ({"admin": "yes"}, ("developer", "write"))):
+            permissions.clear()
+            permissions.update({"push": True, **extra})
+            self.assertEqual(self.role(self.forge), expected, extra)
+        permissions["push"] = False
+        with self.assertRaises(Blocked):
+            self.role(self.forge)
+
+    def test_gitlab_access_levels(self):
+        config = replace(self.config, provider="gitlab", repository="group/project")
+        forge = Forge(config)
+        member = {"id": 5, "state": "active"}
+        data = {"/user": {"id": 5, "username": "contributor", "state": "active"}, forge.project + "/members/all/5": member,
+                forge.project: {"id": 12, "path_with_namespace": config.repository, "http_url_to_repo": config.fetch_url,
+                                "archived": False}}
+        forge.api = lambda endpoint, body=None: data[endpoint]
+        for level, expected in ((30, ("developer", "developer")), (40, ("maintainer", "maintainer")), (50, ("maintainer", "owner"))):
+            member["access_level"] = level
+            self.assertEqual(self.role(forge), expected, level)
+        member["access_level"] = 20
+        with self.assertRaises(Blocked):
+            self.role(forge)
+
+    def test_only_an_ai_session_with_a_maintainer_account_is_warned(self):
+        permissions = self.api[self.forge.project]["permissions"]
+        for environment, maintains, warned in (({}, True, False), ({"CLAUDECODE": "1"}, False, False),
+                                               ({"CLAUDECODE": "1"}, True, True), ({"CODEX_HOME": "/x"}, True, False)):
+            permissions["maintain"] = maintains
+            with patch.dict(os.environ, {"PATH": os.environ["PATH"], **environment}, clear=True):
+                context = self.context()
+            self.assertEqual(context["decision"], "ALLOW")
+            self.assertEqual(context.get("warnings", []), [MAINTAINER_AI.format(SMALLER_TOKEN[True])] if warned else [], environment)
+        # What core/AUTHORITY.md says: pushing includes merging on GitHub, and GitLab has a right of its own for it.
+        self.assertIn("It can still merge", SMALLER_TOKEN[True])
+        self.assertIn("without the rights to merge", SMALLER_TOKEN[False])
+
+    def test_an_ai_session_is_recognized_as_in_the_command_line_tools(self):
+        source = MODULE.parents[1] / "tools" / "wayslate" / "hook_clients.py"
+        if not source.is_file():
+            self.skipTest("the module was copied without the command line tools")
+        tables = {}
+        exec(compile(source.read_text(encoding="utf-8"), str(source), "exec"), tables)
+        markers = tables["MARKERS"].values()
+        self.assertEqual(team_common.AGENT_ENV, {name for marker in markers for name in marker.get("env", ())})
+        self.assertCountEqual(team_common.AGENT_PREFIXES, [name for marker in markers for name in marker.get("env_prefixes", ())])
+        self.assertEqual(team_common.NOT_A_SESSION, {name for marker in markers for name in marker.get("static_env", ())})
 
 
 class DraftAndReviewTests(RepoCase):

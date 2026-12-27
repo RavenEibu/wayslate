@@ -55,9 +55,11 @@ def load(path):
 def select(cards, query, budget=DEFAULT_BUDGET):
     """Return the cards whose topics appear in the request, in file order, within the byte budget."""
     router = _router()
+    request = router.normalize(query)  # once: a pasted log is long, and there can be hundreds of topics
     chosen, size, seen = [], len("Rule cards for this request:\n"), set()
     for card in cards:
-        if card["id"] in seen or not any(router.phrase_present(query, topic) for topic in card["topics"]):
+        topics = filter(None, map(router.normalize, card["topics"]))
+        if card["id"] in seen or not any(re.search(router.phrase_pattern(topic), request) for topic in topics):
             continue
         seen.add(card["id"])
         line = f"- [{card['id']}] {card['text']}\n"
@@ -94,35 +96,47 @@ def render(chosen):
     return "Rule cards for this request:\n" + "".join(f"- [{c['id']}] {c['text']}\n" for c in chosen)
 
 
-def request_text(args):
-    if args.query is not None:
-        return args.query
+def read_event(stream):
+    """The hook event on standard input, or an empty one."""
     try:
-        event = json.load(sys.stdin)
+        event = json.load(stream)
     except ValueError:
-        return ""
-    return next((event[k] for k in PROMPT_KEYS if isinstance(event, dict) and isinstance(event.get(k), str)), "")
+        return {}
+    return event if isinstance(event, dict) else {}
 
 
-def card_files(args):
+def for_model(event, text, name=None):
+    """The envelope in which a client that reads only JSON takes a text for the model. It names the event it answers."""
+    name = event.get("hook_event_name") or name
+    return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": text}} if name and text else {}
+
+
+def request_text(event):
+    """What the person asked. A client can put the text of our own session-start hook in front of the first request."""
+    text = next((event[k] for k in PROMPT_KEYS if isinstance(event.get(k), str)), "")
+    return re.sub(r"\A\s*<hook_context>.*?</hook_context>\s*", "", text, flags=re.S)
+
+
+def card_files(args, event):
     if args.cards:
         return list(args.cards)
-    from .common import home
-    from .standing_rules import nearest_workspace
-    workspace = nearest_workspace(Path.cwd())
+    from .common import event_folder, home
+    from .standing_rules import advising_workspace
+    workspace = advising_workspace(event_folder(event) or Path.cwd())
     files = [workspace / "rules" / "cards.toml"] if workspace else []
     return [*files, home() / "rules" / "cards.toml"]
 
 
 def run(args):
+    event = {} if args.query is not None else read_event(sys.stdin)
     try:
-        cards = [card for path in card_files(args) for card in load(path)]
-    except ValueError as error:
+        cards = [card for path in card_files(args, event) for card in load(path)]
+    except (OSError, ValueError) as error:
         print(f"warning: {error}; no cards shown", file=sys.stderr)
         return 0  # advice never blocks a request
-    text = render(select(cards, request_text(args), args.budget))
+    text = render(select(cards, request_text(event) if args.query is None else args.query, args.budget))
     if args.format == "json":
-        print(json.dumps({"cards": text}))
+        print(json.dumps({"cards": text, **for_model(event, text)}))
     elif text:
         print(text, end="")
     return 0

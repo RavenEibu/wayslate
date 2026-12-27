@@ -5,13 +5,18 @@ Every installed command is `<launcher> hooks run <id> ...`, where the launcher i
 installed `wayslate` command or `python3 path/to/wayslate.pyz`, so nothing needs pip, a network or a model.
 """
 import copy
+from contextlib import redirect_stdout, suppress
 import difflib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
+import subprocess
 import sys
+import threading
 import zipfile
 
 from . import agent_guard
@@ -24,15 +29,18 @@ DEFINITIONS = {
     # no --policy, so commit and branch formats are not checked here: `gate guard --policy FILE` does that.
     "tool-guard": {"event": "before-tool", "match": None, "needs": ("root", "state"), "timeout": 10},
     # Show the short rule cards that apply to what the person just asked.
-    "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10},
+    "prompt-cards": {"event": "prompt", "match": None, "needs": (), "timeout": 10, "client_args": ("context",)},
     # Hand the standing rules back at session start and after compaction, within the client's limit.
-    "reload-start": {"event": "session-start", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
-    "reload-compact": {"event": "after-compact", "match": None, "needs": (), "timeout": 10, "client_args": ("limit",)},
+    "reload-start": {"event": "session-start", "match": None, "needs": (), "timeout": 10, "client_args": ("limit", "context")},
+    "reload-compact": {"event": "after-compact", "match": None, "needs": (), "timeout": 10,
+                       "client_args": ("limit", "context")},
     # Hold a reply that holds a forbidden term, once per turn.
     "draft-review": {"event": "stop", "match": None, "needs": (), "timeout": 15, "client_args": ("format",),
                      "fixed_args": ("--mode", "block")},
 }
-OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:\.pyz)?|__main__\.py)[\"']?\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)")
+# A command that Wayslate wrote. The archive can carry its version, or the number that a browser adds to a second download.
+OWNED = re.compile(r"(?:^|[\s/\\\"'])(?:wayslate(?:[^/\\\"'\n]*\.pyz)?|__main__\.py)[\"']?"
+                   r"\s+hooks\s+run\s+([a-z][a-z-]*)(?=\s|$)", re.IGNORECASE)
 
 
 class HookError(ValueError):
@@ -41,7 +49,6 @@ class HookError(ValueError):
 
 def subprocess_quote(words):
     if os.name == "nt":
-        import subprocess
         return subprocess.list2cmdline(words)
     return shlex.join(words)
 
@@ -67,7 +74,8 @@ def command_for(identifier, options, words, client):
             raise HookError(f"Hook {identifier} needs --{name}")
         extra += [f"--{name}", str(value)]
     for name in definition.get("client_args", ()):
-        extra += {"limit": ["--limit", str(client["context_limit"])], "format": ["--format", client["decision"]]}[name]
+        extra += {"limit": ["--limit", str(client["context_limit"])], "format": ["--format", client["decision"]],
+                  "context": ["--format", client["context_format"]] if "context_format" in client else []}[name]
     extra += definition.get("fixed_args", ())
     if identifier == "draft-review" and options.get("audience"):
         extra += ["--audience", options["audience"]]
@@ -157,8 +165,9 @@ def install_plan(client_name, data, identifiers, options, words):
     if present == wanted and all(len(g["hooks"]) == 1 for groups in present.values() for g in groups):
         return copy.deepcopy(data)  # already installed as asked
     result = strip_owned(data)
+    result["hooks"] = result.get("hooks") or {}  # a client can write `"hooks": null`
     for event, groups in wanted.items():
-        result.setdefault("hooks", {}).setdefault(event, []).extend(groups)
+        result["hooks"].setdefault(event, []).extend(groups)
     return result
 
 
@@ -206,14 +215,62 @@ def run_hook(args):
     if args.hook == "tool-guard":
         return agent_guard.run(args)
     if args.hook == "prompt-cards":
-        return cards.run(args)
+        return _noted(args, cards.run)
     if args.hook in ("reload-start", "reload-compact"):
         args.event = args.hook.split("-")[1]
-        return reload.run(args)
+        return reload.run(args, _event_soon(cards.read_event))
     if args.hook == "draft-review":
-        return drafts.run(args)
+        return _noted(args, drafts.run)
     print("Unknown hook", file=sys.stderr)
     return 2
+
+
+def _event_soon(read, seconds=3):
+    """The event that a client sends, or an empty one when it leaves standard input open. The rules matter more than the event,
+    and a client stops waiting for them after a while."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return {}
+    try:
+        source = sys.stdin.fileno()
+    except (OSError, ValueError):  # it is no file, as in a test
+        return read(sys.stdin)
+    data = bytearray()
+
+    def collect():  # not through sys.stdin: a thread that still waits in there makes Python end with an error
+        with suppress(OSError):
+            while part := os.read(source, 65536):
+                data.extend(part)
+                with suppress(ValueError):
+                    json.loads(data)
+                    return  # the whole event is here
+
+    reader = threading.Thread(target=collect, daemon=True)
+    reader.start()
+    reader.join(seconds)
+    return read(io.StringIO(bytes(data).decode("utf-8-sig", "replace")))
+
+
+def _noted(args, work):
+    """Run a prompt or stop hook, and note the turn when the person's journal is on.
+
+    No new hook does it, because an older Wayslate that shares this home answers an unknown one with exit 2, and a client
+    reads that as a refusal of the prompt.
+    """
+    from . import journal
+    if getattr(args, "query", None) is not None or getattr(args, "file", None) or not journal.enabled():
+        return work(args)
+    stream = getattr(sys.stdin, "buffer", None)
+    raw = stream.read().decode("utf-8-sig", "replace") if stream else sys.stdin.read()
+    sys.stdin = io.StringIO(raw)
+    if args.hook == "prompt-cards":
+        journal.note(journal.OPEN, raw)  # before the model starts, so that a cut-off turn leaves a trace
+        return work(args)
+    with redirect_stdout(io.StringIO()) as shown:
+        code = work(args)
+    print(shown.getvalue(), end="")
+    if not shown.getvalue():  # a reply that is held goes on, so its turn has not ended
+        journal.note(journal.DONE, raw)
+    return code
 
 
 def registry_path():
@@ -221,12 +278,20 @@ def registry_path():
     return home() / "config" / "hooks-installed.json"
 
 
-def _registry():
+def _registry(strict=False):
+    """The client files that `hooks install` wrote. With `strict`, a record that is there and cannot be read is an error."""
     try:
-        data = json.loads(registry_path().read_text(encoding="utf-8"))
-        return data["entries"] if isinstance(data["entries"], list) else []
-    except (OSError, ValueError, KeyError, TypeError):
+        entries = json.loads(registry_path().read_text(encoding="utf-8"))["entries"]
+        if isinstance(entries, list):
+            return entries
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if strict:
+        raise HookError(f"{registry_path()} is damaged, so the client files to protect are unknown. Run "
+                        "`wayslate hooks install` again for each client (with the same `--config` if you used one) to write it")
+    return []
 
 
 def _remember(client, path, present):
@@ -239,8 +304,30 @@ def _remember(client, path, present):
 
 
 def installed_paths():
-    """Absolute client files that hold Wayslate hooks, for guards that protect them."""
-    return [Path(e["path"]) for e in _registry() if isinstance(e, dict) and isinstance(e.get("path"), str)]
+    """Absolute client files that hold Wayslate hooks, for guards that protect them.
+
+    The record can be gone, or come from another computer with a cloned home. So each client's usual file counts too, when it
+    holds these hooks.
+    """
+    found = [Path(e["path"]) for e in _registry(strict=True) if isinstance(e, dict) and isinstance(e.get("path"), str)]
+    for name in CLIENTS:
+        with suppress(HookError, OSError):
+            data = load(client_path(name))[0]
+            if strip_owned(data) != data:
+                found.append(client_path(name))
+    return found
+
+
+def clients_with(*names):
+    """The clients that run all of these hooks, among the ones where Wayslate installed any."""
+    found = []
+    for entry in _registry():
+        try:
+            if set(names) <= status(entry["client"], Path(entry["path"]))["hooks"].keys():
+                found.append(entry["client"])
+        except (HookError, OSError, KeyError, TypeError):
+            continue
+    return found
 
 
 def client_path(name):
@@ -261,8 +348,9 @@ def _confirm(args, message):
 
 
 def _apply(args, build):
-    if agent_guard.in_agent_session() and not args.dry_run:
-        raise HookError("Changing a client's hooks is refused inside an agent session")
+    sign = agent_guard.session_sign()
+    if sign and not args.dry_run:
+        raise HookError(f"Changing a client's hooks is refused inside an agent session, and {sign} is set here")
     if (args.action == "install" and not CLIENTS[args.client].get("verified", True) and not args.dry_run
             and not args.accept_unverified):
         raise HookError(f"The {CLIENTS[args.client]['label']} row is written from its documentation and not yet "
@@ -275,7 +363,11 @@ def _apply(args, build):
     plain = text.replace("\r\n", "\n")
     updated = build(data)
     new_text = "" if not updated else render(updated, style)
+    # Resolve the folder, not the file: the file may be gone after a removal, and /var and /private/var are one place.
+    place = path.absolute().parent.resolve() / path.name
     if updated == data:
+        if updated and args.action == "install" and not args.dry_run:
+            _remember(args.client, place, True)  # the record may be gone or damaged
         print(f"{args.client}: no change in {path}")
         return 0
     print(diff(plain, new_text, str(path)) or "(no textual change)", end="")
@@ -290,8 +382,7 @@ def _apply(args, build):
     else:
         from .common import atomic_write
         atomic_write(path, new_text.encode("utf-8"), mode=0o600)
-    # Resolve the folder, not the file: the file may be gone after a removal, and /var and /private/var are one place.
-    _remember(args.client, path.absolute().parent.resolve() / path.name, bool(updated) and args.action == "install")
+    _remember(args.client, place, bool(updated) and args.action == "install")
     print(f"{args.client}: updated {path}")
     return 0
 
@@ -301,34 +392,88 @@ def _options(args):
             "state": args.state.resolve() if args.state else None, "audience": args.audience}
 
 
+def _archive(args):
+    """The portable path to write. The client's own file counts in every folder, so there it is the full path.
+
+    Without the archive, Python ends with 2, and a client takes that from a prompt hook as a refusal of the prompt.
+    """
+    if not args.portable or args.config:
+        return args.portable
+    path = os.path.abspath(os.path.expanduser(args.portable))
+    if not zipfile.is_zipfile(path):
+        raise HookError(f"There is no Wayslate archive at {path}, and without it the client would refuse every prompt")
+    return path
+
+
 def run_install(args):
-    words = launcher(args.portable, args.python)
+    words = launcher(_archive(args), args.python)
+    found = shutil.which(words[0]) if len(words) > 1 else None
+    if found and not _runs_wayslate(found):
+        raise HookError(f"`{words[0]}` on this computer is not Python 3.11 or newer, so no hook would run. Add --python "
+                        f"with the path of a newer one, such as {sys.executable}")
+    if owner(subprocess_quote([*words, "hooks", "run", "prompt-cards"])) is None:
+        raise HookError(f"`hooks status` and `hooks remove` know these hooks by the name of the archive. Rename {words[-1]} so "
+                        "that it starts with `wayslate`")
     options = _options(args)
     # Without --only, install every hook whose inputs were given (the tool guard needs --root and --state).
     identifiers = list(args.only or [name for name, d in DEFINITIONS.items() if all(options.get(n) for n in d["needs"])])
     unknown = [i for i in identifiers if i not in DEFINITIONS]
     if unknown:
         raise HookError("Unknown hook " + unknown[0])
-    return _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+    client = CLIENTS[args.client]
+    absent = [i for i in identifiers if DEFINITIONS[i]["event"] not in client["events"]]
+    if absent:
+        note = f"{client['label']} has no moment at which {absent[0]} could give the model a text"
+        if args.only:
+            raise HookError(note)
+        print(f"{note}, so it is left out")
+        identifiers = [i for i in identifiers if i not in absent]
+    code = _apply(args, lambda data: install_plan(args.client, data, identifiers, options, words))
+    from .common import home
+    if not code and home() != Path("~/.wayslate").expanduser().resolve():
+        print(f"note: WAYSLATE_HOME is set here. {client['label']} must start with the same value, or these hooks read "
+              "~/.wayslate and your rules, cards and protected repositories do not count", file=sys.stderr)
+    if not code and not args.dry_run and status(args.client, _target(args))["state"] != "connected":
+        print(f"warning: these hooks do not run yet, because `{subprocess_quote(words)}` does not start here. Make that "
+              "command work, or install again with --portable PATH", file=sys.stderr)
+    return code
 
 
 def run_remove(args):
     return _apply(args, strip_owned)
 
 
-def _launcher_state(command, workspace=None):
-    import shutil
+def _runs_wayslate(python):
+    """Whether this interpreter is new enough. An older one fails in every hook, and then a client goes on without them.
 
+    It runs the interpreter, so only `hooks install` asks, for the one that the person named.
+    """
+    try:
+        check = "import sys; raise SystemExit(sys.version_info < (3, 11))"
+        return subprocess.run([python, "-c", check], capture_output=True, timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _named_too_old(python):
+    """Whether the file behind an interpreter carries a version below 3.11 in its name, such as python3.9."""
+    version = re.search(r"python(\d+)\.(\d+)", Path(python).resolve().name)
+    return version is not None and (int(version[1]), int(version[2])) < (3, 11)
+
+
+def _launcher_state(command, workspace=None):
+    """Return (portable or installed, whether its program is there). It only looks: nothing that a client file names is run."""
     try:
         words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
     except ValueError:
         return "unknown", False
     index = next((i for i, w in enumerate(words) if w == "hooks"), 0)
     head = words[:index]
-    target = next((w for w in head if w.endswith(".pyz")), None)
+    target = next((w for w in head if w.lower().endswith(".pyz")), None)
     if target:
         archive = (workspace or Path.cwd()) / Path(target).expanduser()
-        if not archive.is_file() or not shutil.which(head[0]):
+        python = shutil.which(head[0])
+        if not archive.is_file() or not python or _named_too_old(python):
             return "portable", False
         try:
             with zipfile.ZipFile(archive) as app:
@@ -338,29 +483,55 @@ def _launcher_state(command, workspace=None):
     return "installed", bool(head) and shutil.which(head[0]) is not None
 
 
+def _ignored(client, name, event, command):
+    """Whether an earlier release put a hook at a moment, or in a format, whose text this client does not give the model."""
+    if name not in DEFINITIONS:
+        return False
+    wanted = client["events"].get(DEFINITIONS[name]["event"], (None,))[0]
+    plain = "context" in DEFINITIONS[name].get("client_args", ()) and "context_format" in client
+    return event != wanted or plain and f"--format {client['context_format']}" not in command
+
+
 def status(client_name, path, *, workspace=None):
     data, _, _ = load(path) if path.exists() else ({}, None, "")
-    found = {}
-    for event, groups in (data.get("hooks") or {}).items():
+    events = data.get("hooks") or {}
+    if not isinstance(events, dict):
+        raise HookError("The client configuration has an unexpected hooks layout")
+    found, moved = {}, False
+    for event, groups in events.items():
         for group in groups if isinstance(groups, list) else []:
             for handler in _own_handlers(group):
                 mode, reachable = _launcher_state(handler["command"], workspace)
-                found[owner(handler["command"])] = {"event": event, "mode": mode, "launcher_found": reachable}
-    ok = bool(found) and all(v["launcher_found"] for v in found.values())
-    return {"client": client_name, "file": str(path), "hooks": found,
-            "state": "connected" if ok else "installed-but-launcher-missing" if found else "not-installed"}
+                name = owner(handler["command"])
+                found[name] = {"event": event, "mode": mode, "launcher_found": reachable}
+                moved = moved or _ignored(CLIENTS[client_name], name, event, handler["command"])
+    state = ("not-installed" if not found else
+             "installed-but-launcher-missing" if not all(hook["launcher_found"] for hook in found.values()) else
+             "installed-but-outdated" if moved else "connected")
+    return {"client": client_name, "file": str(path), "hooks": found, "state": state}
 
 
 def run_status(args):
     names = [args.client] if args.client else list(CLIENTS)
-    reports = [status(n, (args.config or client_path(n)).expanduser()) for n in names]
+    reports, problems = [], []
+    for name in names:
+        path = (args.config or client_path(name)).expanduser()
+        try:
+            reports.append(status(name, path))
+        except (HookError, OSError) as error:  # one file with a mistake does not hide the other clients
+            reports.append({"client": name, "file": str(path), "hooks": {}, "state": "unreadable"})
+            problems.append(f"error: {path}: {error}")
     if args.json:
         print(json.dumps(reports, indent=2))
     else:
         for r in reports:
             modes = sorted({v["mode"] for v in r["hooks"].values()}) or ["-"]
             print(f"{r['client']}: {r['state']} ({'/'.join(modes)}) {r['file']}")
-    return 0
+            if r["state"] == "installed-but-outdated":
+                print(f"  A hook here gives the model nothing. Run wayslate hooks install --client {r['client']} again, with "
+                      "the options you used before. Preview it with --dry-run")
+    print("\n".join(problems), end="\n" if problems else "", file=sys.stderr)
+    return 2 if problems else 0
 
 
 def _guarded(function):
@@ -389,7 +560,7 @@ def register(commands):
     install = actions.add_parser("install", help="add Wayslate hooks to a client's configuration")
     client(install)
     install.add_argument("--only", action="append", choices=sorted(DEFINITIONS))
-    install.add_argument("--portable", help="path to wayslate.pyz, absolute or relative to the project")
+    install.add_argument("--portable", help="path of wayslate.pyz. With --config, a relative path stays relative to the project")
     install.add_argument("--python", help="interpreter to put before the portable path")
     install.add_argument("--root", type=Path)
     install.add_argument("--state", type=Path)

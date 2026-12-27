@@ -38,6 +38,34 @@ Every turn follows the same five-step loop:
 | First sighting of a multi-step procedure that could repeat | **Yes (one `Seen once: <name>` line)** | Chats do not share memory. The line lets a later chat recognize the second time and offer `skill-forge`. |
 | Simple factual lookup, quick explanation, or unchanged state | **No (zero write)** | Keeps storage history clean and prevents noise. |
 
+### When to read the bootstrap
+
+Nobody has to ask for it, and nobody has to repeat it.
+
+| Moment | What is read | Who makes it happen |
+|---|---|---|
+| Session start | `AI_BOOTSTRAP`, `RULES` and `CONTEXT`, before the first answer | An import of the client or a hook delivers them. Without either, one line in the client's global rules (`wayslate sync --rules`) or in the app's project instructions asks for it |
+| After compaction | The same, again | The import, or the `reload-compact` hook |
+| Before a write, a commit, a message or a closing step | Only the action-time card, or the rule card that matches | The assistant, or the `prompt-cards` hook |
+| Every other turn | Nothing | Rereading a Full bootstrap costs about 1,300 tokens a turn. It fills a small window and hides the request |
+
+An import and a hook put the text in front of the model. Nothing can guarantee that a model follows it.
+
+### Work journal (optional)
+
+A turn can end without warning: a quota, a crash, a restart. `CONTEXT` then misses that turn, because it is updated at the end. Two kinds of note make the turn recoverable, and neither is state:
+
+```text
+JOURNAL != CONTEXT
+JOURNAL != ACCEPTED_DECISION
+IN_PROGRESS without DONE = verify, never assume
+```
+
+- **With commands and hooks:** a person turns it on with `wayslate journal on`. From then on the prompt hook writes `IN_PROGRESS` on this computer before the model starts, and the stop hook writes `DONE`. The model spends no tokens on it. A text that could hold a secret is left out whole, and `--no-text` keeps only times and branches.
+- **In a chat without commands:** the person adds the `[LOG]` rule from `START_WITH_AI.md`. The line comes before a long reply, so a cut in the middle keeps it.
+- **To resume, in any AI:** read `CONTEXT` first, then the last unfinished line. Check `git status` and the real files. Redo only what is missing. An unfinished line can also belong to a session that is still working, so ask before you continue its work.
+- **To promote:** write the checked result to `CONTEXT`. A decision goes to the decisions log, and a rule to `RULES`, only after the person says yes. Never copy journal lines into them.
+
 ## 2. Single-Provider and Multi-Provider Cases
 
 The loop works identically whether the user relies on one AI or switches across many:
@@ -76,7 +104,7 @@ On Day 1, a workspace has universal safety guardrails but does not yet know your
 
 ## 5. Proactive Auto-Skills
 
-Skills are reusable procedures loaded only when relevant. An Wayslate agent manages skills proactively instead of waiting for manual CLI commands:
+Skills are reusable procedures loaded only when relevant. A Wayslate agent manages skills proactively instead of waiting for manual CLI commands:
 
 1. **Spot recurring procedures:** The first time a multi-step workflow appears (for example reconciling monthly statements, reviewing PRs, formatting briefs, or triaging incidents), the agent adds `Seen once: <name>` to `CONTEXT`. When the workflow returns, in this chat or any other, the agent runs `skill-forge` and offers to activate a matching skill from the catalog or forge a new skill. It removes the `Seen once:` line after the person decides.
 2. **Improve skills on real friction:** If an active skill misses a step or causes a user correction, the agent runs `epistemic-reconcile` and `learn` on the correction, then uses `skill-forge` to propose patching that skill right after fixing the task. When 5 or more lessons wait in `learning/inbox/`, `improve` drafts the proposals.
@@ -123,6 +151,6 @@ GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION
 ```
 
 Operational rules for teams:
-- **Cooperative branches without central seat servers:** Each human works from one primary checkout on one persistent `user/<login>` branch (enforced by `modules/team/`). Their agents share that branch within that human's task scope. Draft PRs/MRs target the integration branch and are merged only by designated human reviewers after inspecting exact head/base SHAs.
+- **Cooperative branches without central seat servers:** Each human works from one primary checkout on one persistent `user/<login>` branch (checked by the tools in `modules/team/`, which need a source checkout). Their agents share that branch within that human's task scope. Draft PRs/MRs target the integration branch and are merged only by designated human reviewers after inspecting exact head/base SHAs.
 - **Shared promotion flow:** Reusable lessons discovered inside a task land in `tasks/<id>/candidates/` (or `learning/inbox/`). A finding observed in one ticket does not become shared team policy until reconciled and approved through human review.
 - **Verify real isolation with a second identity:** A protected branch or green CI alone does not prove cross-user isolation. Before relying on shared multi-user writes, verify provider ACLs and branch permissions using a second non-owner identity, and keep runtime/production access strictly independent of context storage permissions.

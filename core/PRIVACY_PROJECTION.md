@@ -1,6 +1,6 @@
 # Provenance-preserving privacy projection
 
-Status: FRAMEWORK CANDIDATE — proving evidence exists; generic contract not yet accepted
+Status: enforced by `wayslate privacy-check` (`tools/privacy_project.py`).
 
 Privacy controls must prevent protected values from reaching unauthorized
 surfaces without destroying the evidence identity required to prove what an

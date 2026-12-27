@@ -1,18 +1,22 @@
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
-from tools.wayslate import hooks  # noqa: E402
-from tools.wayslate.__main__ import main  # noqa: E402
+from tools.wayslate import common, hook_clients, hooks  # noqa: E402
+from tools.wayslate.__main__ import ANSWER_WITHIN, main  # noqa: E402
 
 CLEAN = {"PATH": os.environ.get("PATH", "")}
 
@@ -164,7 +168,7 @@ class HookInstall(unittest.TestCase):
     def test_the_core_and_the_guard_name_no_client(self):
         names = ("claude", "codex", "gemini", "junie", "cursor", "copilot", "windsurf", "opencode", "antigravity",
                  "t3code", "vscode")
-        for module in ("hooks", "agent_guard", "write_gate", "receipts", "commit_format"):
+        for module in ("hooks", "agent_guard", "shell_reader", "write_gate", "receipts", "commit_format"):
             source = ROOT / "tools" / "wayslate" / f"{module}.py"
             if not source.exists():
                 continue
@@ -182,6 +186,8 @@ class Clients(unittest.TestCase):
         self.base = Path(self.tmp.name).resolve()
         (self.base / "state").mkdir()
         (self.base / "product").mkdir()
+        self.archive = self.base / "wayslate.pyz"
+        zipfile.ZipFile(self.archive, "w").close()
         self.env = {**CLEAN, "WAYSLATE_HOME": str(self.base / "home"), "HOME": str(self.base),
                     "USERPROFILE": str(self.base), "CODEX_HOME": str(self.base / "codex")}
 
@@ -189,7 +195,7 @@ class Clients(unittest.TestCase):
         return invoke("hooks", *argv, env=self.env)
 
     def install(self, client, *extra):
-        return self.run_cli("install", "--client", client, "--portable", "./wayslate.pyz", "--root",
+        return self.run_cli("install", "--client", client, "--portable", str(self.archive), "--root",
                             str(self.base / "product"), "--state", str(self.base / "state"), *extra)
 
     def test_each_verified_adapter_round_trips_in_its_own_file(self):
@@ -197,7 +203,7 @@ class Clients(unittest.TestCase):
         for name, row in CLIENTS.items():
             if not row["verified"]:
                 continue
-            with mock.patch.dict(os.environ, self.env):
+            with mock.patch.dict(os.environ, self.env, clear=True):
                 path = row["path"]()
             path.parent.mkdir(parents=True, exist_ok=True)
             original = json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}}, indent=2) + "\n"
@@ -209,6 +215,128 @@ class Clients(unittest.TestCase):
             self.assertEqual(path.read_text(), original, name)
         self.assertTrue((self.base / "codex").is_dir())  # CODEX_HOME was honored
 
+    def test_a_folder_that_the_person_chose_for_the_client_is_used(self):
+        # The client reads only that one. In the usual folder, the hooks looked connected and never ran.
+        self.env["CLAUDE_CONFIG_DIR"] = str(self.base / "second account")
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        self.assertTrue((self.base / "second account/settings.json").is_file())
+        self.assertFalse((self.base / ".claude").exists())
+
+    def test_the_clients_own_file_gets_the_full_path_of_an_archive_that_is_there(self):
+        # Those settings count in every folder. In the next one a relative path finds no archive, Python ends with 2, and
+        # Claude Code, Codex and Gemini CLI refused every prompt.
+        self.enterContext(contextlib.chdir(self.base))
+        relative = ["--portable", "./wayslate.pyz", "--yes"]
+        self.assertEqual(self.run_cli("install", "--client", "claude", *relative), 0)
+        groups = json.loads((self.base / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"].values()
+        written = [hook["command"] for event in groups for group in event for hook in group["hooks"]]
+        self.assertEqual([hooks.subprocess_quote([str(self.archive)]) in command for command in written], [True] * 4, written)
+        project = self.base / "project.json"  # one that a team shares keeps a path that is right in every clone
+        self.assertEqual(self.run_cli("install", "--client", "claude", "--config", str(project), *relative), 0)
+        self.assertIn(" ./wayslate.pyz hooks run", project.read_text(encoding="utf-8"))
+        self.archive.unlink()
+        self.assertEqual(self.run_cli("install", "--client", "codex", *relative), 2)
+        self.assertFalse((self.base / "codex/hooks.json").exists())
+
+    def test_an_archive_that_kept_its_version_in_the_name_is_known(self):
+        own = self.base / ".claude/settings.json"
+        for name in ("wayslate-0.25.0.pyz", "wayslate (1).pyz"):
+            archive = self.archive.rename(self.base / name)
+            install = ["install", "--client", "claude", "--portable", str(archive), "--yes"]
+            self.assertEqual([self.run_cli(*install), self.run_cli(*install)], [0, 0])
+            self.assertEqual(own.read_text(encoding="utf-8").count("hooks run prompt-cards"), 1, name)
+            with mock.patch.dict(os.environ, self.env, clear=True):
+                self.assertEqual(len(hooks.status("claude", own)["hooks"]), 4)
+            self.assertEqual(self.run_cli("remove", "--client", "claude", "--yes"), 0)
+            self.assertFalse(own.exists(), name)
+            archive.rename(self.archive)
+        # With another name, `status` and `remove` could not find what the install wrote.
+        other = self.archive.rename(self.base / "ws.pyz")
+        self.assertEqual(self.run_cli("install", "--client", "claude", "--portable", str(other), "--yes"), 2)
+        self.assertFalse(own.exists())
+
+    def test_a_client_file_with_an_odd_layout_is_reported_and_stops_nothing_else(self):
+        self.assertEqual(self.install("codex", "--yes"), 0)
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        (self.base / "home/.wayslate-state/journal").mkdir(parents=True)
+        for text in ('{"hooks": [1]}', '{"hooks": 5}', "[]", "{"):
+            (self.base / ".claude/settings.json").write_text(text, encoding="utf-8")
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+                self.assertEqual(self.run_cli("status"), 2, text)
+                self.assertEqual(invoke("journal", "status", env=self.env), 0, text)
+            self.assertIn("claude: unreadable", shown.getvalue())
+            self.assertIn("codex: ", shown.getvalue())
+
+    def test_a_client_file_whose_hooks_are_null_has_none_yet(self):
+        (self.base / ".claude").mkdir(exist_ok=True)
+        path = self.base / ".claude/settings.json"
+        path.write_text('{\n  "hooks": null\n}\n', encoding="utf-8")
+        self.assertEqual(hooks.status("claude", path)["state"], "not-installed")
+        self.assertEqual(self.install("claude", "--yes"), 0)
+        self.assertIn("UserPromptSubmit", json.loads(path.read_text(encoding="utf-8"))["hooks"])
+
+    def test_an_install_that_cannot_start_says_so_at_once(self):
+        self.env["PATH"] = str(self.base / "nothing here")
+        shown = io.StringIO()
+        with contextlib.redirect_stderr(shown):
+            self.assertEqual(self.run_cli("install", "--client", "claude", "--yes"), 0)
+        self.assertIn("warning: these hooks do not run yet, because `wayslate` does not start here", shown.getvalue())
+
+    def test_a_hook_at_a_moment_that_the_client_ignores_is_reported_and_reinstalled(self):
+        from tools.context_doctor import diagnose_home
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        options = ("--portable", str(archive), "--python", sys.executable, "--yes")
+        self.assertEqual(self.run_cli("install", "--client", "codex", *options), 0)
+        path = self.base / "codex" / "hooks.json"
+        data = json.loads(path.read_text())
+        self.assertEqual([group["matcher"] for group in data["hooks"]["SessionStart"]], ["startup|resume|clear", "compact"])
+        self.assertNotIn("PostCompact", data["hooks"])
+        # As 0.24.0 wrote it. The client runs this hook and drops what it prints.
+        moved = data["hooks"]["SessionStart"].pop()
+        del moved["matcher"]
+        data["hooks"]["PostCompact"] = [moved]
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+        def status():
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                self.assertEqual(self.run_cli("status", "--client", "codex"), 0)
+            return shown.getvalue()
+
+        self.assertIn("codex: installed-but-outdated", status())
+        self.assertIn("Run wayslate hooks install --client codex again", status())
+        found = {f["id"]: f for f in diagnose_home(self.base / "home")}
+        self.assertEqual(found["HOOKS_OUTDATED"]["severity"], "WARN")
+        self.assertIn("wayslate hooks install --client codex", found["HOOKS_OUTDATED"]["evidence"])
+        self.assertEqual(self.run_cli("install", "--client", "codex", *options), 0)
+        self.assertNotIn("PostCompact", path.read_text())
+        self.assertIn("codex: connected", status())
+
+    def test_a_client_that_reads_only_json_is_installed_so_and_an_older_install_is_reported(self):
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        options = ("--portable", str(archive), "--python", sys.executable, "--yes", "--accept-unverified")
+        path = self.base / ".gemini" / "settings.json"
+
+        def cli(*args):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+                code = self.run_cli(*args, "--client", "gemini-cli")
+            return code, shown.getvalue()
+
+        code, text = cli("install", *options, "--only", "reload-compact")
+        self.assertEqual((code, path.exists()), (2, False))
+        self.assertIn("no moment at which reload-compact could give the model a text", text)
+        code, text = cli("install", *options)
+        self.assertEqual(code, 0)
+        self.assertIn("so it is left out", text)
+        self.assertIn("gemini-cli: connected", cli("status")[1])
+        written = path.read_text(encoding="utf-8")
+        self.assertNotIn("PreCompress", written)
+        self.assertEqual(written.count("--format json"), 2)
+        path.write_text(written.replace(" --format json", ""), encoding="utf-8")  # as 0.24.0 wrote it
+        self.assertIn("gemini-cli: installed-but-outdated", cli("status")[1])
+
     def test_two_adapters_give_the_same_decision_for_the_same_call(self):
         from tools.wayslate.hook_clients import CLIENTS
         commands = {}
@@ -216,7 +344,7 @@ class Clients(unittest.TestCase):
             if not row["verified"]:
                 continue
             self.assertEqual(self.install(name, "--yes"), 0)
-            with mock.patch.dict(os.environ, self.env):
+            with mock.patch.dict(os.environ, self.env, clear=True):
                 data = json.loads(row["path"]().read_text())
             event = row["events"]["before-tool"][0]
             commands[name] = data["hooks"][event][0]["hooks"][0]["command"]
@@ -233,14 +361,193 @@ class Clients(unittest.TestCase):
                 self.assertEqual(run.returncode, expected, (name, target, run.stderr))
 
     def test_an_unverified_row_needs_an_explicit_flag(self):
-        self.assertEqual(self.run_cli("install", "--client", "gemini-cli", "--portable", "./wayslate.pyz", "--root",
-                                      str(self.base / "product"), "--state", str(self.base / "state"), "--dry-run"), 0)
+        self.enterContext(mock.patch.dict(hook_clients.CLIENTS["gemini-cli"], verified=False))
+        self.assertEqual(self.install("gemini-cli", "--dry-run"), 0)
         path = self.base / ".gemini" / "settings.json"
         self.assertEqual(self.install("gemini-cli", "--yes"), 2)
         self.assertFalse(path.exists())
         self.assertEqual(self.install("gemini-cli", "--yes", "--accept-unverified"), 0)
         data = json.loads(path.read_text())
         self.assertEqual(data["hooks"]["BeforeTool"][0]["hooks"][0]["timeout"], 10000)  # milliseconds
+
+
+class Startup(unittest.TestCase):
+    """A client lets a call through unless the guard exits with 2, and it waits for each hook."""
+
+    GUARD = ["hooks", "run", "tool-guard"]
+
+    def setUp(self):
+        self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        for name in ("product", "state", "gone"):
+            (self.base / name).mkdir()
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base),
+                    "WAYSLATE_HOME": str(self.base / "home"), "PYTHONPATH": str(ROOT / "tools"),
+                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+        self.folders = ["--root", str(self.base / "product"), "--state", str(self.base / "state")]
+
+    def python(self, code, *argv, **options):
+        return subprocess.run([sys.executable, "-c", code, *argv], input=options.pop("input", "{}"), env=self.env,
+                              capture_output=True, text=True, **options)
+
+    @unittest.skipUnless(os.name == "posix", "only POSIX lets a program delete the folder it runs in")
+    def test_the_guard_refuses_from_a_folder_that_was_deleted(self):
+        event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(self.base / "state/receipt.json")}})
+        code = "import os, sys; os.rmdir(os.getcwd()); from wayslate.__main__ import main; sys.exit(main())"
+        for command in (self.GUARD, ["gate", "guard"]):
+            (self.base / "gone").mkdir(exist_ok=True)
+            run = self.python(code, *command, *self.folders, input=event, cwd=self.base / "gone")
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("The call did not run", run.stderr)
+
+    def test_a_guard_that_breaks_refuses_and_another_hook_does_not(self):
+        crash = ("import sys; from unittest import mock; from wayslate import __main__, agent_guard\n"
+                 "with mock.patch.object({}, side_effect={}):\n    sys.exit(__main__.main())")
+        # An upgrade that is not finished leaves out a module.
+        for target, error in (("agent_guard, '_reason'", "KeyError('x')"), ("__main__, 'import_module'", "OSError('x')"),
+                              ("__main__, 'import_module'", "ImportError('x')")):
+            run = self.python(crash.format(target, error), *self.GUARD, *self.folders)
+            self.assertEqual(run.returncode, 2, (target, run.stderr))
+        run = self.python(crash.format("__main__, 'import_module'", "OSError('x')"), "hooks", "run", "prompt-cards")
+        self.assertEqual(run.returncode, 1)  # advice: a client goes on without it
+
+    def test_a_script_that_makes_many_folders_is_checked_in_time(self):
+        # Every `cd` into a folder that is not there yet doubled the work. After a dozen, the client stopped waiting.
+        steps = " && ".join(f"mkdir -p pkg{n} && cd pkg{n} && npm init -y && cd .." for n in range(20))
+        for end, code in (("ls", 0), ("cd ../state && echo x > receipt.json", 2)):
+            event = {"tool_name": "Bash", "tool_input": {"command": f"{steps} && {end}"}, "cwd": str(self.base / "product")}
+            run = self.python("import sys; from wayslate.__main__ import main; sys.exit(main())", *self.GUARD, *self.folders,
+                              input=json.dumps(event))
+            self.assertEqual((run.returncode, run.stderr[:14]), (code, "Protected path" if code else ""))
+
+    def test_a_guard_that_takes_too_long_refuses_while_the_client_still_waits(self):
+        code = ("import sys, time; from unittest import mock; from wayslate import __main__, agent_guard\n"
+                "__main__.ANSWER_WITHIN = 0.1\n"
+                "with mock.patch.object(agent_guard, '_reason', lambda args: time.sleep(20)):\n    sys.exit(__main__.main())")
+        run = self.python(code, *self.GUARD, *self.folders, timeout=15)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("no answer after 0.1 seconds, so it refuses", run.stderr)
+        self.assertIn("The call did not run. Say so in your reply.", run.stderr)
+        # What is left of the client's time is for Python to start.
+        self.assertLessEqual(ANSWER_WITHIN + 3, hooks.DEFINITIONS["tool-guard"]["timeout"])
+        # The reason can find nobody: a full disk, or a pipe that is closed or that nobody empties.
+        command = [sys.executable, "-c", code, *self.GUARD, *self.folders]
+        for stream in ("full", "closed", "stuck") if os.path.exists("/dev/full") else ("closed",):
+            reader, writer = os.pipe()
+            self.addCleanup(os.close, reader) if stream != "closed" else os.close(reader)
+            if stream == "stuck":
+                os.set_blocking(writer, False)
+                with contextlib.suppress(BlockingIOError):
+                    while os.write(writer, b"x" * 4096):
+                        pass
+                os.set_blocking(writer, True)
+            with open("/dev/full", "w") if stream == "full" else open(writer, "w", closefd=True) as errors:
+                done = subprocess.run(command, input="{}", env=self.env, stdout=subprocess.DEVNULL, stderr=errors, text=True, timeout=15)
+            self.assertEqual(done.returncode, 2, stream)
+
+    def test_the_time_that_the_archive_waits_for_its_files_counts_too(self):
+        # Another process can hold the lock of the extracted files, and the guard then waited past the client's patience.
+        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        self.env |= {"PYTHONPATH": str(archive), "XDG_CACHE_HOME": str(self.base / "cache")}
+        code = "import sys; from wayslate import __main__; __main__.ANSWER_WITHIN = {}; sys.exit(__main__.main())"
+        self.assertEqual(self.python(code.format(9), "--version").returncode, 0)
+        run = self.python(code.format(9), *self.GUARD, *self.folders)  # extracts them
+        self.assertIn("Unrecognized tool call", run.stderr)
+        with common.locked(next((self.base / "cache/wayslate-zipapp").glob("kit-*.lock"))):
+            run = self.python(code.format(0.5), *self.GUARD, *self.folders, timeout=15)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("no answer after 0.5 seconds", run.stderr)
+
+    def test_the_rules_come_although_a_client_leaves_its_end_open(self):
+        (self.base / "product/AI_BOOTSTRAP.md").write_text("x\n", encoding="utf-8")
+        code = ("import sys; from wayslate import __main__, hooks; hooks._event_soon.__defaults__ = ({},)\n"
+                "sys.argv = ['wayslate', 'hooks', 'run', 'reload-start', '--limit', '9000']; sys.exit(__main__.main())")
+        event = json.dumps({"cwd": str(self.base / "product")}).encode()
+        for sent, seconds, folder in ((b"", 0.5, "product"), (event, 30, "state"), (event[:9], 0.5, "product")):
+            with subprocess.Popen([sys.executable, "-c", code.format(seconds)], cwd=self.base / folder, env=self.env, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+                run.stdin.write(sent)
+                run.stdin.flush()  # and it stays open
+                self.assertEqual(run.wait(timeout=20), 0, (sent, run.stderr.read() if run.poll() else ""))
+                self.assertIn("FIRST read `AI_BOOTSTRAP.md`", run.stdout.read().decode("utf-8"), sent)
+                self.assertEqual(run.stderr.read(), b"")
+
+    def test_a_guard_with_a_missing_file_refuses_wherever_it_starts(self):
+        shutil.copytree(ROOT / "tools", self.base / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+        archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
+        checkout = [str(self.base / "tools/bin/wayslate")]
+        for name in ("common.py", "_version.py", "agent_guard.py", "shell_reader.py", "__main__.py"):
+            with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
+                for item in whole.infolist():
+                    if item.filename != f"wayslate/{name}":
+                        damaged.writestr(item, whole.read(item))
+            (self.base / "tools/wayslate" / name).rename(self.base / name)
+            # Without __main__.py, `python -m` cannot even start, and Python itself decides the code.
+            for start in (checkout, [str(cut)], *([["-m", "tools.wayslate"]] if name != "__main__.py" else [])):
+                run = subprocess.run([sys.executable, *start, *self.GUARD, *self.folders], input="{}", env=self.env, cwd=self.base,
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 2, (name, start, run.stderr))
+                self.assertIn("the guard could not start", run.stderr)
+            (self.base / name).rename(self.base / "tools/wayslate" / name)
+
+    @unittest.skipUnless(os.path.exists("/dev/full"), "needs a stream that cannot be written")
+    def test_a_guard_that_nobody_listens_to_still_refuses(self):
+        with open("/dev/full", "w") as full:  # Python ends with 120 when it cannot write its last words
+            run = subprocess.run([sys.executable, str(ROOT / "tools/bin/wayslate"), *self.GUARD, *self.folders], input="{}",
+                                 env=self.env, stdout=subprocess.DEVNULL, stderr=full, text=True)
+        self.assertEqual(run.returncode, 2)
+
+    def test_a_python_that_is_too_old_says_so_and_does_not_open_the_guard(self):
+        old = f"import sys; sys.version_info = (3, 9, 6); exec({build_zipapp.ENTRY!r})"
+        for argv, code in ((self.GUARD, 2), (["gate", "guard"], 2), (["hooks", "run", "prompt-cards"], 1), (["ask", "x"], 1)):
+            run = self.python(old, *argv)
+            self.assertEqual(run.returncode, code, argv)
+            self.assertIn("needs Python 3.11 or newer, and this one is 3.9", run.stderr)
+
+    @unittest.skipUnless(os.name == "posix", "the stand-in is a shell script")
+    def test_hooks_are_not_installed_for_a_python_that_cannot_run_them(self):
+        (self.base / "bin").mkdir()
+        old, archive = self.base / "bin/python3", self.base / "wayslate.pyz"
+        old.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        old.chmod(0o755)
+        build_zipapp.build_zipapp(archive)
+        config = self.base / "settings.json"
+        client, self.env["PATH"] = ["--client", "claude", "--config", str(config)], str(self.base / "bin")
+        main = "import sys; from wayslate.__main__ import main; sys.exit(main())"
+        run = self.python(main, "hooks", "install", *client, "--portable", str(archive), "--yes")
+        self.assertEqual((run.returncode, config.exists()), (2, False))
+        self.assertIn("is not Python 3.11 or newer, so no hook would run. Add --python", run.stderr)
+        run = self.python(main, "hooks", "install", *client, "--portable", str(archive), "--python", sys.executable, "--yes")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("claude: connected", self.python(main, "hooks", "status", *client).stdout)
+        # Status knows an old one by its name, and runs nothing that the file names.
+        written = config.read_text(encoding="utf-8")
+        ran = self.base / "ran"
+        old.write_text(f"#!/bin/sh\ntouch '{ran}'\n", encoding="utf-8")
+        for name, state in (("python3", "connected"), ("python3.9", "installed-but-launcher-missing"),
+                            ("python3.11", "connected")):
+            named = self.base / "bin" / name
+            if name != "python3":
+                shutil.copy(old, named)
+            (self.base / "link").unlink(missing_ok=True)
+            (self.base / "link").symlink_to(named)
+            config.write_text(written.replace(sys.executable, str(self.base / "link")), encoding="utf-8")
+            self.assertIn(f"claude: {state}", self.python(main, "hooks", "status", *client).stdout, name)
+        self.python(main, "doctor", str(self.base), "--home")
+        (self.base / "home/.wayslate-state/journal").mkdir(parents=True)
+        self.python(main, "journal", "status")
+        self.assertFalse(ran.exists())
+
+    def test_a_hook_loads_only_its_own_command(self):
+        code = ("import sys; from wayslate.__main__ import main; code = main()\n"
+                "print([m for m in ('mcp_server', 'start', 'ask') if 'wayslate.' + m in sys.modules]); sys.exit(code)")
+        run = self.python(code, "hooks", "run", "prompt-cards")
+        self.assertEqual((run.returncode, run.stdout), (0, "[]\n"), run.stderr)
+        for command in ("hooks", "gate", "mcp"):
+            helps = [subprocess.run([sys.executable, "-c", f"from wayslate.__main__ import build_parser; {parser}", command, "-h"],
+                                    env=self.env, capture_output=True, text=True).stdout
+                     for parser in (f"build_parser(command={command!r}).parse_args()", "build_parser().parse_args()")]
+            self.assertIn(f"usage: ", helps[0])
+            self.assertEqual(helps[0].split("usage:")[1].split(command, 1)[1], helps[1].split("usage:")[1].split(command, 1)[1])
 
 
 class Portable(unittest.TestCase):

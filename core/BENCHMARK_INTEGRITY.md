@@ -1,6 +1,6 @@
 # Benchmark and evaluation integrity
 
-Status: FRAMEWORK CANDIDATE — proving evidence exists; generic contract not yet accepted
+Status: library only. `tools/eval_integrity.py` runs as a script, and no `wayslate` command calls it.
 
 Framework proving needs evaluation artifacts that are strong enough to guide
 engineering without being confused with domain truth, production proof or human

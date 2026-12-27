@@ -247,3 +247,5 @@ Program behavior found on the way. Each one needs its own issue and the owner's 
 2. `check` reports `PASS (1 checks)` in a code repository that has no Wayslate context.
 3. `start --yes` in a lone code clone creates an empty context without warning that another one may exist.
 4. Nobody has recorded a run inside a real cloud agent or a chat sandbox. `tools/build_zipapp.py:6` names ChatGPT Code Interpreter as an example.
+
+**Update for `0.25.0`:** items 1 to 3 are done. `ask` and `index` stop with the next step and create no empty home, `check` answers `NO_CONTEXT`, and `start` warns before it creates an empty context. Item 4 is still open: the header of `tools/build_zipapp.py` now names no product and says that nobody tried one, and the section about hooks in the cloud (C6) still waits for a real session.

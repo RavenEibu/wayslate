@@ -74,7 +74,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -141,7 +141,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -203,7 +203,7 @@ wayslate goal set "All unit tests pass" <span class="nw">--check</span> "python3
 wayslate goal check
 wayslate goal status</code></pre>
       </div>
-      <p>Configure your provider to invoke <code>wayslate goal stop-hook <span class="nw">--format</span> claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. Leave <code><span class="nw">--format</span></code> out to let Wayslate infer it from the event. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
+      <p>Configure your provider to invoke <code>wayslate goal stop-hook <span class="nw">--format</span> claude</code> with its JSON event on stdin. Other formats are <code>antigravity</code>, <code>codex</code> and <code>gemini-cli</code>. For Gemini CLI, always name <code><span class="nw">--format</span> gemini-cli</code>, because Wayslate cannot tell its event from the one of Claude. For the others, you can leave <code><span class="nw">--format</span></code> out. Canceled sessions, malformed events and exhausted attempts can allow a stop. Confirm the recorded result with <code>goal status</code> before you run <code>wayslate goal clear</code>.</p>
       <p>Exit codes: <code>0</code> when the goal holds, <code>1</code> when the check fails, <code>2</code> when no goal is set. On failure, <code>stop-hook</code> emits <code>{"decision":"continue"}</code> for Antigravity, <code>{"decision":"block"}</code> for Claude and Codex, or <code>{"decision":"deny"}</code> for Gemini CLI.</p>
 
       <h2 id="sec-4-behavioral-replay-harness-wayslate-replay">4. Behavioral replay harness (<code>wayslate replay</code>) <a class="anchor" href="#sec-4-behavioral-replay-harness-wayslate-replay" aria-hidden="true" tabindex="-1">#</a></h2>

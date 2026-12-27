@@ -2,7 +2,7 @@
 
 Universal baseline rules for any person using Wayslate, across any domain (software, operations, creative work, research, finance, architecture) and any AI provider or local model.
 
-These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). User-specific rules grow in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`): in default solo mode, the agent proposes updates in plain conversation and saves them once you confirm; in advanced or team mode, lessons flow through `wayslate learn` -> `wayslate review` / proposals -> `wayslate apply`. Project-specific rules live inside each project's `AI_BOOTSTRAP.md`; when a project rule is stricter, the stricter rule wins.
+These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). User-specific rules grow in `$WAYSLATE_HOME/rules/user.md` (or workspace `RULES`): in default solo mode, the agent proposes updates in plain conversation and saves them once you confirm; in advanced or team mode, lessons flow through `wayslate learn` -> `wayslate review` / proposals -> `wayslate apply`. Project-specific rules live in each project's `RULES.md` and `AI_BOOTSTRAP.md`; when a project rule is stricter, the stricter rule wins.
 
 ## 1. Language & Plain Explanation by Default
 
@@ -14,6 +14,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 2. Route before loading
 
 - Start from the project or storage root's `AI_BOOTSTRAP.md` and `CONTEXT.toml` (or `wayslate route`), whether backed by Git, a local folder, Google Drive, or another declared storage connector.
+- Read `AI_BOOTSTRAP.md` before your first answer, without being asked, and again after compaction or when you no longer see it. Do not reread it on every turn.
 - Load only the smallest sufficient context for the active request.
 - Never scan entire repositories or preload unrelated tasks, history, or logs "just in case".
 - When one access route or command fails, search the workspace documentation and capability map for documented alternatives and try each once before telling the user a check is impossible or asking for manual screenshots or new access.
@@ -35,6 +36,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 
 - On every **material turn** (a new decision, preference, status change, blocker, created/edited artifact, or updated next step), proactively update `CONTEXT` (compact delta only) before closing the turn so the next chat (tomorrow, on another device, or in a different AI provider) resumes cleanly.
 - On trivial read-only Q&A with no state change, write nothing (`NO-OP`).
+- A work journal (`wayslate journal`, or a `[LOG]` line in a chat) is an optional note of unfinished turns: `JOURNAL != CONTEXT`, `JOURNAL != ACCEPTED_DECISION`. Check the real files before you resume from it.
 
 ## 6. Proactive self-learning and auto-skills (Easy default, Advanced promotion)
 
@@ -50,7 +52,7 @@ These core rules are the starting contract (`$WAYSLATE_HOME/rules/core.md`). Use
 ## 7. Privacy and secret hygiene
 
 - Never write secrets, tokens, credentials, personal identifiers, or private state into shared or public repositories, lessons, or receipts.
-- Run secret and privacy checks (`wayslate privacy-check`, `wayslate check`) before persisting or sharing artifacts.
+- Before a commit, run `wayslate rules scan-output --staged`. Before you share a text, run `wayslate rules review-draft --file FILE`.
 - Keep private state separated from shared context; never use a shared folder as a privacy boundary.
 - When you withhold a value, name its kind and where it is kept. Never repeat the value later in the reply, not even to explain what you withheld.
 

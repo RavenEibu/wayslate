@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import index, learn
-from .common import (atomic_write, companion_context_root, companion_for, home, positive_int,
+from .common import (atomic_write, companion_context_root, companion_for, home, positive_int, require_home,
                      require_working_companion, workspace_profile)
 from .standing_rules import nearest_workspace
 from modules.knowledge.query import citation, citation_problem, current, pack, projection, short_citation
@@ -34,6 +34,8 @@ def register(commands):
     mode.add_argument("--check", type=Path, metavar="FILE",
                       help="check the citations in an answer file, or in standard input with -, against the last saved pack")
     mode.add_argument("--feedback", choices=["miss"])
+    parser.add_argument("--pack", type=Path, metavar="PACK",
+                        help="with --check, use this pack and not the last one. Save it with: wayslate ask QUESTION --json > pack.json")
     parser.add_argument("--record-gap", action="store_true", help="with --check, record a retrieval-gap lesson when citations fail")
     parser.add_argument("--budget", type=positive_int,
                         help=f"evidence budget in bytes (default: {DEFAULT_BUDGET}, or {LITE_BUDGET} in a Lite workspace)")
@@ -41,7 +43,7 @@ def register(commands):
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--shared", action="store_true", help="use only shared evidence")
     parser.add_argument("--read-only", action="store_true",
-                        help="never write the index or the pack receipt, so a later --check command cannot use this pack; "
+                        help="never write the index or the pack receipt, so a later --check command needs --pack; "
                              "fail if the index is missing or needs a rebuild")
     parser.add_argument("--no-auto-update", action="store_true",
                         help="do not refresh the index first; changed files are reported as STALE")
@@ -60,8 +62,27 @@ def lesson(question):
         return learn.capture(fields, "Candidate retrieval gap for review\n\n" + question + "\n")
 
 
+def load_pack(path):
+    """The question and the citations of a pack that somebody saved, from `ask --json` or a copy of a receipt.
+
+    It only says which passages an answer was given. The index decides whether each one exists, is current and may be seen.
+    """
+    try:
+        data = json.loads(path.read_bytes())  # as bytes, because `>` writes UTF-16 in Windows PowerShell 5
+        citations = data["citations"] if "citations" in data else [
+            chunk["citation"] for chunk in data["chunks"] if chunk["status"] == "CURRENT"]
+        if isinstance(data["question"], str) and isinstance(citations, list) and all(isinstance(c, str) for c in citations):
+            return {"question": data["question"], "citations": citations}
+    except (ValueError, KeyError, TypeError):
+        pass
+    raise ValueError(f"{path.name} is not an evidence pack. Save one with: wayslate ask \"QUESTION\" --json > pack.json")
+
+
 def run(args):
     question = args.question
+    pack_file = getattr(args, "pack", None)
+    if pack_file and not args.check:
+        raise ValueError("--pack goes with --check")
     read_only = getattr(args, "read_only", False)
     if read_only and (args.feedback or getattr(args, "record_gap", False)):
         raise ValueError("--read-only cannot record a retrieval gap")
@@ -69,6 +90,7 @@ def run(args):
         if not question or not question.strip():
             raise ValueError("provide the question that missed")
         return lesson(question)
+    require_home()
     who = index.login()
     audience = None if args.shared else who
     cwd = Path.cwd()
@@ -107,7 +129,7 @@ def run(args):
         if args.check:
             if question:
                 raise ValueError("use --check with an answer file only")
-            saved = _read_only_packs.get(receipt) if read_only else None
+            saved = load_pack(pack_file) if pack_file else _read_only_packs.get(receipt) if read_only else None
             if saved is None:
                 try:
                     raw = receipt.read_text(encoding="utf8")
@@ -115,7 +137,8 @@ def run(args):
                     # Without the path: an MCP client sees this message.
                     raise ValueError("no saved evidence pack for this audience. Ask the question first, with "
                                      "`wayslate ask` or wayslate_ask, and keep the same --shared choice. "
-                                     "`wayslate ask --read-only` saves none") from None
+                                     "`wayslate ask --read-only` saves none. For a pack that you saved yourself, "
+                                     "add --pack PACK") from None
                 saved = json.loads(raw)
             rows, _ = projection(db, configured, audience)
             by_name = {r.name: r for r in configured}

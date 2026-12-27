@@ -18,14 +18,14 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 
 | Client | Hooks | How to connect it |
 | --- | --- | --- |
-| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`. |
+| **Claude Code** | Verified | `--client claude`. Writes `~/.claude/settings.json`, or the one in `CLAUDE_CONFIG_DIR` if you set that variable. |
 | **Codex** | Verified. [Approve them in Codex](client-hooks.md#codex-approve-the-hooks) too | `--client codex`. Writes `hooks.json` in `$CODEX_HOME` or `~/.codex`. |
-| **Gemini CLI** | **Unverified.** Written from its documentation | `--client gemini-cli`. Writes `~/.gemini/settings.json`, only with `--accept-unverified`. |
+| **Gemini CLI** | Verified with 0.74.1 on Linux. Four hooks, without `reload-compact` | `--client gemini-cli`. Writes `~/.gemini/settings.json`. Its model reads the text of a hook as information, so also run `wayslate sync --rules`. |
 | **pi** | Verified on Linux with pi 1.7.0 and 1.11.0. An extension you copy yourself | No `--client pi`. See [pi](client-hooks.md#pi). |
 | Antigravity, Copilot, OpenCode, Windsurf | None | `wayslate sync --rules`, [MCP](mcp-integration.md) or both. |
 | Cursor, Zed and other MCP clients | None | [MCP](mcp-integration.md). |
 
-**Verified** means that the format was checked against the real client: a real settings file for Claude Code, Codex's own list of loaded hooks, and a run inside pi. Use `--config FILE` if your client keeps its settings somewhere else.
+**Verified** means that the hooks ran inside the real program on Linux, with a scripted model in place of a real one, that the rules, the cards and the review reached it, and that the tool guard stopped a protected write: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1 without a screen, and pi 1.7.0 and 1.11.0. Clients change often. After an update, ask for the first rule of your workspace in a new session. Use `--config FILE` if your client keeps its settings somewhere else.
 
 ## The five hooks
 
@@ -33,15 +33,17 @@ Hooks are optional. Without them, your files, [copied rules](learning.md) and [M
 | --- | --- | --- |
 | `tool-guard` | Before a tool runs, refuses edits to the approval folder, Git's own files, client settings and your [protected repositories](gates.md#protected-repositories). | `--root` and `--state` |
 | `prompt-cards` | When you send a request, shows the short rules whose topics appear in it. | A `rules/cards.toml` file |
-| `reload-start` | When a session starts, resumes or is cleared, hands the core rules, the project's rules and yours to the model. | Nothing else |
-| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. | Nothing else |
+| `reload-start` | When a session starts, resumes or is cleared, tells the model to read `AI_BOOTSTRAP.md` first, and hands it the core rules, the project's rules, yours and a short `CONTEXT.md`. You do not have to ask. | Nothing else |
+| `reload-compact` | Does the same after a long chat is compacted, which is when rules tend to get lost. Gemini CLI has no moment for it, and sends its `GEMINI.md` with every request instead. | Nothing else |
 | `draft-review` | Holds a reply that contains one of your forbidden terms, a card number or a literal secret, at most once per turn, and never prints it. | Nothing for cards and secrets. `deny_terms` in your [controls](configuration.md#4-model-controls-and-commit_format) for your own terms |
 
-A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. Hooks run with Python alone and use no network and no model.
+A hook without its data does nothing: no cards file means no cards. The core rules are never cut, and your own rules fill the space left by the client's limit, newest first. In a code repository with a [companion folder](configuration.md#1-contexttoml-project-routing), the hooks use the rules, cards and controls of that folder. When the rules changed since your last session, `reload-start` also names the files and asks the model to tell you. Hooks run with Python alone and use no network and no model.
 
 ## Install
 
 Run this in your own terminal. Inside an agent session, `install` and `remove` are refused and only `--dry-run` works, so that an agent does not connect or disconnect its own hooks.
+
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install reminds you.
 
 ```text
 # Shows the exact change and writes nothing
@@ -53,7 +55,7 @@ wayslate hooks install --client claude
 wayslate hooks status --client claude
 ```
 
-- **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable /path/to/wayslate.pyz` names another copy. Use an absolute path, because these settings apply to all your projects.
+- **Nothing installed?** Use the single file: `python3 wayslate.pyz hooks install --client claude --dry-run`. The hooks then start that same file. `--portable PATH` names another copy. The install writes its full path, because these settings apply to all your projects. Leave the file there: when it is gone, your client refuses every prompt until you put it back or remove the hooks.
 - **Only some hooks?** Repeat `--only`, for example `--only prompt-cards --only reload-compact`. Each install replaces the Wayslate hooks already in the file, so name every one you want.
 - **Your other hooks stay.** A settings file with an unusual layout is left alone unless you add `--reformat`.
 
@@ -90,10 +92,29 @@ Having `wayslate.pyz` or the Wayslate files in a folder does not connect a clien
 | State | Meaning | What to do |
 | --- | --- | --- |
 | `not-installed` | The client's settings have no Wayslate hooks. | Run the install. |
-| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there. | Restore it, or install again with the right path. |
+| `installed-but-launcher-missing` | The settings name a `wayslate` command or file that is not there, or a Python with an old version in its name, such as `python3.9`. Without the command, Claude Code and Codex work on with no guard. Without the file, every prompt is refused. | Restore it, or install again with the right path. `--python` names another Python. |
+| `installed-but-outdated` | A hook runs, and its text reaches nobody. An install from `0.24.0` or earlier has this in Codex, where the rules do not come back after compaction, and in Gemini CLI, where no rule or card reaches the model. | Install again with the same options, and approve the hook in Codex. |
+| `unreadable` | The settings file is not valid JSON, or its hooks have an unexpected layout. | Fix the file. The message names it. |
 | `connected` | The settings and the command are in place. | In Codex, approve the hooks. |
 
 `wayslate doctor . --home` reports the same for every client you connected with `hooks install`. Without `--home` it does not open your personal client files.
+
+## Pick up work that was cut off
+
+A crash, a restart or a quota can end a turn before the assistant updates `CONTEXT`. The work journal is an optional note of each turn, kept on your computer. It is off until you turn it on. The first command says what it keeps, and asks.
+
+```text
+wayslate journal on
+wayslate journal
+wayslate journal off
+```
+
+- **Who writes it:** `prompt-cards` notes that a turn started, and `draft-review` that it ended, so install both. The model spends no tokens on it. The pi extension writes the same notes.
+- **What it keeps:** the time, the branch, the folder, and at most 240 characters of your request and of the reply. A text that could hold a secret, a card number or one of your forbidden terms is left out whole. `wayslate journal on --no-text` keeps no text.
+- **Who can read it:** only your account on this computer. That includes every AI that runs as you, also a cloud one. A session's notes go 14 days after its last turn, and `journal off` deletes them all.
+- **After a cut:** the next session in that folder is told. It checks the files first and asks you, because another session may still be working on the same thing.
+
+The journal is a hint. It never replaces `CONTEXT`, and it does not prove that anything was saved. In a chat without commands, use the [`[LOG]` line](https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line) instead.
 
 ## Disconnect
 
@@ -110,14 +131,14 @@ This removes only what Wayslate added.
 
 **What we checked, and what we did not**
 
-We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after `/compact`, a rule card appeared with its topic, and the guard refused a protected file, also when Wayslate could not answer. We have not tried it on Windows. pi changes often, so repeat the five checks of its guide after you update it.
+We ran this extension inside pi 1.7.0 and 1.11.0 on Linux, with a scripted model in place of a real one. The rules arrived at the start and again after `/compact`, a rule card appeared with its topic, the guard refused a protected file, also when Wayslate could not answer, and a reply with a forbidden word was written again, once. We have not tried it on Windows. pi changes often, so repeat the six checks of its guide after you update it.
 
-pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards and both reloads, and the guard once you set its two folders. It does not run `draft-review`.
+pi loads extensions instead of a settings file with commands, so there is no `--client pi`. You copy `wayslate.js` to `~/.pi/agent/extensions/` yourself, and delete it to disconnect. It runs the cards, both reloads and the draft review, and the guard once you set its two folders. pi shows a reply while it is written, so the first version of a reviewed one stays on your screen. After an update of Wayslate, copy the file again.
 
-**`wayslate hooks status` and `wayslate doctor` cannot see it**, so neither can tell you whether it works. The [pi guide](https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md) has the setup and five checks to do by hand.
+**`wayslate hooks status` and `wayslate doctor` cannot see it**, so neither can tell you whether it works. The [pi guide](https://github.com/RavenEibu/wayslate/blob/main/clients/pi/README.md) has the setup and six checks to do by hand.
 
 ## Without hooks
 
-- **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
+- **Any client with a global rules file:** preview `wayslate sync --rules --dry-run`, then run it without `--dry-run`. It copies the core rules, your rules and the cards marked `always = true`, with one line that sends the model to `AI_BOOTSTRAP.md` in every folder that has one. See [which files it writes](learning.md#copy-your-rules-into-each-ai-client).
 - **Any MCP client:** the `wayslate_rule_cards` tool returns the cards for a request. The model has to call it.
 - **By hand:** `wayslate rules reload --event compact --limit 4000` prints the rules to paste after a compaction, and `wayslate rules review-draft --file draft.md` checks a text for your forbidden terms, card numbers and secrets.

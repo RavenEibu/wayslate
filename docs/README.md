@@ -39,6 +39,10 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
 | Get help in plain words from the terminal | [`wayslate help`](cli.md#get-help-in-plain-words-wayslate-help) |
 | Remind my AI client of the rules, or guard its tools | [Connect your AI client](../site/docs/client-hooks.md) |
+| Have every session read my rules without asking | [Reloading rules](cli.md#reloading-rules-after-compaction) |
+| Pick up work that a crash or a quota cut off | [Work journal](cli.md#work-journal), or the [`[LOG]` line](../START_WITH_AI.md#log-line) in a chat |
+| Approve rule changes before they merge | [Rule changes in a pull request](cli.md#rule-changes-in-a-pull-request) |
+| Know what stops my AI, and what stops a teammate | [What stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) |
 | Turn an automatic skill off | [Choose what runs on its own](cli.md#choose-what-runs-on-its-own) |
 | Know whether my local model is enough | [Local and small models](../site/docs/local-models.md) |
 | Ask a cloud AI about a private document | [Private documents and a cloud AI](../site/docs/private-documents.md) |
@@ -51,6 +55,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 | Topic | Document |
 |---|---|
+| How the parts fit: entry points, state, trust boundaries and what ships | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
 | Universal standing baseline rules (`rules/core.md`) | [`core/CORE_RULES.md`](../core/CORE_RULES.md) |
 | Per-turn continuity loop, auto-learning, auto-skills, and multi-user surfaces | [`core/PROACTIVE_LOOP.md`](../core/PROACTIVE_LOOP.md) |
 | Pluggable storage backends (`wayslate-storage-connector/v1`) and MCP bindings | [`core/STORAGE_CONNECTORS.md`](../core/STORAGE_CONNECTORS.md) |
@@ -71,9 +76,12 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 ## 4. Reference & Traceability
 
-- **[CLI Reference (`docs/cli.md`)](cli.md):** All 37 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
+- **[CLI Reference (`docs/cli.md`)](cli.md):** All 39 commands including `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, and `0.24.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, and `0.25.0` additions and the `0.23.1` fixes to code and tests.
+- **[Releases (`docs/releasing.md`)](releasing.md):** How a version number is chosen, and the checklist to publish one (in Spanish).
+- **[Learnings (`docs/learnings.md`)](learnings.md):** Generic engineering and orchestration lessons, each with its reason.
+- **[History (`docs/history/README.md`)](history/README.md):** Generations before the kit, applied plans, and the [open points after 0.25.0](history/open-points-0.25.0.md).
 - **[Brand Identity (`docs/brand/IDENTITY.md`)](brand/IDENTITY.md):** Monochrome marks, Latin motto, and visual guidelines.
 - **[Static Docs Wiki (`site/`)](../site/docs.html):** Complete, searchable user manual served via `.github/workflows/pages.yml`.
 

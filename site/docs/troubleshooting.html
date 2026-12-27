@@ -68,8 +68,11 @@
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
+          <li><a href="#sec-a-session-was-cut-off-in-the-middle" data-toc="sec-a-session-was-cut-off-in-the-middle">A session was cut off in the middle</a></li>
+          <li><a href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" data-toc="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything</a></li>
           <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
           <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
           <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
@@ -85,7 +88,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -152,7 +155,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -184,6 +187,7 @@
 wayslate doctor . <span class="nw">--home</span>
 wayslate route <span class="nw">--root</span> . <span class="nw">--check</span></code></pre>
       </div>
+      <p><code>WAYSLATE_CHECK=NO_CONTEXT</code> means that no context belongs to this folder. If it lives in another repository, clone that one next to the code, as <code>&lt;project&gt;-context</code>, and run <code>wayslate start .</code> in the code folder. The message <code>there is no Wayslate home on this machine yet</code> has the same cure. A new computer or cloud machine starts without both. See <a href="choose-your-setup.html#sec-a-cloud-agent-with-your-repository">the order that works there</a>.</p>
       <p>If routing returns exit 3 for your question, use the exact project ID from <a href="configuration.html">CONTEXT.toml</a> with <code><span class="nw">--project</span></code>. Check for duplicate aliases before trying a wider query. A successful route tells you where to read. Search has its own source list.</p>
       <h2 id="sec-no-chunks-or-missing-results">No chunks or missing results <a class="anchor" href="#sec-no-chunks-or-missing-results" aria-hidden="true" tabindex="-1">#</a></h2>
       <ol>
@@ -195,11 +199,14 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       </ol>
       <h2 id="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false <a class="anchor" href="#sec-stale-or-citations-valid-is-false" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Confirm the original login, home and audience. Each new question replaces the latest receipt for that login and audience. Re-run the original query, review the current text and copy the citation exactly. <code>problem</code> in the result names the line, the reason and the citation that failed. Keep <code><span class="nw">--shared</span></code> on both commands if you used it on the first. See the <a href="first-answer.html">failure and recovery exercise</a>.</p>
+      <h2 id="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged <a class="anchor" href="#sec-the-knowledge-index-file-is-damaged" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A crash or a full disk can leave the index file unreadable. Older versions said <code>file is not a database</code>. Run <code>wayslate index rebuild</code>. It replaces the file and reads your folders again. Nothing is lost, because the index only holds copies of your files.</p>
       <h2 id="sec-no-saved-evidence-pack" data-slug="no-saved-evidence-pack">No saved evidence pack <a class="anchor" href="#sec-no-saved-evidence-pack" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>wayslate ask <span class="nw">--check</span></code> compares an answer with the last pack that <code>ask</code> saved for your login and audience. This message means that there is none:</p>
       <ul>
         <li>Ask the question first, then check the answer.</li>
         <li><code>ask <span class="nw">--read-only</span></code> saves no pack. Ask again without it. Use <code><span class="nw">--no-auto-update</span></code> if you only want to leave the index alone.</li>
+        <li>If you saved the pack yourself with <code><span class="nw">--json</span> &gt; pack.json</code>, add <code><span class="nw">--pack</span> pack.json</code>.</li>
         <li>Use <code><span class="nw">--shared</span></code> on both commands or on neither.</li>
       </ul>
       <h2 id="sec-the-assistant-ignores-a-rule">The assistant ignores a rule <a class="anchor" href="#sec-the-assistant-ignores-a-rule" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -207,7 +214,17 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
         <li>In a chat, say &ldquo;Check RULES and try again.&rdquo; Long chats lose track of early instructions, so start a fresh one if it happens again.</li>
         <li>Confirm that the rule was saved: ask for the exact line, or run <code>wayslate rules list</code> (from either the workspace or its linked code repository).</li>
         <li>If the client cannot read outside the open project, preview <code>wayslate sync <span class="nw">--rules</span> <span class="nw">--dry-run</span></code>. See <a href="learning.html">copying rules into each client</a>.</li>
+        <li>If you have to say &ldquo;read AI_BOOTSTRAP&rdquo; in every session, <a href="client-hooks.html">connect the hooks</a>. They tell the model at the start and again after a compaction.</li>
       </ol>
+      <h2 id="sec-a-session-was-cut-off-in-the-middle">A session was cut off in the middle <a class="anchor" href="#sec-a-session-was-cut-off-in-the-middle" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>Open <code>CONTEXT</code>, run <code>git status</code> and look at the files. They show what was really saved. With the <a href="client-hooks.html#sec-work-journal">work journal</a> on, <code>wayslate journal</code> shows the last turns of this folder and <code>wayslate journal show <span class="nw">--open</span></code> the unfinished ones. If a chat left a <code>[LOG]</code> line, paste it into the next one. Then redo only what is missing.</p>
+      <h2 id="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything <a class="anchor" href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" aria-hidden="true" tabindex="-1">#</a></h2>
+      <ul>
+        <li><strong>A merge:</strong> name the full ID of the commit you reviewed, and approve that exact command. See <a href="gates.html#sec-protected-repositories">protected repositories</a>. Merges with <code><span class="nw">--admin</span></code> or <code><span class="nw">--auto</span></code> are always yours to run.</li>
+        <li><strong>Everything except reading:</strong> <code>controls.toml</code> or the <code>[controls]</code> table of the project has a mistake, or the context folder of this repository was moved. The message names the file and the key, or the folder. Run <code>wayslate rules controls</code> after you fix it.</li>
+        <li><strong>A command that names no file,</strong> such as <code>patch <span class="nw">-p</span>1</code> or <code>xargs rm</code>: ask the agent to name each file, so that you can approve exactly those.</li>
+        <li><strong>A guard with no answer after 7 seconds:</strong> ask the agent to try again, or to split a long command into smaller steps.</li>
+      </ul>
       <h2 id="sec-profile-too-large">PROFILE_TOO_LARGE <a class="anchor" href="#sec-profile-too-large" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>You declared your model's window in <a href="configuration.html#sec-model-controls-and-commit-format"><code>[model] context_tokens</code></a>, and the files the assistant reads first take more than a quarter of it. The model may lose your rules before it starts to work.</p>
       <ol>
@@ -222,7 +239,8 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>
         <li><code>not-installed</code>: preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> and then install.</li>
-        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. Preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> with the right path and install again.</li>
+        <li><code>installed-but-launcher-missing</code>: the client's settings name a file or command that moved. When the file is gone, the client refuses every prompt. Claude Code and Gemini CLI show <code>can't open file</code>, and Codex says only <code>UserPromptSubmit Blocked</code>. Preview <code>wayslate hooks install <span class="nw">--client</span> CLIENT <span class="nw">--dry-run</span></code> with the right path and install again.</li>
+        <li><code>installed-but-outdated</code>: a hook runs, and its text reaches nobody. Install again with the same options. In Codex, approve the hook again.</li>
         <li><code>connected</code>, but nothing happens: in Codex, approve the hooks in Codex itself. Rule cards need a <code>rules/cards.toml</code> file. Draft review finds card numbers and secrets by itself, and needs <code>deny_terms</code> for your own words.</li>
       </ul>
       <p>The pi extension never appears in this list. See <a href="client-hooks.html#sec-pi-unverified">Connect your AI client</a>.</p>
@@ -254,8 +272,11 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
           <li><a href="#sec-my-project-looks-empty" data-toc="sec-my-project-looks-empty">My project looks empty</a></li>
           <li><a href="#sec-no-chunks-or-missing-results" data-toc="sec-no-chunks-or-missing-results">No chunks or missing results</a></li>
           <li><a href="#sec-stale-or-citations-valid-is-false" data-toc="sec-stale-or-citations-valid-is-false">STALE or citations_valid is false</a></li>
+          <li><a href="#sec-the-knowledge-index-file-is-damaged" data-toc="sec-the-knowledge-index-file-is-damaged">The knowledge index file is damaged</a></li>
           <li><a href="#sec-no-saved-evidence-pack" data-toc="sec-no-saved-evidence-pack">No saved evidence pack</a></li>
           <li><a href="#sec-the-assistant-ignores-a-rule" data-toc="sec-the-assistant-ignores-a-rule">The assistant ignores a rule</a></li>
+          <li><a href="#sec-a-session-was-cut-off-in-the-middle" data-toc="sec-a-session-was-cut-off-in-the-middle">A session was cut off in the middle</a></li>
+          <li><a href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" data-toc="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything</a></li>
           <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
           <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
           <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>

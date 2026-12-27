@@ -1,0 +1,116 @@
+# A person approves changes to the rule files before they merge.
+# Set it up once. The steps, and the GitHub plans that allow them, are in
+# https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request
+name: Wayslate rules
+
+on:
+  # Runs the copy of this file on the default branch, so a pull request cannot change its own check.
+  # Nothing from the pull request is checked out or run: Wayslate only reads it as data. Keep it that way.
+  pull_request_target:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:  # a newer push replaces the button of the older one
+  group: wayslate-rules-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  WAYSLATE: pipx run --spec wayslate=={{VERSION}} wayslate
+
+jobs:
+  scan:
+    name: Scan rule files
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch --quiet origin "$HEAD"
+          stop=$(uuidgen) code=0
+          echo "::stop-commands::$stop"  # the lines below come from the pull request, and GitHub reads commands in a log
+          $WAYSLATE pr-check --base "origin/$TARGET" --head "$HEAD" --summary "$GITHUB_STEP_SUMMARY" || code=$?
+          echo "::$stop::"
+          [ "$code" -le 1 ] || exit "$code"
+          echo "changed=$code" >> "$GITHUB_OUTPUT"
+
+  approve:
+    name: Approve rule changes  # make this a required check
+    needs: scan
+    # It also runs when the scan failed. A job that GitHub skips counts as passed.
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target'
+      && (needs.scan.result != 'success' || needs.scan.outputs.changed == '1')
+    runs-on: ubuntu-latest
+    environment: rules
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # With no required reviewers in the environment `rules`, this job starts by itself and nobody was asked.
+          approved=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq 'any(.[]; .state == "approved" and any(.environments[]; .name == "rules"))')
+          if [ "$approved" != true ]; then
+            echo "::error::Nobody approved this. Add required reviewers to the environment 'rules' of this repository"
+            exit 1
+          fi
+          echo "Approved for one commit. A new push asks again."
+
+  merged:
+    name: Check what was merged
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          stop=$(uuidgen) code=0
+          check() {
+            code=0
+            echo "::stop-commands::$stop"
+            $WAYSLATE pr-check --merged --base "$BEFORE" --head "$GITHUB_SHA" "$@" || code=$?
+            echo "::$stop::"
+          }
+          check
+          [ "$code" = 1 ] || exit "$code"  # 0: no rule file changed
+
+          # The reviewed commit counts only when a person approved it in this workflow. A check with the same name from
+          # another file, or an administrator who skipped the rule, leaves no approval here.
+          api="repos/$GITHUB_REPOSITORY" file=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY/"} head="" reviewed=""
+          for wait in 0 5 10 20; do  # GitHub can need a moment to link the commit to its pull request
+            sleep "$wait"
+            head=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq 'map(select(.merged_at))[0].head.sha // empty')
+            [ -z "$head" ] || break
+          done
+          if [ -n "$head" ]; then
+            for run in $(gh api "$api/actions/runs?event=pull_request_target&head_sha=$head&per_page=100" \
+              --jq ".workflow_runs[] | select((.path | split(\"@\")[0]) == \"${file%@*}\") | .id"); do
+              approved=$(gh api "$api/actions/runs/$run/approvals" \
+                --jq 'any(.[]; .state == "approved" and any(.environments[]; .name == "rules"))')
+              if [ "$approved" = true ]; then reviewed=$head; break; fi
+            done
+          fi
+          if [ -z "$reviewed" ]; then
+            echo "::error::Rule files changed on this branch, and nobody approved them in this workflow"
+            exit 1
+          fi
+          git fetch --quiet origin "$reviewed"
+          check --reviewed "$reviewed"
+          exit "$code"

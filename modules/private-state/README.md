@@ -13,15 +13,17 @@ Optional adapter for each user's private state. **Not required by the core kit.*
 
 | File | Role |
 |---|---|
-| `seat-context.schema.json` | JSON Schema (Draft 2020-12) for a user's private `SeatContext` snapshot |
+| `seat-context.schema.json` | JSON Schema (Draft 2020-12) for a user's private `SeatContext` snapshot. Only in the repository, not in the packages |
 | `reconcile.py` | Optional adapter (F-021): optimistic multi-writer reconciliation (`STALE_BASE` -> disjoint reconcile or explicit conflict) |
 | `acl_gateway.py` | Optional adapter (F-022): provider-neutral `Identity/ACL/Gateway` interface and reference implementation |
+| `seat_state.py` | Legacy: writes the log below. It needs the older layout (`framework/deployment.json` and version 1 schemas), which no command creates, and the `jsonschema` package |
+| `local_state.py` | Legacy: lists the Git state of nearby repositories. Only in the repository, not in the packages |
 
-> Note: `reconcile.py` and `acl_gateway.py` are **optional adapters** and are **NOT required** for default `INDIVIDUAL_WORK` or `GIT_REVIEWED_TEAM` mode.
+> Note: `reconcile.py` and `acl_gateway.py` are **optional adapters** and are **NOT required** for default `INDIVIDUAL_WORK` or `GIT_REVIEWED_TEAM` mode. In Wayslate, only `wayslate replay` runs them.
 
 ## Append-only WAL receipts (`seat/wal/`)
 
-Every material private seat state transition leaves one immutable receipt under `seat/wal/`, inside the user's private state store and next to the current snapshot (`seat/`). Never place it in a shared project repository.
+`seat_state.py` writes this log, so it needs the older layout too. Every material private seat state transition leaves one immutable receipt under `seat/wal/`, inside the user's private state store and next to the current snapshot (`seat/`). Never place it in a shared project repository.
 
 Write order:
 

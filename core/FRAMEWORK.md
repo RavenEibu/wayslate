@@ -1,5 +1,7 @@
 # Wayslate Framework Overview
 
+> This is the older conceptual overview. The code as built is in `docs/ARCHITECTURE.md`. No `wayslate` command writes the JSON `WorkContext` or the durable deltas named here.
+
 Wayslate is a provider-neutral, domain-agnostic context and continuity framework. It coordinates work across chats, models, tools, and environments without turning every interaction into permanent memory or binding project truth to any single AI provider.
 
 ## Core Direction
@@ -61,7 +63,7 @@ DISCOVER -> MAP -> RESUME -> WORK -> RECONCILE
 
 ## Manifest-First Discovery
 
-The framework discovers state through explicit manifests (`deployment-v2.schema.json`, `CONTEXT.toml`, and `tools/init/workspace_mapper.py`) rather than scanning arbitrary directories. Discovery reads only declared surfaces.
+The framework discovers state through explicit manifests (`deployment-v2.schema.json` and `CONTEXT.toml`) rather than scanning arbitrary directories. Discovery reads only declared surfaces.
 
 ## Revision Identity and Self-Reference
 

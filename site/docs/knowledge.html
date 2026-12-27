@@ -76,7 +76,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -143,7 +143,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -194,6 +194,9 @@ wayslate ask "How are references checked?" <span class="nw">--shared</span> <spa
 <span class="note"># Verify that an answer's citations match the latest pack receipt and are not STALE</span>
 wayslate ask <span class="nw">--shared</span> <span class="nw">--check</span> answer.txt
 
+<span class="note"># The same, against the pack you saved above, even after other questions</span>
+wayslate ask <span class="nw">--shared</span> <span class="nw">--check</span> answer.txt <span class="nw">--pack</span> pack.json
+
 <span class="note"># Record a retrieval miss into the secret-filtered learning inbox</span>
 wayslate ask <span class="nw">--feedback</span> miss "Where are the reference rules?"
 
@@ -214,6 +217,7 @@ wayslate index stats</code></pre>
           </tbody>
         </table></div>
       <p>To check the answer later with <code><span class="nw">--check</span></code>, use <code><span class="nw">--no-auto-update</span></code>: it leaves the index alone and still saves the receipt. <code>ask <span class="nw">--read-only</span></code> saves none, so a later <code><span class="nw">--check</span></code> command <a href="troubleshooting.html#sec-no-saved-evidence-pack">has no pack to read</a>. A server started with <code>mcp <span class="nw">--read-only</span></code> keeps its packs in memory until it stops.</p>
+      <p>Each question replaces the receipt of the one before. To check several answers, save each pack with <code><span class="nw">--json</span></code> and name it with <code><span class="nw">--pack</span></code>. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.</p>
       <p>All three also work on <code>wayslate mcp</code>. To turn updates off for good, put this line above the first <code>[roots.*]</code> table:</p>
       <div class="code-block"><div class="code-head"><span>TOML: ~/.wayslate/config/knowledge.toml</span><button type="button" class="copy-mini" data-copy aria-label="Copy: TOML: ~/.wayslate/config/knowledge.toml">Copy</button></div><pre tabindex="0" role="group" aria-label="TOML: ~/.wayslate/config/knowledge.toml" data-scroller><code>auto_update = false</code></pre>
       </div>
@@ -224,7 +228,7 @@ wayslate index stats</code></pre>
       <p>Passages that look like a password, token or key never enter the index, including web addresses with a user name and password. The command says how many were left out, without showing them.</p>
       <h2 id="sec-3-how-chunking-ranking-and-1-hop-expansion-work">3. How chunking, ranking, and 1-hop expansion work <a class="anchor" href="#sec-3-how-chunking-ranking-and-1-hop-expansion-work" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><strong>An index you can throw away:</strong> it is one file, <code>.wayslate-state/index.sqlite</code>, and Git ignores it. Delete it anytime and run <code>wayslate index build</code> to make it again in one step. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code><span class="nw">--read-only</span></code>, <code>ask</code> writes nothing and stops if the index is missing or needs a rebuild.</li>
+        <li><strong>An index you can throw away:</strong> it is one file, <code>.wayslate-state/index.sqlite</code>, and Git ignores it. It only holds copies of your files. <code>wayslate index build</code> reads every file again, and <code>wayslate index rebuild</code> also replaces an index file that is damaged. After an upgrade that changes the indexing rules, the next <code>ask</code> rebuilds it. With <code><span class="nw">--read-only</span></code>, <code>ask</code> writes nothing and stops if the index is missing or needs a rebuild.</li>
         <li><strong>Passages (chunks):</strong> a file is cut at headings and blank lines. Each passage keeps its line numbers, counted from 1, the time of the last change, its Git commit, who may see it and what kind of evidence it is. Hidden paths, symbolic links, binary files and files over 2,000,000 bytes are skipped.</li>
         <li><strong>The order, and one step further:</strong> results are ranked by their words with SQLite FTS5 BM25, or with the same method in plain Python where FTS5 is missing. A shared search builds a temporary index with only what may be seen, so private words never influence the order. From up to 20 results, Wayslate also follows links one step: Markdown links, file paths and line citations (<code>relation: EXPLICIT</code>).</li>
         <li><strong>The budget:</strong> it counts every UTF-8 byte of a passage with its citation and source data, 1 unit each, so it works the same with any model. The default is 4,096, or 2,048 in a <a href="quickstart.html#sec-lite-the-smallest-workspace">Lite workspace</a>. <code><span class="nw">--tokens</span> N</code> overrides <code><span class="nw">--budget</span></code> with an estimate of four bytes per token.</li>

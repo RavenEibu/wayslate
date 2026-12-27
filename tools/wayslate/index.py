@@ -6,14 +6,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import home, read_config
+from .common import home, read_config, require_home
 
 # The CLI also runs with only tools/ on PYTHONPATH from a checkout.
 _checkout_root = Path(__file__).resolve().parents[2]
 if (_checkout_root / "modules" / "knowledge").is_dir() and str(_checkout_root) not in sys.path:
     sys.path.insert(0, str(_checkout_root))
 from modules.knowledge.query import projection
-from modules.knowledge.store import available, built, database, policy_outdated, roots, scan, unbuilt, update
+from modules.knowledge.store import (DamagedIndex, available, built, database, discard_damaged, policy_outdated, roots, scan,
+                                     unbuilt, update)
 
 LOCK_WAIT = 5.0  # seconds another refresh may hold the index before this one answers from the last commit
 FIRST_BUILD_WAIT = 60  # there is nothing to answer from yet
@@ -114,6 +115,8 @@ def refresh(configured, *, names=None, write=True, shared=False):
         if not shared:
             announce(result)
         return unavailable or bool(result["unread_files"])
+    except DamagedIndex:
+        raise  # there is no last index to answer from, and the message names the way out
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
         # Only the type: a message can carry a private path into a shared answer.
         reason = type(error).__name__
@@ -138,14 +141,17 @@ def save_vectors(cache):
 
 def register(commands):
     parser = commands.add_parser("index", help="maintain the local knowledge index")
-    parser.add_argument("action", choices=("build", "update", "stats"),
-                        help="build: recreate it from scratch; update: read what changed and accept new roots; "
-                             "stats: show counts")
+    parser.add_argument("action", choices=("build", "rebuild", "update", "stats"),
+                        help="build: read every file again; rebuild: the same, and replace an index file that is damaged; "
+                             "update: read what changed and accept new roots; stats: show counts")
     parser.set_defaults(run=run)
 
 
 def run(args):
     lenient = getattr(args, "lenient", False)
+    require_home()
+    if args.action == "rebuild" and discard_damaged(home()):
+        print("knowledge: the index file was damaged, so a new one takes its place", file=sys.stderr)
     with database(home()) as db:
         configured = sources()
         if args.action == "stats":
@@ -155,7 +161,7 @@ def run(args):
         else:
             if lenient:
                 warn_unavailable(configured)
-            result = update(db, configured, full=args.action == "build", lenient=lenient)
+            result = update(db, configured, full=args.action != "update", lenient=lenient)
             announce(result)
     print(json.dumps(result))
     return 0

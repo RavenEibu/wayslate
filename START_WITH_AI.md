@@ -22,9 +22,9 @@ For a chat that can open links. It reads three files once, about 8,000 tokens:
 
 ```text
 Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/SKILLS_INDEX.md
 ```
 
 <a id="lite-portable"></a>
@@ -36,13 +36,13 @@ For small context windows, free plans, or a chat that cannot open links. It need
 ```text
 Set up a small Wayslate workspace for me. Ask for the topic and where to save it only if I did not say. Work in my language.
 1. Create RULES (3 to 5 rules useful for my topic), CONTEXT (goal, current state, decisions, one next step) and AI_BOOTSTRAP (the text below, word for word). Write real content, never placeholders. If you cannot write to my storage, print each file so that I can save it.
-2. Follow AI_BOOTSTRAP from now on. Tell me to start my next chat, in any AI, with: "Read AI_BOOTSTRAP and tell me where we left off."
+2. Follow AI_BOOTSTRAP from now on. Tell me to start my next chat, in any AI, with: "Read AI_BOOTSTRAP and tell me where we left off." If this app has project or custom instructions, tell me to save that line there once.
 
 AI_BOOTSTRAP:
 Read RULES and CONTEXT first, then only what the request needs. Read this file again after the chat is compacted. MODE = READ_ONLY until I approve a specific change. CONTEXT updates need no approval.
 When a decision, status, blocker, file or next step changes, update CONTEXT before you finish the turn. If you cannot write, print the update and say TASK_CHECKPOINT_BLOCKED. Never claim you saved something you did not read back.
 Skills: find the name in this index and open its SKILL.md only when needed. If you cannot open a link, give me the exact URL to paste.
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/SKILLS_INDEX.md
 ## Core rules (`CORE_RULES` #1-#9, never drop)
 1. Use the human's language and plain words.
 2. Route first. Load the least context that answers.
@@ -69,6 +69,18 @@ Seen once: record a new multi-step procedure as `Seen once: <name>` in CONTEXT. 
 Drafts are automatic. Changing rules, skills or shared files needs a human yes.
 ```
 
+<a id="log-line"></a>
+
+### If your chat can stop without warning
+
+A free plan can cut a reply in the middle, and no chat knows when. For that case, add this rule to the prompt or to your `RULES`:
+
+```markdown
+Before a long reply, first print one line: `[LOG] IN_PROGRESS: <task>; done: <facts>; next: <step>`. Keep it under 40 tokens and free of secrets. End that reply with `[LOG] DONE`.
+```
+
+If the chat stops, open any AI and paste: *"Read AI_BOOTSTRAP. My last chat stopped at: [LOG] ... Check the files, then continue."* A `[LOG]` line is a note. It is not a decision, and it does not prove that anything was saved.
+
 You can continue **with commands** later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
 
 ---
@@ -83,9 +95,9 @@ Read this page, `CORE_RULES.md` (the 9 rules) and `SKILLS_INDEX.md` (every skill
 
 Load these only when the request needs them. If you cannot open one, give the user its exact URL to paste:
 
-- The user wants files in Google Drive, OneDrive, SharePoint, Notion, Dropbox, Nextcloud or another connected storage: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/STORAGE_CONNECTORS.md`
-- Teams, several tasks, or details of the per-turn loop and auto-skills: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/PROACTIVE_LOOP.md`
-- A finished Google Drive example: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/examples/personal-gdrive/README.md`
+- The user wants files in Google Drive, OneDrive, SharePoint, Notion, Dropbox, Nextcloud or another connected storage: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/STORAGE_CONNECTORS.md`
+- Teams, several tasks, or details of the per-turn loop and auto-skills: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/PROACTIVE_LOOP.md`
+- A finished Google Drive example: `https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/examples/personal-gdrive/README.md`
 
 ### Step 2: Ask only what is missing (at most 2 short questions)
 
@@ -118,7 +130,7 @@ Make one root folder or page in the storage's native format (Google Docs, Notion
 
 1. Open every item again before you say it was saved. If you cannot write, print each file.
 2. List what you created in plain words, and say that it improves with each correction they approve.
-3. Give them these phrases in their language: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"*. Tomorrow, in any AI: *"Read AI_BOOTSTRAP and tell me where we left off."*
+3. Give them these phrases in their language: *"Check where we left off"*, *"Save this as a rule"*, *"Turn this into a skill"*, *"Audit this before we ship"*. Tomorrow, in any AI: *"Read AI_BOOTSTRAP and tell me where we left off."* If the app has project or custom instructions, offer to put that line there once, so that every new chat reads it without being asked.
 4. Offer an optional quick profile of 3 questions: how detailed they like answers, what you must never edit without asking, and one task they repeat.
 
 ### On every later turn

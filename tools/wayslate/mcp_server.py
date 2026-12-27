@@ -806,12 +806,28 @@ def call_tool(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
     if name == "wayslate_rule_cards":
         from . import cards
         from .common import home
-        from .standing_rules import nearest_workspace
+        from .standing_rules import advising_workspace
         query = str(args.get("query", "")).strip()
         if not query:
             return _text_result("query is required", is_error=True)
-        workspace = nearest_workspace(Path(str(args.get("workspace") or ".")).expanduser().resolve())
-        files = [*([workspace / "rules" / "cards.toml"] if workspace else []), home() / "rules" / "cards.toml"]
+        given = str(args.get("workspace") or "").strip()
+        folder = _resolve_allowed_path(given or ".")
+        if given and folder is None:
+            return _text_result("workspace outside allowed workspace roots", is_error=True)
+        workspace = advising_workspace(folder) if folder else None
+        file = workspace / "rules" / "cards.toml" if workspace else None
+        # The workspace can lie above the folder. Then it counts only around the one that this server runs in,
+        # and a symlinked cards file may never escape the workspace or the allowed roots.
+        if file and not _resolve_allowed_path(str(file)):
+            cwd_root = _working_root()
+            try:
+                within_workspace = bool(cwd_root and cwd_root.is_relative_to(workspace)
+                                        and file.resolve().is_relative_to(workspace.resolve()))
+            except (OSError, RuntimeError):
+                within_workspace = False
+            if not within_workspace:
+                file = None
+        files = [*filter(None, [file]), home() / "rules" / "cards.toml"]
         try:
             text = cards.for_request(query, files)
         except ValueError as exc:

@@ -12,5 +12,5 @@ Minimal single-user Wayslate repository: one person tracking seasonal notes, dec
 To bootstrap a real repository with the full `AI_BOOTSTRAP.md`, thin provider adapters, and starter templates:
 
 ```sh
-wayslate init /path/to/garden-log --name "Home Garden Log" --owner "Sam" --language en-US
+wayslate init /path/to/garden-log --name "Home Garden Log" --owner "Sam" --language en-US --full
 ```

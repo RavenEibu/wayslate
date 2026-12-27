@@ -62,6 +62,19 @@ class Controls(unittest.TestCase):
         self.project.write_text(PROJECT + "scan_output = true\n", encoding="utf-8")
         self.assertTrue(controls.effective(self.project, bob)["scan_output"])
 
+    def test_what_one_layer_names_never_narrows_another(self):
+        both, every = "/srv/own", sorted(controls.OPERATIONS)
+        own = f'[controls]\nprotect_repos = ["{both}"]\n'  # it names no operation, and that means all of them
+        for text, project, person in ((own, ["push"], every), (own + 'require_receipt = ["edit"]\n', ["edit", "push"], ["edit", "push"])):
+            merged = controls.effective(self.project, self.home(f"h{len(text)}", text))
+            self.assertEqual(merged["receipts"], {"/srv/product": project, both: person})
+        # A project that only names operations adds them. It says nothing about the ones that you left out.
+        self.project.write_text('[controls]\nrequire_receipt = ["push"]\n', encoding="utf-8")
+        self.assertEqual(controls.effective(self.project, self.home("own", own))["receipts"], {both: every})
+        self.assertEqual(controls.effective(self.project, self.home("flag"), also=[both])["receipts"], {both: every})
+        narrow = self.home("narrow", '[controls]\nrequire_receipt = ["commit"]\n')  # the person's own file does narrow a flag
+        self.assertEqual(controls.effective(self.project, narrow, also=[both])["receipts"], {both: ["commit", "push"]})
+
     def test_keys_that_could_relax_anything_do_not_exist(self):
         for key in ("allow_write = true", "disable_gate = true", "allow = [\"push\"]", "skip_receipt = [\"edit\"]",
                     "unprotect_repos = [\"/x\"]", "scan_output = \"no\"", "require_receipt = [\"merge\"]",
@@ -73,10 +86,40 @@ class Controls(unittest.TestCase):
         with self.assertRaises(ValueError):
             controls.effective(self.project, home)
 
+    def test_an_error_names_the_file_and_the_key_and_never_a_value(self):
+        term = "moonlight" + " project"
+        for number, (text, hint) in enumerate((
+                ("[controls]\ndeny_terms = 'TERM'\n", "`deny_terms` must be a list of texts"),
+                ("[controls]\ndeny_terms = ['TERM', 'ab']\n", "items of 3 to 64 characters"),
+                ("[controls]\nprotect_repos = ['TERM']\n", "`protect_repos` takes only absolute paths"),
+                ("[controls]\nrequire_receipt = ['TERM']\n", "`require_receipt` takes only edit, commit, push, merge-request"),
+                ("[controls]\naudience = 'TERM'\n", "`audience` must hold at most 16 tables"),
+                ("[controls.audience.partner]\ndeny_terms = ['TERM', 1]\n", "`audience.partner.deny_terms` must be a list"),
+                ("[controls.audience.'TERM']\ndeny_terms = []\n", "Each `audience` must be a table"),
+                ("deny_terms = ['TERM']\n", "Key 'deny_terms' is outside [controls]"),
+                ("[controls]\ndeny_terms = ['TERM'\nx = 1\n", "Cannot read controls.toml: Unclosed array (at line 3"))):
+            home = self.home(f"case-{number}", text.replace("TERM", term))
+            with self.assertRaises(ValueError) as caught:
+                controls.effective(self.project, home)
+            self.assertIn("controls.toml", str(caught.exception))
+            self.assertIn(hint, str(caught.exception))
+            self.assertNotIn(term, str(caught.exception))
+        self.project.write_text("[controls]\nallow = true\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Invalid controls in CONTEXT.toml: Unknown key 'allow'. Use audience, deny_terms"):
+            controls.effective(self.project, self.home("clean"))
+
     def test_summary_never_prints_terms(self):
         text = json.dumps(controls.summary(controls.effective(self.project, self.home("alice", ALICE))))
         for secret in ("synthetic-term-one", "internal-codename"):
             self.assertNotIn(secret, text)
+
+    def test_nested_repo_inherits_parent_operations_in_summary(self):
+        outer = {"deny_terms": [], "protect_repos": ["/srv/product"], "require_receipt": [], "receipts": {},
+                 "scan_output": False, "audience": {}}
+        inner = {"deny_terms": [], "protect_repos": ["/srv/product/sub"], "require_receipt": ["push"], "receipts": {},
+                 "scan_output": False, "audience": {}}
+        self.assertEqual(controls.summary(controls.merge(outer, inner))["receipts"]["/srv/product/sub"],
+                         list(sorted(controls.OPERATIONS)))
 
     def test_cli_in_a_clean_environment_from_the_archive(self):
         with tempfile.TemporaryDirectory() as folder:

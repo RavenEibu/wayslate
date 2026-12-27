@@ -30,6 +30,18 @@ REFERENCE != CANONICAL TRUTH
 GIT / STORAGE ACCESS != RUNTIME AUTHORIZATION
 ```
 
+## What stops whom
+
+Everyone runs their AI under their own account. So GitHub or GitLab can tell two people apart, and cannot tell a person from their own AI.
+
+| Between | What stops them | How strong it is |
+| --- | --- | --- |
+| Two teammates | The forge: separate accounts, protected branches and required checks | The server refuses, even when an AI ignores every rule. This does not hold for an administrator, or for anyone who may bypass the rule. |
+| You and your AI, with your full login | Written rules, [hooks](client-hooks.md) and the [guard](gates.md#protected-repositories) on your computer | They catch mistakes. The AI can press every button that you can. |
+| You and your AI, with a smaller token of your account | The forge refuses what the token lacks | The server refuses, as long as the AI cannot reach your full login. |
+
+The [authority guide](https://github.com/RavenEibu/wayslate/blob/main/core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) says which rights a smaller token needs. The startup check below names the role of your account, and warns when an AI session runs with the account of a maintainer. To have a person read every change to the shared rules, use [a check in the pull request](gates.md#rule-changes-in-a-pull-request).
+
 ## Prepare a team checkout
 
 `wayslate start --mode team` records the intended workflow in the standard deployment file. Hook installation and remote branch protections are separate steps. Use a primary Git checkout with the team module committed, Python 3.11+, POSIX shell hooks and a filesystem that supports hard links.

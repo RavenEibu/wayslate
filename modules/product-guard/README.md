@@ -16,17 +16,28 @@ Type the branch and operation at separate prompts. The adapter must invoke
 hooks/before-edit with the exact file arguments immediately before one matching
 write, require exit zero, prevent path substitution and reject unknown tools,
 shell writes, directory operations and policy edits. Reads need no approval.
+Use before-edit or the `--protect-repo` of the guard below, not both. Each one
+spends the edit receipt, so the second would refuse the edit you approved.
 
-Integrate commit-msg and pre-push into existing trusted Git hook chains without
-overwriting hooks. For commit, stage and review the diff, then approve commit
-instead of edit (omit paths). The hook checks attribution footers conservatively:
+Integrate pre-commit, commit-msg and pre-push into existing trusted Git hook
+chains without overwriting hooks. pre-commit runs `rules scan-output --staged`
+and refuses a commit that adds a forbidden term, a card number, a private key, a
+well-known token or a literal password. It needs no receipt, and it does nothing
+unless `scan_output` is on in your controls.
+
+For commit, stage and review the diff, then approve commit instead of edit (omit
+paths). The commit-msg hook checks attribution footers conservatively:
 co-author and assisted-by trailers, "Generated with/by" lines, and lines that
-begin with emoji, quote marks, list markers or links before that wording. It
-consumes approval for the staged tree.
+begin with emoji, quote marks, list markers or links before that wording. It also
+checks the subject against the `[commit_format]` of the project, if there is one,
+and scans the message when `scan_output` is on. Then it consumes approval for the
+staged tree.
+
 For push, review the remote URL and exact Git pre-push input lines in a file.
 Approve push with --destination URL --updates FILE. Git supplies identical bytes
-to the hook. Never embed credentials in URLs. The Git hooks alone consume commit
-and push approvals. Do not consume them again at the tool layer.
+to the hook. A push with nothing to send passes without a receipt. Never embed
+credentials in URLs. The Git hooks alone consume commit and push approvals. Do
+not consume them again at the tool layer.
 
 Receipts expire after five minutes. Each is scoped to root, branch, HEAD,
 operation and payload. Failure after consumption requires a new approval.
@@ -53,10 +64,11 @@ reads:
 
 `gate approve` also refuses to run when the environment shows an agent session
 (`CLAUDECODE`, `CODEX_*`, `CLAUDE_CODE_*`, `T3CODE_*`, `GEMINI_CLI`, `PI_CODING_AGENT`, or
-`WAYSLATE_AGENT_SESSION`). Settings that people export in their own shell
-(`CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`,
-`CLAUDE_CODE_USE_FOUNDRY`) do not count as a session. `consume` is unaffected so
-hooks keep working.
+`WAYSLATE_AGENT_SESSION`). Documented settings that people export in their own
+shell, such as `CODEX_HOME`, `CLAUDE_CODE_USE_BEDROCK` or
+`CLAUDE_CODE_MAX_OUTPUT_TOKENS`, do not count as a session. The refusal names the
+variable that it found, so that you can look for it in your shell profile.
+`consume` is unaffected so hooks keep working.
 
 This is a convenience layer, not a boundary: an agent can edit a shell command
 in ways a text check misses or clear its own environment. Keep the hook
@@ -69,30 +81,94 @@ settings file) and keep the OS permissions described above as the real control.
 [controls](../../docs/cli.md#personal-controls)) holds a repository to the operator's receipts. Without one, an agent
 session cannot:
 
-- **write** in it: the edit tools, and shell commands that change a path inside it (redirections, `rm`, `mv`, `cp`
-  into it, `sed -i`, `tee`, `touch`, `dd of=`, `find -delete`, `curl -o`, ...). The receipt is
-  `gate approve ... edit FILE...` for exactly those files, and the guard spends it;
+- **write** in it: the edit tools, also `apply_patch` in Codex, and shell commands that change a path inside it
+  (redirections, `rm`, `mv`, `cp` into it, `sed -i`, `patch`, `tee`, `touch`, `dd of=`, `find -delete`, `find -exec`,
+  `curl -o`, `wget`, ...). The receipt is `gate approve ... edit FILE...` for exactly those files, and the guard spends it.
+  The refusal names the files, so you can copy them. A command that changes files without naming them, such as `patch -p1` or `xargs rm`, fits no receipt:
+  the agent has to name each file;
 - **commit** or **push**: the guard only checks that an unspent, unexpired receipt for that branch and HEAD exists. The
   Git hooks spend it, so the guard never uses it up first (a short window remains between the check and the hook);
-- **open or change a merge request** with `gh pr ...` or `glab mr ...` (create, merge, close, edit, ready, approve...):
-  `gate approve ... merge-request --command "gh pr create --title ..."` authorizes that exact command once.
+- **change something on the forge, or publish**: `gate approve ... merge-request --command "gh pr create --title ..."`
+  authorizes that exact command once. It covers `gh pr ...` and `glab mr ...` (create, merge, close, edit, ready,
+  comment...), releases, starting, repeating or stopping a workflow or a pipeline, the settings, secrets and keys of the
+  repository (`gh repo edit`, `gh secret set`, `glab variable set`), calls that change something through the forge's API
+  (`gh api`, `glab api`, `curl`, `wget`), and sending a package to a registry (`npm publish`, `twine upload`, `cargo
+  publish`, ...). A verb that the guard does not know counts as a change. One receipt opens one run, so the same command
+  twice in one call, or inside a loop or `xargs`, is refused.
 
-History and working-tree changes (`reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`...) are refused for
-agents in a protected repository; the operator runs them. Reads, scratch directories, clones in other places and other
-machines (`ssh`, `host:path` copies) are not affected. The repository is identified by its resolved path. `=REMOTE`
-adds a second check: the text must appear in one of the repository's remote URLs, or the repository is closed to the
-agent. If a check cannot be completed (Git fails, the receipt directory is unreadable), writes stay blocked.
+A wrapper in front of the command, such as `sudo`, `env`, `timeout` or `xargs`, does not hide it. A forge command counts
+for the repository that it names, also when it runs in another folder.
+
+### Merges name the reviewed commit
+
+A merge needs a receipt for one reviewed commit, by its full ID:
+
+    gh pr merge 42 --match-head-commit SHA
+    glab mr merge 42 --sha SHA
+
+The forge refuses it when somebody pushed after your review. Before it asks you, `gate approve` prints which files that
+commit adds to the default branch, from your own clone. It stops when the clone does not have the commit yet: fetch it and
+read it first. A merge through the API works in the same way, with `gh api` or `glab api` and a `sha=SHA` field.
+
+While a pipeline runs, `glab mr merge` turns on auto-merge by itself, and `--auto-merge` says the same. With `--sha`, that
+still merges only the reviewed commit: GitLab drops the auto-merge when somebody pushes. Add `--auto-merge=false` to merge
+now or not at all. `glab mr create --auto-merge` and `git push -o merge_request.auto_merge` name no commit, so no receipt
+opens them.
+
+### What no receipt opens
+
+Some steps stay with a person, because an agent that runs them would approve its own work:
+
+- approving a request, a waiting deployment or a workflow run, and starting a manual job;
+- merging with `--admin`, which skips the rules, or on GitHub with `--auto`, which also merges what is pushed later;
+- changes to history or to the working tree: `git reset`, `checkout`, `rebase`, `merge`, `clean`, `stash`, `pull`, and
+  `gh pr checkout` or `glab mr checkout`.
+
+Run them yourself in your own terminal or on the website of the forge. The same goes for the tools of a connector (MCP):
+one that merges, turns on auto-merge, approves, publishes a release or starts a manual job is refused, because a receipt
+covers only a command. The guard knows them by their names.
+
+### Limits
+
+Reads, scratch directories, clones in other places and other machines (`ssh`, `host:path` copies) are not affected. The
+repository is identified by its resolved path. `=REMOTE` adds a second check: the text must appear in one of the
+repository's remote URLs, or the repository is closed to the agent. If a check cannot be completed (Git fails, the receipt
+directory is unreadable, the controls have a mistake), writes stay blocked. The message says why, and names the file and
+the key of a mistake in the controls. A guard that cannot start refuses as well, for example in a folder that was deleted
+or with a Python older than 3.11. So does one that needs more than 7 seconds, because a client waits 10 and then lets the
+call through. In two states nothing can refuse, and Claude Code and Codex go on without the guard: the `wayslate` command
+itself is gone, which `wayslate hooks status` shows, or an installation with pip lost its `__init__.py` or `__main__.py`.
+Then the command of pip fails before any code of Wayslate runs, so reinstall after an upgrade that was cut off. The file
+`wayslate.pyz` does not have this second state.
+
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`,
+and your rules, cards and protected repositories do not count. When the record of the installed hooks
+(`config/hooks-installed.json`) is damaged, the guard lets only reads pass and says so. Run `wayslate hooks install` again
+for each client (with the same `--config` if you used one) to write it.
 
 `require_receipt` in your controls narrows which of `edit`, `commit`, `push` and `merge-request` need a receipt;
-by default all four do. A shell command that runs another program (`python3 tool.py`) cannot be inspected: keep the
-operating system's permissions as the real boundary, as above.
+by default all four do. It never narrows what another file protects without that key. For `--protect-repo`, your own
+`rules/controls.toml` decides. The steps that no receipt opens stay closed in any case.
+
+The guard reads the text of a command, as bash, zsh, `sh`, PowerShell or `cmd` would. When a `cd` can fail or may not run, it
+asks for the file in each folder that is possible. These still pass:
+
+- what another program does by itself (`python3 tool.py`, `npm run release`, `tar`, `watch`);
+- a repository that only a variable names, from another folder (`cd "$DIR"`), and a text that a program sends to a shell
+  (`echo ... | sh`). A `<<EOF` text is read;
+- a function that is called in another folder than the one where it is written, and an unusual spelling;
+- in Codex, what it types into a program that already runs (`write_stdin`), such as a shell that it opened before. Codex asks
+  no hook for that.
+
+Keep the operating system's permissions, a smaller token and the rules of the forge as the real boundary.
+[What stops whom](../../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) compares them.
 
 ## Your own folder is covered too
 
 Hooks that `wayslate hooks install` writes live in your user folder, outside the project, so a guard that only
 watched the project would leave them open to a terminal. `gate guard` therefore also protects, by their resolved path:
 the client files that hold Wayslate hooks (the record of which they are is `config/hooks-installed.json` in your
-Wayslate home), that record, and your personal `rules/controls.toml`. Editing them, or removing or moving the folder
+Wayslate home, and the usual settings file of a client counts without it too), that record, and your personal `rules/controls.toml`. Editing them, or removing or moving the folder
 that holds them (`rm -rf ~/.client`, `mv ~/.client ...`), is refused. The match is by path, not by name, so a folder
 with the same name somewhere else is a different place. The agent can still read them with its read tool. Removing the
 hooks yourself with `wayslate hooks remove` releases them.

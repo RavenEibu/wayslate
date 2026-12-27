@@ -34,11 +34,14 @@ except ImportError:  # an isolated copy without the sibling just skips the advic
     profile_fit = None
 
 try:
-    from wayslate.common import workspace_root
+    from wayslate.common import missing_companion, workspace_root
     from wayslate.lang import identities
 except ModuleNotFoundError:
     def workspace_root(directory: Path) -> Path:
         return directory.expanduser().resolve()
+
+    def missing_companion(directory: Path) -> str:
+        return ""
 
     def identities(humans):
         if not isinstance(humans, dict):
@@ -451,6 +454,11 @@ def check_hooks(home_dir, report, workspace=None):
         if result["state"] == "connected":
             report("HOOKS_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Connected through the {modes} launcher", entry["client"], "INFO")
+        elif result["state"] == "installed-but-outdated":
+            report("HOOKS_OUTDATED", "home", f"home/hooks/{entry['client']}",
+                   "A hook runs where this client gives its text to nobody, so the rules do not reach the model",
+                   f"run wayslate hooks install --client {entry['client']} again with the options you used before, and "
+                   "--dry-run first", "WARN")
         else:
             report("HOOKS_NOT_CONNECTED", "home", f"home/hooks/{entry['client']}",
                    f"Hooks are {result['state']}; the {modes} launcher may be missing",
@@ -734,6 +742,15 @@ def run(args):
     extra_findings = []
     try:
         target_repo = workspace_root(args.repo)
+        if problem := missing_companion(args.repo):
+            extra_findings.append({
+                "severity": "WARN",
+                "id": "COMPANION_MISSING",
+                "category": "home",
+                "path": "home/.wayslate-state/companions.toml",
+                "message": "The context folder of this repository is gone, so the tool guard refuses all but reads",
+                "evidence": problem,
+            })
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
         target_repo = args.repo.expanduser().resolve()
         extra_findings.append({

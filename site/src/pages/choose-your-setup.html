@@ -30,9 +30,9 @@
       <p>A coding agent with a cloud machine and a copy of your repository can use Wayslate <strong>with commands</strong>, in either size: Full works there too if the machine has Python 3.11 or newer. A chat that only reads your files cannot, even if you import the repository. To find out, ask it to run <code>python3 --version</code> and show the output, or to say that it cannot.</p>
       <p><strong>Run <code>start</code> first on every new machine.</strong> It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:</p>
       <ol>
-        <li><strong>Bring the context, not only the code.</strong> A code project keeps its context in a <a href="#storage-git/companion-vs-inline-layout">separate <code>&lt;project&gt;-context</code> folder</a> by default. Clone both side by side, or set the project up with <code>--layout inline</code>. With the code alone, <code>start</code> creates a second, empty context in that same place.</li>
+        <li><strong>Bring the context, not only the code.</strong> A code project keeps its context in a <a href="#storage-git/companion-vs-inline-layout">separate <code>&lt;project&gt;-context</code> folder</a> by default. Clone both side by side, or set the project up with <code>--layout inline</code>. With the code alone, <code>start</code> creates a second, empty context in that same place, and warns you about it.</li>
         <li><strong>Bring your personal rules, if you want them there.</strong> They stay on your computer, in <code>~/.wayslate/rules/user.md</code>. To use them elsewhere, keep <a href="#installation">your Wayslate home</a> in a private repository, clone it there and point <code>WAYSLATE_HOME</code> to the clone. Whoever can read that machine can read your home.</li>
-        <li><strong>Run <code>start</code> before any other command.</strong> Download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz</a> there and run <code>python3 wayslate.pyz start . --yes --no-sync</code> in your project. Until then <code>ask</code> stops with an error or searches without your project. An AI can invent a result, so look for <code>WAYSLATE_CHECK=PASS</code> in the output and for the files themselves.</li>
+        <li><strong>Run <code>start</code> before any other command.</strong> Download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz</a> there and run <code>python3 wayslate.pyz start . --yes --no-sync</code> in your project. Until then <code>ask</code> stops and says that nothing is set up here, and <code>check</code> answers <code>NO_CONTEXT</code>. An AI can invent a result, so look for <code>WAYSLATE_CHECK=PASS</code> in the output and for the files themselves.</li>
         <li><strong>Some steps are only yours.</strong> Inside an agent session Wayslate refuses <code>hooks install</code>, <code>hooks remove</code> and <code>gate approve</code>. Run them in your own terminal.</li>
       </ol>
       <p>Commit and push the changes to your context and rules before the machine goes away. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#on-a-cloud-machine-or-a-fresh-clone">The same steps in the CLI guide</a> add the details and the official pages behind them.</p>
@@ -48,7 +48,7 @@
       <p>The larger models we tested followed the written rules without extra help. Use the Full size: it adds several projects, cited search with more evidence per question, and team files when you ask for them.</p>
       <ul>
         <li><strong>Start here:</strong> <a href="#quickstart">CLI quickstart</a>.</li>
-        <li><strong>Check that it fits.</strong> The first read of a new Full workspace needs a window of about 18,400 tokens or more. <a href="#configuration/model-controls-and-commit-format">Declare your window</a>, and <code>wayslate doctor</code> tells you.</li>
+        <li><strong>Check that it fits.</strong> The first read of a new Full workspace needs a window of about 19,000 tokens or more. <a href="#configuration/model-controls-and-commit-format">Declare your window</a>, and <code>wayslate doctor</code> tells you.</li>
         <li><strong>For long files,</strong> <a href="#gen11-compiler/2-deterministic-markdown-slicing-wayslate-slice">read one section at a time</a>.</li>
       </ul>
 
@@ -75,7 +75,7 @@
         <li><strong>You decide about the cost.</strong> The assistant asks before it uses a more expensive model.</li>
         <li><strong>Write down what worked.</strong> <code>wayslate route-log summary --days 14</code> compares the results you logged, so the next choice rests on them.</li>
       </ol>
-      <p>The skill <a href="#skills-active/providers">providers</a> matches kinds of task to model tiers, <a href="#skills-active/local-model-run">local-model-run</a> covers small models, and <a href="#execution-modes/five-execution-layers">the five layers of work</a> explain the idea. For scripts, <a href="#cli-reference/plan"><code>wayslate plan</code></a> picks the layer from files that describe your policy and your task.</p>
+      <p>The skill <a href="#skills-active/providers">providers</a> matches kinds of task to model tiers, <a href="#skills-active/local-model-run">local-model-run</a> covers small models, and <a href="#execution-modes/five-execution-layers">the five layers of work</a> explain the idea. For scripts, <a href="#cli-reference/plan"><code>wayslate plan</code></a> picks a layer from files that describe your policy and your task. It has its own names for the layers, from <code>DIRECT_TOOL</code> to <code>REMOTE_ENVIRONMENT</code>.</p>
 
       <h2 data-slug="a-team-or-a-company">A team or a company</h2>
       <p>Everyone keeps the AI they like. The team shares one set of rules and one record per task, each person works on their own branch, and a person approves what changes for everybody.</p>

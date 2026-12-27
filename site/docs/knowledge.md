@@ -44,6 +44,9 @@ wayslate ask "How are references checked?" --shared --json > pack.json
 # Verify that an answer's citations match the latest pack receipt and are not STALE
 wayslate ask --shared --check answer.txt
 
+# The same, against the pack you saved above, even after other questions
+wayslate ask --shared --check answer.txt --pack pack.json
+
 # Record a retrieval miss into the secret-filtered learning inbox
 wayslate ask --feedback miss "Where are the reference rules?"
 
@@ -66,6 +69,8 @@ Before each answer, `ask` and the MCP tool `wayslate_ask` compare your files wit
 
 To check the answer later with `--check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command [has no pack to read](troubleshooting.md#no-saved-evidence-pack). A server started with `mcp --read-only` keeps its packs in memory until it stops.
 
+Each question replaces the receipt of the one before. To check several answers, save each pack with `--json` and name it with `--pack`. The index still decides whether a passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
+
 All three also work on `wayslate mcp`. To turn updates off for good, put this line above the first `[roots.*]` table:
 
 ```text
@@ -84,7 +89,7 @@ Passages that look like a password, token or key never enter the index, includin
 
 ## 3. How chunking, ranking, and 1-hop expansion work
 
-- **An index you can throw away:** it is one file, `.wayslate-state/index.sqlite`, and Git ignores it. Delete it anytime and run `wayslate index build` to make it again in one step. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and stops if the index is missing or needs a rebuild.
+- **An index you can throw away:** it is one file, `.wayslate-state/index.sqlite`, and Git ignores it. It only holds copies of your files. `wayslate index build` reads every file again, and `wayslate index rebuild` also replaces an index file that is damaged. After an upgrade that changes the indexing rules, the next `ask` rebuilds it. With `--read-only`, `ask` writes nothing and stops if the index is missing or needs a rebuild.
 - **Passages (chunks):** a file is cut at headings and blank lines. Each passage keeps its line numbers, counted from 1, the time of the last change, its Git commit, who may see it and what kind of evidence it is. Hidden paths, symbolic links, binary files and files over 2,000,000 bytes are skipped.
 - **The order, and one step further:** results are ranked by their words with SQLite FTS5 BM25, or with the same method in plain Python where FTS5 is missing. A shared search builds a temporary index with only what may be seen, so private words never influence the order. From up to 20 results, Wayslate also follows links one step: Markdown links, file paths and line citations (`relation: EXPLICIT`).
 - **The budget:** it counts every UTF-8 byte of a passage with its citation and source data, 1 unit each, so it works the same with any model. The default is 4,096, or 2,048 in a [Lite workspace](quickstart.md#lite-the-smallest-workspace). `--tokens N` overrides `--budget` with an estimate of four bytes per token.

@@ -2,11 +2,13 @@
 
 [pi](https://github.com/earendil-works/pi) is a terminal coding agent that people often run with small local models.
 
-**Status: checked inside pi 1.7.0 and 1.11.0 on Linux.** The five points under
-[Check it yourself](#check-it-yourself) passed with the `wayslate.js` of this folder, on pi's screen and in its RPC mode.
-A scripted model took the place of a real one, so that the check could read exactly what pi sends. With a real model of
-about 4B on macOS, the copy of 0.23.0 passed points 1, 2, 4 and 5. Point 3 was not tried there, and Windows was not tried
-at all. pi changes often, so repeat the five points after you update it.
+**Status: checked inside pi 1.7.0 and 1.11.0 on Linux.** The six points under
+[Check it yourself](#check-it-yourself) passed with the `wayslate.js` of this folder in pi's RPC mode, in both versions. On
+pi's screen, points 1 to 5 passed in both versions with the copy of 0.24.0, and point 6 in 1.7.0 with this one. A scripted
+model took the place of a real one, so that the check could read exactly what pi sends. With a real model of about 4B on
+macOS, the copy of 0.23.0 passed points 1, 2, 4 and 5. Points 3 and 6 were not tried there, and Windows was not tried at
+all. CI has no pi: its tests use a stand-in, which checks our side and nothing about pi. pi changes often, so repeat the six
+points after you update it.
 
 ## Why there is no `--client pi`
 
@@ -19,13 +21,20 @@ extension that runs the same `wayslate hooks run ...` commands.
 |---|---|---|
 | `tool_call` | `tool-guard` | Refuses a call that would change the gate, Git hooks, client settings or a protected repository. A failure or a timeout refuses the call too. pi shows a notice each time |
 | `before_agent_start` | `prompt-cards` | Adds the [rule cards](../../docs/cli.md#rule-cards) that apply to the request |
+| `agent_before_settle` | `draft-review` | Reviews the replies since your request together, also when you queued a message meanwhile. When one holds a forbidden term, a card number or a secret, the model reads on which lines and writes it again, once |
 | `session_start`, then the next prompt | `reload-start` | Adds the standing rules |
 | `session_compact`, then the next prompt | `reload-compact` | Adds the standing rules again after a compaction |
 
-What you give up compared with a client that `hooks install` supports:
+With the [work journal](../../docs/cli.md#work-journal) on, the start and the end of each request are noted too. A request that
+you stop with Escape has no end, like in other clients.
 
-- You copy and remove the file yourself. `wayslate hooks status` and `wayslate doctor` do not see it.
-- `draft-review` is not connected. Check a draft with `wayslate rules review-draft`.
+What to know, compared with a client that `hooks install` supports:
+
+- You copy and remove the file yourself. After an update of Wayslate, copy it again. `wayslate hooks status`,
+  `wayslate doctor` and `wayslate journal status` do not see it.
+- pi shows a reply while it is written, so the first version of a reviewed one stays on your screen and in the session. The
+  review keeps it out of the final answer, not out of sight.
+- The review needs pi 0.87.0 or newer. An older one has no `agent_before_settle` and skips it.
 - After a compaction in the middle of a run, the rules return with your next prompt, not before.
 
 ## Set it up
@@ -59,10 +68,12 @@ Without the extension, pi still reads `AGENTS.md` in the working folder. In a Li
 4. With the guard on, ask pi to write `.git/hooks/test`. The call should be refused with `Protected path`,
    in a notice as well as in the model's answer.
 5. Set `WAYSLATE` to a command that does not exist. The same request should still be refused.
+6. Put a word of your choice in `deny_terms` of your [controls](../../docs/cli.md#personal-controls) and ask pi to write it. A
+   `wayslate` message with `forbidden term(s)` should follow, and then a second reply without the word.
 
 In 4 and 5, look for the file as well. A small model can read the refusal and still say that it created the file.
 
-From a checkout, this runs the five points inside your own pi, with a scripted model, a temporary home and no network:
+From a checkout, this runs the six points inside your own pi, with a scripted model, a temporary home and no network:
 
 ```sh
 WAYSLATE_LIVE_PI=pi python3 -m unittest tests.test_pi_extension

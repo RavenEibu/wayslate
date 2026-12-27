@@ -11,7 +11,6 @@ import time
 
 from . import agent_guard, commit_format
 from .hook_clients import ATTRIBUTION_SIGNATURES
-from .agent_guard import in_agent_session
 from .receipts import OPERATIONS, command_scope, consume, git, intent, receipt  # noqa: F401
 
 
@@ -42,6 +41,30 @@ def _current_branch():
         return None
 
 
+def _show_merge(root, kind, commit):
+    """Before a person approves a merge: require the reviewed commit, and show what it adds to the default branch."""
+    if kind in ("person", "tree"):
+        why = agent_guard.PERSON if kind == "person" else "a checkout changes the working tree"
+        raise ValueError(f"The guard refuses this to agents even with a receipt, so run it yourself: {why}")
+    if kind != "merge":
+        return
+    if commit is None:
+        raise ValueError(f"This merge is not tied to a commit. {agent_guard.PIN}")
+
+    def found(*command):
+        return subprocess.run(["git", "-C", str(root), *command], capture_output=True).returncode == 0
+
+    if not found("cat-file", "-e", f"{commit}^{{commit}}"):
+        raise ValueError(f"Commit {commit[:12]} is not in this clone. Fetch it and review it first")
+    if not found("symbolic-ref", "-q", "refs/remotes/origin/HEAD"):
+        raise ValueError("origin/HEAD is not set, so what this merge adds cannot be shown. "
+                         "Run `git remote set-head origin --auto`")
+    default = git(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").decode().strip()
+    changes = git(root, "diff", "--stat", "--no-ext-diff", f"{default}...{commit}").decode("utf-8", "replace")
+    print(f"What {commit[:12]} adds to {default}, as you last fetched it:")
+    print(changes.rstrip() or " nothing: it is already there")
+
+
 def run(args):
     if args.action == "guard":
         return agent_guard.run(args)
@@ -53,8 +76,8 @@ def run(args):
         policy = commit_format.load(args.policy) if args.policy else commit_format.discover()
         commit_format.check_branch(policy, args.name)
         return 0
-    if args.action == "approve" and in_agent_session():
-        raise ValueError("Approval is refused inside an agent session")
+    if args.action == "approve" and (sign := agent_guard.session_sign()):
+        raise ValueError(f"Approval is refused inside an agent session, and {sign} is set here")
     root, state = args.root.resolve(), args.state.resolve(strict=True)
     if state.is_relative_to(root):
         raise ValueError("Keep broker state outside the product")
@@ -66,12 +89,18 @@ def run(args):
             raise ValueError("Missing reviewed updates file")
         updates = args.updates.read_bytes() if args.action == "approve" else sys.stdin.buffer.read()
         if not updates.strip():
+            if args.action == "consume":  # Git runs pre-push without updates when the remote has everything already
+                return 0
             raise ValueError("Missing ref updates")
         refs = args.destination.encode() + b"\0" + updates
     elif args.operation == "merge-request":
-        if not args.command:
+        words = shlex.split(args.command or "")
+        if not words:
             raise ValueError("Missing the exact forge command")
-        refs = command_scope(shlex.split(args.command))
+        words, kind, commit = agent_guard.request_of(words)
+        if args.action == "approve":
+            _show_merge(root, kind, commit)
+        refs = command_scope(words)
     request = intent(root, args.operation, args.files, refs)
     if args.action == "approve":
         if not sys.stdin.isatty():

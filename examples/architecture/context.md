@@ -13,7 +13,7 @@ Deliver the 1:50 municipal permit drawing set (`A-101` through `A-106`) with zer
 - Elevations `A-104` still reference the previous 2.10 m parapet line.
 
 ## CONSTRAINTS
-- All exported sheets must follow ISO 13567 layer prefixes (`A-WALL`, `A-GLAZ`, `A-DIMS`, `A-ANNO`).
+- All exported sheets must follow the layer prefixes (`A-WALL`, `A-GLAZ`, `A-DIMS`, `A-ANNO`).
 - Never alter structural grid coordinates without structural engineer sign-off.
 
 ## NEXT

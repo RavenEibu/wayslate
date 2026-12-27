@@ -19,6 +19,19 @@ class Blocked(ValueError):
 
 LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+# What shows that an AI agent started this process. The same names as in tools/wayslate/hook_clients.py, which this module
+# cannot import, because teams copy it into other repositories. A test keeps both lists equal.
+AGENT_ENV = {"WAYSLATE_AGENT_SESSION", "CLAUDECODE", "GEMINI_CLI", "PI_CODING_AGENT", "T3CODE_THREAD_ID"}
+AGENT_PREFIXES = ("CLAUDE_CODE_", "CODEX_", "T3CODE_")
+NOT_A_SESSION = {"CODEX_HOME", *(f"CLAUDE_CODE_{name}" for name in (
+    "USE_BEDROCK", "USE_VERTEX", "USE_FOUNDRY", "API_KEY_HELPER_TTL_MS", "DISABLE_NONESSENTIAL_TRAFFIC",
+    "DISABLE_TERMINAL_TITLE", "EFFORT_LEVEL", "ENABLE_TELEMETRY", "GIT_BASH_PATH", "MAX_OUTPUT_TOKENS", "OAUTH_TOKEN",
+    "SHELL", "SUBAGENT_MODEL"))}
+
+
+def in_agent_session(environ=None):
+    environ = os.environ if environ is None else environ
+    return any(name in AGENT_ENV or (name.startswith(AGENT_PREFIXES) and name not in NOT_A_SESSION) for name in environ)
 
 
 def git(root, *args, allowed=(0,)):

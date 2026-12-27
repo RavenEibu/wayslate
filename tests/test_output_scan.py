@@ -270,6 +270,10 @@ class BuiltIn(unittest.TestCase):
             for shape in ("{}={}", "{}: {}", '{} = "{}"', "**{}**: `{}`", '{{"{}": "{}"}}', "{} = '{}',"):
                 text = shape.format(name, LITERAL)
                 self.assertEqual(self.kinds(text), ["secret-value"], shape + " " + name)
+        plain = "Abcd" + "ef12"  # letters and digits alone, and a sentence that ends right behind them
+        for text in (f"The password: {plain}.", f"password: {plain}. Use it today", f"password: {plain}, thanks", f"password = {plain}..."):
+            self.assertEqual(self.kinds(text), ["secret-value"], text.replace(plain, "VALUE"))
+        self.assertEqual(self.kinds("pass" + "word = " + "abc" + "1234."), [])  # 7 chars before the dot: too short
         one, two = outputscan.builtin_hits(f"password={LITERAL}\napi_key: '{LITERAL}'\n")
         self.assertEqual((one[0], one[1], two[1]), (two[0], 1, 2))  # one value is one fingerprint, whatever its name
         dotted = "abcd" + "." + "1234"
@@ -277,6 +281,16 @@ class BuiltIn(unittest.TestCase):
             self.assertEqual(self.kinds(sample), ["secret-value"], sample.replace("1", "#"))
         q1, q2 = outputscan.builtin_hits(f'password = "{dotted}"\npassword = {dotted}\n')
         self.assertEqual(q1[0], q2[0])
+
+    def test_a_value_with_dots_counts_when_the_parts_look_like_one(self):
+        name, parts = "secret" + "_key", ("demo" + "123", "sample" + "456", "ghi" + "7890")
+        for value in (".".join(parts[:2]), ".".join(parts)):
+            for shape in ("{}={}", "{}: {}", '{} = "{}"'):
+                self.assertEqual(self.kinds(shape.format(name, value)), ["secret-value"], shape)
+        self.assertEqual(self.kinds("pass" + "word = " + "Alpha1." + "beta2"), ["secret-value"])  # short, and no name in code
+        # Attributes, methods and file names, which have a digit on one side or little behind the dot.
+        for rest in (" = s3.key1", " = config2.db1", " = env1.pass1", " = self.icinga2_secret", " = settings1.secret", " = backup1.p12", " = config1.read22222()", ": see page12.section"):
+            self.assertEqual(self.kinds(name + rest), [], rest)
 
     def test_code_and_prose_about_passwords_pass(self):
         name = "pass" + "word"

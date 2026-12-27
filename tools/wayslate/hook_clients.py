@@ -4,9 +4,9 @@ Data only. A new client is a new row; hooks.py and the guard never name one. A r
 written from the client's documentation and not yet checked against the installed program, so installing it needs
 --accept-unverified; read the --dry-run diff first.
 
-claude: checked against a real settings file. codex: checked with `codex app-server` (`hooks/list`) in a throwaway
-CODEX_HOME: it reads hooks.json with the same shape, accepts these event names and trusts a hook only after the
-person approves it in Codex itself.
+All three rows ran inside the real programs on Linux, in their modes without a screen and with a scripted model: Claude Code
+2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. tests/test_live_clients.py repeats that on request. Codex trusts a hook only
+after the person approves it in Codex itself.
 
 pi has no row, because it has no JSON hook file: it loads JavaScript or TypeScript extensions. A row would write a table
 that pi ignores and report it as connected. clients/pi/ holds an extension that runs the same hooks instead.
@@ -22,11 +22,14 @@ _GROUPED_EVENTS = {
     "after-compact": ("SessionStart", "compact"),
     "stop": ("Stop", None),
 }
-_CODEX_EVENTS = {**_GROUPED_EVENTS, "session-start": ("SessionStart", "startup|resume|clear"),
-                 "after-compact": ("PostCompact", None)}
+# No "after-compact": PreCompress comes before the summary and takes no text for the model. The rules files of this client,
+# such as GEMINI.md, go with every request, so a compaction does not lose them.
 _GEMINI_EVENTS = {"before-tool": ("BeforeTool", None), "prompt": ("BeforeAgent", None),
-                  "session-start": ("SessionStart", None), "after-compact": ("PreCompress", None),
-                  "stop": ("AfterAgent", None)}
+                  "session-start": ("SessionStart", None), "stop": ("AfterAgent", None)}
+
+
+def _claude_path():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "settings.json"
 
 
 def _codex_path():
@@ -36,7 +39,7 @@ def _codex_path():
 CLIENTS = {
     "claude": {
         "label": "Claude Code",
-        "path": lambda: Path("~/.claude/settings.json").expanduser(),
+        "path": _claude_path,
         "events": _GROUPED_EVENTS,
         "timeout_key": "timeout",
         "timeout_scale": 1,
@@ -44,10 +47,12 @@ CLIENTS = {
         "context_limit": 9000,
         "verified": True,
     },
+    # Its `apply_patch` tool has the patch in `command`. It also takes one out of a shell command and applies it by itself. No
+    # hook hears what it types into a program that already runs (`write_stdin`).
     "codex": {
         "label": "Codex",
         "path": _codex_path,
-        "events": _CODEX_EVENTS,
+        "events": _GROUPED_EVENTS,  # not PostCompact: Codex ignores the text that a hook prints there
         "timeout_key": "timeout",
         "timeout_scale": 1,
         "decision": "codex",
@@ -62,7 +67,8 @@ CLIENTS = {
         "timeout_scale": 1000,  # milliseconds
         "decision": "gemini-cli",
         "context_limit": 8000,
-        "verified": False,
+        "context_format": "json",  # it shows plain text to the person as a notice, and the model never sees it
+        "verified": True,
     },
 }
 
@@ -70,7 +76,11 @@ CLIENTS = {
 MARKERS = {
     "generic": {"env": ("WAYSLATE_AGENT_SESSION",), "settings": (".git", ".mcp.json")},
     "claude": {"env": ("CLAUDECODE",), "env_prefixes": ("CLAUDE_CODE_",), "settings": (".claude",),
-               "static_env": ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")},
+               # Documented settings that people export themselves. A session always has CLAUDECODE and others next to them.
+               "static_env": tuple(f"CLAUDE_CODE_{name}" for name in (
+                   "USE_BEDROCK", "USE_VERTEX", "USE_FOUNDRY", "API_KEY_HELPER_TTL_MS", "DISABLE_NONESSENTIAL_TRAFFIC",
+                   "DISABLE_TERMINAL_TITLE", "EFFORT_LEVEL", "ENABLE_TELEMETRY", "GIT_BASH_PATH", "MAX_OUTPUT_TOKENS",
+                   "OAUTH_TOKEN", "SHELL", "SUBAGENT_MODEL"))},
     "codex": {"env_prefixes": ("CODEX_",), "settings": (".codex",), "static_env": ("CODEX_HOME",)},
     "gemini-cli": {"env": ("GEMINI_CLI",), "settings": (".gemini",)},
     # Seen in commands run by pi 1.7.0 and 1.11.0. Only this exact name marks a session: people export other PI_ settings.

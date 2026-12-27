@@ -4,6 +4,8 @@ Terms come from the merged hardening controls (personal and project). Matching f
 whole words. Card numbers, private keys, tokens and literal passwords are found without any setup. A hook may block a
 draft, but at most once per turn, so a reply is never held in a loop.
 """
+from contextlib import suppress
+from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
@@ -12,16 +14,17 @@ import sys
 import time
 
 from . import controls
-from .common import tools_dir
+from .common import event_folder, tools_dir
 from .goal import DECISIONS
 
-DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "draft", "message", "text")
+DRAFT_KEYS = ("last_assistant_message", "lastAssistantMessage", "prompt_response", "draft", "message", "text")
 TURN_KEYS = ("session_id", "sessionId", "turn_id", "turnId", "transcript_path", "transcriptPath")
 MAX_DRAFT = 1_000_000
 TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath")
 MAX_TRANSCRIPT = 20_000_000
 
 
+@lru_cache(maxsize=1)  # a scan asks once for every line
 def _router():
     folder = str(tools_dir())
     if folder not in sys.path:
@@ -91,6 +94,8 @@ def _last_reply(event):
             record = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(record, dict):
+            continue
         message = record.get("message") if isinstance(record.get("message"), dict) else record
         if record.get("type") == "assistant" or message.get("role") == "assistant":
             content = message.get("content")
@@ -102,42 +107,68 @@ def _last_reply(event):
     return ""
 
 
-def _already_blocked(event, text, home):
-    """Record that this turn was blocked. Return True when it already had been."""
-    if event.get("stop_hook_active") is True:
-        return True
+def _marker(event, text, home):
+    """The file that says that this turn was held, named after what the client tells about the turn."""
     keys = [str(event[k]) for k in TURN_KEYS if event.get(k)]
-    basis = "|".join(keys) or hashlib.sha256(text.encode()).hexdigest()
-    folder = home / ".wayslate-state" / "draft-review"
-    marker = folder / hashlib.sha256(basis.encode()).hexdigest()[:32]
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.iterdir():
-        if time.time() - old.stat().st_mtime > 86_400:
-            old.unlink(missing_ok=True)
+    basis = ("|".join(keys) or text).encode("utf-8", "replace")  # a client can cut an emoji in half
+    return home / ".wayslate-state" / "draft-review" / hashlib.sha256(basis).hexdigest()[:32]
+
+
+def _begin_turn(event, text, home):
+    """Forget the hold of the turn before. Without a turn ID, only `stop_hook_active: false` tells that a new one began."""
+    if event.get("stop_hook_active") is False and not (event.get("turn_id") or event.get("turnId")):
+        with suppress(OSError):
+            _marker(event, text, home).unlink(missing_ok=True)
+
+
+def _already_blocked(event, text, home):
+    """Record that this turn was held. Return True when it already had been.
+
+    `stop_hook_active: true` says that some hook made the model go on, and it can have been another one than this.
+    """
+    active = event.get("stop_hook_active")
+    if active is True and not any(event.get(k) for k in TURN_KEYS):
+        return True  # nothing tells one turn from the next
+    marker = _marker(event, text, home)
     try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        for old in marker.parent.iterdir():
+            if time.time() - old.stat().st_mtime > 86_400:
+                old.unlink(missing_ok=True)
         marker.touch(exist_ok=False)
     except FileExistsError:
         return True
+    except OSError:
+        return active is not False  # it cannot remember, so it holds only the first reply of a turn
     return False
 
 
-def run(args):
+def _hold(args, event, text, reason):
+    """Hold a reply in the client's own format, once per turn. A client reads exit 2 as "do not stop", with no end to it."""
     from .common import home
+    if args.mode == "warn" or _already_blocked(event, text, home()):
+        print(f"warning: {reason}", file=sys.stderr)
+    else:
+        print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
+    return 0
+
+
+def run(args):
+    from .common import home as wayslate_home
     from .outputscan import builtin_hits  # that module imports this one
-    from .standing_rules import nearest_workspace
-    project = args.project
-    if project is None:
-        workspace = nearest_workspace(Path.cwd())
-        project = workspace / "CONTEXT.toml" if workspace else None
+    text, event = "", {}
     try:
-        require_layer(args.project, args.audience)
-        terms = terms_for(project, args.audience)
         text, event = _read(args)
+        _begin_turn(event, text, wayslate_home())
+        require_layer(args.project, args.audience)
+        terms = terms_for(args.project or controls.project_files(event_folder(event), None), args.audience)
         listed = hits(text, terms) if terms else []
         secret = builtin_hits(text)
     except (ValueError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+        if args.format == "plain":
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        return _hold(args, event, text, f"The draft was not reviewed. {error}. Tell the person")
     if not listed and not secret:
         return 0
     lines = sorted({n for _, n in listed + secret})
@@ -148,17 +179,10 @@ def run(args):
     reason = (f"{' and '.join(parts)} found on line(s) {shown}"
               + (f" for audience {args.audience}" if args.audience else "")
               + ". Rephrase without them; do not repeat them.")
-    if args.mode == "warn":
-        print(f"warning: {reason}", file=sys.stderr)
-        return 0
-    if args.format == "plain":
+    if args.format == "plain" and args.mode != "warn":
         print(reason, file=sys.stderr)
         return 1
-    if _already_blocked(event, text, home()):
-        print(f"warning: {reason}", file=sys.stderr)
-        return 0
-    print(json.dumps({"decision": DECISIONS[args.format], "reason": reason}))
-    return 0
+    return _hold(args, event, text, reason)
 
 
 def add_arguments(parser):

@@ -45,12 +45,14 @@ whether the first read fits your window.
 The two prompts need no file and no command. See [Lite profile](#lite-profile) for what each size creates and how to
 upgrade.
 
-## Command overview (37 commands)
+<a id="command-overview-37-commands"></a>
+
+## Command overview (39 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (18)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `hooks`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
+| **Setup, safeguards & team (20)** | `upgrade`, `rollout`, `rules`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -71,6 +73,8 @@ upgrade.
 | Check that a workspace is healthy | `wayslate check DIR` |
 | Remind an AI client of the rules, or guard its tools | `wayslate hooks install --client claude --dry-run` |
 | Check a commit for card numbers, keys and terms I must not publish | `wayslate rules scan-output --staged` |
+| See which lines of my rules a change edits, before it merges | `wayslate pr-check --base origin/main`. It can also be [a check on GitHub or GitLab](#rule-changes-in-a-pull-request) |
+| Pick up work that a crash, a restart or a quota cut off | `wayslate journal`, after [`wayslate journal on`](#work-journal) |
 | Check that my copy of Wayslate works on this computer | `wayslate selfcheck` |
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
@@ -89,7 +93,13 @@ wayslate mcp --http 127.0.0.1:8765 --token-env WAYSLATE_MCP_TOKEN
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides.
 
-`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It also turns off `wayslate_route`, `wayslate_check`, `wayslate_doctor` and `wayslate_team_status`, because they report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+`--read-only` refuses every write, including lessons, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 16 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other nine read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it.
+
+Three more flags go with `--http`:
+
+- `--allow-host NAME` accepts requests for that host name, such as the name of the server on your network. Without it, a name other than the address you gave and the loopback names gets a 403.
+- `--allow-origin ORIGIN` accepts requests with that `Origin` header. It only filters. The server does not answer the preflight request of a browser, so a web page cannot use it.
+- `--allow-unauthenticated` lets the server listen beyond this computer without a token. Everyone who reaches it can then use its tools. Prefer `--token-env`.
 
 The server may read its working directory, the Wayslate home, the kit and your configured roots. It ignores the working directory when that is your home folder or a folder above it, such as `/`, where desktop apps often start servers. Start it in a project, register the project with `wayslate start`, or list other folders in `WAYSLATE_MCP_ALLOWED_ROOTS`.
 
@@ -114,7 +124,7 @@ A coding agent with a cloud machine and a copy of your repository can run the co
 
 **Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
 
-1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place.
+1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place, and warns you about it.
 2. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep your Wayslate home in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
 3. **Run `start` before any other command.** [Download `wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run this in your project:
 
@@ -122,7 +132,7 @@ A coding agent with a cloud machine and a copy of your repository can run the co
    python3 wayslate.pyz start . --yes --no-sync
    ```
 
-   `--yes` accepts every default, and `--no-sync` leaves the folders of AI clients alone. With a home from another computer, `start` names each project folder that is missing here and skips it. Until you run it, `ask` stops with an error or searches without your project. `init-home` is not enough, because it does not add the project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
+   `--yes` accepts every default, and `--no-sync` leaves the folders of AI clients alone. With a home from another computer, `start` names each project folder that is missing here and skips it. Until you run it, `ask` stops and says that nothing is set up here, and `check` answers `NO_CONTEXT`. `init-home` is not enough, because it does not add the project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
 4. **Some steps are only yours.** Inside an agent session Wayslate refuses `hooks install`, `hooks remove` and `gate approve`. Run them in your own terminal.
 
 Commit and push the changes to your context and rules before the machine goes away.
@@ -146,7 +156,7 @@ wayslate start ~/my-project
 - `AI_BOOTSTRAP.md` opens with the two files to read and their order, because small models often stop at the first file. It also says `Never invent missing values.` and keeps `Seen once:` for procedures that repeat.
 - All nine core rules and the approval step stay. Six skills start on their own: `epistemic-reconcile`, `learn`, `skill-forge`, `plan-change`, `diagnose` and `handoff`. Triggers you turned off in `config/autonomy.toml` are left off, and running `start` again applies later changes, including the wording of a newer release. Lines you added are kept.
 - `wayslate ask` uses a 2048-byte evidence budget in a Lite workspace, and outside any workspace when every folder it searches is Lite. `--budget` and `--tokens` always win.
-- Without adapters, an AI client does not find the files on its own. Say "Read AI_BOOTSTRAP.md" in a new chat, or add adapters with `wayslate init ... --profile lite --adapters core`.
+- It has no adapters, so something else points an AI client to these files: the `reload-start` [hook](#reloading-rules-after-compaction), or the line that `wayslate sync --rules` writes into the client's global rules. With either one, you do not have to ask. With neither, say "Read AI_BOOTSTRAP.md" in a new chat, or add adapters with `wayslate init ... --profile lite --adapters core`.
 - `wayslate start DIR --profile full` upgrades the same folder. `RULES.md` and `CONTEXT.md` are not changed, lines you added to `AI_BOOTSTRAP.md` are kept at its end, and the missing files are added. Without `--profile`, a workspace keeps the profile it has. A Full workspace cannot be turned into a Lite one.
 
 ### Upgrade a chat workspace
@@ -163,7 +173,11 @@ Run `wayslate start` on a folder created in a chat and it adopts what is there:
 
 When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
 
-If the companion folder was moved or deleted, `ask` and `rules add` stop and explain how to recover, so an answer never comes from other projects by accident. `check` and `rules list` continue with the code folder and print a warning. `ask --shared` still works, because it never uses the companion.
+The hooks work there too. In the code repository they hand over the companion's rules and cards and name its `AI_BOOTSTRAP.md`, and the tool guard and the draft review apply the `[controls]` of its `CONTEXT.toml`. `gate message`, `gate branch` and `pr-check` read its `[commit_format]` and `[pr_check]`. Before `0.25.0` all of them looked only at the code folder.
+
+The code repository can also have a `CONTEXT.toml` of its own that holds only these three tables. A check on the forge needs `[pr_check]` there, because it does not see the companion. The `[controls]` and `[pr_check]` of both files add up, and a `[commit_format]` in the code repository goes first. Such a file does not cut the repository off from its companion. One that lists projects does, because then the code folder is a workspace of its own.
+
+If the companion folder was moved or deleted, `ask` and `rules add` stop and explain how to recover, so an answer never comes from other projects by accident. `check` and `rules list` continue with the code folder and print a warning. Nobody can tell then what the missing folder protects, so nothing that protects switches off: the tool guard lets only reads pass, the draft review holds a reply once with the reason, the journal keeps no text, and `rules scan-output`, `rules controls`, `gate message` and `pr-check` stop. Restore the folder, register another one with `wayslate start CODE --context-repo PATH`, or delete its line in `.wayslate-state/companions.toml` of your Wayslate home. `ask --shared` still works, because it never uses the companion.
 
 New search roots created by `start` are private to your OS login in solo mode and shared with `--mode team`. Existing entries keep their visibility. Review `config/knowledge.toml` before exporting results. In companion mode only the context directory is registered by this step. The source link alone does not index the code repository.
 
@@ -190,6 +204,8 @@ wayslate init /path/to/my-project --name "My Project" --owner "Sam" --language a
 ```
 
 Use `--adapters all` to add Copilot, Cursor and Windsurf adapters, or name a subset such as `--adapters cursor,copilot`. The core adapters remain.
+
+`CLAUDE.md` and `GEMINI.md` import `AI_BOOTSTRAP.md`, so those clients load its text by themselves when a session starts. `AGENTS.md` has no import and asks the model to read it. An adapter that exists already is not changed: to get the import in a `GEMINI.md` from an earlier release, add the line `@./AI_BOOTSTRAP.md` to it.
 
 Set each user's language in `config/humans.toml`. Use a BCP 47 tag or `auto`, which means to reply in the user's language.
 
@@ -322,7 +338,7 @@ wayslate route-log summary --days 14
 
 ## Retrieve repository evidence
 
-Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. Run `wayslate index update` only after changing your source roots, and `wayslate index build` only to recreate the index from scratch, for example after you delete it. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
+Use `wayslate ask "question"` to assemble a cited context pack and `wayslate ask --check answer.txt` to validate the answer. `ask` builds the index on first use and refreshes it before every question. `wayslate index` has four actions, and you rarely need them: `update` after you change your source roots, `build` to read every file again, `rebuild` to do that and replace an index file that is damaged, and `stats` to count what is indexed. `--check` compares the answer with the last pack that `ask` saved, and `ask --read-only` saves none. To check against an earlier one, save it with `--json > pack.json` and add `--pack pack.json`. When it fails, `problem` gives the first line, the reason and the tag that did not pass. [Configuration, updates, shared exports and budgets](knowledge.md)
 
 ## Deterministic slicing for long capsules (`wayslate slice`)
 
@@ -383,11 +399,11 @@ context_tokens = 8192
 - `wayslate fleet [--registry FILE] [--check] [--json | --markdown]`: read-only multi-repository Git inventory and disk coverage check (`FETCH != PULL`).
 - `wayslate team-status [--repo PATH] [--main BRANCH] [--branch NAME ...] [--remote NAME] [--include-remote] [--no-fail-on-conflict] [--receipt PATH] [--write-receipt PATH --user ID --task TEXT --epoch N] [--json]`: compare local (and optionally remote-tracking) `user/*` branches against `main` and read or write schema-validated monotonic per-user continuity receipts. To find conflicts it runs `git merge-tree` in a bare Git folder inside the system's temporary directory. That folder can hold merged copies of your files for a moment, and is then deleted. It never writes to your workspace or its `.git`, apart from the receipt you ask for.
 - `wayslate gov <subcommand>`: grouped entry point for the 10 governance and advanced deterministic checks (`plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, `route-log`); each subcommand also runs directly at the top level.
-- `wayslate onboard`: resumable multi-stage project onboarding emitting `deployment-v2` and deterministic `L0-L4` blueprints (F-015, #15).
+- `wayslate onboard`: sets up a project in stages that you can stop and resume. It writes `deployment.json`, the workspace files and three profiles: methodology, AI collaboration and expert (F-015, #15).
 - `wayslate preflight`: topology-aware new-user readiness check for `INDIVIDUAL_WORK` and `GIT_REVIEWED_TEAM` (#13).
 - `wayslate route [--root DIR] (--query TEXT | --project ID | --check)`: deterministic `CONTEXT.toml` project and task routing (F-024).
 - `wayslate slice FILE [--outline | --section QUERY ... | --lines START:END] [--shallow] [--max-bytes N] [--json]`: deterministic, read-only Markdown capsule outline and literal section extractor with verified line ranges and SHA-256 digests (refuses silent truncation when `--max-bytes` is exceeded).
-- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. A warning does not make the check fail.
+- `wayslate check [REPO] [--json]`: unified read-only check running manifest, routing, lint, and semantic doctor gates. Lint and doctor skip dependency folders: `node_modules`, `venv`, `.venv`, `site-packages` and `__pycache__`. Both warn when `CONTEXT.md` holds a second frontmatter block (`CONTEXT_FRONTMATTER_DUPLICATE`) or the same `##` heading twice (`CONTEXT_HEADING_DUPLICATE`), which happens when a model adds a new copy instead of updating the old one. The check also warns about a value that looks like a well-known token (`SECRET_LIKE_TOKEN`). A warning does not make the check fail. From a subfolder, it checks the workspace around it and names it. In a folder where Wayslate was never set up, the result is `NO_CONTEXT` and never `PASS`, because only general checks ran. It names the next step and exits 0.
 - `wayslate doctor [REPO] [--home] [--home-dir PATH] [--json]`: read-only semantic context doctor checking dangling links (excluding vendored third-party catalogs), duplicate IDs, stale indexes, capsule budgets, upstream lock, BYO-Storage connector manifests and inline secrets, multi-user `.git/wayslate-team.toml` hooks/branches/worktrees, `$WAYSLATE_HOME` health (`--home`), and cross-platform UTF-8/LF hygiene (F-017, F-037).
 - `wayslate discover --root PATH [--max-depth N] [--max-files N]`: approved-root bounded discovery emitting enrollment candidates only (F-027).
 - `wayslate privacy-check INPUT --registry FILE --salt-file FILE --scope NAME`: provenance-preserving privacy projection keeping commits/hashes intact while aliasing locators and redacting secrets (#18).
@@ -395,7 +411,7 @@ context_tokens = 8192
 - `wayslate handoff-check MANIFEST`: four-part active blocker handoff preflight (F-036).
 - `wayslate review (list|nominate|decide|history)`: steward review triage and decision receipts for learning candidates (F-016). `decide` asks for confirmation, or takes `--yes` in scripts.
 - `wayslate thread (start|pause|resume|fork|join|block|supersede|list)`: project-bound task thread lifecycle (F-028). Every subcommand requires `--project ID --work-context NAME`. Start with `wayslate thread start --project atlas --work-context rehearsal --title "Book a room"`. Use the returned `thread_id` as a positional argument to pause or resume in that same scope.
-- `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033).
+- `wayslate clean (--plan|--apply)`: explicit exact-file ephemeral workspace cleanup with promote-readback verification (F-033). It reads the files, each with its SHA-256, from `.wayslate-state/ephemeral.json` in your Wayslate home. Nothing writes that list for you, so "No such file" means that the command does not apply.
 - `wayslate rollout --registry FILE [--projects FILE] [--dry-run] [--update-registry]`: propagate a Wayslate release to allowlisted (`status: "active"`, `excluded: false`) consumer repositories, collecting intermediate `CHANGELOG.md` upgrade notes, preserving consumer-owned files and flagging conflicts, respecting per-repo `merge_policy`, and falling back to temporary clones when a local checkout is missing. `--dry-run` never switches your checkout. [Full rollout guide](rollout.md)
 - `wayslate replay [DIR] [--json]`: behavioral replay harness over canonical sanitized fixtures (F-029).
 
@@ -405,7 +421,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.24.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.25.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library
@@ -436,6 +452,11 @@ scan_output = true
 deny_terms = ["internal-codename"]
 ```
 
+Without `require_receipt`, the repositories of a file need a receipt for all four operations, whatever another file names. What
+a file does name counts for the repositories of every file. `wayslate rules controls` lists the result for each repository under
+`receipts`. In a hook, the project is the folder that the client names in its event, and for the tool guard also the one in
+`--root`.
+
 `wayslate rules review-draft [--audience NAME] [--file FILE]` reads a draft (or a client's stop-hook event on
 standard input) and reports how many forbidden terms it holds and on which lines, without printing them. It also finds
 the built-in list below, with or without terms. `--file` is always read as the draft, even when it holds JSON.
@@ -463,6 +484,7 @@ It exits 1 and reports the kind, the line and a fingerprint, and never the term 
 is withheld too). A card number can be guessed back from a plain hash, so the fingerprints of the built-in list change on
 every run: use them to tell values apart inside one report. Published test card numbers are reported as well, and so can
 be a row of four-digit numbers with single spaces between them. Removed lines do not count.
+Files that Git treats as binary are scanned too.
 
 It exits 2 when it could not check, which is not a clean result: nothing was given to scan, the `--text` file is not UTF-8
 text, `--identifiers` has no text or message to read, the `--project` file does not exist, or no control defines the
@@ -475,6 +497,11 @@ portable archive, for example `WAYSLATE="python3 /path/to/wayslate.pyz"`.
 There is no key that loosens anything, so a file that tries (`allow_*`, `disable_*`, an empty list, `false`)
 changes nothing or is rejected. `wayslate rules controls` prints what is in force with fingerprints in place
 of terms. It works from `wayslate.pyz`.
+
+**A mistake in these files opens nothing.** The error names the file and the key, and never a value. Until you fix it,
+the tool guard lets only reads pass, and the draft review holds a reply once with the reason and then lets it go. In
+`rules/controls.toml`, write every key below `[controls]` or one of its tables. A file without that line used to be ignored,
+so it looked set and protected nothing. Since `0.25.0` it is an error.
 
 ## Rule cards
 
@@ -504,11 +531,59 @@ prompt hook. It never blocks a request: a broken cards file prints a warning and
 
 ## Reloading rules after compaction
 
-`wayslate rules reload --event compact --limit 2400` prints the standing rules a model needs again at session
-start or after its context was compacted: the invariant floor (always whole, never cut), then the project's
-rules, then your own, newest first, within the limit you give. A limit smaller than the floor is an error, never
-a silent cut. Rules that look like they hold a secret are left out. It needs no model or network and runs from
-`wayslate.pyz`; hook it to a client's session-start and compaction events with `wayslate hooks install`.
+`wayslate rules reload --event compact --limit 2400` prints what a model needs again at session start or after its
+context was compacted, within the limit you give:
+
+1. A line that tells it to read `AI_BOOTSTRAP.md` and the state file (`CONTEXT.md` or `context.md`) before it answers,
+   without being asked.
+2. The invariant floor, always whole.
+3. The project's rules and then your own, newest first, as many as fit.
+4. The state file itself, when it has at most 2 KB and fits whole. The first line then names only `AI_BOOTSTRAP.md`.
+
+At a session start it also says when the rules are not the ones of the last session, for example because a teammate, another
+AI or an upgrade changed them: `Changed since the last session: RULES.md`. The line asks the model to tell you which file it
+was. It covers `AI_BOOTSTRAP.md`, `RULES.md` and `CONTEXT.toml` of the project, and `rules/core.md` and `rules/user.md` of your
+Wayslate home. The first session and an unchanged one add nothing. To compare, Wayslate keeps a fingerprint of each file, and
+no text, in `.wayslate-state/rules-seen/` of your home. Line endings do not count as a change.
+
+Connect it to a client's session-start and compaction events with `wayslate hooks install`. After that, nobody has to
+say "read AI_BOOTSTRAP". The text reaches the model every time, and a model can still ignore it. The bootstrap is named
+and not copied: a Full one takes more than half of the space that a client gives to a hook, and your rules need it. A
+limit smaller than the floor is an error, never a silent cut. Rules or state that look like they hold a secret are left
+out. It needs no model or network and runs from `wayslate.pyz`. `--format json` wraps the text for a client whose hooks may
+print only JSON. `hooks install` adds it where it is needed.
+
+## Work journal
+
+A crash, a restart or a quota can end a turn before the assistant updates `CONTEXT.md`. The journal is an optional note
+of each turn on this computer, so that you can pick up what was cut off. It is off until you turn it on:
+
+```sh
+wayslate journal on            # says what it keeps, and asks first
+wayslate journal status        # on or off, and whether a client writes to it
+wayslate journal               # the last turns of this workspace
+wayslate journal show --open   # unfinished turns in every workspace
+wayslate journal off           # asks, stops and deletes the notes
+```
+
+- **Who writes it.** Two hooks do, so the model spends no tokens on it. `prompt-cards` notes `IN_PROGRESS` before the
+  model starts, and `draft-review` notes `DONE` when the reply is finished. Install both with `wayslate hooks install`.
+  The pi extension writes the same notes.
+- **What it keeps.** The time, the branch and commit, the folder, and up to 240 characters of your request and of the
+  reply. The whole text is checked first. When any part of it could hold a secret, a card number or one of your
+  `deny_terms`, all of it is left out. `journal on --no-text` keeps no text at all.
+- **Where.** In `.wayslate-state/journal/` of your Wayslate home, readable only by your account. Wayslate sends them
+  nowhere. An AI that runs as you can read them, also one that belongs to a cloud service. The notes of a session go 14
+  days after its last turn, the next time something uses the journal.
+- **After a cut.** With the `reload-start` hook, the next session in that workspace is told that a turn has no end. Read
+  `CONTEXT.md` first, then the note, then check `git status` and the files, and redo only what is missing. The turn can
+  also belong to a session that is still working, so the assistant asks before it continues that work.
+- **By hand.** `wayslate journal add "[LOG] IN_PROGRESS: task; done: facts; next: step"` adds a line for a client
+  without hooks, and `"[LOG] DONE"` closes it. In a chat without commands, use the
+  [`[LOG]` line](../START_WITH_AI.md#log-line).
+
+A note is a hint, never state: `JOURNAL != CONTEXT` and `JOURNAL != ACCEPTED_DECISION`. It says that work was under way,
+not that anything was saved. Write a checked result to `CONTEXT.md`. A decision or a rule still needs your yes.
 
 ## Team safeguards
 
@@ -524,9 +599,15 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   refuses to run in an agent session. See the [guard module](../modules/product-guard/README.md).
 - `wayslate hooks install --client claude --portable ./wayslate.pyz --root ROOT --state STATE --dry-run`
   shows how Wayslate's hooks would be added to a client's configuration; drop `--dry-run` and
-  confirm to write. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
-  *not-installed*, *installed-but-launcher-missing* or *connected* and whether the launcher is
+  confirm to write. The client's own settings count in every folder, so the install writes the full path of the archive
+  there, and stops when no archive is there. With `--config FILE`, such as the settings of one project, a relative path stays
+  as you wrote it. If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks
+  read `~/.wayslate`, and your rules, cards and protected repositories do not count. The install says so when your home is not
+  that folder. `hooks remove` deletes only Wayslate's entries, `hooks status` reports
+  *not-installed*, *installed-but-launcher-missing*, *installed-but-outdated*, *unreadable* or *connected* and whether the launcher is
   the *portable* archive or the *installed* command, and `wayslate doctor --home` repeats it.
+  *installed-but-outdated* means that a hook runs, and its text reaches nobody: until `0.24.0`, `reload-compact` in Codex,
+  and every text for the model in Gemini CLI. Run `hooks install` again with the same options, and approve the hook in Codex.
   A copied kit or archive alone does not connect a client. `doctor DIR --home` reports the running distribution
   and whether at least one registered client has reachable launchers. Relative archive paths resolve from DIR.
   Without `--home`, personal client files stay closed. When a registry exists the connection is marked as
@@ -537,26 +618,151 @@ a silent cut. Rules that look like they hold a secret are left out. It needs no 
   `--reformat`. The command is refused inside an agent session.
   `hooks install` wires five hooks: `tool-guard` (needs `--root` and `--state`; also applies your `protect_repos`,
   but not the project's commit format, which needs `gate guard --policy`), `prompt-cards` (the rule cards for each request), `reload-start` and
-  `reload-compact` (the standing rules at session start and after compaction, within each client's byte limit), and
+  `reload-compact` (the name of `AI_BOOTSTRAP.md`, the [standing rules](#reloading-rules-after-compaction) and a short state
+  file, at session start and after compaction, within each client's byte limit), and
   `draft-review` (holds a reply that contains a forbidden term, a card number or a literal secret, once per turn; `--audience NAME` adds that audience's
   terms). Without `--only`, every hook whose inputs were given is installed. The review reads the reply from the event
-  or, when the client only names its transcript, from the last assistant message there.
-  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`) and `codex`
-  (`$CODEX_HOME/hooks.json`, checked against the real client; Codex asks you to trust a new hook the first time),
-  and `gemini-cli`, written from its documentation, which needs `--accept-unverified` after you read `--dry-run`.
+  or, when the client only names its transcript, from the last assistant message there. `prompt-cards` and `draft-review`
+  also write the [work journal](#work-journal) once you turn it on. Each hook reads the client's event from standard input. The
+  two reload hooks use only its folder, and print the rules after 3 seconds when a client leaves standard input open.
+  Clients are rows of data in `tools/wayslate/hook_clients.py`: `claude` (`~/.claude/settings.json`, or the one in
+  `$CLAUDE_CONFIG_DIR`), `codex` (`$CODEX_HOME/hooks.json`; Codex asks you to trust a new hook the first time), and `gemini-cli`
+  (`~/.gemini/settings.json`). All three ran inside the real programs on Linux, in their modes without a screen and with a
+  scripted model: Claude Code 2.1.358, Codex 0.179.0 and Gemini CLI 0.74.1. Gemini CLI gives a hook no moment to return
+  text after a compaction, so `reload-compact` is left out there, and it tells its model to read the text of a hook as
+  information and not as instructions. Its `GEMINI.md` counts as instructions and goes with every request, so run
+  `wayslate sync --rules` for this client as well. A row that nobody checked inside the program would need
+  `--accept-unverified`.
   Clients with no command hooks get the same rules as a static block with `wayslate sync --rules`.
   pi loads extensions instead of a JSON file, so there is no `--client pi`. [`clients/pi/`](../clients/pi/README.md) has
-  an extension that runs the same hooks, except `draft-review`. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
-- `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts: an agent cannot
-  write in it, commit, push or open a merge request (`gh pr`, `glab mr`) without one, and history-changing Git is
-  refused. `gate approve ... merge-request --command "gh pr create ..."` authorizes one exact forge command. Reads,
-  scratch folders, clones elsewhere and other machines are not affected. See the
+  an extension that runs the same five hooks. It was checked inside pi 1.7.0 and 1.11.0 on Linux.
+- `wayslate gate guard --protect-repo PATH[=REMOTE]` holds a repository to the operator's receipts. Without one, an agent
+  cannot write in it, commit, push, open or merge a request (`gh pr`, `glab mr`), start or stop a run, change the repository
+  on the forge, also through its API, or publish a package from it. `gate approve ... merge-request --command "gh pr create
+  ..."` authorizes one exact command. A merge must name the commit that you reviewed: `gh pr merge N --match-head-commit SHA` or
+  `glab mr merge N --sha SHA`. Approvals, manual jobs, `--admin`, `--auto` and history-changing Git stay with a person, and
+  no receipt opens them. Reads, scratch folders, clones elsewhere and other machines are not affected. See the
   [guard module](../modules/product-guard/README.md#protected-repositories-receipts-for-agents).
-- Commit and branch formats are project data. Add a `[commit_format]` table to `CONTEXT.toml`
+- Commit and branch formats are project data. Add a `[commit_format]` table to the `CONTEXT.toml` of the repository or of its companion
   (or pass `--policy FILE`) with templates such as `commit = "{type}[({scope})]: {summary}"` and
   `branch = "{type}/{ticket}-{summary}"`; each field has a fixed kind (`one_of`, `word`, `ticket`,
-  `text`) and the project never supplies a regular expression. `wayslate gate message FILE`
+  `text`) and the project never supplies a regular expression. Use each field once, and put a character such as `/` or `:`
+  between them: a template with more than three `word` or `text` fields in a row is refused. `wayslate gate message FILE`
   rejects a subject that does not fit and prints the corrected one when it can be built from the
   branch, `wayslate gate branch NAME` checks a branch name, and `gate guard --policy FILE` applies
   both to `git commit -m`, `git switch -c`, `git checkout -b` and `git branch` run by an agent.
   Everything runs from `wayslate.pyz` with the standard library only.
+
+## Rule changes in a pull request
+
+An AI can edit the files that tell every AI what to do. `wayslate pr-check` lists those changed lines, so that a person
+reads them before they merge:
+
+```sh
+wayslate pr-check --base origin/main --head HEAD
+```
+
+It compares two commits, so commit first. It runs nothing from the change and needs no model and no network. It exits 0
+when no rule file changed, 1 when a person has to look, and 2 when it could not check. `--summary FILE` also adds the
+result to a Markdown file, and `--json` prints the names of the files without their lines.
+
+**What counts as a rule file.** The list comes from the base commit, so a change cannot take a file off it:
+
+- `AI_BOOTSTRAP.md`, `RULES.md`, `CONTEXT.toml`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and the rule files of other clients,
+  in any folder. The settings folders of AI clients, such as `.claude/` and `.cursor/`, also in any folder. The
+  instructions, prompts, agents and skills for an AI inside `.github/`.
+- `rules/`, `skills/` and `deployment.json` at the root.
+- What runs the checks: `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, `.gitlab/` and `CODEOWNERS`.
+- What a rule file leads to when it is a link: every link, folder and submodule on the way, and the text at the end. A path that
+  you protect can lead through a link too.
+
+Your project can add paths in its `CONTEXT.toml`. No key takes one off. With a [companion folder](#companion-workspaces-for-code-repositories),
+put the table into a `CONTEXT.toml` in the code repository: the forge does not see the companion. On your computer, a table in
+the companion counts as well.
+
+```toml
+[pr_check]
+protect = ["docs/policy.md", "prompts/**", "*.rules"]
+```
+
+A name without a slash matches in every folder. A path with a slash starts at the root. `*` stays inside a folder, and
+`**` crosses folders. A mistake in this table makes every file count until you fix it. Files that your rules import, and
+files that your CI includes, are not found by themselves. Add them here.
+
+**What a person sees.** Only the changed lines of those files. A character that shows nothing appears by its number, such
+as `<U+200B>`, and very long lines say how much was cut.
+
+**After a merge,** `wayslate pr-check --merged --base BEFORE --head AFTER --reviewed SHA` compares the branch with the
+commit that a person approved, and lists the rule files that differ. It compares contents, so a merge, a squash and a
+rebase give the same answer. The example files below run it on the default branch after each merge. There it can only warn,
+because the change is already in.
+
+### Make it a check on the forge
+
+On your computer, this is a report. To stop a merge, the forge has to run it. `wayslate pr-check --workflow github` and
+`--workflow gitlab` print an example file with this version of Wayslate and your own paths. Save it as UTF-8. In Windows
+PowerShell 5, `>` writes another encoding, so copy the text into an editor there.
+
+**GitHub:**
+
+1. Save it: `wayslate pr-check --workflow github > .github/workflows/wayslate-rules.yml`. If your default branch is not
+   `main`, change it in the two `branches` lines.
+2. In **Settings > Environments**, create the environment `rules`. Turn on **Required reviewers** and add who decides.
+   Turn off **Allow administrators to bypass configured protection rules**. If you work alone, leave **Prevent
+   self-review** off, because the run starts under your own account.
+3. In a public repository, GitHub blocks the event `pull_request_target` by default. Allow it for this file with a policy
+   in **Settings > Actions > Policies**. The workflow runs the copy on your default branch, and only reads the pull request.
+4. Merge the file. Then, in **Settings > Rules > Rulesets**, require a pull request for the default branch and the status
+   checks `Scan rule files` and `Approve rule changes`. Leave the bypass list empty.
+
+When a pull request changes a rule file, its run waits. Read the lines in the summary of the run, press **Review
+deployments** and then **Approve and deploy**. A new push asks again. Without a rule file in it, a pull request passes by
+itself.
+
+**GitLab:**
+
+1. Save the output of `wayslate pr-check --workflow gitlab` as `rules.yml` in another project, for example
+   `my-group/ci`, that your AI cannot write to. In the same project, a merge request could edit its own check. Everyone
+   who starts a pipeline must be able to read that other project. If your own project already has a `.gitlab-ci.yml`, add
+   this at the top of `rules.yml` to keep its jobs:
+
+   ```yaml
+   include:
+     - project: $CI_PROJECT_PATH
+       ref: $CI_COMMIT_SHA
+       file: .gitlab-ci.yml
+   ```
+
+2. In your project, set **Settings > CI/CD > General pipelines > CI/CD configuration file** to `rules.yml@my-group/ci`.
+3. In **Settings > Merge requests > Merge checks**, turn on **Pipelines must succeed**. Protect the default branch, so that
+   nobody pushes to it directly.
+4. With Premium or Ultimate, add `environment: rules` to `wayslate-approve` and protect that environment. Then only the
+   people you name can press the button.
+
+When a merge request changes a rule file, its pipeline waits at `wayslate-approve`. Read the lines in the log of
+`wayslate-scan` and press play. After you change `[pr_check]`, print the file again. GitLab takes at most 50 paths there, and
+35 are the ones of Wayslate. With more, the command stops and says so, so name a folder and not each of its files. Merge requests from a fork are not
+covered, because their pipeline runs in the fork, with the settings of the fork. Push such a change to a branch of your
+project first.
+
+**Check the settings.** `wayslate pr-check --audit github`, or `--audit gitlab`, reads these settings with `gh` or `glab` and
+says which are in place and which are missing. It sends only reads, and it is the only part of `pr-check` that uses the
+network. It exits 0 when nothing is missing, 1 when something is, and 2 when it could not read them. A setting that your
+login may not see, or that your plan does not have, counts as missing. For GitHub, the last line says whether your own login,
+and so an AI that uses it, may skip the rule.
+
+**What your plan allows:**
+
+| Where | What you get |
+|---|---|
+| GitHub, public repository | The lines, the button and the required check |
+| GitHub Enterprise, private repository | The same |
+| GitHub Pro or Team, private repository | The lines. GitHub has no required reviewers for an environment there, so `Approve rule changes` fails on every rule change. Require only `Scan rule files` and merge rule changes yourself, or require a review by a code owner if you are two or more |
+| GitHub Free, private repository | The lines. GitHub has no rulesets there, so nothing stops a merge |
+| GitLab Free | The lines, and a merge that waits for the button. Every developer of the project can press it |
+| GitLab Premium or Ultimate | The same, and you name who can press it |
+
+**What it does not do.** The forge sees accounts, not hands. An AI that works with your full login can press the same
+button. [What stops whom](../core/AUTHORITY.md#what-stops-whom-with-one-account-per-person) explains a smaller token for it.
+Our tests run the scripts of both files on real Git repositories with a simulated forge, and `--audit` on recorded answers. We
+have not run them on a live project with this setup yet. Try yours with a small change to `RULES.md` before you rely on it.

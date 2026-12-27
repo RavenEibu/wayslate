@@ -77,7 +77,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -144,7 +144,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -241,14 +241,14 @@ wayslate rollout <span class="nw">--registry</span> adoption-registry.json <span
 
       <h2 id="sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean">5. Onboarding &amp; ephemeral cleanup (<code>onboard</code>, <code>preflight</code>, <code>clean</code>) <a class="anchor" href="#sec-5-onboarding-ephemeral-cleanup-onboard-preflight-clean" aria-hidden="true" tabindex="-1">#</a></h2>
       <ul>
-        <li><code>wayslate onboard</code>: sets up a project in stages that you can stop and resume. It writes a <code>deployment-v2</code> file and a plan for the layers <code>L0-L4</code>.</li>
+        <li><code>wayslate onboard</code>: sets up a project in stages that you can stop and resume. It writes <code>deployment.json</code>, the workspace files and three profiles.</li>
         <li><code>wayslate preflight</code>: checks that a setup is ready, for one person (<code>INDIVIDUAL_WORK</code>) or for a team (<code>GIT_REVIEWED_TEAM</code>).</li>
-        <li><code>wayslate clean <span class="nw">--plan</span></code> / <code><span class="nw">--apply</span></code>: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind <code>rm <span class="nw">-rf</span></code> on a folder.</li>
+        <li><code>wayslate clean <span class="nw">--plan</span></code> / <code><span class="nw">--apply</span></code>: removes temporary workspaces, one exact file at a time, after it verified that what you wanted to keep was saved. It never runs a blind <code>rm <span class="nw">-rf</span></code> on a folder. It reads the files from <code>.wayslate-state/ephemeral.json</code> in your Wayslate home, and nothing writes that list for you.</li>
       </ul>
 
       </div>
       <p class="page-tools page-end"><a href="https://github.com/RavenEibu/wayslate/edit/main/site/src/pages/fleet-rollout.html">Suggest a change to this page</a><a href="https://github.com/RavenEibu/wayslate/issues/new">Report a problem</a></p>
-      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="routing.html"><span>Previous</span> Project and task routing</a><a class="pager-next" rel="next" href="cli-reference.html"><span>Next</span> CLI command reference (37)</a></nav>
+      <nav class="pager" aria-label="Previous and next guide"><a class="pager-prev" rel="prev" href="routing.html"><span>Previous</span> Project and task routing</a><a class="pager-next" rel="next" href="cli-reference.html"><span>Next</span> CLI command reference (39)</a></nav>
     </main>
 
     <div class="toc">

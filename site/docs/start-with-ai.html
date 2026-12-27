@@ -78,7 +78,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -145,7 +145,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -178,9 +178,9 @@
       <p>This is Wayslate <strong>without commands</strong>, with nothing to install. Copy the <strong>Full Web prompt</strong> into a chat that can open its three public links. They point to Wayslate’s instructions, rules and list of skills, at most 32,000 bytes (about 8,000 tokens) in total. The guides for storage and for the per-turn loop open later, only if your request needs them.</p>
       <div class="setup-prompt">
         <div class="code-block prompt-block"><div class="code-head"><span>Full Web prompt</span></div><pre tabindex="0" role="group" aria-label="Full Web prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md</code></pre>
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.25.0/SKILLS_INDEX.md</code></pre>
         </div>
       </div>
       <p><strong>If your assistant cannot open a link,</strong> download the files in the prompt and attach them. Ask it to list which ones it read before it proposes changes. A chat with file uploads alone can draft edits, and you save them in your folder.</p>
@@ -210,6 +210,8 @@ https://raw.githubusercontent.com/RavenEibu/wayslate/v0.24.0/SKILLS_INDEX.md</co
       <p>Share the same workspace with the assistant you choose. Try asking it to pick up the project.</p>
       <div class="code-block prompt-block"><div class="code-head"><span>Resume work</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Resume work">Copy</button></div><pre tabindex="0" role="group" aria-label="Resume work" data-scroller><code>Read AI_BOOTSTRAP in my project folder and follow its instructions. What did we decide last time, and what should we do next?</code></pre>
       </div>
+      <p>If your app has project or custom instructions, save the first sentence there once. Then every new chat reads the file without being asked.</p>
+      <p><strong>Can your chat stop in the middle,</strong> for example on a free plan? Add the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#log-line"><code>[LOG]</code> rule</a> to your <code>RULES</code>. A chat that is cut off then leaves one line that says what was under way, and you can paste it into the next one.</p>
 
       <h2 id="sec-test-a-handoff-without-sharing-your-chat">Test a handoff without sharing your chat <a class="anchor" href="#sec-test-a-handoff-without-sharing-your-chat" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Try this with an empty rehearsal folder. The first assistant should put the date and open task in <code>CONTEXT</code>. They belong to this project only.</p>

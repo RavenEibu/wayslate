@@ -22,9 +22,11 @@ Set the owner to the requester's OS login. Wayslate takes the identity from the 
 ```sh
 wayslate ask "How are references checked?" --budget 4096   # builds or refreshes the index first
 wayslate ask "How are references checked?" --shared --json > pack.json
-wayslate ask --shared --check answer.txt
+wayslate ask --shared --check answer.txt                    # against the last pack
+wayslate ask --shared --check answer.txt --pack pack.json   # against the pack you saved
 wayslate ask --feedback miss "Where are the reference rules?"
 wayslate index update                                      # only after changing your roots
+wayslate index rebuild                                     # when ask says that the index file is damaged
 wayslate index stats
 ```
 
@@ -32,7 +34,7 @@ Pass the pack to your model of choice. Text and JSON work offline. Use `--shared
 
 ## Source selection and updates
 
-The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. Delete it and run `index build` to reconstruct it. Build and update commit atomically. Each `ask`, and the MCP tool `wayslate_ask`, first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Neither one starts to search roots that you added or changed since the last build: they print a reminder to run `wayslate index update`. Indexing failures produce a warning and preserve the original action.
+The gitignored `.wayslate-state/index.sqlite` holds derived chunks, lexical postings and directed edges. It is never the only copy of anything. `wayslate index build` reads every file again. `wayslate index rebuild` does the same and first replaces an index file that is damaged. Build and update commit atomically. Each `ask`, and the MCP tool `wayslate_ask`, first compares file sizes, times and the Git commit with the last build, then reads only the files that changed. It removes deleted paths and refreshes links when targets change. An unchanged tree writes nothing. Apply refreshes paths in its commit, and `rules add` refreshes an existing index for both `--global` and `--workspace` saves. Learn refreshes the captured path, which stays outside retrieval while it is in the inbox. Either hook initializes a missing index. Neither one starts to search roots that you added or changed since the last build: they print a reminder to run `wayslate index update`. Indexing failures produce a warning and preserve the original action.
 
 If the refresh cannot finish, for example because another process holds the index for more than five seconds or a source folder is missing, `ask` answers from the last complete index and prints `Index: STALE`. It says the same while a folder with indexed files cannot be opened. That text stays in the index until the folder can be read again or is really gone. `wayslate index build` and `index update` stop at a missing root and name its `[roots.*]` table. With `--json`, the `index` field says `CURRENT` or `STALE`. To update only by hand, pass `--no-auto-update` to `ask` or `mcp`, or put this line above the first `[roots.*]` table in `config/knowledge.toml`:
 
@@ -48,7 +50,9 @@ auto_update = false
 
 To check the answer later with `ask --check`, use `--no-auto-update`: it leaves the index alone and still saves the receipt. `ask --read-only` saves none, so a later `--check` command stops with `no saved evidence pack`, or reads an older pack if there is one. A server started with `mcp --read-only` keeps its packs in memory, so it can check answers until it stops.
 
-Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` compares branches with `git merge-tree` in a temporary bare Git folder, which can hold merged copies of your files for a moment, and then deletes it. Neither one writes to a workspace.
+Each question replaces the receipt of the one before. To check several answers, or to check one with `--read-only`, save the pack yourself with `ask "QUESTION" --json > pack.json` and name it with `--check ANSWER --pack pack.json`. The pack only says which passages the answer was given. The index still decides whether each passage exists, is current and may be seen, so an edited pack cannot make a wrong citation pass.
+
+Two things can appear outside those folders, whatever the setting. `wayslate.pyz` extracts its own program files once into a [private cache](cli.md#run-from-a-single-portable-file-wayslatepyz) and verifies them on every run. `wayslate team-status` and `wayslate pr-check --merged` work out a merge with `git merge-tree` in a temporary folder, which can hold merged copies of your files for a moment, and then delete it. Neither one writes to a workspace. The optional [work journal](cli.md#work-journal) stays inside your Wayslate home.
 
 A running MCP server follows file edits on its own. After you upgrade Wayslate itself, restart the AI app or the server so that it loads the new code.
 

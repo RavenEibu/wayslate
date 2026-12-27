@@ -742,6 +742,12 @@ def check_secrets(root: Path) -> list[dict[str, str]]:
         r"(?i)\b(password|passwd|token|api[_-]?key|secret)\b\s*[:=]\s*[\"']?([^\s\"']{6,})"
     )
     uri = re.compile(r"(?i)\b(?:https?|mysql|postgres(?:ql)?|oracle)://[^\s/:@]+:[^\s/@]+@")
+    # Well-known token shapes only. modules/knowledge/secrets.py and wayslate/outputscan.py also look for literal values.
+    token = re.compile(
+        r"(?<![A-Za-z0-9])(?:gh[opsur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|rt|dt)-[A-Za-z0-9_.-]{16,}"
+        r"|xox[abeoprs]-[A-Za-z0-9-]{12,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])|AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"
+        r"|sk_live_[A-Za-z0-9]{16,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})"
+    )
     placeholders = {"<secret>", "<password>", "<token>", "changeme", "example", "redacted", "***"}
     for p in iter_text_files(root):
         text = read(p)
@@ -750,6 +756,9 @@ def check_secrets(root: Path) -> list[dict[str, str]]:
         for lineno, line in enumerate(text.splitlines(), 1):
             if uri.search(line):
                 out.append(issue("ERROR", "CREDENTIAL_URI", p, f"credential-like URI at line {lineno}"))
+            if token.search(line):
+                out.append(issue("WARN", "SECRET_LIKE_TOKEN", p, f"token-like value at line {lineno}; remove it and revoke the token"))
+                continue
             m = assignment.search(line)
             if m:
                 val = m.group(2).rstrip(",;)").lower()

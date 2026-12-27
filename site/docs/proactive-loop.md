@@ -22,6 +22,8 @@ The rule is simple: the assistant keeps *where we left off* up to date by itself
 | Updates `CONTEXT` on material turns (no-op on simple Q&A). | Modifying live work files, spreadsheets, or source code. |
 | Spots corrections and repeated routines (2+ times) and drafts one-tap proposals (batched at task close). | Merging branches or promoting lessons into shared team rules. |
 
+You do not have to say “read AI_BOOTSTRAP” each time. An adapter such as `CLAUDE.md`, a [hook](client-hooks.md) or one line in the client's global rules tells the assistant. In a web chat, save that sentence in the project or custom instructions of the app.
+
 ## Choose what runs on its own
 
 Twelve skills start without being asked when their moment comes. They draft and check. They never change a rule, a skill or a shared file without your yes.

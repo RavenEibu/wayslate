@@ -43,4 +43,3 @@
 - A ready plan is labeled `PLAN_REQUIRES_AUTHORIZATION`. Only a trusted host adapter may translate `operation_route` into an allowlisted operation after independent identity, ACL, freshness, and grant verification.
 - Never deserialize an untrusted or model-supplied plan as trusted host state.
 - `materialize()` re-reads selected bytes and verifies pinned revision, digest, registry revision, and measured cost; remote freshness and response-checkpoint CAS publication remain host responsibilities.
-- Gen10 tools, schemas, and default client behavior remain independent and unchanged.

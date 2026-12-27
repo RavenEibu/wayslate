@@ -26,18 +26,39 @@ PUBLISHED != ADOPTED != REPLAY_VERIFIED
 | `wayslate check`, `wayslate doctor` | When you or your AI run them | No. They report and return an exit code. |
 | `wayslate learn`, `wayslate rules add` | Every time | Yes. Suspected secrets are refused. |
 | Tool guard and draft review | After you [connect the hooks](client-hooks.md) | Yes, in that client. |
+| `wayslate pr-check` | When you run it, or in [a check on GitHub or GitLab](gates.md#rule-changes-in-a-pull-request) | On the forge, yes, when it is a required check. On your computer it only reports. |
 | `gate message`, `rules scan-output` | When you run them, or in every commit with the [Git hooks](https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard) | Yes, as a Git hook. Someone can still bypass a local Git hook. |
 | Freshness and evidence checkers | When a program calls them, and in `wayslate replay` | Not by themselves. The caller has to respect the answer. |
 
 ## Protected repositories
 
-With the tool guard on, an agent needs your approval to edit, commit, push or open a merge request in the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
+With the tool guard on, an agent needs your approval to edit, commit, push, open or merge a request, start or stop a run, change the repository on the forge, or publish a package from the repositories you name. List them once in your [controls](configuration.md#4-model-controls-and-commit_format) (`protect_repos`), or pass `gate guard --protect-repo PATH`. You approve one exact action with `wayslate gate approve` in your own terminal. The approval works once and expires in five minutes.
 
-Commands that rewrite history or the working tree, such as `git reset` or `git rebase`, stay with you. Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The [guard module](https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents) has the details.
+If you moved your Wayslate home, your AI client must start with the same `WAYSLATE_HOME`. Otherwise the hooks read `~/.wayslate`, and your rules, cards and protected repositories do not count.
+
+- **Edits:** the refusal names the exact files, so you can copy them into the approval. A command that changes files without naming them, such as `patch -p1`, cannot be approved. The agent has to name each file.
+- **Merges:** the command names the commit you reviewed, as in `gh pr merge N --match-head-commit SHA` or `glab mr merge N --sha SHA`. If somebody pushes after your review, the forge refuses the merge.
+- **One approval, one run:** the same forge command twice in one call, or in a loop, is refused.
+- **Only you:** approving a request, starting a manual job, merging with `--admin`, or on GitHub with `--auto`, and commands that rewrite history or the working tree, such as `git reset` or `git rebase`. No approval opens these for an agent.
+
+Reading is always allowed. This is a convenience layer, not a boundary: a program that the agent runs can still write, so keep the operating system's permissions as the real control. The [guard module](https://github.com/RavenEibu/wayslate/blob/main/modules/product-guard/README.md#protected-repositories-receipts-for-agents) has the details, and [What stops whom](team-mode.md#what-stops-whom) compares it with the rules of the forge.
+
+## Rule changes in a pull request
+
+An AI can also edit the files that tell every AI what to do. `wayslate pr-check` lists those changed lines, so that a person reads them before they merge. The list of rule files comes from the branch that receives the change, so a change cannot take a file off it.
+
+```text
+wayslate pr-check --base origin/main --head HEAD
+wayslate pr-check --workflow github
+```
+
+The second command prints an example file for GitHub, and `--workflow gitlab` prints one for GitLab. With it, a request that changes a rule file waits until a person presses a button, and a new push asks again. On GitHub, the button needs a public repository or an Enterprise plan. The [CLI guide](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#rule-changes-in-a-pull-request) has the steps, and says what each plan allows and what we have not tried yet.
+
+`wayslate pr-check --audit github`, or `--audit gitlab`, then reads the settings of the forge with `gh` or `glab` and says which are missing. It changes nothing. Add files of your own with the [`[pr_check]`](configuration.md#5-pr_check-files-that-count-as-rules) table.
 
 ## Commit and branch formats
 
-Describe the format in the project's [`CONTEXT.toml`](configuration.md#4-model-controls-and-commit_format) and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. `gate message` also refuses AI attribution footers such as “Generated with”.
+Describe the format in the project's [`CONTEXT.toml`](configuration.md#4-model-controls-and-commit_format) and check a message or a branch name against it. When the branch name gives enough information, the error suggests a corrected subject. Use each field once, and put a character such as `/` or `:` between them: a format with more than three `word` or `text` fields in a row is refused. `gate message` also refuses AI attribution footers such as “Generated with”.
 
 ```text
 wayslate gate message .git/COMMIT_EDITMSG

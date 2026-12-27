@@ -37,9 +37,9 @@ A coding agent with a cloud machine and a copy of your repository can use Waysla
 
 **Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
 
-1. **Bring the context, not only the code.** A code project keeps its context in a [separate `<project>-context` folder](storage-git.md#companion-vs-inline-layout) by default. Clone both side by side, or set the project up with `--layout inline`. With the code alone, `start` creates a second, empty context in that same place.
+1. **Bring the context, not only the code.** A code project keeps its context in a [separate `<project>-context` folder](storage-git.md#companion-vs-inline-layout) by default. Clone both side by side, or set the project up with `--layout inline`. With the code alone, `start` creates a second, empty context in that same place, and warns you about it.
 1. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep [your Wayslate home](installation.md) in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
-1. **Run `start` before any other command.** Download [wayslate.pyz](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run `python3 wayslate.pyz start . --yes --no-sync` in your project. Until then `ask` stops with an error or searches without your project. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
+1. **Run `start` before any other command.** Download [wayslate.pyz](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run `python3 wayslate.pyz start . --yes --no-sync` in your project. Until then `ask` stops and says that nothing is set up here, and `check` answers `NO_CONTEXT`. An AI can invent a result, so look for `WAYSLATE_CHECK=PASS` in the output and for the files themselves.
 1. **Some steps are only yours.** Inside an agent session Wayslate refuses `hooks install`, `hooks remove` and `gate approve`. Run them in your own terminal.
 
 Commit and push the changes to your context and rules before the machine goes away. [The same steps in the CLI guide](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#on-a-cloud-machine-or-a-fresh-clone) add the details and the official pages behind them.
@@ -56,7 +56,7 @@ Small models lose track of long instructions and fill gaps with guesses. The Lit
 The larger models we tested followed the written rules without extra help. Use the Full size: it adds several projects, cited search with more evidence per question, and team files when you ask for them.
 
 - **Start here:** [CLI quickstart](quickstart.md).
-- **Check that it fits.** The first read of a new Full workspace needs a window of about 18,400 tokens or more. [Declare your window](configuration.md#4-model-controls-and-commit_format), and `wayslate doctor` tells you.
+- **Check that it fits.** The first read of a new Full workspace needs a window of about 19,000 tokens or more. [Declare your window](configuration.md#4-model-controls-and-commit_format), and `wayslate doctor` tells you.
 - **For long files,** [read one section at a time](gen11-compiler.md#2-deterministic-markdown-slicing-wayslate-slice).
 
 ## A local model and a cloud AI
@@ -84,7 +84,7 @@ Core rule 9 says it in one line: use the lowest layer and model that can do the 
 1. **You decide about the cost.** The assistant asks before it uses a more expensive model.
 1. **Write down what worked.** `wayslate route-log summary --days 14` compares the results you logged, so the next choice rests on them.
 
-The skill [providers](skills-active.md#providers) matches kinds of task to model tiers, [local-model-run](skills-active.md#local-model-run) covers small models, and [the five layers of work](execution-modes.md#five-execution-layers) explain the idea. For scripts, [`wayslate plan`](cli-reference.md) picks the layer from files that describe your policy and your task.
+The skill [providers](skills-active.md#providers) matches kinds of task to model tiers, [local-model-run](skills-active.md#local-model-run) covers small models, and [the five layers of work](execution-modes.md#five-execution-layers) explain the idea. For scripts, [`wayslate plan`](cli-reference.md) picks a layer from files that describe your policy and your task. It has its own names for the layers, from `DIRECT_TOOL` to `REMOTE_ENVIRONMENT`.
 
 ## A team or a company
 

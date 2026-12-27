@@ -74,7 +74,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.24.0</p>
+      <p class="side-version">Wayslate 0.25.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -141,7 +141,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (37)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference">CLI command reference (39)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -175,13 +175,14 @@
       </div>
 
       <h2 id="sec-1-optional-private-state-adapter-modules-private-state">1. Optional private-state adapter (<code>modules/private-state/</code>) <a class="anchor" href="#sec-1-optional-private-state-adapter-modules-private-state" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>Most people can skip this section. The default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), <code>modules/private-state/</code> has three optional parts:</p>
+      <p>Most people can skip this section. The default <code>INDIVIDUAL_WORK</code> and <code>GIT_REVIEWED_TEAM</code> modes need no server for private state. If you build a tool that keeps each person's working state apart (agenda, references to their computers, notes that are not ready to share), <code>modules/private-state/</code> has reference code to start from. No <code>wayslate</code> command keeps private state with it.</p>
       <ul>
         <li><code>seat-context.schema.json</code>: the format of one person's private state, a <code>SeatContext</code> (JSON Schema, Draft 2020-12).</li>
         <li><code>reconcile.py</code> (<code>F-021</code>): merges changes from several writers. If one started from old data (<code>STALE_BASE</code>), changes to different fields merge by themselves, and changes to the same field stop with an explicit <code>STALE_BASE_CONFLICT</code>.</li>
-        <li><code>acl_gateway.py</code> (<code>F-022</code>): decides who may read what, for any provider, and enforces <code>CROSS_USER_PRIVATE_ISOLATION</code>: nobody reads another person's private state.</li>
+        <li><code>acl_gateway.py</code> (<code>F-022</code>): a reference for deciding who may read what, for any provider. It shows the rule <code>CROSS_USER_PRIVATE_ISOLATION</code>: nobody reads another person's private state. No real access goes through it.</li>
+        <li><code>seat_state.py</code>: a library for the older layout, which no command creates. It also needs the <code>jsonschema</code> package.</li>
       </ul>
-      <p>Each change is written to a log under <code>seat/wal/</code> before the state itself, in this order: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.</p>
+      <p><code>seat_state.py</code> writes each change to a log under <code>seat/wal/</code> before the state itself, in this order: <code>validate delta -&gt; append receipt -&gt; fsync -&gt; atomically replace snapshot</code>. A crash cannot leave a half-written state. If private state is unavailable, you can still read the shared context of the project.</p>
 
       <h2 id="sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check">2. Provenance-preserving privacy projection (<code>wayslate privacy-check</code>) <a class="anchor" href="#sec-2-provenance-preserving-privacy-projection-wayslate-privacy-check" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Sometimes you must show that something happened without showing where. Blacking out a record by hand also destroys the proof. <code>wayslate privacy-check</code> (<code>tools/privacy_project.py</code>) keeps the parts that prove the source, such as commit SHAs and content digests, and replaces private computer names, local paths and credentials.</p>
@@ -204,7 +205,8 @@
       <p>These commands use other folders. None of them writes to your workspace.</p>
       <ul>
         <li><strong><code>wayslate.pyz</code>:</strong> The first run extracts its rules, skills and checkers into a private cache folder named after the file's SHA-256 digest (<code>wayslate-zipapp/</code> in your user cache). Every later run compares the copy with the archive. This also happens with <code><span class="nw">--read-only</span></code>. You can delete the folder at any time.</li>
-        <li><strong><code>wayslate team-status</code>:</strong> Finds conflicts with <code>git merge-tree</code> in a temporary bare Git folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+        <li><strong><code>wayslate team-status</code> and <code>wayslate pr-check <span class="nw">--merged</span></code>:</strong> Work out a merge with <code>git merge-tree</code> in a temporary folder. It can hold merged copies of your files for a moment, and is then deleted.</li>
+        <li><strong><code>wayslate journal</code>:</strong> Off until you turn it on. It then keeps short excerpts of your requests and of the replies in your Wayslate home for 14 days, for your account only. <a href="client-hooks.html#sec-work-journal">What it keeps</a>.</li>
         <li><strong><code>wayslate selfcheck</code>:</strong> Creates a home and two sample workspaces in a temporary folder and deletes them at the end.</li>
         <li><strong><code>wayslate hooks install</code> and <code>remove</code>:</strong> Edit the settings file of the AI client you name, such as <code>~/.claude/settings.json</code>, and keep a list of those files in <code>config/hooks-installed.json</code> in your Wayslate home. Both show the change and ask first. See <a href="client-hooks.html">Connect your AI client</a>.</li>
       </ul>

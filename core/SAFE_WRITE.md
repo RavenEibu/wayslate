@@ -115,7 +115,7 @@ Declare the authority path and primary key in `CONTEXT.toml`. Do not maintain th
 
 ## Protected authorities and audit lock
 
-Before editing a file covered by an audit lock (such as `audit/rules.lock.json`):
+The audit lock is a convention, and no Wayslate tool reads or writes it. Before editing a file covered by one (such as `audit/rules.lock.json`):
 
 1. Inspect the applicable anchors/rules.
 2. Apply the minimum deliberate change.

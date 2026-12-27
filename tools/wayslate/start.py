@@ -16,7 +16,7 @@ from . import check as check_cmd
 from . import index as index_cmd
 from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
 from .common import (atomic_write, clean_git_env, commit, companion_for, edit_text, git, git_root, home, human,
-                     installed_clients, is_link, locked, providers, read_toml, register_companion)
+                     installed_clients, is_link, locked, own_workspace, providers, read_toml, register_companion)
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -505,7 +505,7 @@ def run(args):
         and repo.parent != repo
         and not repo.name.lower().endswith("-context")
         and not (repo / "AI_BOOTSTRAP.md").is_file()
-        and not (repo / "CONTEXT.toml").is_file()
+        and not own_workspace(repo)
     ):
         suggested = companion_context_path(repo)
         if non_interactive:
@@ -533,6 +533,10 @@ def run(args):
     else:
         target_dir = repo
     refuse_home(target_dir)
+    if use_companion and not any((target_dir / name).exists() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", "CONTEXT.md")):
+        print(f"warning: this creates a new, empty context in {target_dir}. If this project already has one in another "
+              "repository, clone that one to the same path and run `wayslate start` again. Git needs this folder to be "
+              "gone first.", file=sys.stderr)
 
     profile = init_project.resolve_profile(target_dir, args.profile, full=args.full, team=args.mode == "team")
     default_mode = init_project.existing_mode(target_dir) or "solo"
