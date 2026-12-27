@@ -442,19 +442,26 @@ class Clients(ClientFiles):
         self.assertEqual(missing_home.returncode, 0, missing_home.stderr)
         self.assertEqual(json.loads(missing_home.stdout)["decision"], "deny")
 
-        # Shell fallback keeps a missing or truncated archive fail-closed under json-decision.
+        # Shell fallback keeps a missing, 0-byte, shebang-only, or truncated archive fail-closed under json-decision.
         moved_archive = archive.rename(self.base / "wayslate.pyz.bak")
         try:
-            for truncated in (False, True):
-                if truncated:
-                    archive.write_bytes(b"not-a-zip")
+            cases = (None, b"", b"#!/usr/bin/env python3\n", b"not-a-zip") if os.name != "nt" else (None, b"not-a-zip")
+            for payload_bytes in cases:
+                if payload_bytes is not None:
+                    archive.write_bytes(payload_bytes)
                 shell_run = subprocess.run(guard_cmd, shell=True, input="{}", text=True, capture_output=True, env=sub_env)
-                self.assertEqual(shell_run.returncode, 0, shell_run.stderr)
-                self.assertEqual(json.loads(shell_run.stdout)["decision"], "deny")
-                if truncated:
+                self.assertEqual(shell_run.returncode, 0, (payload_bytes, shell_run.stderr))
+                self.assertEqual(json.loads(shell_run.stdout)["decision"], "deny", payload_bytes)
+                if payload_bytes is not None:
                     archive.unlink()
         finally:
             moved_archive.rename(archive)
+        # Normal allow and deny calls also succeed when invoked through the full shell wrapper.
+        for target, expected in ((self.base / "state/r.json", "deny"), (self.base / "product/ok.md", "allow")):
+            ev = json.dumps({"toolCall": {"id": "s1", "name": "write_file", "args": {"Path": str(target), "Content": "x"}}})
+            shell_run = subprocess.run(guard_cmd, shell=True, input=ev, text=True, capture_output=True, env=sub_env)
+            self.assertEqual(shell_run.returncode, 0, (target, shell_run.stderr))
+            self.assertEqual(json.loads(shell_run.stdout)["decision"], expected, target)
 
         # Malformed sibling still leaves hooks.json protected by installed_paths() even without a registry.
         hooks_reg = self.base / "home" / "config" / "hooks-installed.json"

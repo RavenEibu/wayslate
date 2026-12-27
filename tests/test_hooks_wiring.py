@@ -65,9 +65,8 @@ class Wiring(unittest.TestCase):
         return commands
 
     def fire(self, command, event, cwd=None, env=None):
-        words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
-        if "||" in words:
-            words = words[:words.index("||")]
+        from tools.wayslate import hooks
+        words = hooks._words(command)
         return subprocess.run([*words[:1], "-I", *words[1:]], input=json.dumps(event), text=True,
                               capture_output=True, env=env or self.env, cwd=cwd or self.work / "ws")
 
@@ -186,8 +185,14 @@ class Wiring(unittest.TestCase):
             ({**base, "toolCall": {"id": "t1", "name": "write_file", "args": {"Path": str(self.work / "state/r.json"), "Content": "x"}}}, "deny"),
             ({**base, "toolCall": {"id": "t2", "name": "run_command", "args": {"CommandLine": "rm -rf .agents/hooks.json"}}}, "deny"),
             ({**base, "toolCall": {"id": "t3", "name": "edit_file", "args": {"Path": str(self.work / "product/n.md"), "Target": ".agents", "Replacement": ".agents/"}}}, "allow"),
-            ({**base, "toolCall": {"id": "t3b", "name": "edit_file", "args": {"Path": str(self.work / "product/n.md"), "Edits": [{"Target": ".claude", "Replacement": ".claude/"}]}}}, "allow"),
+            ({**base, "toolCall": {"id": "t3b", "name": "edit_file", "args": {"Path": str(self.work / "product/n.md"), "Edits": [{"Target": ".claude", "Replacement": ".claude/", "AllowMultiple": True}]}}}, "allow"),
             ({**base, "toolCall": {"id": "t3c", "name": "move_file", "args": {"source": str(self.work / "product/n.md"), "target": str(self.work / "product/.agents/hooks.json"), "replacement": "x"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3d", "name": "move_file", "args": {"path": str(self.work / "product/n.md"), "target": str(self.work / "product/.agents/hooks.json"), "replacement": "x"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3e", "name": "mcp__fs__copy_file", "args": {"path": str(self.work / "product/n.md"), "target": str(self.work / "product/.git/hooks/pre-commit"), "replacement": ""}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3f", "name": "edit_file", "args": {"target": str(self.work / "product/.git/hooks/pre-commit"), "replacement": ""}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3g", "name": "call_mcp_tool", "args": {"ServerName": "fs", "ToolName": "write_file", "Params": {"path": str(self.work / "product/.git/hooks/x")}}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3h", "name": "call_mcp_tool", "args": {"ServerName": "fs", "ToolName": "write_file", "Arguments": {"path": str(self.work / "state/x")}, "arguments": {}}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3i", "name": "call_mcp_tool", "args": {"ServerName": "github", "ToolName": "merge_pull_request", "tool_name": "x", "Arguments": {"owner": "o", "repo": "product"}}}}, "deny"),
             ({**base, "toolCall": {"id": "t4", "name": "read_file", "args": {"Path": str(self.work / "state/r.json")}}}, "allow"),
             ({**base, "toolCall": {"id": "t5a", "name": "manage_task", "args": {"Action": "send_input", "TaskId": "1", "Input": "git commit --allow-empty --no-verify -m x"}}}, "deny"),
             ({**base, "toolCall": {"id": "t5b", "name": "manage_task", "args": {"Action": "send_input", "TaskId": "1", "Input": "echo ok\n"}}}, "allow"),

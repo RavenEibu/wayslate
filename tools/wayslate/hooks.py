@@ -106,8 +106,9 @@ def command_for(identifier, options, words, client):
         extra += ["--home", str(options["home"])]
     rendered = subprocess_quote([*words, "hooks", "run", identifier, *extra])
     if "guard" in definition.get("client_args", ()) and client.get("guard_format") == "json-decision":
-        fallback = f"echo {_JSON_DENY_FALLBACK}" if os.name == "nt" else f"printf '%s\\n' '{_JSON_DENY_FALLBACK}'"
-        return f"{rendered} || {fallback}"
+        if os.name == "nt":
+            return f"{rendered} || echo {_JSON_DENY_FALLBACK}"
+        return f"out=$( {rendered} ) && [ -n \"$out\" ] && printf '%s\\n' \"$out\" || printf '%s\\n' '{_JSON_DENY_FALLBACK}'"
     return rendered
 
 
@@ -118,6 +119,8 @@ def owner(command):
 
 def _words(command):
     """The words of a command as the client's shell reads them, or none when its quotes do not match."""
+    if command.startswith("out=$( ") and ' ) && [ -n "$out" ] && ' in command:
+        command = command[len("out=$( "):].rsplit(' ) && [ -n "$out" ] && ', 1)[0]
     try:
         tokens = shlex.split(command, posix=os.name != "nt")
     except ValueError:

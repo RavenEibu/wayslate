@@ -162,23 +162,24 @@ def protected_paths(root, state, extra=()):
     return paths
 
 
-def _entries(value, key=""):
+def _entries(value, key="", *, edit_tool=False):
     """Yield (normalized key, string) at any depth: batched edits nest their targets."""
     if isinstance(value, str):
         yield key, value
     elif isinstance(value, dict):
         keys = {_key(name) for name in value}
-        target_is_text = ("replacement" in keys and not (keys & SOURCE_KEYS)
-                          and (bool(keys & PATH_KEYS) or keys <= {"target", "replacement"}))
+        target_is_text = (edit_tool and "replacement" in keys and not (keys & SOURCE_KEYS)
+                          and ((key == "" and bool(keys & PATH_KEYS))
+                               or (key in ("edits", "replacementchunks") and not (keys & PATH_KEYS))))
         for name, item in value.items():
             name = _key(name)
             if name == "target" and target_is_text:
                 name = "targetcontent"
             # A path field keeps its meaning for whatever it holds.
-            yield from _entries(item, key if key in PATH_KEYS and name not in CONTENT_KEYS else name)
+            yield from _entries(item, key if key in PATH_KEYS and name not in CONTENT_KEYS else name, edit_tool=edit_tool)
     elif isinstance(value, list):
         for item in value:
-            yield from _entries(item, key)
+            yield from _entries(item, key, edit_tool=edit_tool)
 
 
 def _segments(tokens):
@@ -1428,12 +1429,21 @@ def normalize(event):
         return None
     event["tool_name"] = event["tool_name"].strip().lower()
     if _key(event["tool_name"]) == "callmcptool":
-        fields = {_key(k): v for k, v in event["tool_input"].items()}
-        server = next((fields[k] for k in ("servername", "server") if k in fields), None)
-        tool = next((fields[k] for k in ("toolname", "tool") if k in fields), None)
-        raw_args = next((fields[k] for k in ("arguments", "args", "input") if k in fields), {})
+        raw_items = [(_key(k), v) for k, v in event["tool_input"].items()]
+        raw_keys = [k for k, _ in raw_items]
+        if len(raw_keys) != len(set(raw_keys)):
+            return None
+        fields = dict(raw_items)
+        server_keys = [k for k in ("servername", "server") if k in fields]
+        tool_keys = [k for k in ("toolname", "tool") if k in fields]
+        arg_keys = [k for k in ("arguments", "args", "input") if k in fields]
+        if (len(server_keys) != 1 or len(tool_keys) != 1 or len(arg_keys) != 1
+                or set(fields) - set(server_keys + tool_keys + arg_keys)):
+            return None
+        server, tool = fields[server_keys[0]], fields[tool_keys[0]]
         if not (isinstance(server, str) and server.strip() and isinstance(tool, str) and tool.strip()):
             return None
+        raw_args = fields[arg_keys[0]]
         if raw_args is None:
             raw_args = {}
         elif isinstance(raw_args, str):
@@ -1490,7 +1500,8 @@ def _decide(event, root, state, extra=()):
     removes, moves = (any(word in name for word in group) for group in (REMOVING_TOOLS, MOVING_TOOLS))
     # A move may put a file into a parent directory. Only its source is at risk.
     at_risk = PATH_KEYS | SOURCE_KEYS | DESTINATION_KEYS if removes else (PATH_KEYS | SOURCE_KEYS) - DESTINATION_KEYS
-    entries = list(_entries(tool_input))
+    edit_tool = _key(name) in {"edit", "editfile", "replacefilecontent", "multireplacefilecontent"}
+    entries = list(_entries(tool_input, edit_tool=edit_tool))
     for key, text in entries:
         explicit = [path.strip("\"'") for path in (_patched(text) if key not in CONTENT_KEYS or "patch" in name else ())]
         paths = [*explicit]
