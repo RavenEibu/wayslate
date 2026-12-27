@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 from . import floor, journal, rule_blocks
-from .cards import for_model, read_event
+from .cards import for_model, inject_steps, read_event
 from .common import (atomic_write, event_folder, git_root, home, warn_missing_companion, workspace_entries,
                      workspace_profile)
 from .standing_rules import advising_workspace, project_directory, rules_path
@@ -165,6 +165,8 @@ def run(args, payload=None):
         workspace = project_directory(args.workspace) if args.workspace else advising_workspace(folder)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
+        if args.format == "inject-steps":
+            print("{}")
         return 2
     workspace = workspace.resolve() if workspace else None
     try:
@@ -173,12 +175,16 @@ def run(args, payload=None):
         changed, records = (), {}
     try:
         text = build(args.event, args.limit, workspace, changed=changed, folder=folder)
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
+        if args.format == "inject-steps":
+            print("{}")
         return 2
     if args.format == "json":
         payload = payload if payload is not None else {} if sys.stdin.isatty() else read_event(sys.stdin)
         text = json.dumps(for_model(payload, text, "SessionStart")) + "\n"
+    elif args.format == "inject-steps":
+        text = json.dumps(inject_steps(text)) + "\n"
     print(text, end="")
     for path, record in records.items():
         try:
@@ -193,5 +199,5 @@ def add_arguments(parser):
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="most bytes to print (the client's limit)")
     parser.add_argument("--workspace", type=Path,
                         help="folder whose workspace to read, or a code repository with a companion (default: the current one)")
-    parser.add_argument("--format", choices=("text", "json"), default="text",
-                        help="json wraps the text for a client whose hooks may print only JSON")
+    parser.add_argument("--format", choices=("text", "json", "inject-steps"), default="text",
+                        help="json or inject-steps wraps the text for a client whose hooks expect JSON")

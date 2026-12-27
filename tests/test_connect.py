@@ -132,6 +132,31 @@ class Connecting(Fixture):
         self.assertIn("Nothing to disconnect.", self.connect("--all", "--disconnect", "--yes"))
         self.assertEqual(tree(self.account), after)
 
+    def test_antigravity_connects_and_disconnects_preserving_sibling_hooks(self):
+        sibling = {"custom-hook": {"Stop": [{"type": "command", "command": "custom-check"}]}}
+        self.write({".gemini/config/hooks.json": sibling})
+        before_hooks = (self.account / ".gemini/config/hooks.json").read_bytes()
+        shown = self.connect("--client", "agy", "--dry-run")
+        self.assertIn(".gemini" + os.sep + "config" + os.sep + "hooks.json", shown)
+        self.assertIn(".gemini" + os.sep + "config" + os.sep + "mcp_config.json", shown)
+        self.connect("--client", "agy", "--yes")
+        self.assertEqual(hooks.status("antigravity", hooks.client_path("antigravity"))["state"], "connected")
+        self.assertEqual(self.json(".gemini/config/hooks.json")["custom-hook"], sibling["custom-hook"])
+        self.assertEqual(self.json(".gemini/config/mcp_config.json")["mcpServers"]["wayslate"], {"command": "wayslate", "args": ["mcp"]})
+        self.assertTrue((self.account / ".gemini/config/skills/diagnose/SKILL.md").is_file())
+        self.assertIn("Use metric units", (self.account / ".gemini/GEMINI.md").read_text(encoding="utf-8"))
+        self.assertRegex(self.connect("--status"), r"antigravity +2 of 2 +current +local +connected")
+        # Keeps an explicitly installed tool-guard across a reconnect.
+        for name in ("product", "state"):
+            (self.base / name).mkdir(exist_ok=True)
+        self.cli("hooks", "install", "--client", "antigravity", "--root", self.base / "product", "--state", self.base / "state", "--yes")
+        self.connect("--client", "antigravity", "--yes")
+        self.assertIn("tool-guard", hooks.status("antigravity", hooks.client_path("antigravity"))["hooks"])
+        self.connect("--client", "antigravity", "--disconnect", "--yes")
+        self.assertEqual((self.account / ".gemini/config/hooks.json").read_bytes(), before_hooks)
+        self.assertEqual(self.json(".gemini/config/mcp_config.json"), {"mcpServers": {}})
+        self.assertFalse((self.account / ".gemini/config/skills/diagnose").exists())
+
     def test_a_client_answers_to_each_of_its_names_and_the_others_stay_alone(self):
         for name in ("claude", "claude-code"):
             self.connect("--client", name, "--yes")

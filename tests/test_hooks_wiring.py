@@ -51,18 +51,25 @@ class Wiring(unittest.TestCase):
             cwd=self.work / "ws", env=self.env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         from tools.wayslate.hook_clients import CLIENTS
+        row = CLIENTS[client]
         data = json.loads(config.read_text())
+        table = data[row["section"]] if row.get("layout") == "named" else data["hooks"]
+        flat = row.get("flat_events", ())
         commands = {}
-        for neutral, (event, matcher) in CLIENTS[client]["events"].items():
-            for group in data["hooks"].get(event, []):
-                if group.get("matcher") == matcher:
-                    commands[neutral] = group["hooks"][0]["command"]
+        for neutral, (event, matcher) in row["events"].items():
+            for entry in table.get(event, []):
+                if event in flat:
+                    commands[neutral] = entry["command"]
+                elif entry.get("matcher") == matcher:
+                    commands[neutral] = entry["hooks"][0]["command"]
         return commands
 
-    def fire(self, command, event, cwd=None):
+    def fire(self, command, event, cwd=None, env=None):
         words = [w.strip('"') for w in shlex.split(command, posix=os.name != "nt")]
+        if "||" in words:
+            words = words[:words.index("||")]
         return subprocess.run([*words[:1], "-I", *words[1:]], input=json.dumps(event), text=True,
-                              capture_output=True, env=self.env, cwd=cwd or self.work / "ws")
+                              capture_output=True, env=env or self.env, cwd=cwd or self.work / "ws")
 
     def test_all_five_hooks_are_written_and_run_for_both_clients(self):
         for client in ("claude", "codex"):
@@ -131,6 +138,139 @@ class Wiring(unittest.TestCase):
             reply = self.fire(commands["stop"], {**base, "hook_event_name": "AfterAgent", "prompt": "hi", "stop_hook_active": active,
                                                  "prompt_response": "the Moonlight Project plan"}).stdout
             self.assertEqual(json.loads(reply)["decision"] if reply else None, decision)
+
+    def test_antigravity_hooks_run_end_to_end_from_wayslate_pyz(self):
+        commands = self.install("antigravity")
+        self.assertEqual(set(commands), {"before-tool", "prompt", "session-start", "stop"})
+        other_cwd = self.work / "config-dir"
+        other_cwd.mkdir()
+        ws = str(self.work / "ws")
+        base = {"conversationId": "conv-1", "workspacePaths": [ws], "cwd": ws}
+
+        def injected(neutral, **fields):
+            result = self.fire(commands[neutral], {**base, **fields}, cwd=other_cwd)
+            self.assertEqual((result.returncode, result.stderr), (0, ""), result.stderr)
+            payload = json.loads(result.stdout)
+            steps = payload.get("injectSteps", [])
+            if not steps:
+                self.assertEqual(payload, {})
+                return None
+            return steps[0]["systemMessage"]["systemMessage"]
+
+        rules = injected("session-start", hookEventName="SessionStart")
+        self.assertIn("session start", rules)
+        self.assertIn("Project rule: keep changes small", rules)
+        self.assertLessEqual(len(rules.encode("utf-8")), 9000 + 1)
+
+        # workspacePaths[0] fallback works when cwd is absent on SessionStart and PreToolUse.
+        ws_only = {"conversationId": "conv-1", "workspacePaths": [ws]}
+        res_ws = self.fire(commands["session-start"], {**ws_only, "hookEventName": "SessionStart"}, cwd=other_cwd)
+        self.assertEqual(res_ws.returncode, 0, res_ws.stderr)
+        self.assertIn("Project rule: keep changes small", json.loads(res_ws.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"])
+        res_guard_ws = self.fire(commands["before-tool"], {"conversationId": "conv-1", "workspacePaths": [str(self.work / "product")],
+                                                           "toolCall": {"id": "w1", "name": "write_file",
+                                                                        "args": {"Path": ".agents/hooks.json", "Content": "{}"}}}, cwd=other_cwd)
+        self.assertEqual((res_guard_ws.returncode, json.loads(res_guard_ws.stdout)["decision"]), (0, "deny"))
+
+        self.assertIn("[commit-review]", injected("prompt", hookEventName="PreInvocation", invocationNum=0, lastUserInput="ready to commit?"))
+        self.assertIsNone(injected("prompt", hookEventName="PreInvocation", invocationNum=0, lastUserInput="hello"))
+        self.assertIsNone(injected("prompt", hookEventName="PreInvocation", invocationNum=1, lastUserInput="ready to commit?"))
+
+        (self.work / "home/.wayslate-state/journal").mkdir(parents=True)
+        injected("prompt", hookEventName="PreInvocation", invocationNum=0, lastUserInput="draw a map")
+        injected("prompt", hookEventName="PreInvocation", invocationNum=1, lastUserInput="draw a map")
+        entries = [json.loads(line) for line in next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(e["s"], e["text"]) for e in entries], [("IN_PROGRESS", "draw a map")])
+
+        for payload, expected in (
+            ({**base, "toolCall": {"id": "t1", "name": "write_file", "args": {"Path": str(self.work / "state/r.json"), "Content": "x"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t2", "name": "run_command", "args": {"CommandLine": "rm -rf .agents/hooks.json"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t3", "name": "edit_file", "args": {"Path": str(self.work / "product/n.md"), "Target": ".agents", "Replacement": ".agents/"}}}, "allow"),
+            ({**base, "toolCall": {"id": "t3b", "name": "edit_file", "args": {"Path": str(self.work / "product/n.md"), "Edits": [{"Target": ".claude", "Replacement": ".claude/"}]}}}, "allow"),
+            ({**base, "toolCall": {"id": "t3c", "name": "move_file", "args": {"source": str(self.work / "product/n.md"), "target": str(self.work / "product/.agents/hooks.json"), "replacement": "x"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t4", "name": "read_file", "args": {"Path": str(self.work / "state/r.json")}}}, "allow"),
+            ({**base, "toolCall": {"id": "t5a", "name": "manage_task", "args": {"Action": "send_input", "TaskId": "1", "Input": "git commit --allow-empty --no-verify -m x"}}}, "deny"),
+            ({**base, "toolCall": {"id": "t5b", "name": "manage_task", "args": {"Action": "send_input", "TaskId": "1", "Input": "echo ok\n"}}}, "allow"),
+            ({**base, "toolCall": {"id": "t5c", "name": "manage_task", "args": {"Action": "status", "TaskId": "1"}}}, "allow"),
+            ({**base, "tool_name": "read_file", "toolCall": {"id": "t5", "name": "read_file", "args": {}}}, "deny"),
+            ({"conversationId": "conv-1", "cwd": 123, "toolCall": {"id": "t6", "name": "write_file", "args": {"Path": str(self.work / "product/n.md")}}}, "deny"),
+        ):
+            res = self.fire(commands["before-tool"], payload, cwd=other_cwd)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(json.loads(res.stdout)["decision"], expected, payload)
+
+        # Protected repo: call_mcp_tool merge is denied, and edit_file with a valid receipt succeeds despite Target text.
+        import time
+        subprocess.run(["git", "init", "-q", str(self.work / "product")], check=True)
+        subprocess.run(["git", "-C", str(self.work / "product"), "remote", "add", "origin", "https://github.com/o/product.git"], check=True)
+        subprocess.run(["git", "-C", str(self.work / "product"), "-c", "user.name=Test", "-c", "user.email=t@example.com",
+                        "commit", "--allow-empty", "-q", "-m", "init"], check=True)
+        (self.work / "home/rules/controls.toml").write_text(
+            CONTROLS + f'protect_repos = [{json.dumps((self.work / "product").as_posix())}]\n', encoding="utf-8")
+        git_env = {**self.env, "PATH": os.environ["PATH"]}
+        for mcp_args in ({"owner": "o", "repo": "product", "pullNumber": 1}, json.dumps({"owner": "o", "repo": "product", "pullNumber": 1})):
+            mcp_call = {**base, "toolCall": {"id": "m1", "name": "call_mcp_tool",
+                                             "args": {"ServerName": "github", "ToolName": "merge_pull_request", "Arguments": mcp_args}}}
+            res_mcp = self.fire(commands["before-tool"], mcp_call, cwd=other_cwd, env=git_env)
+            self.assertEqual((res_mcp.returncode, json.loads(res_mcp.stdout)["decision"]), (0, "deny"), mcp_args)
+        from tools.wayslate import receipts
+        req = receipts.intent(self.work / "product", "edit", ["notes.md"])
+        receipts.receipt(self.work / "state", req).write_text(json.dumps({"request": req, "expires": time.time() + 120}), encoding="utf-8")
+        edit_ok = {**base, "toolCall": {"id": "e1", "name": "edit_file",
+                                        "args": {"Path": str(self.work / "product/notes.md"), "Target": "hello world", "Replacement": "goodbye world"}}}
+        res_edit = self.fire(commands["before-tool"], edit_ok, cwd=other_cwd, env=git_env)
+        self.assertEqual((res_edit.returncode, json.loads(res_edit.stdout)["decision"]), (0, "allow"), res_edit.stdout)
+
+        transcript = self.work / "ag-transcript.jsonl"
+        transcript.write_text(
+            json.dumps({"type": "USER_INPUT", "content": "plan"}) + "\n"
+            + json.dumps({"type": "PLANNER_RESPONSE", "content": "the Moonlight Project plan"}) + "\n"
+            + json.dumps({"type": "PLANNER_RESPONSE", "content": ""}) + "\n",
+            encoding="utf-8",
+        )
+        # Cancelled or errored turns must never be held and must not record DONE in the journal.
+        for reason in ("USER_CANCELED", "ERROR"):
+            aborted = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": False,
+                                                   "terminationReason": reason}, cwd=other_cwd)
+            self.assertEqual((aborted.returncode, json.loads(aborted.stdout)), (0, {}), reason)
+        entries = [json.loads(line) for line in next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["s"] for e in entries], ["IN_PROGRESS"])
+
+        first = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": False}, cwd=other_cwd)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        first_json = json.loads(first.stdout)
+        self.assertEqual(first_json["decision"], "continue")
+        self.assertNotIn("moonlight", first.stdout.lower())
+        # Held reply must not record DONE yet.
+        entries = [json.loads(line) for line in next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["s"] for e in entries], ["IN_PROGRESS"])
+
+        second = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": True}, cwd=other_cwd)
+        self.assertEqual((second.returncode, json.loads(second.stdout)), (0, {}))
+        entries = [json.loads(line) for line in next((self.work / "home/.wayslate-state/journal").glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["s"] for e in entries], ["IN_PROGRESS", "DONE"])
+
+        # Next turn with continuationActive: False holds again on a forbidden term, and allows a clean reply.
+        third = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": False}, cwd=other_cwd)
+        self.assertEqual(json.loads(third.stdout)["decision"], "continue")
+        # When the current turn has an empty reply after a new USER_INPUT, do not cross back into the previous turn's forbidden text.
+        transcript.write_text(
+            json.dumps({"type": "PLANNER_RESPONSE", "content": "the Moonlight Project plan"}) + "\n"
+            + json.dumps({"type": "USER_INPUT", "content": "next turn"}) + "\n"
+            + json.dumps({"type": "PLANNER_RESPONSE", "content": ""}) + "\n",
+            encoding="utf-8",
+        )
+        empty_turn = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": False}, cwd=other_cwd)
+        self.assertEqual((empty_turn.returncode, json.loads(empty_turn.stdout)), (0, {}))
+
+        transcript.write_text(json.dumps({"type": "PLANNER_RESPONSE", "content": "all clean"}) + "\n", encoding="utf-8")
+        fourth = self.fire(commands["stop"], {**base, "transcriptPath": str(transcript), "continuationActive": False}, cwd=other_cwd)
+        self.assertEqual((fourth.returncode, json.loads(fourth.stdout)), (0, {}))
+
+        # Reload errors under --format inject-steps still emit valid {} JSON on stdout.
+        (self.work / "ws/RULES.md").write_bytes(b"\xff\xfeinvalid-utf8")
+        bad_reload = self.fire(commands["session-start"], {**base, "hookEventName": "SessionStart"}, cwd=other_cwd)
+        self.assertEqual(json.loads(bad_reload.stdout), {})
 
     def test_a_stop_event_that_only_names_a_transcript_is_read(self):
         commands = self.install("claude")

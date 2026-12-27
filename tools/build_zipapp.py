@@ -19,15 +19,25 @@ ROOT = Path(__file__).resolve().parent.parent
 # An older Python has to be able to read this much. A client lets a tool call through unless its guard exits with 2.
 ENTRY = '''import sys
 guard = "tool-guard" in sys.argv or "guard" in sys.argv
+json_deny = guard and ("--format=json-decision" in sys.argv or any(
+    a == "--format" and b == "json-decision" for a, b in zip(sys.argv, sys.argv[1:])))
 if sys.version_info < (3, 11):
-    sys.stderr.write("wayslate needs Python 3.11 or newer, and this one is %d.%d\\n" % sys.version_info[:2])
+    msg = "wayslate needs Python 3.11 or newer, and this one is %d.%d" % sys.version_info[:2]
+    if json_deny:
+        sys.stdout.write('{"decision": "deny", "reason": "%s. The call did not run."}\\n' % msg)
+        raise SystemExit(0)
+    sys.stderr.write(msg + "\\n")
     raise SystemExit(2 if guard else 1)
 try:
     from wayslate.__main__ import main
 except Exception:
     if not guard:
         raise
-    sys.stderr.write("wayslate: the guard could not start, because this file is damaged\\n")
+    msg = "wayslate: the guard could not start, because this file is damaged"
+    if json_deny:
+        sys.stdout.write('{"decision": "deny", "reason": "%s. The call did not run."}\\n' % msg)
+        raise SystemExit(0)
+    sys.stderr.write(msg + "\\n")
     raise SystemExit(2)
 raise SystemExit(main())
 '''

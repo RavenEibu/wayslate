@@ -166,16 +166,60 @@ def _utf8_stdio():
 ANSWER_WITHIN = 7  # seconds. A client waits 10 for its guard, and then it lets the call through
 
 
-def _refuse_late_call():
-    """End with 2, which is what refuses. The reason may find a full disk, a closed stream or a pipe that nobody empties."""
+def _wants_json_decision(words):
+    return "--format=json-decision" in words or any(
+        flag == "--format" and value == "json-decision" for flag, value in zip(words, words[1:]))
+
+
+def _json_str(text):
+    """Encode a JSON string without importing json (safe even when imports hang or fail)."""
+    out = []
+    for ch in str(text):
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ord(ch) < 32:
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
+def _deny_json(reason):
+    """Write a deny JSON line to stdout without importing anything. Return True when flushed."""
+    line = '{"decision": "deny", "reason": ' + _json_str(reason) + "}\n"
+    try:
+        sys.stdout.write(line)
+        sys.stdout.flush()
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _refuse_late_call(json_decision=False):
+    """End with 2 (or 0 + JSON deny for json-decision), which is what refuses. The reason may find a full disk, a closed
+    stream or a pipe that nobody empties. The backup timer always exits 2 so a stuck stdout triggers any shell fallback."""
+    reason = (f"The guard has no answer after {ANSWER_WITHIN} seconds, so it refuses. Try again, or split a long command into "
+              "smaller steps. The call did not run. Say so in your reply.")
+    code = 2
     try:
         end = threading.Timer(1, os._exit, (2,))
         end.daemon = True
         end.start()
-        print(f"The guard has no answer after {ANSWER_WITHIN} seconds, so it refuses. Try again, or split a long command into "
-              "smaller steps.\nThe call did not run. Say so in your reply.", file=sys.stderr, flush=True)
+        if json_decision:
+            if _deny_json(reason):
+                code = 0
+        else:
+            print(reason.replace(". The call", ".\nThe call"), file=sys.stderr, flush=True)
     finally:
-        os._exit(2)
+        os._exit(code)
 
 
 def main():
@@ -185,19 +229,31 @@ def main():
 
 
 def _guard(words):
-    """Run a guard. A client lets a tool call through unless its guard exits with 2, so whatever goes wrong ends that way: a
+    """Run a guard. A client lets a tool call through unless its guard refuses, so whatever goes wrong ends that way: a
     module that an unfinished upgrade left out, a wait for the files of the archive, or nobody there to read the reason."""
-    clock = threading.Timer(ANSWER_WITHIN, _refuse_late_call)
+    json_decision = _wants_json_decision(words)
+    clock = threading.Timer(ANSWER_WITHIN, _refuse_late_call, (json_decision,))
     clock.daemon = True
     clock.start()
+    problem = ""
     try:
         if not _run(words):
             return 0
+        problem = "The guard could not check this tool call."
+    except SystemExit as stop:
+        if not stop.code:
+            return 0
+        problem = "The guard could not read its options."
     except Exception as error:  # noqa: BLE001
+        problem = f"wayslate: the guard could not start. {type(error).__name__}: {error}"
         with suppress(OSError, ValueError):
-            print(f"wayslate: the guard could not start. {type(error).__name__}: {error}", file=sys.stderr)
+            print(problem, file=sys.stderr)
     finally:
         clock.cancel()
+    if json_decision:
+        if _deny_json(f"{problem} The call did not run. Say so in your reply."):
+            return 0
+        os._exit(2)
     try:
         if sys.stderr:
             sys.stderr.flush()
