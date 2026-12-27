@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import rollout_upgrade
@@ -58,6 +59,8 @@ def run(args):
             print(info["notice"])
         else:
             print(f"{info['status']}: {info['installed_version'] or 'none'} (latest: {info['latest_version'] or '-'})")
+        if info.get("warning"):
+            print(f"warning: {info['warning']}", file=sys.stderr)
         return 1 if info.get("error") or info.get("status") in ("LOCK_ERROR", "LOCK_CONFLICT") else 0
     if not args.registry:
         raise ValueError("--registry is required unless --check-update is used")

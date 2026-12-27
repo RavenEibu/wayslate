@@ -91,7 +91,7 @@ def validate_blocker_packet(packet: Any) -> dict[str, Any]:
         errors.append("INVALID_BLOCKER_ID")
 
     failure_class = packet.get("failure_class")
-    if failure_class not in FAILURE_CLASSES:
+    if not isinstance(failure_class, str) or failure_class not in FAILURE_CLASSES:
         errors.append(f"INVALID_FAILURE_CLASS:{failure_class!r}")
 
     for text_field in ("summary", "reason", "observed_at"):
@@ -130,7 +130,7 @@ def validate_blocker_packet(packet: Any) -> dict[str, Any]:
         "ok": len(errors) == 0,
         "failure_class": failure_class,
         "terminal": failure_class == "SAFETY_STOP" or denial_final is True,
-        "handoff_allowed": failure_class in HANDOFFABLE_CLASSES and denial_final is False,
+        "handoff_allowed": isinstance(failure_class, str) and failure_class in HANDOFFABLE_CLASSES and denial_final is False,
         "errors": errors,
     }
 
@@ -193,7 +193,7 @@ def preflight_handoff(
             handoff_dir = target.parent
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             return {
                 "ok": False,
                 "failure_class": None,
@@ -229,7 +229,7 @@ def preflight_handoff(
         errors.append("INVALID_HANDOFF_ID")
 
     failure_class = data.get("failure_class")
-    if failure_class not in FAILURE_CLASSES:
+    if not isinstance(failure_class, str) or failure_class not in FAILURE_CLASSES:
         errors.append(f"INVALID_FAILURE_CLASS:{failure_class!r}")
     elif failure_class == "SAFETY_STOP":
         errors.append("PERMISSION_DENIAL_FINAL_OR_SAFETY_STOP: SAFETY_STOP cannot be handed off")
@@ -245,7 +245,7 @@ def preflight_handoff(
             errors.extend(f"BLOCKER:{e}" for e in bp_res["errors"])
         if bp_res.get("terminal"):
             errors.append("BLOCKER_TERMINAL: cannot hand off a terminal safety/permission stop")
-        if blocker_packet.get("failure_class") != failure_class:
+        if not isinstance(blocker_packet, dict) or blocker_packet.get("failure_class") != failure_class:
             errors.append("BLOCKER_FAILURE_CLASS_MISMATCH")
 
     # Part 2: Payload files (verbatim filename match)
@@ -302,7 +302,7 @@ def preflight_handoff(
         errors.append("MISSING_EXPECTED_RETURN_CONTRACT")
     else:
         fmt = ret_contract.get("format")
-        if fmt not in RETURN_FORMATS:
+        if not isinstance(fmt, str) or fmt not in RETURN_FORMATS:
             errors.append(f"INVALID_RETURN_FORMAT:{fmt!r}")
         req_fields = ret_contract.get("required_fields")
         if (
@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.blocker is not None:
         try:
             blocker_data = json.loads(args.blocker.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             result = {"ok": False, "errors": [f"BLOCKER_UNREADABLE: {exc}"]}
             print(json.dumps(result, indent=2) if args.as_json else f"FAIL: {result['errors'][0]}")
             return 1

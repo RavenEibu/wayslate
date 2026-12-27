@@ -137,6 +137,8 @@ def _check_github_repos(name: str) -> CheckResult:
     if code == 200 and isinstance(data, dict):
         items = data.get("items") or []
         total = data.get("total_count", len(items))
+        if total == 0 and data.get("incomplete_results"):  # the search ran out of time, so it proves nothing
+            return CheckResult(name, "forge", "GitHub repos", "UNCHECKED", "GitHub did not finish the search", f"https://github.com/search?q={q}&type=repositories")
         if total == 0:
             return CheckResult(name, "forge", "GitHub repos", "FREE", "0 matches", f"https://github.com/search?q={q}&type=repositories")
         top = ", ".join(f"{it.get('full_name')} ({it.get('stargazers_count', 0)}*)" for it in items[:3])

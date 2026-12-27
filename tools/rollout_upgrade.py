@@ -453,13 +453,20 @@ def detect_installed_version(repo_dir: Path) -> dict[str, Any]:
     return {"version": "", "commit": "", "ref": "", "source": ""}
 
 
+MAX_RELEASE_BYTES = 256 * 1024  # GitHub sends the whole release notes, up to 125,000 characters, and lists every file
+
+
 def fetch_upstream_version(
     upstream_repo: str = "RavenEibu/wayslate",
     branch: str = "main",
     *,
     timeout: float = 3.0,
 ) -> str | None:
-    """Read a stable, published release. A branch version may still be in development."""
+    """Read a stable, published release. A branch version may still be in development.
+
+    None means that there is no such release, or no network. An answer that cannot be read raises ValueError, because it would
+    otherwise look like "no update".
+    """
     if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", upstream_repo) or not re.fullmatch(r"[A-Za-z0-9._/-]+", branch):
         return None
     url = f"https://api.github.com/repos/{upstream_repo}/releases/latest"
@@ -468,15 +475,20 @@ def fetch_upstream_version(
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if getattr(resp, "status", 200) != 200:
                 return None
-            raw = resp.read(32768).decode("utf-8", errors="replace")
-        data = json.loads(raw)
-        if (not isinstance(data, dict) or data.get("draft") is not False
-                or data.get("prerelease") is not False or not data.get("published_at")):
-            return None
-        tag = str(data.get("tag_name", ""))
-        return tag[1:] if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) else None
+            raw = resp.read(MAX_RELEASE_BYTES + 1)
     except (OSError, urllib.error.URLError, ValueError):
         return None
+    if len(raw) > MAX_RELEASE_BYTES:
+        raise ValueError(f"the release answer of {upstream_repo} is larger than {MAX_RELEASE_BYTES // 1024} KiB")
+    try:
+        data = json.loads(raw.decode("utf-8", errors="replace"))
+    except (ValueError, RecursionError):
+        raise ValueError(f"the release answer of {upstream_repo} is not valid JSON") from None
+    if (not isinstance(data, dict) or data.get("draft") is not False
+            or data.get("prerelease") is not False or not data.get("published_at")):
+        return None
+    tag = str(data.get("tag_name", ""))
+    return tag[1:] if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) else None
 
 
 def check_workspace_update(
@@ -513,12 +525,17 @@ def check_workspace_update(
     local_target = resolve_target_release(kit_root or bundled_root())
     latest = local_target["version"]
     latest_source = "local_kit"
+    warning = ""
 
     if online:
         lock_data = detected.get("lock_data") if isinstance(detected.get("lock_data"), dict) else {}
         upstream_repo = str(lock_data.get("upstream_repository") or "RavenEibu/wayslate").strip()
         upstream_branch = str(lock_data.get("upstream_branch") or "main").strip()
-        remote_ver = fetch_upstream_version(upstream_repo, upstream_branch, timeout=timeout)
+        try:
+            remote_ver = fetch_upstream_version(upstream_repo, upstream_branch, timeout=timeout)
+        except ValueError as exc:
+            remote_ver = None
+            warning = f"{exc}, so a newer version may exist. Look at https://github.com/{upstream_repo}/releases"
         remote_key = parse_semver(remote_ver) if remote_ver else None
         if remote_ver and remote_key:
             latest = remote_ver
@@ -536,6 +553,8 @@ def check_workspace_update(
         "source": detected.get("source", ""),
         "latest_source": latest_source,
     }
+    if warning:
+        result["warning"] = warning
     if update_available:
         result["notice"] = (
             f"Wayslate {latest} is available (this workspace is on {installed}). "
@@ -1655,6 +1674,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(info["notice"])
             else:
                 print(f"{info['status']}: {info['installed_version'] or 'none'} (latest: {info['latest_version'] or '-'})")
+            if info.get("warning"):
+                print(f"warning: {info['warning']}", file=sys.stderr)
             return 1 if info.get("error") or info.get("status") in ("LOCK_ERROR", "LOCK_CONFLICT") else 0
         if not args.registry:
             print("error: --registry is required unless --check-update is used", file=sys.stderr)

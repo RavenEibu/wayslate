@@ -1,5 +1,6 @@
 """The shared base of 0.26: one list of secrets, one table of clients, one list of what ships, and the small fixes with them."""
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 from unittest import mock
 import zipfile
@@ -17,13 +19,18 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+import context_doctor  # noqa: E402
 import context_lint  # noqa: E402
 import fleet_dashboard  # noqa: E402
+import handoff_preflight  # noqa: E402
+import replay_harness  # noqa: E402
+import rollout_upgrade  # noqa: E402
 import text_files  # noqa: E402
 from modules.knowledge import secrets, store  # noqa: E402
 from tools import packaging  # noqa: E402
 from tools.dev import release_audit  # noqa: E402
-from tools.wayslate import common, goal, hook_clients, hooks, init_project, journal, mcp_server, outputscan, receipts  # noqa: E402
+from tools.wayslate import (agent_guard, commit_format, common, goal, hook_clients, hooks, init_project, journal,  # noqa: E402
+                            mcp_server, outputscan, receipts)
 from tools.wayslate.__main__ import main  # noqa: E402
 
 BOM = b"\xef\xbb\xbf"
@@ -428,6 +435,112 @@ class OneListOfWhatShips(Base):
              str(ROOT / "tools"), *folders], capture_output=True, text=True, cwd=self.base)
         self.assertEqual(run(str(self.base / "library")).stdout.strip(), "the library")
         self.assertIn("No module named 'packaging'", run().stderr)
+
+
+class SmallFixes(Base):
+    def test_a_wrong_type_in_humans_toml_is_explained(self):
+        for text, said in (('default = "es"\n', "[default] must be a table"), ("[default]\nlanguage = 5\n", "must be a text"),
+                           ('[humans.sam]\nlanguage = ["es"]\n', "the language of [humans.sam]"), ('humans = "sam"\n', "[humans] must be a table")):
+            self.write("home/config/humans.toml", text)
+            code, _, err = self.cli("lang")
+            self.assertEqual((code, said in err), (1, True), err)
+        self.write("home/config/humans.toml", '[default]\nlanguage = "es"\n[humans.sam]\nname = "Sam"\n')
+        self.assertEqual(self.cli("lang")[1:], ("es\n", ""))
+
+    def test_an_id_is_compared_inside_its_own_table(self):
+        def found():
+            return [item["id"] for item in context_doctor.diagnose(self.base / "ws") if item["id"] == "DUPLICATE_ID"]
+
+        tables = '[[projects]]\nid = "garden"\n[[sources]]\nid = "garden"\n[[specialists]]\nid = "garden"\n'
+        self.write("ws/CONTEXT.toml", tables)
+        self.assertEqual(found(), [])
+        for table in ("projects", "sources", "specialists"):
+            self.write("ws/CONTEXT.toml", tables + f'[[{table}]]\nid = "Garden"\n')
+            self.assertEqual(found(), ["DUPLICATE_ID"], table)
+
+    def test_a_failure_class_of_the_wrong_type_is_an_error_and_no_traceback(self):
+        for value in ([], {}, 5, None):
+            result = handoff_preflight.preflight_handoff({"version": 1, "failure_class": value, "expected_return_contract": {"format": value}},
+                                                         blocker_packet={"failure_class": value})
+            self.assertFalse(result["ok"])
+            self.assertIn(f"INVALID_FAILURE_CLASS:{value!r}", result["errors"])
+            self.assertIn(f"BLOCKER:INVALID_FAILURE_CLASS:{value!r}", result["errors"])
+        self.assertFalse(handoff_preflight.preflight_handoff({}, blocker_packet=["no packet"])["ok"])
+        path = self.write("handoff.json", '{"version": 1, "failure_class": []}')
+        code, _, err = self.cli("handoff-check", str(path))
+        self.assertEqual((code, "INVALID_FAILURE_CLASS:[]" in err), (1, True), err)
+
+    def test_one_malformed_case_fails_alone(self):
+        good = next(iter(sorted((ROOT / "tests" / "replay_fixtures").glob("*.json"))))
+        case = json.loads(good.read_text(encoding="utf-8"))
+        self.write("cases/1-good.json", good.read_bytes())
+        self.write("cases/2-type.json", json.dumps({**case, "input_contract": {"evaluator": [], "payload": {}}}))
+        self.write("cases/3-empty.json", json.dumps({**case, "input_contract": {**case["input_contract"], "payload": {}}}))
+        self.write("cases/4-list.json", "[]")
+        self.write("cases/5-bytes.json", b"\xff\xfe")
+        self.write("cases/6-good.json", good.read_bytes())
+        report = replay_harness.run_replay_suite(self.base / "cases")
+        self.assertEqual((report["ok"], report["total"], report["passed"], report["failed"]), (False, 6, 2, 4))
+        self.assertTrue(report["results"][1]["errors"][0].startswith("MALFORMED_CASE:TypeError"), report["results"][1])
+        code, out, err = self.cli("replay", str(self.base / "cases"))
+        self.assertEqual((code, "2/6" in out, err.count("MALFORMED_CASE")), (1, True, 2), err)
+
+    def answer(self, data):
+        return mock.patch("urllib.request.urlopen", side_effect=lambda *_, **__: io.BytesIO(data))
+
+    def test_a_long_release_answer_is_read_and_a_cut_one_is_reported(self):
+        release = {"tag_name": "v99.0.0", "draft": False, "prerelease": False, "published_at": "2026-12-01T00:00:00Z"}
+        self.write("ws/CONTEXT.toml", f'[framework]\nname = "wayslate"\nversion = "{common_version()}"\n')
+        with self.answer(json.dumps({"body": "x" * 200_000, **release}).encode()):
+            self.assertEqual(rollout_upgrade.fetch_upstream_version(), "99.0.0")
+        for data, said in ((json.dumps({"body": "x" * 300_000, **release}).encode(), "larger than 256 KiB"), (b'{"tag_name": "v99', "not valid JSON")):
+            with self.answer(data):
+                info = rollout_upgrade.check_workspace_update(self.base / "ws", kit_root=ROOT, online=True)
+                code, out, err = self.cli("rollout", "--check-update", str(self.base / "ws"), "--online")
+            self.assertEqual((info["update_available"], said in info["warning"]), (False, True), info)
+            self.assertEqual((code, "UP_TO_DATE" in out, said in err), (0, True, True), err)
+        with mock.patch("urllib.request.urlopen", side_effect=OSError):  # no network stays quiet
+            self.assertNotIn("warning", rollout_upgrade.check_workspace_update(self.base / "ws", kit_root=ROOT, online=True))
+
+    def test_an_unfinished_search_does_not_call_a_name_free(self):
+        path = ROOT / "modules/skills-learning/skills/deep-research/scripts/check_name.py"
+        spec = importlib.util.spec_from_file_location("check_name", path)
+        check_name = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, check_name=check_name):  # its dataclass looks itself up there
+            spec.loader.exec_module(check_name)
+        for answer, status in (({"total_count": 0, "incomplete_results": True, "items": []}, "UNCHECKED"),
+                               ({"total_count": 0, "incomplete_results": False, "items": []}, "FREE"),
+                               ({"total_count": 1, "incomplete_results": True, "items": [{"full_name": "a/b"}]}, "HIT")):
+            with mock.patch.object(check_name, "_http_json", return_value=(200, answer, "")):
+                self.assertEqual(check_name._check_github_repos("garden").status, status)
+
+    def test_a_branch_that_sort_or_format_creates_is_checked(self):
+        policy = commit_format.load(self.write("policy.toml", BRANCHES))
+
+        def problem(command):
+            with mock.patch.object(agent_guard, "_POLICY", policy):
+                return agent_guard._format_problem(command.split(" "))
+
+        for command in ("git branch --sort=refname Bad-Name", "git branch --format=%(refname) Bad-Name", "git branch --sort refname Bad-Name",
+                        "git branch --format %(refname) --sort=refname Bad-Name main", "git branch Bad-Name"):
+            self.assertTrue(problem(command), command)
+        for command in ("git branch --sort refname", "git branch --sort=refname", "git branch --format %(refname) --sort refname",
+                        "git branch --sort refname --list Bad*", "git branch -r --sort refname Bad*", "git branch -a --format %(refname) Bad*",
+                        "git branch --sort=refname fix/a-name", "git branch --contains HEAD"):
+            self.assertIsNone(problem(command), command)
+
+
+BRANCHES = """[commit_format]
+commit = "{type}: {summary}"
+branch = "{type}/{summary}"
+[commit_format.fields]
+type = { one_of = ["feat", "fix"] }
+summary = { kind = "text" }
+"""
+
+
+def common_version():
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
 if __name__ == "__main__":

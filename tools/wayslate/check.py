@@ -127,4 +127,6 @@ def run(args):
             print(report["next"])
         if update_info and update_info.get("update_available"):
             print(f"NOTE: {update_info['notice']}")
+        if update_info and update_info.get("warning"):
+            print(f"warning: {update_info['warning']}", file=sys.stderr)
     return 0 if all_ok else 1
