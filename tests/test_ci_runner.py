@@ -104,8 +104,9 @@ class ParallelRunnerTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (tdir / "test_beta.py").write_text(
-                "import unittest\nclass B(unittest.TestCase):\n"
-                "    def test_ok(self): self.assertTrue(True)\n",
+                "import sys, unittest\nclass B(unittest.TestCase):\n"
+                "    def test_ok(self):\n"
+                "        self.assertFalse(sys.stdin.isatty())\n",
                 encoding="utf-8",
             )
             out, err = io.StringIO(), io.StringIO()

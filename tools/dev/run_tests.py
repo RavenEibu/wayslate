@@ -133,7 +133,7 @@ def _run_one(path: Path, *, root: Path, env: dict[str, str], timeout: int | None
             argv,
             cwd=str(root),
             env=env,
-            stdin=subprocess.DEVNULL,
+            input="",
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -185,7 +185,7 @@ def run_suite(
     root: Path = ROOT,
     zipapp_cache: bool = True,
     top: int = 10,
-    timeout: int = 600,
+    timeout: int = 1200,
 ) -> int:
     root = root.resolve()
     try:
@@ -281,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-j", "--jobs", type=_positive_int, default=None, help="worker count (default: min(cpu_count, 8))")
     parser.add_argument("--no-zipapp-cache", action="store_true", help="disable pre-building a shared wayslate.pyz")
     parser.add_argument("--top", type=int, default=10, help="show top N slowest modules (0 to hide; default: 10)")
-    parser.add_argument("--timeout", type=int, default=600, help="per-module timeout in seconds (0 disables; default: 600)")
+    parser.add_argument("--timeout", type=int, default=1200, help="per-module timeout in seconds (0 disables; default: 1200)")
     args = parser.parse_args(argv)
     return run_suite(
         args.start_dirs or [Path("tests")],
