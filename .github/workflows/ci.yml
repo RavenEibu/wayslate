@@ -10,10 +10,10 @@ on:
       macos_runner:
         description: macOS architecture for this manual verification
         type: choice
-        default: macos-latest
+        default: macos-15-intel
         options:
-          - macos-latest
           - macos-15-intel
+          - macos-latest
 
 permissions:
   contents: read
@@ -38,8 +38,8 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
-          # Use Apple Silicon (macos-latest) for routine checks. Run macos-15-intel manually before major releases.
-          - os: ${{ inputs.macos_runner || 'macos-latest' }}
+          # Use the Intel pool for routine checks (ARM64 often hits hosted capacity timeouts). Manual runs can verify ARM64.
+          - os: ${{ inputs.macos_runner || 'macos-15-intel' }}
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"

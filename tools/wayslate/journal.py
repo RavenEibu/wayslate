@@ -14,14 +14,16 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import threading
 import time
 import unicodedata
 
-from .common import git, git_root, home, positive_int, read_config
+from .common import git, git_root, home, locked, positive_int, read_config
 
 from modules.knowledge.secrets import has_secret, shapes
 
 OPEN, DONE = "IN_PROGRESS", "DONE"
+_WRITE_LOCK = threading.Lock()
 KEEP_DAYS, MAX_KEEP_DAYS, EXCERPT, MAX_TEXT = 14, 90, 240, 200_000
 NO_TEXT = "no-text"  # a file with this name in the folder: note times and branches only
 # Wider than the other checks, which let `password = settings.value` pass because they read code.
@@ -139,22 +141,27 @@ def append(directory, state, text, session, where=None, part=None):
     entry = {"v": 1, "t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "s": state, "at": _revision(where or directory),
              "text": excerpt(text, where or directory, part), "ws": str(directory)}
     path = folder() / f"{session}.jsonl"
-    new = _expired(path)  # also one that is due to go: a session that comes back would show its old turns again
-    if new:
-        _prune()
-    with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
-        # A power cut can leave half a line. Start a new one, so that it costs one entry and not two.
-        if stream.tell() and (stream.seek(-1, os.SEEK_END), stream.read(1))[1] != b"\n":
-            stream.write(b"\n")
-        stream.write((json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8", "replace"))
-        stream.flush()
-        os.fsync(stream.fileno())
-    if new and os.name == "posix":  # the name of a new file is on the disk only when its folder is
-        handle = os.open(folder(), os.O_RDONLY)
-        try:
-            os.fsync(handle)
-        finally:
-            os.close(handle)
+    if not path.parent.is_dir():
+        raise FileNotFoundError(path.parent)
+    with _WRITE_LOCK, locked(home() / ".wayslate-state" / "journal.lock"):
+        new = _expired(path)  # also one that is due to go: a session that comes back would show its old turns again
+        if new:
+            _prune()
+        with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
+            # A power cut can leave half a line. Start a new one, so that it costs one entry and not two.
+            if stream.seek(0, os.SEEK_END) and (stream.seek(-1, os.SEEK_END), stream.read(1))[1] != b"\n":
+                stream.seek(0, os.SEEK_END)
+                stream.write(b"\n")
+            stream.seek(0, os.SEEK_END)
+            stream.write((json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8", "replace"))
+            stream.flush()
+            os.fsync(stream.fileno())
+        if new and os.name == "posix":  # the name of a new file is on the disk only when its folder is
+            handle = os.open(folder(), os.O_RDONLY)
+            try:
+                os.fsync(handle)
+            finally:
+                os.close(handle)
     return entry
 
 

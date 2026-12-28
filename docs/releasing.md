@@ -24,7 +24,7 @@ Every publication has a single `vX.Y.Z` tag on a `main` commit with green CI. Ne
 2. Update `pyproject.toml`, `tools/wayslate/_version.py`, `README.md`, `START_WITH_AI.md`, the skills index and the site. Regenerate the site with `python3 tools/site/build.py`.
 3. Run the test suite and verify version parity offline from the portable executable with `python3 -I wayslate.pyz rollout --audit-release .`. The directory must contain the source tree being audited.
 4. In a build environment, run `python3 tools/dev/release_audit.py --strict-dist --require-jsonschema`. Build the wheel, sdist and portable archive. Verify the wheel and sdist with `python3 -m twine check dist/*.whl dist/*.tar.gz`. Smoke-test the portable archive with isolated Python.
-5. Merge the PR, repeat the checks on the final `main` SHA, confirm CI is green (for a major release, also run the manual `macos-15-intel` CI workflow dispatch) and the version does not already exist. Present the full SHA, tag, release notes and build artifacts to the owner.
+5. Merge the PR, repeat the checks on the final `main` SHA, confirm CI is green and the version does not already exist. Present the full SHA, tag, release notes and build artifacts to the owner.
 
 ## Publishing with explicit approval
 
