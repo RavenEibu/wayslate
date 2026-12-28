@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate.command_index import NEEDS, commands_for  # noqa: E402
 
 PARSE = """
@@ -74,7 +74,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_answers_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "CONTEXT.toml").write_text('[projects.atlas]\naliases = ["atlas"]\n', encoding="utf-8")
             env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "route", "--root", str(base),

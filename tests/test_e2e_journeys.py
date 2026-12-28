@@ -16,14 +16,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests import test_storage_approvals as dav  # a module import, so its own tests do not run twice
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools/bin/wayslate"
 BEGIN = "<!-- wayslate:rules:begin -->"
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
-import build_zipapp
 import storage_connector_drivers as sc
 from wayslate import index, sync
 from wayslate._version import __version__
@@ -539,7 +538,7 @@ class ServerJourneys(Journey):
         self.assertIn("PRIVATERULE", json.dumps(open_server[1]))
 
     def test_09_single_file_install_preview_is_redacted(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz").resolve()
+        pyz = cached_zipapp(self.base / "wayslate.pyz").resolve()
         servers = {"other": {"command": "x", "env": {"KEY": "CANARY1"}},
                    "wayslate": {"command": "old-launcher", "args": ["mcp"], "env": {"KEY": "CANARY2"}}}
         settings = json.dumps({"apiKey": "CANARY3", "mcpServers": servers})

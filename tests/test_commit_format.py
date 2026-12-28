@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import commit_format  # noqa: E402
 from tools.wayslate.write_gate import check_message  # noqa: E402
 
@@ -137,7 +137,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_checks_a_message_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             repo = base / "repo"
             repo.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "feat/PROJ-1-add-retry", str(repo)], check=True)

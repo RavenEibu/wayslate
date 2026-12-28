@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import outputscan  # noqa: E402
 
 CONTROLS = '[controls]\ndeny_terms = ["moonlight project", "internal-codename"]\nscan_output = true\n'
@@ -110,7 +110,7 @@ class Scan(unittest.TestCase):
 
     @unittest.skipIf(shutil.which("sh") is None, "needs a POSIX shell")
     def test_the_commit_hooks_stop_a_commit_from_the_portable_archive(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         hooks = self.repo / ".git" / "hooks"
         for name in ("pre-commit", "commit-msg"):
             shutil.copy(ROOT / "modules/product-guard/hooks" / name, hooks / name)
@@ -308,7 +308,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_scans_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "home" / "rules").mkdir(parents=True)
             (base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
             text = base / "t.txt"

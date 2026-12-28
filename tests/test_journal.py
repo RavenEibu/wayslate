@@ -14,11 +14,10 @@ import time
 import unittest
 from unittest import mock
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
 from tools.wayslate import hooks, journal  # noqa: E402
 from tools.wayslate.__main__ import main  # noqa: E402
 
@@ -574,7 +573,7 @@ class Failures(Base):
 
 class Portable(Base):
     def test_the_archive_notes_a_turn_and_names_itself(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
 
         def run(*argv, stdin=""):
             done = subprocess.run([sys.executable, "-I", str(pyz), *argv], input=stdin, capture_output=True, text=True, encoding="utf-8",

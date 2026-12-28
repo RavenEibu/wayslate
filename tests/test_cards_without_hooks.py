@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import cards  # noqa: E402
 
 FILE = '''
@@ -91,7 +91,7 @@ class Everywhere(unittest.TestCase):
         self.assertNotIn("ghp_", target.read_text(encoding="utf-8"))
 
     def test_the_archive_serves_the_same_card_over_mcp_without_an_installation(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         env = {**self.env, "PATH": "/nonexistent", "XDG_CACHE_HOME": str(self.base / "cache")}
         init = json.dumps({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
             "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}) + "\n"

@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import drafts  # noqa: E402
 
 CONTROLS = '''
@@ -171,7 +171,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_reviews_a_draft_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "home" / "rules").mkdir(parents=True)
             (base / "home" / "rules" / "controls.toml").write_text(CONTROLS, encoding="utf-8")
             env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),

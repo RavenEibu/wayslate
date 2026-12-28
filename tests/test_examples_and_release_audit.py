@@ -17,14 +17,13 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "bin" / "wayslate"
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
 
-import build_zipapp  # noqa: E402
 import release_audit  # noqa: E402
 from wayslate._version import __version__  # noqa: E402
 
@@ -112,7 +111,7 @@ class ReleaseAuditTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls._tmpdir = tempfile.TemporaryDirectory()
-        cls.pyz = build_zipapp.build_zipapp(Path(cls._tmpdir.name) / "wayslate.pyz")
+        cls.pyz = cached_zipapp(Path(cls._tmpdir.name) / "wayslate.pyz")
 
     @classmethod
     def tearDownClass(cls) -> None:

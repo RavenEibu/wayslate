@@ -8,11 +8,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp
 import rollout_upgrade as rollout
 from wayslate._version import __version__
 
@@ -81,7 +80,7 @@ class PublishedRolloutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             env = isolated_env(root)
-            app = build_zipapp.build_zipapp(root / "wayslate.pyz")
+            app = cached_zipapp(root / "wayslate.pyz")
             path = root / "registry.json"
 
             def run(*flags):

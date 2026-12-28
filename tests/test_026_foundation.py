@@ -19,6 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 import context_doctor  # noqa: E402
 import context_lint  # noqa: E402
 import fleet_dashboard  # noqa: E402
@@ -524,7 +525,7 @@ class OneListOfWhatShips(Base):
                 wheel.writestr("wayslate-1.0.dist-info/METADATA", "")
             errors = release_audit.inspect_dist_archives(self.base, ROOT)["errors"]
             self.assertTrue(any(said in error for error in errors), errors)
-        app = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        app = cached_zipapp(self.base / "wayslate.pyz")
         with zipfile.ZipFile(app, "a") as archive:
             archive.writestr("stray.py", "")
         with mock.patch.object(release_audit, "build_dist_archives", return_value=("SKIPPED", "")):

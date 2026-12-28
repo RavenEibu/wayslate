@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 
 CARDS = '[[card]]\nid = "commit-review"\ntopics = ["commit"]\ntext = "Run the tests and read the diff first."\n'
 CONTROLS = '[controls]\ndeny_terms = ["moonlight project"]\n'
@@ -22,7 +22,7 @@ class Wiring(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.base = Path(cls.tmp.name).resolve()
-        cls.pyz = build_zipapp.build_zipapp(cls.base / "wayslate.pyz")
+        cls.pyz = cached_zipapp(cls.base / "wayslate.pyz")
 
     @classmethod
     def tearDownClass(cls):

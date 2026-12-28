@@ -7,12 +7,11 @@ import sys
 import tempfile
 import unittest
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import build_zipapp
 from wayslate.release_policy import check_changelog, check_release
 
 
@@ -44,7 +43,7 @@ class ReleasePolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             tmp = Path(folder)
             source = tmp / "source"
-            app = build_zipapp.build_zipapp(tmp / "wayslate.pyz")
+            app = cached_zipapp(tmp / "wayslate.pyz")
             for rel in report["checked"]:
                 target = source / rel
                 target.parent.mkdir(exist_ok=True, parents=True)

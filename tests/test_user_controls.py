@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import controls  # noqa: E402
 
 PROJECT = '''
@@ -124,7 +124,7 @@ class Controls(unittest.TestCase):
     def test_cli_in_a_clean_environment_from_the_archive(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "p").mkdir()
             (base / "p" / "CONTEXT.toml").write_text(PROJECT, encoding="utf-8")
             outputs = []

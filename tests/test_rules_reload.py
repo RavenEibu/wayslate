@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import floor, reload  # noqa: E402
 
 PROJECT = "# Project rules\n\n" + "".join(f"- Project rule number {n}: keep changes small and explain why.\n" for n in range(1, 9))
@@ -188,7 +188,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_reloads_rules_within_the_limit_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "ws").mkdir()
             (base / "ws" / "CONTEXT.toml").write_text("", encoding="utf-8")
             (base / "ws" / "RULES.md").write_text(PROJECT, encoding="utf-8")

@@ -11,13 +11,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/bin/wayslate"
 sys.path.insert(0, str(ROOT / "tools"))
 
-import build_zipapp
 from wayslate import client_config, index, mcp_server
 
 
@@ -244,7 +243,7 @@ class InstallTests(Fixture):
             self.assertIn("usage:", self.cli("mcp", *flags, code=2).stderr, flags)
 
     def test_zipapp_entry_starts_the_same_archive(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         config = self.base / "claude.json"
         subprocess.run([sys.executable, "wayslate.pyz", "mcp", "--install", "claude-code", "--shared-only",
                         "--config-path", str(config)], cwd=self.base, env=self.env, check=True, capture_output=True)

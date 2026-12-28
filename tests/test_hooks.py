@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import common, hook_clients, hooks  # noqa: E402
 from tools.wayslate.__main__ import ANSWER_WITHIN, main  # noqa: E402
 
@@ -117,7 +118,7 @@ class HookInstall(unittest.TestCase):
         named = hint.split("wayslate ")[-1].split()  # the command it names works
         self.assertEqual(invoke(*named, "--config", str(self.config), env=self.env), 0)
         archive = self.base / "wayslate.pyz"
-        build_zipapp.build_zipapp(archive)
+        cached_zipapp(archive)
         data = json.loads(self.config.read_text())
         for groups in data["hooks"].values():
             for group in groups:
@@ -135,7 +136,7 @@ class HookInstall(unittest.TestCase):
         env = isolated_env(self.base)
         workspace = self.base / "workspace"
         workspace.mkdir()
-        archive = build_zipapp.build_zipapp(workspace / "wayslate.pyz")
+        archive = cached_zipapp(workspace / "wayslate.pyz")
         command = [sys.executable, "-I", str(archive)]
 
         def run(*args):
@@ -293,7 +294,7 @@ class Clients(ClientFiles):
 
     def test_a_hook_at_a_moment_that_the_client_ignores_is_reported_and_reinstalled(self):
         from tools.context_doctor import diagnose_home
-        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        archive = cached_zipapp(self.base / "wayslate.pyz")
         options = ("--portable", str(archive), "--python", sys.executable, "--yes")
         self.assertEqual(self.run_cli("install", "--client", "codex", *options), 0)
         path = self.base / "codex" / "hooks.json"
@@ -322,7 +323,7 @@ class Clients(ClientFiles):
         self.assertIn("codex: connected", status())
 
     def test_a_client_that_reads_only_json_is_installed_so_and_an_older_install_is_reported(self):
-        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        archive = cached_zipapp(self.base / "wayslate.pyz")
         options = ("--portable", str(archive), "--python", sys.executable, "--yes", "--accept-unverified")
         path = self.base / ".gemini" / "settings.json"
 
@@ -375,7 +376,7 @@ class Clients(ClientFiles):
                     self.assertEqual(run.returncode, 2 if denied else 0, (name, target, run.stderr))
 
     def test_antigravity_named_layout_preserves_siblings_and_detects_outdated_hooks(self):
-        archive = build_zipapp.build_zipapp(self.archive)
+        archive = cached_zipapp(self.archive)
         path = self.base / ".gemini" / "config" / "hooks.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         sibling = {"custom-hook": {"enabled": True, "PostToolUse": [],
@@ -656,7 +657,7 @@ class HomeOfTheHooks(ClientFiles):
 
     def test_the_installed_guard_protects_the_moved_home_in_a_client_without_the_variable(self):
         from tools.context_doctor import diagnose_home
-        archive = build_zipapp.build_zipapp(self.archive)
+        archive = cached_zipapp(self.archive)
         self.env["WAYSLATE_HOME"] = str(self.moved)
         self.assertEqual(self.install("claude", "--python", sys.executable, "--yes"), 0)
         self.assertEqual(self.status()["state"], "connected")
@@ -694,7 +695,7 @@ class HomeOfTheHooks(ClientFiles):
         shutil.move(self.moved, self.base / "home")  # and its record with it
         self.assertIn(f"{self.moved} (gone, so the guard refuses every call)", shown())
         from tools.context_doctor import diagnose_home
-        build_zipapp.build_zipapp(self.archive)  # a launcher that works, so that the home is all that is wrong
+        cached_zipapp(self.archive)  # a launcher that works, so that the home is all that is wrong
         with mock.patch.dict(os.environ, self.env, clear=True):
             found = {item["id"]: item for item in diagnose_home(self.base / "home")}
         self.assertIn("It is gone", found["HOOKS_OTHER_HOME"]["message"])
@@ -779,7 +780,7 @@ class Startup(unittest.TestCase):
 
     def test_the_time_that_the_archive_waits_for_its_files_counts_too(self):
         # Another process can hold the lock of the extracted files, and the guard then waited past the client's patience.
-        archive = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        archive = cached_zipapp(self.base / "wayslate.pyz")
         self.env |= {"PYTHONPATH": str(archive), "XDG_CACHE_HOME": str(self.base / "cache")}
         code = "import sys; from wayslate import __main__; __main__.ANSWER_WITHIN = {}; sys.exit(__main__.main())"
         self.assertEqual(self.python(code.format(9), "--version").returncode, 0)
@@ -806,7 +807,7 @@ class Startup(unittest.TestCase):
 
     def test_a_guard_with_a_missing_file_refuses_wherever_it_starts(self):
         shutil.copytree(ROOT / "tools", self.base / "tools", ignore=shutil.ignore_patterns("__pycache__"))
-        archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
+        archive, cut = cached_zipapp(self.base / "wayslate.pyz"), self.base / "cut.pyz"
         checkout = [str(self.base / "tools/bin/wayslate")]
         for name in ("common.py", "_version.py", "agent_guard.py", "shell_reader.py", "__main__.py"):
             with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
@@ -873,7 +874,7 @@ class Startup(unittest.TestCase):
         self.assertEqual(json.loads(run.stdout)["decision"], "deny")
         # Damaged zipapp and incomplete checkout return exit 0 + JSON deny under --format json-decision.
         shutil.copytree(ROOT / "tools", self.base / "broken_tools", ignore=shutil.ignore_patterns("__pycache__"))
-        archive, cut = build_zipapp.build_zipapp(self.base / "wayslate.pyz"), self.base / "cut_jd.pyz"
+        archive, cut = cached_zipapp(self.base / "wayslate.pyz"), self.base / "cut_jd.pyz"
         with zipfile.ZipFile(archive) as whole, zipfile.ZipFile(cut, "w") as damaged:
             for item in whole.infolist():
                 if item.filename != "wayslate/__main__.py":
@@ -891,7 +892,7 @@ class Startup(unittest.TestCase):
         old, archive = self.base / "bin/python3", self.base / "wayslate.pyz"
         old.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
         old.chmod(0o755)
-        build_zipapp.build_zipapp(archive)
+        cached_zipapp(archive)
         config = self.base / "settings.json"
         client, self.env["PATH"] = ["--client", "claude", "--config", str(config)], str(self.base / "bin")
         main = "import sys; from wayslate.__main__ import main; sys.exit(main())"
@@ -938,7 +939,7 @@ class Portable(unittest.TestCase):
     def test_install_and_run_from_the_archive_in_a_clean_environment(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "bin" / "wayslate.pyz")
+            pyz = cached_zipapp(base / "bin" / "wayslate.pyz")
             product, state, work = base / "product", base / "state", base / "work"
             for path in (product, state, work):
                 path.mkdir()
