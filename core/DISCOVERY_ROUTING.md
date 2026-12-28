@@ -15,6 +15,8 @@ RUNTIME DISCOVERY LAST, UNLESS RUNTIME IS THE QUESTION
 
 The goal is not maximum context; it is the right authority for the current question with the fewest justified reads.
 
+Large-context ingestion is not exact-retrieval assurance: fitting many documents into a model's context window does not guarantee faithful exact-identifier or value recall (for example, an operator field observation with `granite4:7b-a1b-h` over ~103k ingested tokens missed a mid-context exact-ID lookup despite normal ingestion). For task IDs, exact symbolic identifiers, revisions, and technical states, prefer deterministic retrieval (`CONTEXT.toml` routes, `wayslate ask`, `wayslate slice`, bounded search) over dumping broad context.
+
 ## 2. Project resolution
 
 Resolve the active project before loading project content:
