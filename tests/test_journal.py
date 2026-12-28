@@ -646,6 +646,10 @@ class Failures(Base):
             with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(journal, "LOCK_WAIT", 0.1):
                 with self.assertRaises(TimeoutError):
                     journal.append(self.ws, journal.OPEN, "blocked", journal._key("s1"))
+                off_code, _, off_err = self.cli("journal", "off", "--yes")
+                self.assertEqual(off_code, 1)
+                self.assertIn("timed out waiting for journal lock", off_err)
+                self.assertTrue(self.folder.is_dir())
         finally:
             release.set()
             worker.join(timeout=5)

@@ -143,7 +143,7 @@ def _journal_lock(wait=None):
         raise TimeoutError("timed out waiting for journal lock")
     try:
         remaining = max(0.0, deadline - time.monotonic())
-        with locked(folder().parent / "journal.lock", wait=remaining):
+        with locked(folder().parent / "journal.lock", wait=remaining, mode=0o600):
             yield
     finally:
         _WRITE_LOCK.release()

@@ -514,10 +514,11 @@ _LOCK_CONTENTION = frozenset(
 
 
 @contextmanager
-def locked(path, wait=None):
+def locked(path, wait=None, mode=None):
     """Hold a process lock whose operating system releases it on exit."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
+    opener = (lambda name, flags: os.open(name, flags, mode)) if mode is not None else None
+    with open(path, "a+b", opener=opener) as stream:
         fd = stream.fileno()
         if os.name == "nt":
             import msvcrt

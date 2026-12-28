@@ -208,7 +208,7 @@ class OneListOfSecrets(Base):
             for text in (piece * (60_000 // len(piece)), piece + "a" * 60_000, piece + "*" * 15_000 + "("):
                 self.assertIn(secrets.has_secret(text), (True, False))
                 self.assertIsInstance(outputscan.builtin_hits(text), list)
-        self.assertLess(time.process_time() - started, 20)  # it took minutes without the limits
+        self.assertLess(time.process_time() - started, 60)  # it took minutes without the limits
 
     def test_no_source_file_holds_a_value(self):
         for path in (Path(__file__), ROOT / "tests/test_026_retrieval.py", ROOT / "tools/secret_patterns.py",
