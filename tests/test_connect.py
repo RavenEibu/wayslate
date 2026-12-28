@@ -10,11 +10,10 @@ import tomllib
 import unittest
 from unittest import mock
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
 
 from wayslate import client_config, common, connect, hook_clients, hooks, journal  # noqa: E402
 from wayslate.__main__ import main  # noqa: E402
@@ -335,7 +334,7 @@ class Elsewhere(Fixture):
         self.assertEqual(self.json(".cursor/mcp.json")["mcpServers"]["wayslate"]["url"], URL)
 
     def test_one_archive_starts_the_hooks_and_the_server(self):
-        archive = build_zipapp.build_zipapp(self.base / "my tools" / "wayslate.pyz")
+        archive = cached_zipapp(self.base / "my tools" / "wayslate.pyz")
         with contextlib.chdir(archive.parent):
             self.connect("--all", "--portable", "wayslate.pyz", "--yes")
         self.assertEqual(self.json(".cursor/mcp.json")["mcpServers"]["wayslate"], {"command": sys.executable, "args": [str(archive), "mcp"]})

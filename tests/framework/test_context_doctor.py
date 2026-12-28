@@ -197,7 +197,7 @@ supersedes = "old"
     def test_team_state_diagnostics(self):
         def run_git(*argv):
             subprocess.run(
-                ["git", "-C", str(self.root), *argv],
+                ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", str(self.root), *argv],
                 check=True, capture_output=True, text=True,
             )
 

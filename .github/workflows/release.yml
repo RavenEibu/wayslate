@@ -43,10 +43,9 @@ jobs:
         run: |
           git config --global user.name "Wayslate Release CI"
           git config --global user.email "ci@wayslate.invalid"
-          python -m unittest discover -s tests -p "test_*.py"
-          PYTHONPATH=. python -m unittest discover -s modules/knowledge/tests
-          PYTHONPATH=. python -m unittest discover -s modules/private-state/tests
-          PYTHONPATH=. python -m unittest discover -s modules/team/tests
+          git config --global gc.auto 0
+          git config --global maintenance.auto false
+          python tools/dev/run_tests.py -s tests -s modules/knowledge/tests -s modules/private-state/tests -s modules/team/tests
           python tools/manifest_check.py
           ./tools/bin/wayslate check .
           ./tools/bin/wayslate doctor .

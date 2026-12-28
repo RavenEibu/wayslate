@@ -1,10 +1,52 @@
 """Temporary user profiles for Wayslate tests. Never inherit provider settings."""
+import atexit
 import errno
 import os
+import shutil
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
+
+_PRESET_ZIPAPP: str = os.environ.get("WAYSLATE_TEST_ZIPAPP", "").strip()
+_ZIPAPP_PATH: Path | None = None
+_ZIPAPP_LOCK = threading.Lock()
+
+
+def shared_zipapp() -> Path:
+    """Return a pre-built wayslate.pyz (read-only), building it at most once per run.
+
+    Reuses WAYSLATE_TEST_ZIPAPP when provided by a parallel test runner (captured at
+    import time so tests that clear os.environ still reuse it); otherwise builds once
+    per Python process and removes the temporary folder at exit. Callers that mutate,
+    truncate, move, or need a custom destination path should call cached_zipapp(output).
+    """
+    global _ZIPAPP_PATH
+    preset = os.environ.get("WAYSLATE_TEST_ZIPAPP", _PRESET_ZIPAPP).strip()
+    if preset:
+        candidate = Path(preset)
+        if candidate.is_file():
+            return candidate.resolve()
+    with _ZIPAPP_LOCK:
+        if _ZIPAPP_PATH is None or not _ZIPAPP_PATH.is_file():
+            tools = str(Path(__file__).resolve().parent.parent / "tools")
+            if tools not in sys.path:
+                sys.path.insert(0, tools)
+            import build_zipapp  # noqa: PLC0415
+
+            folder = Path(tempfile.mkdtemp(prefix="wayslate-test-zipapp-"))
+            atexit.register(shutil.rmtree, folder, True)
+            _ZIPAPP_PATH = build_zipapp.build_zipapp(folder / "wayslate.pyz")
+        return _ZIPAPP_PATH
+
+
+def cached_zipapp(output: Path) -> Path:
+    """Copy the shared wayslate.pyz to output so each test gets an isolated mutable file."""
+    dest = Path(output).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(shared_zipapp(), dest)
+    return dest
 
 
 class TemporaryWorkspace(tempfile.TemporaryDirectory):

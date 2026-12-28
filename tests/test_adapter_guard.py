@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate.agent_guard import decide  # noqa: E402
 
 
@@ -91,7 +91,7 @@ class Adapter(Base):
 
 class Portable(Base):
     def test_the_archive_guards_the_installed_file(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         env = {**self.env, "PATH": "/nonexistent"}
         self.env = env
         self.install([sys.executable, "-I", str(pyz)])

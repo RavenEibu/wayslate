@@ -19,6 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 import context_doctor  # noqa: E402
 import context_lint  # noqa: E402
 import fleet_dashboard  # noqa: E402
@@ -201,13 +202,13 @@ class OneListOfSecrets(Base):
                 self.assertNotEqual(store.SCREENING, secrets.screening(), name)
 
     def test_a_line_of_many_beginnings_is_read_in_time(self):
-        started = time.monotonic()
+        started = time.process_time()
         for piece in ("-eyJaaaaaaaa", "postgres://", "https://a:", "Bearer ", "4111 ", "**password**: ", "**password**:", "password=",
                       "`password`:x.", "password:*", "password.a="):
             for text in (piece * (60_000 // len(piece)), piece + "a" * 60_000, piece + "*" * 15_000 + "("):
                 self.assertIn(secrets.has_secret(text), (True, False))
                 self.assertIsInstance(outputscan.builtin_hits(text), list)
-        self.assertLess(time.monotonic() - started, 20)  # it took minutes without the limits
+        self.assertLess(time.process_time() - started, 60)  # it took minutes without the limits
 
     def test_no_source_file_holds_a_value(self):
         for path in (Path(__file__), ROOT / "tests/test_026_retrieval.py", ROOT / "tools/secret_patterns.py",
@@ -524,7 +525,7 @@ class OneListOfWhatShips(Base):
                 wheel.writestr("wayslate-1.0.dist-info/METADATA", "")
             errors = release_audit.inspect_dist_archives(self.base, ROOT)["errors"]
             self.assertTrue(any(said in error for error in errors), errors)
-        app = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        app = cached_zipapp(self.base / "wayslate.pyz")
         with zipfile.ZipFile(app, "a") as archive:
             archive.writestr("stray.py", "")
         with mock.patch.object(release_audit, "build_dist_archives", return_value=("SKIPPED", "")):

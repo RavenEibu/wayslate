@@ -8,25 +8,20 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tests._env import shared_zipapp  # noqa: E402
 
 SIZES = ("lite", "full")
 DISTRIBUTIONS = ("installed", "portable")
 CELLS = tuple((size, distribution) for size in SIZES for distribution in DISTRIBUTIONS)
 
-_ARCHIVE = {}
-
 
 def archive():
-    """Build wayslate.pyz once per test run."""
-    if "path" not in _ARCHIVE:
-        folder = tempfile.mkdtemp(prefix="wayslate-matrix-")
-        _ARCHIVE["path"] = build_zipapp.build_zipapp(Path(folder) / "wayslate.pyz")
-    return _ARCHIVE["path"]
+    """Return a pre-built wayslate.pyz, built once per test run."""
+    return shared_zipapp()
 
 
 class Cell:

@@ -9,14 +9,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 
 
 class SelfCheck(unittest.TestCase):
     def test_the_archive_checks_itself_and_names_platform_python_and_commit(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache"),
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "selfcheck", "--json"], cwd=base, env=env,
@@ -33,7 +33,7 @@ class SelfCheck(unittest.TestCase):
     def test_suite_outside_a_checkout_says_so(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             env = {"PATH": os.environ["PATH"], "HOME": str(base), "USERPROFILE": str(base), "XDG_CACHE_HOME": str(base / "cache"),
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
             run = subprocess.run([sys.executable, "-I", str(pyz), "selfcheck", "--suite"], cwd=base, env=env,

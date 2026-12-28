@@ -7,14 +7,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 
 
 class Portable(unittest.TestCase):
     def test_the_archive_writes_through_a_linked_rules_file_when_asked(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             account = base / "account"
             (account / ".claude").mkdir(parents=True)
             source = base / "dotfiles" / "CLAUDE.md"

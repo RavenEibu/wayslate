@@ -14,7 +14,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import forge_settings, pr_check  # noqa: E402
 
 POLICY = '[pr_check]\nprotect = ["docs/policy/**"]\n'
@@ -741,7 +741,7 @@ class Portable(Base):
         self.branch("work")
         self.write("RULES.md", "- new\n")
         self.commit()
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "WAYSLATE_HOME": str(self.base / "home"),
                "XDG_CACHE_HOME": str(self.base / "cache"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
 

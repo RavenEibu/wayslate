@@ -7,9 +7,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
 import profile_fit  # noqa: E402
-from tests._env import isolated_env  # noqa: E402
+from tests._env import cached_zipapp, isolated_env  # noqa: E402
 from tools.context_doctor import diagnose  # noqa: E402
 
 
@@ -114,7 +113,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_gives_the_same_advice_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             root = workspace(base / "w", "full", 400, extra=300)
             env = {"PATH": "/nonexistent", "HOME": str(base), "USERPROFILE": str(base), "WAYSLATE_HOME": str(base / "home"),
                    "XDG_CACHE_HOME": str(base / "cache")}

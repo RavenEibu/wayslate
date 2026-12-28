@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 
 
 def git(root, *args):
@@ -78,7 +78,7 @@ class SliceRepo(unittest.TestCase):
         self.assertEqual(code, 0, result)
 
     def test_the_archive_verifies_without_an_installation(self):
-        pyz = build_zipapp.build_zipapp(self.base / "wayslate.pyz")
+        pyz = cached_zipapp(self.base / "wayslate.pyz")
         env = {"PATH": os.environ["PATH"], "HOME": str(self.base), "USERPROFILE": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache")}
         code, result = self.slice(self.repo / "notes.md", "--source", "code", "--commit", "HEAD",
                                   python=[sys.executable, "-I", str(pyz)], env=env)

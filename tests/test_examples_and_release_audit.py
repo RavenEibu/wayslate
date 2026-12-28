@@ -17,14 +17,13 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from tests._env import isolated_env
+from tests._env import cached_zipapp, isolated_env
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "bin" / "wayslate"
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
 
-import build_zipapp  # noqa: E402
 import release_audit  # noqa: E402
 from wayslate._version import __version__  # noqa: E402
 
@@ -112,7 +111,7 @@ class ReleaseAuditTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls._tmpdir = tempfile.TemporaryDirectory()
-        cls.pyz = build_zipapp.build_zipapp(Path(cls._tmpdir.name) / "wayslate.pyz")
+        cls.pyz = cached_zipapp(Path(cls._tmpdir.name) / "wayslate.pyz")
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -239,7 +238,11 @@ class ReleaseAuditTests(unittest.TestCase):
                 dst = fake_repo / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / rel, dst)
-            shutil.copytree(ROOT / "tools" / "wayslate", fake_repo / "tools" / "wayslate")
+            shutil.copytree(
+                ROOT / "tools" / "wayslate",
+                fake_repo / "tools" / "wayslate",
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            )
             # Introduce version drift in site/js/app.js, START_WITH_AI.md, and CHANGELOG.md
             app_js = fake_repo / "site" / "js" / "app.js"
             app_js.write_text(app_js.read_text(encoding="utf-8").replace(f'"v{__version__}"', '"v0.0.1"'), encoding="utf-8")

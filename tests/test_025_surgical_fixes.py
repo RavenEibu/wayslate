@@ -132,10 +132,10 @@ class CommitFormat(Base):
             with self.assertRaisesRegex(ValueError, "follow each other", msg=bad):
                 self.policy(bad, fields=words)
         for good in ("{a}-{b}-{c}", "{a}/{b}/{c}/{d}: {e}", "{t}-{a}-{b}: {c}"):
-            started = time.monotonic()
+            started = time.process_time()
             with self.assertRaises(ValueError):
                 commit_format.check_subject(self.policy(good, fields={**words, "t": "ticket"}), "a-" * 199 + "a!")
-            self.assertLess(time.monotonic() - started, 3, good)
+            self.assertLess(time.process_time() - started, 3, good)
 
     def test_a_field_that_appears_twice_is_a_format_error(self):
         with self.assertRaisesRegex(ValueError, "appears twice"):

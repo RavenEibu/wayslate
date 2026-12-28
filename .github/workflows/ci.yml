@@ -38,7 +38,7 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
-          # Use the Intel pool for routine checks. Manual runs can also verify ARM64.
+          # Use the Intel pool for routine checks (ARM64 often hits hosted capacity timeouts). Manual runs can verify ARM64.
           - os: ${{ inputs.macos_runner || 'macos-15-intel' }}
             python-version: "3.12"
           - os: windows-latest
@@ -57,6 +57,8 @@ jobs:
         run: |
           git config --global user.name "Wayslate CI"
           git config --global user.email "ci@wayslate.invalid"
+          git config --global gc.auto 0
+          git config --global maintenance.auto false
 
       - name: Install schema and build dependencies for tests and the release audit
         shell: bash
@@ -107,14 +109,11 @@ jobs:
 
       - name: Run core and framework unit tests
         shell: bash
-        run: python -m unittest discover -s tests -p "test_*.py"
+        run: python tools/dev/run_tests.py -s tests
 
       - name: Run module unit tests
         shell: bash
-        run: |
-          PYTHONPATH=. python -m unittest discover -s modules/knowledge/tests
-          PYTHONPATH=. python -m unittest discover -s modules/private-state/tests
-          PYTHONPATH=. python -m unittest discover -s modules/team/tests
+        run: python tools/dev/run_tests.py -s modules/knowledge/tests -s modules/private-state/tests -s modules/team/tests
 
       - name: Run manifest, check, doctor, routing, and replay gates
         shell: bash

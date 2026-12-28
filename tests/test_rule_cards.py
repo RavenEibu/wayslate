@@ -9,7 +9,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_zipapp  # noqa: E402
+from tests._env import cached_zipapp  # noqa: E402
 from tools.wayslate import cards  # noqa: E402
 
 FILE = '''
@@ -103,7 +103,7 @@ class Portable(unittest.TestCase):
     def test_the_archive_selects_cards_without_an_installation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder).resolve()
-            pyz = build_zipapp.build_zipapp(base / "wayslate.pyz")
+            pyz = cached_zipapp(base / "wayslate.pyz")
             (base / "cards.toml").write_text(FILE, encoding="utf-8")
             env = {"PATH": "/nonexistent", "HOME": str(base), "XDG_CACHE_HOME": str(base / "cache"),
                    "WAYSLATE_HOME": str(base / "home")}
