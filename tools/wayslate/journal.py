@@ -5,7 +5,9 @@ the only record of where a project is. The lines stay on this computer, readable
 could hold a secret is left out whole. The journal is off until a person turns it on: its folder is the switch.
 """
 from collections import Counter
+from contextlib import contextmanager
 from datetime import datetime, timezone
+import errno
 import hashlib
 import io
 import json
@@ -24,6 +26,7 @@ from modules.knowledge.secrets import has_secret, shapes
 
 OPEN, DONE = "IN_PROGRESS", "DONE"
 _WRITE_LOCK = threading.Lock()
+LOCK_WAIT = 2.0
 KEEP_DAYS, MAX_KEEP_DAYS, EXCERPT, MAX_TEXT = 14, 90, 240, 200_000
 NO_TEXT = "no-text"  # a file with this name in the folder: note times and branches only
 # Wider than the other checks, which let `password = settings.value` pass because they read code.
@@ -132,6 +135,20 @@ def _prune():
             old.unlink(missing_ok=True)
 
 
+@contextmanager
+def _journal_lock(wait=None):
+    limit = max(0.0, float(LOCK_WAIT if wait is None else wait))
+    deadline = time.monotonic() + limit
+    if not _WRITE_LOCK.acquire(timeout=limit):
+        raise TimeoutError("timed out waiting for journal lock")
+    try:
+        remaining = max(0.0, deadline - time.monotonic())
+        with locked(folder().parent / "journal.lock", wait=remaining):
+            yield
+    finally:
+        _WRITE_LOCK.release()
+
+
 def append(directory, state, text, session, where=None, part=None):
     """Add one line to this session's file and wait until it is on the disk. `part` is what to keep of the text.
 
@@ -142,18 +159,18 @@ def append(directory, state, text, session, where=None, part=None):
              "text": excerpt(text, where or directory, part), "ws": str(directory)}
     path = folder() / f"{session}.jsonl"
     if not path.parent.is_dir():
-        raise FileNotFoundError(path.parent)
-    with _WRITE_LOCK, locked(home() / ".wayslate-state" / "journal.lock"):
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(path.parent))
+    with _journal_lock():
+        if not path.parent.is_dir():
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(path.parent))
         new = _expired(path)  # also one that is due to go: a session that comes back would show its old turns again
         if new:
             _prune()
         with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
             # A power cut can leave half a line. Start a new one, so that it costs one entry and not two.
-            if stream.seek(0, os.SEEK_END) and (stream.seek(-1, os.SEEK_END), stream.read(1))[1] != b"\n":
-                stream.seek(0, os.SEEK_END)
-                stream.write(b"\n")
+            prefix = b"\n" if stream.seek(0, os.SEEK_END) and (stream.seek(-1, os.SEEK_END), stream.read(1))[1] != b"\n" else b""
             stream.seek(0, os.SEEK_END)
-            stream.write((json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8", "replace"))
+            stream.write(prefix + (json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8", "replace"))
             stream.flush()
             os.fsync(stream.fileno())
         if new and os.name == "posix":  # the name of a new file is on the disk only when its folder is
@@ -368,7 +385,9 @@ def _turn_off(args):
     if enabled():
         if not _confirm(args, f"Turn the journal off and delete its notes in {folder()}?"):
             return 2
-        shutil.rmtree(folder())
+        with _journal_lock():
+            if enabled():
+                shutil.rmtree(folder())
     print("The journal is off, and it holds no notes.")
     return 0
 

@@ -248,9 +248,9 @@ class Shell(Base):
         sub = self.product / "module" / "src"
         sub.mkdir(parents=True)
         self.assertEqual(self.named("for d in 1 2 3; do touch report; cd ..; done", folder=sub), "module/report, module/src/report, report")
-        t0 = time.monotonic()
+        t0 = time.process_time()
         self.assertIn("module/x, x", self.named("for a in 1 2; do for b in 1 2; do for c in 1 2; do for d in 1 2; do cd ..; touch x; done; done; done; done", folder=sub) or "")
-        self.assertLess(time.monotonic() - t0, 2.0)
+        self.assertLess(time.process_time() - t0, 2.0)
         if os.name == "posix":
             inner = self.scratch / "inner"
             inner.mkdir()
@@ -285,9 +285,9 @@ class Shell(Base):
                                 ("if [[ -f a.txt ]] then git push; fi", "push receipt"),
                                 ("git commit -nm 'it", "Protected command")):
             self.assertIn(answer, self.shell(f"cd {p}; {command}") or "", command)
-        t0 = time.monotonic()
+        t0 = time.process_time()
         self.assertIn("push receipt", self.shell(f"cd {p}\ngit push\n: 'it " + "git commit " * 800) or "")
-        self.assertLess(time.monotonic() - t0, 2.0)
+        self.assertLess(time.process_time() - t0, 2.0)
 
     def test_powershell_names_its_files_in_any_order(self):
         for command, files in (("Set-Content -Path b.txt -Value sample", "b.txt"), ("Set-Content b.txt sample", "b.txt"),

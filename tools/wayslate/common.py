@@ -1,4 +1,5 @@
 """Paths, configuration, and filesystem utilities shared by the commands."""
+import errno
 import getpass
 import hashlib
 import json
@@ -507,20 +508,48 @@ def atomic_write(path, contents, mode=None):
             temporary.unlink(missing_ok=True)
 
 
+_LOCK_CONTENTION = frozenset(
+    getattr(errno, name) for name in ("EACCES", "EAGAIN", "EWOULDBLOCK", "EDEADLK") if hasattr(errno, name)
+)
+
+
 @contextmanager
-def locked(path):
+def locked(path, wait=None):
     """Hold a process lock whose operating system releases it on exit."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a+b") as stream:
+    with open(path, "a+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
+        fd = stream.fileno()
         if os.name == "nt":
             import msvcrt
 
-            stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            mode = msvcrt.LK_LOCK if wait is None else msvcrt.LK_NBLCK
+
+            def acquire():
+                stream.seek(0)
+                msvcrt.locking(fd, mode, 1)
         else:
             import fcntl
 
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+            mode = fcntl.LOCK_EX if wait is None else fcntl.LOCK_EX | fcntl.LOCK_NB
+
+            def acquire():
+                fcntl.flock(fd, mode)
+
+        if wait is None:
+            acquire()
+        else:
+            deadline = time.monotonic() + max(0.0, float(wait))
+            while True:
+                try:
+                    acquire()
+                    break
+                except OSError as exc:
+                    if not isinstance(exc, (BlockingIOError, PermissionError)) and exc.errno not in _LOCK_CONTENTION:
+                        raise
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError(f"timed out waiting for lock: {path}") from exc
+                    time.sleep(min(0.02, remaining))
         yield
 
 

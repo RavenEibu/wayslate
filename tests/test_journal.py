@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 from datetime import datetime, timedelta, timezone
+import errno
 import io
 import json
 import os
@@ -10,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -119,6 +121,7 @@ class Switch(Base):
         self.prompt("hello")
         self.assertEqual(stat.S_IMODE(self.folder.stat().st_mode), 0o700)
         self.assertEqual([stat.S_IMODE(path.stat().st_mode) for path in self.folder.glob("*.jsonl")], [0o600])
+        self.assertEqual(stat.S_IMODE((self.folder.parent / "journal.lock").stat().st_mode), 0o600)
 
 
 class Turns(Base):
@@ -219,6 +222,28 @@ class Turns(Base):
         with mock.patch.dict(os.environ, self.env, clear=True), ThreadPoolExecutor(8) as pool:
             list(pool.map(lambda n: journal.append(self.ws, journal.OPEN, f"job {n}", journal._key(f"p{n % 6}")), range(24)))
         self.assertEqual(sum(len(self.rows(f"p{n}")) for n in range(6)), 24)
+
+    def test_many_processes_write_the_same_session_at_once(self):
+        script = (
+            "import sys\n"
+            "from pathlib import Path\n"
+            "from tools.wayslate import journal\n"
+            "ws, worker = Path(sys.argv[1]), sys.argv[2]\n"
+            "for i in range(6):\n"
+            "    journal.append(ws, journal.OPEN, f'w{worker}-{i}', journal._key('shared'))\n"
+        )
+        env = {**self.env, "PYTHONPATH": str(ROOT)}
+        procs = [
+            subprocess.Popen([sys.executable, "-c", script, str(self.ws), str(w)], env=env, cwd=str(ROOT),
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for w in range(4)
+        ]
+        for proc in procs:
+            out, err = proc.communicate(timeout=30)
+            self.assertEqual(proc.returncode, 0, out + err)
+        rows = self.rows("shared")
+        self.assertEqual(len(rows), 24)
+        self.assertEqual({row["text"] for row in rows}, {f"w{w}-{i}" for w in range(4) for i in range(6)})
 
     def test_a_session_is_kept_for_14_days_after_its_last_turn(self):
         for name, days in (("old", 15), ("recent", 13)):
@@ -565,6 +590,71 @@ class Failures(Base):
         self.env["PATH"] = str(self.base / "nothing")
         self.assertEqual(self.prompt("still noted")[0], 0)
         self.assertEqual((self.rows()[-1]["text"], self.rows()[-1]["at"]), ("still noted", ""))
+
+    def test_a_stuck_journal_lock_never_blocks_a_prompt_hook(self):
+        (self.home / "rules" / "cards.toml").write_text(
+            '[[card]]\nid = "garden"\ntopics = ["water"]\ntext = "Check soil moisture first."\n',
+            encoding="utf-8",
+        )
+        holder_code = (
+            "import sys\n"
+            "from pathlib import Path\n"
+            "from tools.wayslate.common import locked\n"
+            "with locked(Path(sys.argv[1])):\n"
+            "    print('READY', flush=True)\n"
+            "    sys.stdin.read()\n"
+        )
+        lock_path = self.folder.parent / "journal.lock"
+        env = {**self.env, "PYTHONPATH": str(ROOT)}
+        holder = subprocess.Popen(
+            [sys.executable, "-c", holder_code, str(lock_path)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env=env, cwd=str(ROOT),
+        )
+        try:
+            self.assertEqual(holder.stdout.readline().strip(), "READY")
+            started = time.monotonic()
+            with mock.patch.object(journal, "LOCK_WAIT", 0.2):
+                code, out, err = self.prompt("water the beds", session="other")
+            elapsed = time.monotonic() - started
+        finally:
+            if holder.stdin:
+                holder.stdin.close()
+            holder.wait(timeout=10)
+            if holder.stdout:
+                holder.stdout.close()
+            if holder.stderr:
+                holder.stderr.close()
+        self.assertEqual(code, 0)
+        self.assertLess(elapsed, 5.0)
+        self.assertIn("Check soil moisture first.", out)
+        self.assertIn("warning: this turn was not noted in the journal (TimeoutError)", err)
+
+    def test_in_process_lock_timeout_and_missing_folder_errno(self):
+        held = threading.Event()
+        release = threading.Event()
+
+        def hold():
+            with journal._WRITE_LOCK:
+                held.set()
+                release.wait(5)
+
+        worker = threading.Thread(target=hold)
+        worker.start()
+        try:
+            self.assertTrue(held.wait(2))
+            with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(journal, "LOCK_WAIT", 0.1):
+                with self.assertRaises(TimeoutError):
+                    journal.append(self.ws, journal.OPEN, "blocked", journal._key("s1"))
+        finally:
+            release.set()
+            worker.join(timeout=5)
+        self.assertEqual(self.cli("journal", "off", "--yes")[0], 0)
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            with self.assertRaises(FileNotFoundError) as raised:
+                journal.append(self.ws, journal.OPEN, "after off", journal._key("s1"))
+        self.assertEqual(raised.exception.errno, errno.ENOENT)
+        self.assertEqual(raised.exception.filename, str(self.folder))
 
     def test_no_new_hook_exists(self):
         # 0.24.0 can share this home. It answers a hook that it does not know with exit 2.

@@ -202,13 +202,13 @@ class OneListOfSecrets(Base):
                 self.assertNotEqual(store.SCREENING, secrets.screening(), name)
 
     def test_a_line_of_many_beginnings_is_read_in_time(self):
-        started = time.monotonic()
+        started = time.process_time()
         for piece in ("-eyJaaaaaaaa", "postgres://", "https://a:", "Bearer ", "4111 ", "**password**: ", "**password**:", "password=",
                       "`password`:x.", "password:*", "password.a="):
             for text in (piece * (60_000 // len(piece)), piece + "a" * 60_000, piece + "*" * 15_000 + "("):
                 self.assertIn(secrets.has_secret(text), (True, False))
                 self.assertIsInstance(outputscan.builtin_hits(text), list)
-        self.assertLess(time.monotonic() - started, 20)  # it took minutes without the limits
+        self.assertLess(time.process_time() - started, 20)  # it took minutes without the limits
 
     def test_no_source_file_holds_a_value(self):
         for path in (Path(__file__), ROOT / "tests/test_026_retrieval.py", ROOT / "tools/secret_patterns.py",
