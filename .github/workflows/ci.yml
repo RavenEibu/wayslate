@@ -57,6 +57,8 @@ jobs:
         run: |
           git config --global user.name "Wayslate CI"
           git config --global user.email "ci@wayslate.invalid"
+          git config --global gc.auto 0
+          git config --global maintenance.auto false
 
       - name: Install schema and build dependencies for tests and the release audit
         shell: bash

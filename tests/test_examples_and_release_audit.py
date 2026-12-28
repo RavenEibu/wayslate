@@ -238,7 +238,11 @@ class ReleaseAuditTests(unittest.TestCase):
                 dst = fake_repo / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / rel, dst)
-            shutil.copytree(ROOT / "tools" / "wayslate", fake_repo / "tools" / "wayslate")
+            shutil.copytree(
+                ROOT / "tools" / "wayslate",
+                fake_repo / "tools" / "wayslate",
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            )
             # Introduce version drift in site/js/app.js, START_WITH_AI.md, and CHANGELOG.md
             app_js = fake_repo / "site" / "js" / "app.js"
             app_js.write_text(app_js.read_text(encoding="utf-8").replace(f'"v{__version__}"', '"v0.0.1"'), encoding="utf-8")

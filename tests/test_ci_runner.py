@@ -47,7 +47,7 @@ class ZipappCacheTests(unittest.TestCase):
             with (
                 mock.patch.dict(os.environ, {"WAYSLATE_TEST_ZIPAPP": str(base / "missing.pyz")}),
                 mock.patch.object(_env, "_ZIPAPP_PATH", None),
-                mock.patch.object(_env, "_ZIPAPP_DIR", None),
+                mock.patch.object(_env, "_PRESET_ZIPAPP", ""),
             ):
                 tools_dir = str(ROOT / "tools")
                 if tools_dir not in sys.path:
@@ -61,6 +61,16 @@ class ZipappCacheTests(unittest.TestCase):
                 self.assertEqual(calls, 1)
                 self.assertEqual(first, second)
                 self.assertEqual(copy.read_bytes(), b"synthetic-built-once")
+
+    def test_shared_zipapp_survives_cleared_os_environ(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            preset = Path(td).resolve() / "preset.pyz"
+            preset.write_bytes(b"preset-from-import")
+            with (
+                mock.patch.object(_env, "_PRESET_ZIPAPP", str(preset)),
+                mock.patch.dict(os.environ, {}, clear=True),
+            ):
+                self.assertEqual(_env.shared_zipapp(), preset)
 
 
 class ParallelRunnerTests(unittest.TestCase):
@@ -126,6 +136,40 @@ class ParallelRunnerTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(run_tests.run_suite([empty], root=base, zipapp_cache=False), 2)
                 self.assertEqual(run_tests.run_suite([base / "nope"], root=base, zipapp_cache=False), 2)
+
+    def test_module_skip_stdout_noise_and_timeout_handling(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td).resolve()
+            tdir = base / "t"
+            tdir.mkdir()
+            (tdir / "test_mod_skip.py").write_text(
+                "import unittest\ndef setUpModule(): raise unittest.SkipTest('os skip')\n"
+                "class S(unittest.TestCase):\n    def test_x(self): pass\n",
+                encoding="utf-8",
+            )
+            (tdir / "test_noisy.py").write_text(
+                "import unittest\nclass N(unittest.TestCase):\n"
+                "    def test_print(self):\n        print('Ran 50 tests in 0.1s\\nOK (skipped=9)')\n",
+                encoding="utf-8",
+            )
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = run_tests.run_suite([tdir], jobs=2, root=base, zipapp_cache=False, top=0)
+            self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+            self.assertIn("OK: 1 tests (1 skipped) across 2 modules", out.getvalue())
+
+            slow_dir = base / "slow"
+            slow_dir.mkdir()
+            (slow_dir / "test_hang.py").write_text(
+                "import time, unittest\nclass H(unittest.TestCase):\n    def test_sleep(self): time.sleep(5)\n",
+                encoding="utf-8",
+            )
+            out2, err2 = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out2), contextlib.redirect_stderr(err2):
+                rc2 = run_tests.run_suite([slow_dir], jobs=1, root=base, zipapp_cache=False, top=0, timeout=1)
+            self.assertEqual(rc2, 1)
+            self.assertIn("timed out", err2.getvalue())
+            self.assertIn("test_hang.py", err2.getvalue())
 
 
 if __name__ == "__main__":

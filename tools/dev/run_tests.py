@@ -23,7 +23,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
-SKIPPED_RE = re.compile(r"skipped=(\d+)")
+FOOTER_RE = re.compile(r"^(?:OK|FAILED|NO TESTS RAN)\s*(?:\(([^)]*)\))?\s*$", re.M)
+SKIPPED_RE = re.compile(r"\bskipped=(\d+)\b")
 ZIPAPP_MARKERS = ("cached_zipapp", "shared_zipapp", "_matrix")
 
 # Measured slowest files start first (LPT scheduling) to minimize parallel tail latency.
@@ -107,35 +108,58 @@ def _needs_zipapp(files: list[Path]) -> bool:
     return False
 
 
-def _parse_counts(output: str) -> tuple[int, int]:
-    ran = sum(int(match.group(1)) for match in RAN_RE.finditer(output))
-    skipped = sum(int(match.group(1)) for match in SKIPPED_RE.finditer(output))
+def _parse_counts(stderr: str) -> tuple[int, int]:
+    """Parse only unittest's final summary footer from stderr."""
+    matches = list(RAN_RE.finditer(stderr))
+    if not matches:
+        return 0, 0
+    last = matches[-1]
+    ran = int(last.group(1))
+    footer = FOOTER_RE.search(stderr, last.end())
+    skipped = 0
+    if footer and footer.group(1):
+        skip_match = SKIPPED_RE.search(footer.group(1))
+        if skip_match:
+            skipped = int(skip_match.group(1))
     return ran, skipped
 
 
-def _run_one(path: Path, *, root: Path, env: dict[str, str]) -> dict[str, object]:
+def _run_one(path: Path, *, root: Path, env: dict[str, str], timeout: int | None = None) -> dict[str, object]:
     argv = module_argv(path, root=root)
     t0 = time.monotonic()
-    proc = subprocess.run(
-        argv,
-        cwd=str(root),
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    timed_out = False
+    try:
+        proc = subprocess.run(
+            argv,
+            cwd=str(root),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout if timeout and timeout > 0 else None,
+        )
+        returncode = proc.returncode
+        stdout = proc.stdout or ""
+        stderr = proc.stderr or ""
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        returncode = 124
+        stdout = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout.decode("utf-8", "replace") if exc.stdout else "")
+        stderr = exc.stderr if isinstance(exc.stderr, str) else (exc.stderr.decode("utf-8", "replace") if exc.stderr else "")
+        stderr = f"{stderr}\nTIMEOUT after {timeout}s".lstrip("\n")
     elapsed = time.monotonic() - t0
-    combined = (proc.stdout or "") + ("\n" if proc.stdout and proc.stderr else "") + (proc.stderr or "")
-    ran, skipped = _parse_counts(combined)
+    combined = stdout + ("\n" if stdout and stderr else "") + stderr
+    ran, skipped = (0, 0) if timed_out else _parse_counts(stderr)
     try:
         label = path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         label = str(path)
     return {
         "label": label,
-        "returncode": proc.returncode,
+        "returncode": returncode,
+        "timed_out": timed_out,
         "elapsed": elapsed,
         "ran": ran,
         "skipped": skipped,
@@ -161,6 +185,7 @@ def run_suite(
     root: Path = ROOT,
     zipapp_cache: bool = True,
     top: int = 10,
+    timeout: int = 600,
 ) -> int:
     root = root.resolve()
     try:
@@ -183,6 +208,7 @@ def run_suite(
 
     zipapp_dir: Path | None = None
     t_start = time.monotonic()
+    results: list[dict[str, object]] = []
     try:
         if zipapp_cache and not env.get("WAYSLATE_TEST_ZIPAPP") and _needs_zipapp(ordered):
             tools_dir = str(root / "tools")
@@ -194,14 +220,21 @@ def run_suite(
             pyz = build_zipapp.build_zipapp(zipapp_dir / "wayslate.pyz")
             env["WAYSLATE_TEST_ZIPAPP"] = str(pyz)
 
-        results: list[dict[str, object]] = []
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(_run_one, path, root=root, env=env) for path in ordered]
+        pool = ThreadPoolExecutor(max_workers=workers)
+        try:
+            futures = [pool.submit(_run_one, path, root=root, env=env, timeout=timeout) for path in ordered]
             for fut in as_completed(futures):
                 res = fut.result()
                 results.append(res)
                 if res["returncode"] != 0:
-                    print(f"FAIL: {res['label']} ({res['elapsed']:.1f}s, exit {res['returncode']})", flush=True)
+                    tag = "TIMEOUT" if res["timed_out"] else f"exit {res['returncode']}"
+                    print(f"FAIL: {res['label']} ({res['elapsed']:.1f}s, {tag})", flush=True)
+        except KeyboardInterrupt:
+            pool.shutdown(wait=False, cancel_futures=True)
+            print("\nINTERRUPTED: cancelled queued test modules", file=sys.stderr)
+            return 130
+        else:
+            pool.shutdown(wait=True)
     finally:
         if zipapp_dir is not None:
             shutil.rmtree(zipapp_dir, ignore_errors=True)
@@ -210,10 +243,10 @@ def run_suite(
     total_ran = sum(int(r["ran"]) for r in results)
     total_skipped = sum(int(r["skipped"]) for r in results)
     serial_sum = sum(float(r["elapsed"]) for r in results)
-    failures = [r for r in results if r["returncode"] != 0 or int(r["ran"]) == 0]
+    failures = [r for r in results if r["returncode"] != 0 or (int(r["ran"]) == 0 and int(r["skipped"]) == 0)]
 
     for fail in sorted(failures, key=lambda r: str(r["label"])):
-        reason = f"exit {fail['returncode']}" if fail["returncode"] != 0 else "0 tests ran"
+        reason = "timed out" if fail["timed_out"] else (f"exit {fail['returncode']}" if fail["returncode"] != 0 else "0 tests ran")
         print(f"\n=== FAIL: {fail['label']} ({reason}) ===", file=sys.stderr)
         print(str(fail["output"]).rstrip(), file=sys.stderr)
 
@@ -248,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-j", "--jobs", type=_positive_int, default=None, help="worker count (default: min(cpu_count, 8))")
     parser.add_argument("--no-zipapp-cache", action="store_true", help="disable pre-building a shared wayslate.pyz")
     parser.add_argument("--top", type=int, default=10, help="show top N slowest modules (0 to hide; default: 10)")
+    parser.add_argument("--timeout", type=int, default=600, help="per-module timeout in seconds (0 disables; default: 600)")
     args = parser.parse_args(argv)
     return run_suite(
         args.start_dirs or [Path("tests")],
@@ -255,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
         jobs=args.jobs,
         zipapp_cache=not args.no_zipapp_cache,
         top=args.top,
+        timeout=args.timeout,
     )
 
 

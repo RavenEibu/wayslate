@@ -58,7 +58,10 @@ class RolloutCheckoutTests(Fixture):
             "upstream_ref": OLD_COMMIT[:7], "upstream_commit": OLD_COMMIT}
 
     def git(self, *args, repo=None, check=True):
-        result = subprocess.run(["git", "-C", str(repo or self.repo), *args], capture_output=True)
+        result = subprocess.run(
+            ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", str(repo or self.repo), *args],
+            capture_output=True,
+        )
         if check and result.returncode:
             self.fail(result.stderr.decode("utf-8", "replace"))
         return os.fsdecode(result.stdout.strip())

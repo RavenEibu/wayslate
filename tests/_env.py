@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-_ZIPAPP_DIR: Path | None = None
+_PRESET_ZIPAPP: str = os.environ.get("WAYSLATE_TEST_ZIPAPP", "").strip()
 _ZIPAPP_PATH: Path | None = None
 _ZIPAPP_LOCK = threading.Lock()
 
@@ -17,12 +17,13 @@ _ZIPAPP_LOCK = threading.Lock()
 def shared_zipapp() -> Path:
     """Return a pre-built wayslate.pyz (read-only), building it at most once per run.
 
-    Reuses WAYSLATE_TEST_ZIPAPP when provided by a parallel test runner; otherwise builds
-    once per Python process and removes the temporary folder at exit. Callers that mutate,
+    Reuses WAYSLATE_TEST_ZIPAPP when provided by a parallel test runner (captured at
+    import time so tests that clear os.environ still reuse it); otherwise builds once
+    per Python process and removes the temporary folder at exit. Callers that mutate,
     truncate, move, or need a custom destination path should call cached_zipapp(output).
     """
-    global _ZIPAPP_DIR, _ZIPAPP_PATH
-    preset = os.environ.get("WAYSLATE_TEST_ZIPAPP", "").strip()
+    global _ZIPAPP_PATH
+    preset = os.environ.get("WAYSLATE_TEST_ZIPAPP", _PRESET_ZIPAPP).strip()
     if preset:
         candidate = Path(preset)
         if candidate.is_file():
@@ -35,7 +36,6 @@ def shared_zipapp() -> Path:
             import build_zipapp  # noqa: PLC0415
 
             folder = Path(tempfile.mkdtemp(prefix="wayslate-test-zipapp-"))
-            _ZIPAPP_DIR = folder
             atexit.register(shutil.rmtree, folder, True)
             _ZIPAPP_PATH = build_zipapp.build_zipapp(folder / "wayslate.pyz")
         return _ZIPAPP_PATH

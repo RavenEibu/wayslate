@@ -283,7 +283,10 @@ class EvidenceTests(unittest.TestCase):
             repo.mkdir()
 
             def git(*args):
-                return subprocess.check_output(["git", "-C", str(repo), *args], stderr=subprocess.DEVNULL)
+                return subprocess.check_output(
+                    ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", str(repo), *args],
+                    stderr=subprocess.DEVNULL,
+                )
 
             git("init")
             git("config", "user.name", "Test")
