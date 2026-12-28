@@ -138,3 +138,13 @@ syntax/parse
 ```
 
 If local test or CLI execution is unavailable, state that limitation explicitly; never report an unexecuted suite as PASS.
+
+## Operator authorship allowlist for chat approvals
+
+When a write gate accepts an operator approval from chat or transcript state (rather than a direct human-run confirmation command), never rely on a denylist of agent/tool prefixes: nested child processes can inherit the parent client entrypoint, tool-injected notices can mimic operator text, agents typing in a terminal can look like the operator, and negations or questions can match naive quote checks.
+
+- Accept authorship only from an explicit **positive allowlist** backed by the client's own message store (same thread, attributed to the human user, originating from a trusted human surface such as web or mobile).
+- Require the approval message to start with the explicit approval marker and name the exact operation/purpose; reject questions and negations.
+- Fail closed and fall back to a human-run confirmation command whenever authorship cannot be verified positively.
+- Before relaxing any approval control, run an adversarial review testing child-process inheritance, tool-injected prefixes, terminal-typed prompts, and negations/questions.
+- Provenance: `20261223T192454Z-a5638cbd-allowlist-operator-authorship`, `20261223T194142Z-34ab6de5-chat-authorization-needs-store-allowlist`.
