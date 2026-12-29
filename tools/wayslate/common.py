@@ -465,6 +465,16 @@ def commit(root, message, *paths):
         git(root, *command)
 
 
+def failure_reason(error, limit=300):
+    """Why a Git step failed, on one line: what Git or a hook wrote, or else the error itself."""
+    said = (getattr(error, "stderr", None) or b"").decode("utf-8", errors="replace").split()
+    if not said:
+        said = (f"git exited with status {error.returncode}" if isinstance(error, subprocess.CalledProcessError)
+                else getattr(error, "strerror", None) or str(error)).split()
+    line = "".join(char for char in " ".join(said) if char.isprintable())
+    return line if len(line) <= limit else line[:limit].rstrip() + "..."
+
+
 def is_link(path):
     """Whether the path itself is a symbolic link or a Windows junction."""
     return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
