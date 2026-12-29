@@ -333,6 +333,13 @@ class NoTerminal(Cases):
         self.assertTrue((self.base / "app-context/CONTEXT.toml").is_file())
         self.assertTrue((self.base / "notes/CONTEXT.toml").is_file())
 
+    def test_the_null_device_is_no_terminal(self):
+        result = subprocess.run([sys.executable, str(BIN), "start", str(self.base / "app"), "--no-sync"], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("What do you want to set up?", result.stdout)
+        self.assertTrue((self.base / "app-context/CONTEXT.toml").is_file())
+
     def test_a_context_without_its_project_says_how_to_link_it(self):
         shown = self.cli("start", self.base / "app-context", "--yes", "--no-sync")
         self.assertIn(f'wayslate start "{self.base / "app"}" --context-repo "{self.base / "app-context"}"', shown)

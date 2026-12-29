@@ -205,6 +205,20 @@ def register(commands):
     p.set_defaults(run=run)
 
 
+def _has_terminal():
+    """Whether somebody can answer. On Windows, isatty() is also true for NUL, the input that a tool gives to a command."""
+    if not sys.stdin.isatty():
+        return False
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+
+        with contextlib.suppress(OSError, ValueError):  # a stream without a file of its own
+            handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+            return bool(ctypes.windll.kernel32.GetConsoleMode(ctypes.c_void_p(handle), ctypes.byref(ctypes.c_ulong())))
+    return True
+
+
 def _prompt(question, default, non_interactive):
     if non_interactive:
         return default
@@ -578,7 +592,7 @@ def _welcome(repo, match, known, banner=True):
 
 def _run(args):
     _apply_answers(args)
-    interactive = not args.yes and not args.json and not args.dry_run and not args.answers and sys.stdin.isatty()
+    interactive = not args.yes and not args.json and not args.dry_run and not args.answers and _has_terminal()
     repo, match = _find_project(args)
     default_owner = human()
     if args.questions:
