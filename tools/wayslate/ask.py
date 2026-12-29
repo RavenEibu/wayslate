@@ -372,8 +372,13 @@ def ask_pack(*, question, cwd, workspace=None, project=None, budget=None, tokens
     audience = "shared" if shared else "private"
     _remember(audience, pack_id, saved, receipt)
     if not read_only:
-        _write_pack(audience, pack_id, saved)
-        atomic_write(receipt, json.dumps(saved).encode())
+        try:
+            _write_pack(audience, pack_id, saved)
+            atomic_write(receipt, json.dumps(saved).encode())
+        except OSError as error:  # a full disk or a home that nobody may write, and the answer is ready
+            # Without the path, as in every message that a shared answer can carry.
+            say(f"warning: this pack was not saved ({error.strerror or type(error).__name__}), so a later --check does not see it. "
+                "To check an answer against this pack, keep it with --json and pass it with --pack")
     if embedder and not read_only:
         index.save_vectors(embedder)
     if embedder and embedder.failed:
