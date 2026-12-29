@@ -551,6 +551,7 @@ class Delta:
     """What one root needs. ``moved`` means its Git HEAD differs from the last full comparison.
 
     ``unread`` lists indexed files that could not be inspected. They keep their rows and are not up to date.
+    ``unnamed`` lists files that stay out because their name is not valid UTF-8, written as in _readable_name().
     """
     root: Root
     head: str
@@ -559,6 +560,7 @@ class Delta:
     removed: list
     unread: list
     blocked: set
+    unnamed: list
 
     def __bool__(self):
         return bool(self.moved or self.changed or self.removed)
@@ -568,6 +570,21 @@ class Delta:
         more = f", and {len(shown) - 1} more" if len(shown) > 1 else ""
         return (f"warning: {self.root.name}:{shown[0]} cannot be read{more}. "
                 "What was indexed there before may be out of date")
+
+
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _readable_name(path):
+    """The path with each byte that is not UTF-8 written as an escape. It equals the path of every file that can be indexed.
+
+    Python reads such a byte as a lone surrogate, which neither SQLite nor a citation can hold.
+    """
+    try:
+        path.encode("utf-8")
+        return path
+    except UnicodeEncodeError:
+        return _SURROGATE.sub(lambda found: ascii(found[0])[1:-1].replace("\\udc", "\\x"), path)
 
 
 def _stamp(info):
@@ -600,8 +617,11 @@ def scan(db, sources, *, names=None, paths=None, lenient=False):
         else:
             old = {path: old[path] for path in paths[root.name] if path in old}
             candidates = _named_files(root, paths[root.name], blocked)
-        delta = Delta(root, head, moved, [], [], [], blocked)
+        delta = Delta(root, head, moved, [], [], [], blocked, [])
         for path, file in candidates:
+            if (name := _readable_name(path)) != path:
+                delta.unnamed.append(name)
+                continue
             try:
                 stamp = _stamp(os.stat(file))
             except FileNotFoundError:
@@ -682,7 +702,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
 
     The result counts ``withheld`` passages, left out because they look like secrets, and ``unread`` files,
     which are indexed or were before this rebuild but cannot be inspected now. ``unclear_files`` names those that stay out
-    because the root excludes tags and their frontmatter could not be read.
+    because the root excludes tags and their frontmatter could not be read, and ``unnamed_files`` those whose name is not UTF-8.
     """
     # A spilled page cache would lock readers out for the whole build instead of the final commit.
     db.execute("PRAGMA cache_spill=OFF")
@@ -726,7 +746,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
             root = next(root for root in by_depth if absolute.is_relative_to(root.path))
             touched.setdefault(root.name, set()).add(absolute.relative_to(root.path).as_posix())
     changed = removed = withheld = unread = 0
-    unclear = []
+    unclear, unnamed = [], []
     relink = reset
     whole = all(available(root) for root in sources)
     for delta in scan(db, sources, names=names, paths=touched, lenient=lenient):
@@ -740,6 +760,7 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
                            ((root.name, path) for path in delta.unread))
         if delta.blocked and (reset or delta.unread):
             say(delta.warning())
+        unnamed += [f"{root.name}:{path}" for path in delta.unnamed]
         if scope is None or root.name in scope:
             unread += len(delta.unread)
         whole = whole and not delta.unread
@@ -832,4 +853,4 @@ def update(db, sources, full=False, home_paths=None, *, names=None, lenient=Fals
         db.execute("DELETE FROM settings")
         db.execute("INSERT INTO settings VALUES(?,?)", (signature(sources), backend))
     return {"backend": backend, "updated_files": changed, "removed_files": removed,
-            "withheld_passages": withheld, "unread_files": unread, "unclear_files": unclear}
+            "withheld_passages": withheld, "unread_files": unread, "unclear_files": unclear, "unnamed_files": unnamed}
