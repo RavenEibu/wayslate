@@ -61,7 +61,8 @@ class UndecodableNames(Fixture):
         for args in (("--shared",), ("--shared", "--read-only")):
             self.write({"open/d.md": f"Another needle {args}.\n"})
             result = self.cli("ask", "needle", *args)
-            self.assertNotIn("caf", result.stdout + result.stderr)
+            self.assertNotIn("\\xe9", result.stdout + result.stderr)
+            self.assertNotIn("UTF-8", result.stderr)
 
     def test_a_renamed_file_is_indexed(self):
         self.ask("needle")
