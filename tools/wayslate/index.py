@@ -69,7 +69,7 @@ def embedder_from_config():
 
 def announce(result, say=to_stderr):
     """Say how many passages were left out as possible secrets, never what they contain or where they are, and which notes
-    were left out because nobody can tell their tags."""
+    were left out because nobody can tell their tags, or because their name is not UTF-8."""
     count = result["withheld_passages"]
     if count:
         say(f"knowledge: {count} {'passage looks' if count == 1 else 'passages look'} like a secret and "
@@ -78,6 +78,15 @@ def announce(result, say=to_stderr):
         more = f" and {len(unclear) - 3} more" if len(unclear) > 3 else ""
         say(f"knowledge: not indexed, because exclude_tags is set and the frontmatter could not be read in full: "
             f"{', '.join(unclear[:3])}{more}")
+    announce_unnamed(result["unnamed_files"], say)
+
+
+def announce_unnamed(files, say=to_stderr):
+    """Name the files that stay out of the index until somebody renames them."""
+    if files:
+        more = f" and {len(files) - 3} more" if len(files) > 3 else ""
+        say(f"warning: not indexed, because the name is not valid UTF-8: {', '.join(sorted(files)[:3])}{more}. "
+            "Rename them to include them")
 
 
 def warn_unavailable(configured, say=to_stderr):
@@ -118,6 +127,8 @@ def refresh(configured, *, names=None, write=True, shared=False, say=to_stderr):
                     unread = [delta for delta in deltas if delta.unread]
                     for delta in unread if not shared else ():
                         say(delta.warning())
+                    if not shared:
+                        announce_unnamed([f"{delta.root.name}:{path}" for delta in deltas for path in delta.unnamed], say)
                     return unavailable or bool(unread)
             elif policy_outdated(db, configured):
                 say("knowledge: index rebuilt for the current retrieval policy")

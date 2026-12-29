@@ -90,6 +90,8 @@ Globs match case-sensitive root-relative paths, with `*` spanning directories. T
 
 A passage that looks like it holds a password, token, key or card number is left out. That includes addresses with a user name and password in them. `ask`, `index build` and `index update` say how many passages were left out, never where or what they were.
 
+A file whose name or folder name is not valid UTF-8 cannot be cited, so it stays out of the index until you rename it. That happens on Linux with files from an old archive or another encoding. `ask` and `index update` name such files, except in a `--shared` answer, and index everything else.
+
 The index and the outgoing scan (`wayslate rules scan-output`) read one list of shapes, so whatever the scan refuses, the index leaves out. The index is a little stricter. It also withholds text that is only maybe a secret, such as a placeholder, a test key (`sk_test_...`) or the `postgres:postgres@` address of a test database. Those do not stop a commit, so a committed passage can be missing from your answers. When these rules change with a new release, the index rebuilds by itself.
 
 Unapproved material never enters the index, whatever the globs say. In the home that covers `learning/inbox/`, `learning/proposals/`, `learning/decisions/` and `*.patch`. In every other root it covers `proposals/` and `candidates/` folders at any depth, a root `PROPOSALS.md` and `*.patch`. The comparison ignores letter case. A project's `decisions/` folder holds accepted decisions and stays searchable.
