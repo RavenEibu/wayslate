@@ -13,12 +13,12 @@ Use Git for software, infrastructure files, technical documents and team documen
 
 ## Companion vs. inline layout
 
-When you run `wayslate start ~/my-repo` on a code repository (detected via `src/`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, etc.), Wayslate offers two layouts. In short: keep the AI's notes next to your code, or inside the same repository.
+When you run `wayslate start ~/my-repo` on a project, in any language, its menu offers two layouts. In short: keep the AI's notes next to your code, or inside the same repository. [Every case and what happens at the edges](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#what-you-can-set-up).
 
 | Layout | Structure | Best for |
 | --- | --- | --- |
-| **Companion (default for code)** | Separate `<project>-context` repository linked via `[[sources]]` in `CONTEXT.toml`. | A clean code history, while decisions, tasks and notes change as often as they need. |
-| **Inline (default for non-code)** | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `RULES.md`, `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repositories, repositories with only documents, or teams that want notes and code in the same commit. |
+| **Companion (default for a project)**<br>`--case project` | Separate `<project>-context` repository linked via `[[sources]]` in `CONTEXT.toml`. | A clean code history, while decisions, tasks and notes change as often as they need. Several projects can share one with `--case several`. |
+| **Inline (default for documents and new folders)**<br>`--case single` | `AI_BOOTSTRAP.md`, thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `RULES.md`, `CONTEXT.toml`, and `context.md` inside the same repo. | Personal repositories, repositories with only documents, or teams that want notes and code in the same commit. In a public repository, your notes and rules are public too. |
 
 With the companion layout your code repository gets no new files. The link between the two is stored privately in your Wayslate home, so `check`, `doctor`, `route`, `ask`, and `rules` work directly from the code repository, its subfolders, and its linked worktrees. One thing to know:
 

@@ -245,7 +245,7 @@ wayslate sync --rules --dry-run                                        # preview
 
 **After an upgrade, restart your AI app or MCP server.** A running server keeps the old code until then.
 
-**Code repositories stay clean.** `wayslate start` on a code project creates a sibling `<project>-context` folder. `check`, `doctor`, `route`, `ask`, and `rules` then find it automatically from the code repository, its subdirectories, and its linked worktrees. The mapping stays in your private home (`companions.toml`). Add `--link-code-pointer` for an untracked local `AGENTS.md` pointer, or `--layout inline` to keep everything together.
+**Code repositories stay clean.** `wayslate start` on a project in any language creates a sibling `<project>-context` folder, and several projects can share one. `check`, `doctor`, `route`, `ask`, and `rules` then find it automatically from the code repository, its subdirectories, and its linked worktrees. The mapping stays in your private home (`companions.toml`). Add `--link-code-pointer` for an untracked local `AGENTS.md` pointer, or choose `--case single` to keep everything together. An assistant can set it up for you with `wayslate start DIR --questions`. [What you can set up](docs/cli.md#what-you-can-set-up)
 
 **Read-only until you approve.** Workspaces start in `MODE = READ_ONLY` (called `MODE = AUDIT` before `0.20.0`). The `audit` skill goes further: it tests the promises of software, documents, finances or agent instructions and reports evidence, without touching the target.
 

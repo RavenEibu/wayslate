@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -14,9 +15,11 @@ from typing import Literal
 
 from . import check as check_cmd
 from . import index as index_cmd
-from . import init_home, init_project, lang, rule_blocks, sync as sync_cmd
+from . import init_home, init_project, lang, rule_blocks, setup_cases, sync as sync_cmd
 from .common import (atomic_write, clean_git_env, commit, companion_for, edit_text, git, git_root, home, human,
                      installed_clients, is_link, locked, own_workspace, providers, read_toml, register_companion)
+from .setup_cases import (CASE, companion_context_path, detect_obsidian_vault, folder_kind, is_context, owns,
+                          project_beside, publishing_repository)
 
 BANNER = r"""
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -32,74 +35,6 @@ BANNER = r"""
 
 
 VAULT_ROLE = "obsidian_vault"
-CODE_MARKER_FILES = (
-    "pyproject.toml",
-    "setup.py",
-    "requirements.txt",
-    "package.json",
-    "Cargo.toml",
-    "go.mod",
-    "pom.xml",
-    "build.gradle",
-    "build.gradle.kts",
-    "Makefile",
-    "CMakeLists.txt",
-    "composer.json",
-    "Gemfile",
-    "tsconfig.json",
-)
-CODE_MARKER_DIRS = ("src", "app", "cmd", "pkg", "lib")
-CODE_MARKER_SUFFIXES = (".sln", ".csproj")
-CODE_SOURCE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".go", ".java", ".c", ".cpp", ".cs", ".rb")
-
-
-def detect_obsidian_vault(repo: Path) -> bool:
-    """Whether Obsidian opened this folder as a vault. Ask this before looking for code: a vault can hold scripts too."""
-    return (repo / ".obsidian").is_dir()
-
-
-def detect_code_repository(path: Path) -> list[str]:
-    """Return code-project markers found at the top level of path (empty for personal/non-code folders)."""
-    if not path.is_dir():
-        return []
-    strong: list[str] = []
-    for name in CODE_MARKER_FILES:
-        if (path / name).is_file():
-            strong.append(name)
-    if (path / ".github" / "workflows").is_dir():
-        strong.append(".github/workflows/")
-    has_git = (path / ".git").is_dir() or (path / ".git").is_file()
-    top_source_files: list[str] = []
-    try:
-        for item in sorted(path.iterdir()):
-            if not item.is_file():
-                continue
-            suf = item.suffix.lower()
-            if suf in CODE_MARKER_SUFFIXES:
-                strong.append(item.name)
-            elif suf in CODE_SOURCE_SUFFIXES:
-                top_source_files.append(item.name)
-    except OSError:
-        pass
-    if top_source_files and (has_git or len(top_source_files) >= 2):
-        strong.extend(top_source_files[:2])
-
-    ambiguous_dirs = [f"{name}/" for name in CODE_MARKER_DIRS if (path / name).is_dir()]
-    if strong:
-        return strong + ambiguous_dirs
-    if has_git and ambiguous_dirs:
-        return ambiguous_dirs
-    return []
-
-
-# A folder with one of these is a package of its own. A Makefile or a requirements.txt inside src/ is not.
-PACKAGE_FILES = ("pyproject.toml", "setup.py", "package.json", "Cargo.toml", "go.mod", "pom.xml", "build.gradle",
-                 "build.gradle.kts", "composer.json", "Gemfile")
-
-
-def _owns(folder: Path) -> bool:
-    """Whether a folder is a project of its own, whatever lies around it."""
-    return detect_obsidian_vault(folder) or any((folder / name).is_file() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", *PACKAGE_FILES))
 
 
 def _account() -> Path | None:
@@ -118,7 +53,7 @@ def vault_around(directory: Path) -> Path | None:
             return None
         if detect_obsidian_vault(candidate):
             return candidate
-        if _owns(candidate) or (candidate / ".git").exists():
+        if owns(candidate) or (candidate / ".git").exists():
             return None
     return None
 
@@ -130,7 +65,7 @@ def project_folder(directory: Path) -> Path:
     if top is None or top == _account() or not directory.is_relative_to(top):
         return vault_around(directory) or directory
     for candidate in (directory, *directory.parents):
-        if candidate == top or _owns(candidate):
+        if candidate == top or owns(candidate):
             return candidate
     return directory
 
@@ -148,16 +83,6 @@ def refuse_home(folder: Path) -> None:
     if account is not None and same(account):
         raise ValueError(f"{folder} is your home folder. Wayslate would treat your whole account as one project. "
                          "Choose or create a folder inside it, for example `wayslate start ~/my-project`")
-
-
-def companion_context_path(repo: Path) -> Path:
-    """Return the sibling <repo>-context path; reject filesystem roots."""
-    resolved = repo.expanduser().resolve()
-    if resolved.parent == resolved or not resolved.name:
-        raise ValueError(f"cannot derive companion context path for filesystem root: {resolved}")
-    if resolved.name.lower().endswith("-context"):
-        return resolved
-    return resolved.parent / f"{resolved.name}-context"
 
 
 def _registered_project_ids(data: dict) -> list[str]:
@@ -250,20 +175,26 @@ def _link_code_source(context_dir: Path, slug: str, code_repo: Path,
 
 
 def register(commands):
-    p = commands.add_parser("start", help="guided one-command setup for a new user and project")
+    p = commands.add_parser("start", help="guided one-command setup for a new user and project",
+                       epilog="An assistant that sets this up for somebody else starts with `wayslate start DIR --questions`.")
     p.add_argument("repo", nargs="?", type=Path, default=Path.cwd(), help="project folder to initialize (default: current directory)")
+    p.add_argument("--case", choices=tuple(CASE), help="what to set up: " + ", ".join(
+        f"{case.id} ({case.title[0].lower()}{case.title[1:]})" for case in CASE.values()))
     p.add_argument("--name", help="project name")
     p.add_argument("--owner", help="your name or login")
     p.add_argument("--language", help="preferred language (default: auto; or BCP 47 tag such as en, es, zh, ja)")
     p.add_argument("--mode", choices=("solo", "team"), help="working style: solo or team")
-    p.add_argument(
-        "--layout",
-        choices=("auto", "companion", "inline"),
-        default="auto",
-        help="context layout: auto (separate <project>-context for code repos and Obsidian vaults, inline for other folders), "
-             "companion, or inline",
-    )
-    p.add_argument("--context-repo", type=Path, help="explicit path for companion context workspace (implies --layout companion)")
+    p.add_argument("--goal", help="goal of the project, one line")
+    p.add_argument("--context-repo", type=Path, help="folder of the context, a new one or one that already exists")
+    p.add_argument("--project-repo", type=Path, action="append", default=[], metavar="PATH",
+                   help="a project that this context is about, besides DIR when DIR is a project. Repeat it for more")
+    p.add_argument("--layout", choices=("auto", "companion", "inline"), default="auto",
+                   help="the older way to choose: companion is --case project, and inline is --case single")
+    p.add_argument("--questions", action="store_true",
+                   help="for an assistant: print the cases and their questions for this folder as JSON, and change nothing")
+    p.add_argument("--answers", metavar="FILE", help="read the answers from a JSON file, or from standard input with -")
+    p.add_argument("--dry-run", action="store_true", help="show what would be created, and change nothing")
+    p.add_argument("--json", action="store_true", help="print the result, the preview or what is missing as one JSON object")
     p.add_argument("--yes", action="store_true", help="accept defaults without prompting")
     p.add_argument("--no-sync", action="store_true",
                    help="leave AI provider directories alone: no skill links and no rule copies")
@@ -495,8 +426,23 @@ def _commit_home_config(home_dir, message, *relative_paths):
         pass
 
 
-def run(args):
-    non_interactive = args.yes or not sys.stdin.isatty()
+def _apply_answers(args):
+    """Fill in what no option said from the file for --answers."""
+    if not args.answers:
+        return
+    text = sys.stdin.read() if args.answers == "-" else Path(args.answers).expanduser().read_text(encoding="utf-8-sig")
+    answers = setup_cases.read_answers("standard input" if args.answers == "-" else args.answers, text)
+    for key in ("case", "name", "owner", "mode", "goal"):
+        if getattr(args, key) is None:
+            setattr(args, key, answers.get(key))
+    if args.context_repo is None and answers.get("context"):
+        args.context_repo = Path(answers["context"])
+    if not args.project_repo:
+        args.project_repo = [Path(path) for path in answers.get("projects", [])]
+
+
+def _find_project(args):
+    """The folder that the person means, and the context that is registered for it."""
     repo = args.repo.expanduser().resolve()
     match = companion_for(repo) if args.layout != "inline" else None
     if match:
@@ -505,100 +451,230 @@ def run(args):
         named, here = repo, repo == Path.cwd().resolve()
         if here:
             repo = project_folder(repo)
-        elif args.layout == "auto" and getattr(args, "context_repo", None) is None:
+        elif args.layout == "auto" and args.context_repo is None and args.case in (None, "project"):
             # A folder that somebody names is taken as it is, but nothing is written into a vault that nobody chose to change.
             repo = vault_around(repo) or repo
         if repo != named:
-            print(f"Using the project folder that contains this one: {repo}")
+            print(f"Using the project folder that contains this one: {repo}", file=sys.stderr if args.questions else None)
     refuse_home(repo)
-    default_owner = human()
-    default_name = repo.name or "My Project"
+    return repo, match
 
-    vault = detect_obsidian_vault(repo)
-    code_markers = [] if vault else detect_code_repository(repo)
-    explicit_context_repo = getattr(args, "context_repo", None)
-    requested_layout = getattr(args, "layout", "auto") or "auto"
-    if match and explicit_context_repo is None:
-        explicit_context_repo = match[1]
-    if explicit_context_repo is not None:
-        requested_layout = "companion"
 
-    print(BANNER)
-    print("Welcome to Wayslate. Press Enter to accept defaults.\n")
+def _chosen_case(args, kind, context):
+    """The case that the options name, or None. The options from before --case keep their meaning."""
+    layout = {"companion": ("project", "several"), "inline": ("single",)}.get(args.layout)
+    if args.case:
+        if layout and args.case not in layout:
+            raise ValueError(f"--case {args.case} and --layout {args.layout} contradict each other. Use only --case")
+        return CASE[args.case]
+    if args.layout == "inline":
+        return CASE["single"]
+    if context is not None:
+        return CASE["join" if is_context(context) else "project"]
+    if args.project_repo:
+        return CASE["several"]
+    return CASE["project"] if args.layout == "companion" else None
 
-    owner = args.owner or _prompt("Your name or public alias", default_owner, non_interactive)
-    language = args.language or _prompt("Language (auto detects what you write; or e.g. en, es, zh)", "auto", non_interactive)
-    name = args.name or _prompt("Project name", default_name, non_interactive)
-    slug = init_project.slugify(name)
 
-    use_companion = False
-    code_repo: Path | None = None
-    if requested_layout == "companion":
-        use_companion = True
-    elif (
-        requested_layout == "auto"
-        and (vault or code_markers)
-        and repo.parent != repo
-        and not repo.name.lower().endswith("-context")
-        and not (repo / "AI_BOOTSTRAP.md").is_file()
-        and not own_workspace(repo)
-    ):
-        suggested = companion_context_path(repo)
-        if non_interactive:
-            use_companion = True
-        else:
-            found = ("Obsidian vault detected. Keep the files of Wayslate out of it and its graph," if vault else
-                     f"Code project detected ({', '.join(code_markers[:3])}). Keep context separate")
-            choice = _prompt(
-                f"{found} in {suggested}? (companion or inline)",
-                "companion",
-                non_interactive,
-            ).lower()
-            use_companion = choice not in ("inline", "in-place", "inside", "no", "n")
+class MissingAnswers(ValueError):
+    def __init__(self, case, questions):
+        self.result = {"status": "MISSING_ANSWERS", "case": case.id, "missing": questions}
+        super().__init__("nothing was changed, because an answer is missing. " + " ".join(
+            f"{question['text']}: use {question['option']}." for question in questions))
 
-    if use_companion:
-        code_repo = repo
-        if explicit_context_repo is not None:
-            target_dir = explicit_context_repo.expanduser().resolve()
-        else:
-            target_dir = companion_context_path(repo)
-        if target_dir == code_repo or target_dir.is_relative_to(code_repo):
-            raise ValueError(
-                f"companion context directory ({target_dir}) must be separate from and outside the code repository ({code_repo}); "
-                "pass --context-repo PATH or use --layout inline"
-            )
+
+def _make_plan(args, repo, match, kind, interactive):
+    """Where the context goes and which projects it is about."""
+    extra = [path.expanduser().resolve() for path in args.project_repo]
+    context = args.context_repo.expanduser().resolve() if args.context_repo is not None else None
+    if match and context is None:
+        return setup_cases.Plan(match[1], list(dict.fromkeys([repo, *extra])))
+    if context is None and args.layout == "auto" and is_context(repo):
+        return setup_cases.Plan(repo, extra)
+    case = _chosen_case(args, kind, context)
+    if case is None:
+        if interactive:
+            return setup_cases.greet(repo, kind)
+        case = CASE["project" if kind in ("project", "vault") else "single"]
+    if context is not None or args.layout == "companion":
+        kind = "project"  # the options say that this folder is one
+    if questions := setup_cases.missing(case, kind, {"projects": extra, "context": context}):
+        raise MissingAnswers(case, questions)
+    return setup_cases.plan(case, repo, kind, extra, context)
+
+
+def _generate(target_dir, link, **settings):
+    """Write the files of the context. A new folder appears complete or not at all, also when the power fails."""
+    if target_dir.exists():
+        init_project.run(argparse.Namespace(repo=target_dir, **settings))
+        link(target_dir)
+        return
+    target_dir.parent.mkdir(parents=True, exist_ok=True)
+    unfinished = target_dir.with_name(f".{target_dir.name}.unfinished")
+    with locked(home() / ".wayslate-state" / "start.lock"):
+        if unfinished.exists():
+            shutil.rmtree(unfinished)  # from a run that was cut off. Nobody else writes there while this one holds the lock
+        try:
+            init_project.run(argparse.Namespace(repo=unfinished, shown=target_dir, **settings))
+            link(unfinished)
+            unfinished.rename(target_dir)
+        except BaseException:
+            shutil.rmtree(unfinished, ignore_errors=True)
+            raise
+
+
+def _show_preview(preview):
+    print("\nThis will be set up:\n")
+    print(f"  Context:  {preview['context']}" + (" (new folder)" if preview["new_folder"] else ""))
+    if preview["files"]:
+        setup_cases.say(", ".join(preview["files"]), "            ")
     else:
-        target_dir = repo
+        print("            It is complete, so nothing is written there.")
+    for project in preview["projects"]:
+        print(f"  Project:  {project} (gets no new files{', except an AGENTS.md that Git ignores' if project in preview['pointers'] else ''})")
+    print(f"  Name:     {preview['name']}")
+    print(f"  Mode:     {preview['mode']}{', Lite' if preview['profile'] == 'lite' else ''}")
+    print(f"  Home:     {preview['home']} (your own rules and the search index{'' if preview['home_exists'] else ', new'})")
+    if preview["clients"]:
+        print(f"  Skills:   linked into {', '.join(preview['clients'])}")
+    print()
+
+
+def run(args):
+    if not args.json:
+        try:
+            return _run(args)[0]
+        except MissingAnswers as error:
+            print(json.dumps(error.result, indent=2, ensure_ascii=False))
+            print(f"wayslate: {error}", file=sys.stderr)
+            return 2
+    # Everything that a person reads goes to standard error, so that standard output is one JSON object.
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            code, result = _run(args)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        code = 2 if isinstance(error, MissingAnswers) else 1
+        result = getattr(error, "result", None) or {"status": "ERROR", "message": str(error)}
+        print(f"wayslate: {error}", file=sys.stderr)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return code
+
+
+def _welcome(repo, match, known, banner=True):
+    if banner:
+        print(BANNER if shutil.get_terminal_size().columns >= 78 else "WAYSLATE\n")
+    print("Welcome to Wayslate. It keeps what your AI has to know in files that you own.\n")
+    if not known:
+        return
+    context = match[1] if match else repo
+    print(f"Wayslate is already set up here. Context: {context}")
+    if linked := setup_cases.linked_projects(context):
+        print(f"Projects in it: {', '.join(linked)}")
+    print()
+    for text, command in setup_cases.next_steps(context):
+        print(f"  {text + ':':<21} {command}")
+    print("\nThis run refreshes what Wayslate writes. Your own files stay as they are.")
+
+
+def _run(args):
+    _apply_answers(args)
+    interactive = not args.yes and not args.json and not args.dry_run and not args.answers and sys.stdin.isatty()
+    repo, match = _find_project(args)
+    default_owner = human()
+    if args.questions:
+        found = setup_cases.questions(repo, default_owner)
+        if not args.json:
+            print(json.dumps(found, indent=2, ensure_ascii=False))
+        return 0, found
+    known = bool(match) or own_workspace(repo)
+    kind = "project" if known else folder_kind(repo)
+
+    if interactive:
+        _welcome(repo, match, known)
+        target_dir, projects = _make_plan(args, repo, match, kind, True)
+    else:  # a missing answer is said before anything else, so that an assistant can read it
+        target_dir, projects = _make_plan(args, repo, match, kind, False)
+        _welcome(repo, match, known, banner=not args.json)
     refuse_home(target_dir)
-    if use_companion and not any((target_dir / name).exists() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", "CONTEXT.md")):
-        print(f"warning: this creates a new, empty context in {target_dir}. If this project already has one in another "
-              "repository, clone that one to the same path and run `wayslate start` again. Git needs this folder to be "
-              "gone first.", file=sys.stderr)
+    for project in projects:
+        refuse_home(project)
+        if target_dir == project or target_dir.is_relative_to(project):
+            raise ValueError(
+                f"companion context directory ({target_dir}) must be separate from and outside the project ({project}); "
+                "pass --context-repo PATH or use --case single"
+            )
+        if not project.is_dir():
+            raise ValueError(f"{project} is not a folder on this computer, so no context can be linked to it")
+    vaults = {project for project in projects if detect_obsidian_vault(project)}
+
+    warnings = []
+    fresh = not any((target_dir / name).exists() for name in ("CONTEXT.toml", "AI_BOOTSTRAP.md", "CONTEXT.md"))
+    if fresh and projects:
+        warnings.append(f"this creates a new, empty context in {target_dir}. If this project already has one in another "
+                        "repository, clone that one to the same path and run `wayslate start` again. Git needs this folder to be "
+                        "gone first.")
+    if fresh and (published := publishing_repository(target_dir)):
+        warnings.append(f"{published} has a Git remote, so the notes and rules of this context go there with your next commit "
+                        "and push. If that repository is public, everybody can read them. "
+                        + ("--case project keeps them in a folder of their own." if target_dir == repo else
+                           "--context-repo PATH puts them into another folder."))
+    warnings += [f"{project} has a context of its own, and that one counts there." for project in projects if own_workspace(project)]
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+
+    # A context that exists already has a name, a mode and a goal.
+    describe = interactive and not known and not own_workspace(target_dir)
+    ask = setup_cases.QUESTIONS
+    owner = args.owner or _prompt(ask["owner"].text, default_owner, not interactive or known)
+    language = args.language or "auto"
+    name = args.name or (projects[0] if len(projects) == 1 else repo).name or "My Project"
+    slug = init_project.slugify(name)
 
     profile = init_project.resolve_profile(target_dir, args.profile, full=args.full, team=args.mode == "team")
     default_mode = init_project.existing_mode(target_dir) or "solo"
-    mode = args.mode or ("solo" if profile == "lite" else
-                         _prompt("Working mode (solo or team)", default_mode, non_interactive).lower())
+    mode = args.mode or ("solo" if profile == "lite" else _prompt(ask["mode"].text, default_mode, not describe).lower())
     if mode not in ("solo", "team"):
         mode = default_mode
     init_project.require_mode(target_dir, mode, minimal=args.minimal)
     state, _ = init_project.surfaces(target_dir, profile)
-    goal = "" if (target_dir / state).is_file() else _prompt("Project goal (one line, optional)", "", non_interactive)
-    link_pointer = args.link_code_pointer
-    if link_pointer:
-        if not code_repo or git_root(code_repo) != code_repo:
+    goal = args.goal or ""
+    if not goal and not (target_dir / state).is_file():
+        goal = _prompt(ask["goal"].text, "", not describe)
+    pointers = []
+    if args.link_code_pointer:
+        if not projects or any(git_root(project) != project for project in projects):
             raise ValueError("--link-code-pointer requires a companion workspace and Git worktree root")
-        _check_link_pointer(code_repo, target_dir)
-    # In a vault, that file would be a note in its graph. Whoever wants it can still pass the flag.
-    if code_repo and not vault and not link_pointer and not non_interactive and git_root(code_repo) == code_repo:
-        link_pointer = _prompt("Create a Git-excluded AGENTS.md in the code repo?", "no", False).lower() in ("y", "yes")
-        if link_pointer:
-            _check_link_pointer(code_repo, target_dir)
+        pointers = projects
+    elif interactive and not known:
+        # In a vault, that file would be a note in its graph. Whoever wants it can still pass the flag.
+        able = [project for project in projects if project not in vaults and not _has_link_pointer(project)
+                and _can_link_pointer(project, target_dir)]
+        if able and _prompt("Add an AGENTS.md that Git ignores to the project, so AI clients find this context?",
+                            "no", False).lower() in ("y", "yes"):
+            pointers = able
+    for project in pointers:
+        _check_link_pointer(project, target_dir)
 
     installed = installed_clients()  # before linking skills, which can create a configured client's folder
-    print("\nSetting up Wayslate...")
-    init_home.run(argparse.Namespace(no_seed=False))
+    settings = dict(name=name, owner=owner, language=language, entry=[], adapters=None, mode=mode, profile=profile,
+                    full=args.full, minimal=args.minimal, goal=goal)
     home_dir = home()
+    preview = {"status": "PREVIEW", "context": str(target_dir), "new_folder": not target_dir.exists(),
+               "files": init_project.planned(argparse.Namespace(repo=target_dir, **settings)),
+               "projects": [str(project) for project in projects], "pointers": [str(project) for project in pointers],
+               "name": name, "owner": owner, "mode": mode, "profile": profile, "goal": goal,
+               "home": str(home_dir), "home_exists": home_dir.is_dir(),
+               "clients": [] if args.no_sync else sorted(installed), "warnings": warnings}
+    _show_preview(preview)
+    if args.dry_run:
+        print("Nothing was changed. Run it again without --dry-run to set it up.")
+        return 0, preview
+    if describe and _prompt("Set it up? (yes or no)", "yes", False).lower() not in ("y", "yes"):
+        print("Nothing was changed.")
+        return 2, {**preview, "status": "DECLINED"}
+
+    print("Setting up Wayslate...")
+    init_home.run(argparse.Namespace(no_seed=False))
     config_changed = []
     if _set_user_language(home_dir, owner, language, explicit=bool(args.language)):
         config_changed.append("config/humans.toml")
@@ -608,18 +684,18 @@ def run(args):
         if rc != 0:
             print("Note: some provider skill links already existed and were kept untouched.")
 
-    init_project.run(argparse.Namespace(repo=target_dir, name=name, owner=owner, language=language,
-                                        entry=[], adapters=None, mode=mode, profile=profile,
-                                        full=getattr(args, "full", False),
-                                        minimal=getattr(args, "minimal", False), goal=goal))
-    if code_repo and _link_code_source(target_dir, slug, code_repo, VAULT_ROLE if vault else "code_repository") == "error":
-        raise ValueError(f"cannot link {code_repo} in {target_dir / 'CONTEXT.toml'}; "
-                         "check write access, project IDs and [[sources]] tables, then retry start")
+    def link(folder):
+        for project in projects:
+            role = VAULT_ROLE if project in vaults else "code_repository"
+            if _link_code_source(folder, slug, project, role) == "error":
+                raise ValueError(f"cannot link {project} in {target_dir / 'CONTEXT.toml'}; "
+                                 "check write access, project IDs and [[sources]] tables, then retry start")
+
+    _generate(target_dir, link, **settings)
 
     # A source in CONTEXT.toml only names a folder. The vault is searched because it is a knowledge root as well.
-    registered = [_register_knowledge_root(home_dir, slug, target_dir, mode, vault=vault and target_dir == repo)]
-    if vault and code_repo:
-        registered.append(_register_knowledge_root(home_dir, f"{slug}-vault", code_repo, mode, vault=True))
+    registered = [_register_knowledge_root(home_dir, slug, target_dir, mode, vault=detect_obsidian_vault(target_dir))]
+    registered += [_register_knowledge_root(home_dir, f"{slug}-vault", vault, mode, vault=True) for vault in sorted(vaults)]
     for registered_key in filter(None, registered):
         config_changed.append("config/knowledge.toml")
         scope = "shared with your team" if mode == "team" else "private to you"
@@ -634,30 +710,38 @@ def run(args):
         print("Note: knowledge index build reported a warning; run `wayslate index build` later.", file=sys.stderr)
 
     check_rc = check_cmd.run(argparse.Namespace(repo=target_dir, json=False))
+    result = {**preview, "status": "READY", "entry_point": str(target_dir / "AI_BOOTSTRAP.md")}
 
     if check_rc:
         print(f'Fix the errors above and rerun wayslate check "{target_dir}" before retrying start.', file=sys.stderr)
-        return check_rc
-    if code_repo:
-        register_companion(code_repo, target_dir)
-        if link_pointer:
-            _link_pointer(code_repo, target_dir)
+        return check_rc, {**result, "status": "CHECK_FAILED"}
+    for project in projects:
+        register_companion(project, target_dir)
+        if project in pointers:
+            _link_pointer(project, target_dir)
     if not args.no_sync and not args.no_sync_rules:
-        _offer_rule_copies(home_dir, installed, non_interactive)
+        _offer_rule_copies(home_dir, installed, not interactive)
     print("\nReady.")
     print(f"  Core rules (universal): {home_dir / 'rules' / 'core.md'}")
     print(f"  Your rules (grows with you): {home_dir / 'rules' / 'user.md'}")
-    if code_repo is not None and code_repo != target_dir:
-        print(f"  {'Obsidian vault' if vault else 'Code repository'} (kept clean): {code_repo}")
-        print(f"  Companion context workspace: {target_dir}")
+    for project in projects:
+        print(f"  {'Obsidian vault' if project in vaults else 'Project'} (kept clean): {project}")
+    if projects:
+        print(f"  Its context: {target_dir}")
     print(f"  Project entry point: {target_dir / 'AI_BOOTSTRAP.md'}")
-    if code_repo and not link_pointer and not _has_link_pointer(code_repo):
-        print(f"\nAI clients opened in the {'vault' if vault else 'code repository'} do not find this context on their own.")
-        linkable = not vault and _can_link_pointer(code_repo, target_dir)
+    lost = [project for project in projects if project not in pointers and not _has_link_pointer(project)]
+    if lost:
+        linkable = [project for project in lost if project not in vaults and _can_link_pointer(project, target_dir)]
+        print(f"\nAI clients opened in the {'vault' if lost[0] in vaults else 'project'} do not find this context on their own.")
         print(f"  Open them in {target_dir}" + (", or run:" if linkable else "."))
+        for project in linkable:
+            print(f'    wayslate start "{project}" --link-code-pointer')
         if linkable:
-            print(f'    wayslate start "{code_repo}" --link-code-pointer')
             print("  It adds an AGENTS.md that points to the context and that Git ignores.")
+    if not projects and target_dir.name.lower().endswith("-context") and not setup_cases.linked_projects(target_dir):
+        beside = project_beside(target_dir)
+        print("\nThis context names no project yet. To link one:")
+        print("  wayslate start " + (f'"{beside}"' if beside else "PROJECT") + f' --context-repo "{target_dir}"')
     if not _rules_are_copied(home_dir):
         print("\nTo load your rules in every AI client, in any folder and after context compaction:")
         print("  Preview: wayslate sync --rules --dry-run")
@@ -669,4 +753,4 @@ def run(args):
     print('Try: wayslate ask "What is the current goal?"')
     if not args.no_sync:
         print("Connect your AI clients (skills, rules, MCP server and hooks): wayslate connect --all --dry-run")
-    return 0
+    return 0, result

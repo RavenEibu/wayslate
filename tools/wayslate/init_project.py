@@ -320,7 +320,12 @@ def extra_adapters(spec):
     return [name for name in EXTRA_ADAPTERS if name in names or "all" in names]
 
 
-def run(args):
+def planned(args):
+    """The files that run() would create or complete, without a write."""
+    return run(args, dry_run=True)
+
+
+def run(args, dry_run=False):
     repo = args.repo.expanduser().resolve()
     adapters_spec = str(getattr(args, "adapters", None) or "").strip()
     extra_keys = extra_adapters(adapters_spec)
@@ -352,13 +357,15 @@ def run(args):
     context = context if settings is None else with_settings(context, settings)
     goal = getattr(args, "goal", "")
     existing_names = {p.name for p in repo.iterdir()} if repo.is_dir() else set()
-    if "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and not own_workspace(repo):
+    if dry_run:
+        pass
+    elif "AI_BOOTSTRAP.md" in existing_names and (repo / "AI_BOOTSTRAP.md").is_file() and not own_workspace(repo):
         if lite:
             adopt_lite_bootstrap(repo, bootstrap, state, rules)
         else:
             adopt_bootstrap(repo, state, rules)
     written = []
-    if (upgrading or lite) and "AI_BOOTSTRAP.md" in existing_names:
+    if not dry_run and (upgrading or lite) and "AI_BOOTSTRAP.md" in existing_names:
         if update_lite_bootstrap(repo, bootstrap, state, rules, "" if lite else "## Kept from Lite\n\n"):
             written.append("AI_BOOTSTRAP.md")
     adapters = [("AGENTS.md", ADAPTER), ("CLAUDE.md", CLAUDE_ADAPTER), ("GEMINI.md", GEMINI_ADAPTER)]
@@ -370,27 +377,36 @@ def run(args):
         (state, CONTEXT_MD.format(slug=slug, goal=f"\n{goal}\n" if goal else "")),
         (rules, RULES_MD),
     ]
-    for key in extra_keys:
-        files_to_write.append(EXTRA_ADAPTERS[key])
-    for rel, text in files_to_write:
-        if rel == "CONTEXT.toml" and settings is not None:
-            replace_text_file(registry, text.encode("utf-8"))
-            written.append(rel)
-        elif write_new(repo / rel, text):
-            written.append(rel)
+    files_to_write += [EXTRA_ADAPTERS[key] for key in extra_keys]
     if (team or getattr(args, "full", False)) and not getattr(args, "minimal", False):
         from onboarding import deployment
 
         data = deployment(dict(project=slug, user_id=slugify(args.owner), language=args.language,
                                mode=TEAM_MODE if team else "INDIVIDUAL_WORK"), state)
-        if write_new(repo / "deployment.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n"):
-            written.append("deployment.json")
-        for template_file in sorted((kit / "templates").glob("*.md")):
-            if template_file.name != "README.md" and write_new(repo / "templates" / template_file.name, template_file.read_text(encoding="utf-8")):
-                written.append(f"templates/{template_file.name}")
+        files_to_write.append(("deployment.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n"))
+        files_to_write += [(f"templates/{template_file.name}", template_file.read_text(encoding="utf-8"))
+                           for template_file in sorted((kit / "templates").glob("*.md")) if template_file.name != "README.md"]
+    if dry_run:
+        return [rel for rel, _ in files_to_write if not (repo / rel).exists() or rel == "CONTEXT.toml" and (
+            settings is not None or upgrading)]
+    created = []
+    try:
+        # The registry makes the folder a workspace. It comes last, so all of it is there by then.
+        for rel, text in sorted(files_to_write, key=lambda file: file[0] == "CONTEXT.toml"):
+            if rel == "CONTEXT.toml" and settings is not None:
+                replace_text_file(registry, text.encode("utf-8"))
+                written.append(rel)
+            elif write_new(repo / rel, text):
+                created.append(rel)
+    except BaseException:  # a full disk, or Ctrl+C
+        for rel in created:
+            (repo / rel).unlink(missing_ok=True)
+        raise
+    written += [rel for rel, _ in files_to_write if rel in created]
+    shown = getattr(args, "shown", repo)
     if upgrading:  # last, so an interrupted upgrade can simply run again
         replace_text_file(registry, new_registry.encode("utf-8"))
         written.append("CONTEXT.toml")
-        print(f"{repo}: upgraded from Lite to Full. {rules} and {state} were not changed")
-    print(f"{repo}: wrote {len(written)} files" + (f" ({', '.join(written)})" if written else ", nothing new"))
+        print(f"{shown}: upgraded from Lite to Full. {rules} and {state} were not changed")
+    print(f"{shown}: wrote {len(written)} files" + (f" ({', '.join(written)})" if written else ", nothing new"))
     return 0

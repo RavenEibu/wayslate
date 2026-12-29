@@ -68,7 +68,7 @@ class Vault(Fixture):
     def test_a_vault_is_one_although_it_looks_like_code(self):
         vault = self.vault()
         self.assertTrue(start.detect_obsidian_vault(vault))
-        self.assertTrue(start.detect_code_repository(vault))
+        self.assertTrue(start.setup_cases.project_files(vault))
         self.write({"file/.obsidian": "not a folder\n"})
         self.assertFalse(start.detect_obsidian_vault(self.base / "file"))
         self.assertFalse(start.detect_obsidian_vault(self.base / "missing"))
@@ -108,13 +108,13 @@ class Vault(Fixture):
 
     def test_a_person_is_asked_and_can_keep_everything_inside(self):
         vault = self.vault()
-        self.cli("start", vault, "--no-sync", answers={"Obsidian vault detected": ""})
-        question, = [text for text in self.asked if "Obsidian vault detected" in text]
-        self.assertIn(f"in {vault}-context? (companion or inline) [companion]", question)
+        shown = self.cli("start", vault, "--no-sync", answers={"Your choice": ""})
+        self.assertIn("It is an Obsidian vault.", shown)
+        self.assertIn("[1]", next(text for text in self.asked if "Your choice" in text))
         self.assertFalse([text for text in self.asked if "AGENTS.md" in text])
         self.assertTrue((self.base / "Notes-context/AI_BOOTSTRAP.md").is_file())
         other = self.vault("Diary")
-        self.cli("start", other, "--no-sync", answers={"Obsidian vault detected": "inline"})
+        self.cli("start", other, "--no-sync", answers={"Your choice": "3"})
         self.assertTrue((other / "AI_BOOTSTRAP.md").is_file())
         self.assertFalse((self.base / "Diary-context").exists())
 
