@@ -89,5 +89,8 @@ def isolated_env(tmp_path, *, wayslate_home=None, enable_providers=()):
         GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
         GIT_AUTHOR_NAME="Wayslate Test", GIT_AUTHOR_EMAIL="test@example.invalid",
         GIT_COMMITTER_NAME="Wayslate Test", GIT_COMMITTER_EMAIL="test@example.invalid",
+        # A commit can start maintenance in the background, which leaves its lock in .git while a test compares that folder.
+        GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="gc.auto", GIT_CONFIG_VALUE_0="0",
+        GIT_CONFIG_KEY_1="maintenance.auto", GIT_CONFIG_VALUE_1="false",
     )
     return env
