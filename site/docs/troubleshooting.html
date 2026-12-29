@@ -76,6 +76,8 @@
           <li><a href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" data-toc="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything</a></li>
           <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
           <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
+          <li><a href="#sec-merge-conflict-marker" data-toc="sec-merge-conflict-marker">MERGE_CONFLICT_MARKER</a></li>
+          <li><a href="#sec-context-toml-is-empty" data-toc="sec-context-toml-is-empty">CONTEXT.toml is empty</a></li>
           <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
           <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
           <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
@@ -239,6 +241,10 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
       <h2 id="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE <a class="anchor" href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" aria-hidden="true" tabindex="-1">#</a></h2>
       <p><code>CONTEXT.md</code> has two blocks between <code>---</code> lines, or the same <code>##</code> heading twice. This happens when a model adds a new copy instead of updating the old one, and the next assistant cannot tell which one is current. The warning gives both line numbers. Merge the two parts, keep the current values and run <code>wayslate check</code> again. These are warnings, so <code>check</code> can still pass.</p>
       <p>If it keeps happening, the <a href="client-hooks.html">starter rule cards</a> include one that tells the model to edit <code>CONTEXT.md</code> in place.</p>
+      <h2 id="sec-merge-conflict-marker">MERGE_CONFLICT_MARKER <a class="anchor" href="#sec-merge-conflict-marker" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>A Markdown file of the workspace still has the lines that Git writes when two versions do not merge: <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Both versions are in the file, and an assistant could follow either one, so <code>check</code> fails. Open the file at the line that the message gives, keep the current text, delete the marker lines and run <code>wayslate check</code> again. To show markers as an example, put them in a fenced code block.</p>
+      <h2 id="sec-context-toml-is-empty">CONTEXT.toml is empty <a class="anchor" href="#sec-context-toml-is-empty" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run <code>wayslate start .</code> in that folder: it writes a new one and leaves your notes and rules as they are.</p>
       <h2 id="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing <a class="anchor" href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>
@@ -284,6 +290,8 @@ wayslate route <span class="nw">--root</span> . <span class="nw">--check</span><
           <li><a href="#sec-the-tool-guard-refuses-a-merge-or-refuses-everything" data-toc="sec-the-tool-guard-refuses-a-merge-or-refuses-everything">The tool guard refuses a merge, or refuses everything</a></li>
           <li><a href="#sec-profile-too-large" data-toc="sec-profile-too-large">PROFILE_TOO_LARGE</a></li>
           <li><a href="#sec-context-frontmatter-duplicate-or-context-heading-duplicate" data-toc="sec-context-frontmatter-duplicate-or-context-heading-duplicate">CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</a></li>
+          <li><a href="#sec-merge-conflict-marker" data-toc="sec-merge-conflict-marker">MERGE_CONFLICT_MARKER</a></li>
+          <li><a href="#sec-context-toml-is-empty" data-toc="sec-context-toml-is-empty">CONTEXT.toml is empty</a></li>
           <li><a href="#sec-i-copied-wayslate-but-the-hooks-do-nothing" data-toc="sec-i-copied-wayslate-but-the-hooks-do-nothing">I copied Wayslate, but the hooks do nothing</a></li>
           <li><a href="#sec-a-skill-starts-when-i-do-not-want-it" data-toc="sec-a-skill-starts-when-i-do-not-want-it">A skill starts when I do not want it</a></li>
           <li><a href="#sec-my-ai-app-still-behaves-like-the-old-version" data-toc="sec-my-ai-app-still-behaves-like-the-old-version">My AI app still behaves like the old version</a></li>
