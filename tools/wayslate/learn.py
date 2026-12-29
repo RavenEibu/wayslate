@@ -5,7 +5,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-from .common import atomic_write, author, commit, git, git_root, home, locked
+from .common import atomic_write, author, commit, failure_reason, git, git_root, home, locked
 from .lessons import newlines, parse
 
 from modules.knowledge.secrets import has_secret
@@ -41,8 +41,11 @@ def capture(args, body, *, out=None, err=None):
         print(f"REJECTED: possible secret value{detail}. Remove the value and retry.", file=err)
         return 3
     slug = re.sub(r"[^a-z0-9]+", "-", args.slug.lower())[:48].strip("-")
-    if not slug or not body.strip():
-        raise ValueError("provide a slug and a nonempty lesson on standard input")
+    if not slug:
+        raise ValueError("the slug needs a letter from a to z or a digit, because it becomes part of the file name. "
+                         "The lesson itself can be in any language")
+    if not body.strip():
+        raise ValueError("provide a nonempty lesson with --message or standard input")
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", value) for value in (args.provider, args.task)):
         raise ValueError("provider and task must be identifiers")
 
@@ -74,11 +77,11 @@ def capture(args, body, *, out=None, err=None):
             git(root, "add", "--", relative)
             added = True
             commit(root, f"lesson({args.provider}): {slug}", relative)
-        except (OSError, ValueError, subprocess.CalledProcessError):
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
             if added:
                 # A lesson left staged would make every later `apply` refuse to run.
                 git(root, "rm", "-q", "--cached", "--", relative, check=False)
-            print("warning: lesson saved without a Git commit", file=err)
+            print(f"warning: lesson saved without a Git commit ({failure_reason(error)})", file=err)
     from .index import after_change
     after_change([relative], say=lambda message: print(message, file=err))
     print(path, file=out)
