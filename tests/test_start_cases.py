@@ -62,6 +62,26 @@ class WhatAFolderIs(Cases):
         self.git("docs", "init", "-q")
         self.assertEqual(setup_cases.folder_kind(self.base / "docs"), "documents")
 
+    def test_a_repository_of_dotfiles_is_a_project(self):
+        self.write({"dots/.bashrc": "x\n", "dots/.config/nvim/init.lua": "x\n", "dots/.gitignore": "x\n", "dots/README.md": "# D\n"})
+        self.assertEqual(setup_cases.folder_kind(self.base / "dots"), "documents")  # hidden files of any folder say nothing
+        self.git("dots", "init", "-q")
+        self.git("dots", "add", "-A")
+        self.assertEqual(setup_cases.project_files(self.base / "dots"), [".bashrc", ".config/"])
+        self.remote("dots")
+        result = self.json("start", self.base / "dots", "--yes", "--json", "--no-sync")
+        self.assertEqual(result["context"], str(self.base / "dots-context"))
+        self.assertFalse((self.base / "dots/AI_BOOTSTRAP.md").exists())
+
+    def test_settings_in_a_repository_of_notes_make_no_project(self):
+        self.write({f"diary/{name}": "x\n" for name in (
+            "a.md", ".gitignore", ".gitattributes", ".editorconfig", ".DS_Store", ".trash/old.py", ".vscode/settings.json",
+            ".claude/settings.json", ".github/FUNDING.yml", "garden/.obsidian/app.json", ".drafts/b.md")})
+        self.git("diary", "init", "-q")
+        self.git("diary", "add", "-A")
+        self.write({"diary/.cache/tool.bin": "x\n"})  # nobody added it to Git
+        self.assertEqual(setup_cases.folder_kind(self.base / "diary"), "documents")
+
     def test_new_folders_and_contexts(self):
         (self.base / "empty").mkdir()
         self.write({"app-context/tool.py": "x\n"})

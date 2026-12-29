@@ -62,6 +62,12 @@ DOCUMENT_SUFFIXES = frozenset(
 DOCUMENT_NAMES = frozenset(("readme", "license", "licence", "copying", "notice", "authors", "contributors", "changelog",
                             "contributing", "todo", "notes", "thumbs.db", "desktop.ini",
                             "context.toml", "deployment.json"))  # these two are files of a context
+# Hidden files that a repository of notes can have as well: settings of Git, of editors, of note apps and of AI clients.
+HIDDEN_SETTINGS = frozenset((
+    ".gitignore", ".gitattributes", ".gitmodules", ".gitkeep", ".keep", ".mailmap", ".editorconfig", ".ds_store", ".nojekyll",
+    ".github", ".vscode", ".idea", ".obsidian", ".trash", ".logseq", ".stfolder", ".stignore", ".prettierrc", ".prettierignore",
+    ".markdownlint.json", ".markdownlint.yaml", ".markdownlintignore", ".claude", ".codex", ".gemini", ".cursor", ".windsurf",
+    ".windsurfrules", ".cursorrules", ".agents", ".mcp.json"))
 LOOK_AT_MOST = 20_000  # files, before a folder that holds only documents so far counts as one that does
 
 
@@ -77,10 +83,27 @@ def _is_document(name: str) -> bool:
             or lowered.startswith("wayslate") and lowered.endswith(".pyz"))
 
 
+def _hidden_work(folder: Path) -> list[str]:
+    """The hidden entries at the top of a repository that Git tracks and that are its content, as in one for dotfiles."""
+    try:
+        listed = git(folder, "-c", "core.fsmonitor=false", "ls-files", "-z", "--", ".", check=False)
+    except FileNotFoundError:
+        return []
+    found = {}
+    for path in map(os.fsdecode, filter(None, listed.stdout.split(b"\0"))):
+        parts = path.split("/")
+        # Settings that lie deeper, as those of a vault in a subfolder, are settings too.
+        if (any(part.startswith(".") for part in parts) and not any(part.lower() in HIDDEN_SETTINGS for part in parts)
+                and not _is_document(parts[-1])):
+            found[parts[0] + ("/" if len(parts) > 1 else "")] = None
+    return list(found)
+
+
 def project_files(folder: Path) -> list[str]:
     """What makes a folder a project: each entry at its top that is no document, or that holds a file that is none.
 
-    A folder of notes, pictures or spreadsheets has none. Hidden files do not count, except the workflows of a forge.
+    A folder of notes, pictures or spreadsheets has none. Hidden files count only when they are the content of a repository,
+    and so do the workflows of a forge.
     """
     if not folder.is_dir():
         return []
@@ -108,8 +131,9 @@ def project_files(folder: Path) -> list[str]:
         return found
     files = [item.name for item in entries if not item.name.startswith(".") and item.is_file() and not _is_document(item.name)]
     # The files of the folder itself say enough, so nothing below it is read then.
-    return found + files + [f"{item.name}/" for item in entries if not files and not found and not item.name.startswith(".")
-                            and item.is_dir() and not is_link(item) and holds_work(item)]
+    found += files or ([] if found else [f"{item.name}/" for item in entries if not item.name.startswith(".")
+                                         and item.is_dir() and not is_link(item) and holds_work(item)])
+    return found or (_hidden_work(folder) if versioned else [])
 
 
 # A folder with one of these is a package of its own. A Makefile or a requirements.txt inside src/ is not.

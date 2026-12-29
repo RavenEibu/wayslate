@@ -191,7 +191,7 @@ wayslate start ~/my-project
 | 3 | Everything in one folder | For something personal and private, or to keep the context inside a project on purpose. | `--case single` |
 | 4 | Join a context that already exists | One from another computer or from your team. Clone or copy it to this computer first. | `--case join` |
 
-`start` looks at the folder to suggest one of them. It does not know languages, because no list of them would be complete: any file that is not a document, a picture, a sheet or a recording makes the folder a project. The name of the project is the name of its folder, unless you pass `--name`.
+`start` looks at the folder to suggest one of them. It does not know languages, because no list of them would be complete: any file that is not a document, a picture, a sheet or a recording makes the folder a project. Hidden files count when Git tracks them and they are the content, as in a repository for dotfiles. Settings such as `.gitignore`, `.obsidian/` or `.vscode/` do not. The name of the project is the name of its folder, unless you pass `--name`.
 
 | Your situation | Take | Why |
 |---|---|---|
