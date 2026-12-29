@@ -43,6 +43,18 @@ def _run_tool(script, argv, cwd):
     }
 
 
+def _emptied(repo):
+    """Whether the CONTEXT.toml of a workspace lost its content.
+
+    A folder with AI_BOOTSTRAP.md can do without the file, or use it only for settings. A blank one is neither.
+    """
+    try:
+        blank = not (repo / "CONTEXT.toml").read_bytes().removeprefix(b"\xef\xbb\xbf").strip()
+    except OSError:  # own_workspace() already counts a file that cannot be read as a workspace
+        return False
+    return blank and (repo / "AI_BOOTSTRAP.md").is_file()
+
+
 def _next_step(repo):
     """What to do in a folder that has no context. A clone of the code alone is the usual reason."""
     companion = repo.parent / f"{repo.name}-context"
@@ -69,7 +81,8 @@ def run(args, out=None, err=None):
     if (repo / "MANIFEST.toml").is_file():
         checks.append(_run_tool(bundled_tools / "manifest_check.py", ["--root", str(repo)], repo))
     names = {p.name for p in repo.iterdir()}
-    registered = own_workspace(repo)
+    emptied = _emptied(repo)
+    registered = emptied or own_workspace(repo)
     if registered:
         checks.append(_run_tool(bundled_tools / "route_context.py", ["--root", str(repo), "--check"], repo))
     if registered or is_portable(repo):
@@ -99,6 +112,9 @@ def run(args, out=None, err=None):
         report["status"] = "NO_CONTEXT"
         if not missing_companion(args.repo):  # that warning has its own next step
             report["next"] = _next_step(repo)
+    if emptied:
+        report["next"] = ("CONTEXT.toml is empty, so nothing says which projects are here. Restore it from Git, or run "
+                          f"`wayslate start .` in {repo.name} to write a new one")
     if update_info and update_info.get("status") != "NO_FRAMEWORK_LOCK":
         report["update"] = update_info
     if args.json:

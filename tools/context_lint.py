@@ -611,6 +611,39 @@ def check_state_structure(root: Path) -> list[dict[str, str]]:
             for path in sorted(files) if path.is_file() for code, message in state_structure(read(path))]
 
 
+CONFLICT_START_RE = re.compile(r"<{7}(?: |$)")
+CONFLICT_MIDDLE_RE = re.compile(r"={7}$")
+CONFLICT_END_RE = re.compile(r">{7}(?: |$)")
+
+
+def conflict_line(text: str) -> int | None:
+    """Return the line of the first Git conflict marker that a merge left in Markdown, or None.
+
+    Markers in fenced code and HTML comments are examples. Seven `>` alone can be a quote, so that marker counts only
+    after a separator. That also finds a conflict whose first marker somebody already removed.
+    """
+    middle = None
+    for number, line in enumerate(markdown_prose(text).split("\n"), 1):
+        line = line.rstrip()
+        if CONFLICT_START_RE.match(line):
+            return number
+        if CONFLICT_MIDDLE_RE.match(line):
+            middle = number
+        elif middle and CONFLICT_END_RE.match(line):
+            return middle
+    return None
+
+
+def check_conflict_markers(root: Path) -> list[dict[str, str]]:
+    """Refuse notes with an unfinished merge: both versions are in the file, and nothing says which one is current."""
+    out = []
+    for p in walk_files(root):
+        if p.suffix.lower() == ".md" and (number := conflict_line(read(p))):
+            out.append(issue("ERROR", "MERGE_CONFLICT_MARKER", p,
+                             f"unfinished Git merge at line {number}; keep the current text and delete the marker lines"))
+    return out
+
+
 def check_context_budgets(root: Path) -> list[dict[str, str]]:
     out = []
     bootstrap = root / "AI_BOOTSTRAP.md"
@@ -844,6 +877,7 @@ def main() -> int:
         check_links,
         check_context_budgets,
         check_state_structure,
+        check_conflict_markers,
         check_secrets,
         check_local_user_paths,
     ):

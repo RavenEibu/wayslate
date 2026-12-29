@@ -87,6 +87,14 @@ You declared your model's window in [`[model] context_tokens`](configuration.md#
 
 If it keeps happening, the [starter rule cards](client-hooks.md) include one that tells the model to edit `CONTEXT.md` in place.
 
+## MERGE_CONFLICT_MARKER
+
+A Markdown file of the workspace still has the lines that Git writes when two versions do not merge: `<<<<<<<`, `=======` and `>>>>>>>`. Both versions are in the file, and an assistant could follow either one, so `check` fails. Open the file at the line that the message gives, keep the current text, delete the marker lines and run `wayslate check` again. To show markers as an example, put them in a fenced code block.
+
+## CONTEXT.toml is empty
+
+The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run `wayslate start .` in that folder: it writes a new one and leaves your notes and rules as they are.
+
 ## I copied Wayslate, but the hooks do nothing
 
 A copy of `wayslate.pyz` in a folder does not connect your AI client. Check with `wayslate hooks status`:
