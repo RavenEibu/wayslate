@@ -213,7 +213,7 @@ def _has_terminal():
         import ctypes
         import msvcrt
 
-        with contextlib.suppress(OSError, ValueError):  # a stream without a file of its own
+        with contextlib.suppress(AttributeError, OSError, ValueError):  # a stream without a file of its own
             handle = msvcrt.get_osfhandle(sys.stdin.fileno())
             return bool(ctypes.windll.kernel32.GetConsoleMode(ctypes.c_void_p(handle), ctypes.byref(ctypes.c_ulong())))
     return True
