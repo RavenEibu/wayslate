@@ -36,6 +36,8 @@ Two choices on one file format: a size, and a way to run it, without commands or
 | Save a rule and have every client follow it | [Capture and apply changes](cli.md#capture-and-apply-changes) |
 | Use Wayslate with a coding agent in the cloud | [On a cloud machine or a fresh clone](cli.md#on-a-cloud-machine-or-a-fresh-clone) |
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
+| Share one context between several projects | [What you can set up](cli.md#what-you-can-set-up) |
+| Let my AI assistant set up a project | [Let an assistant set it up](cli.md#let-an-assistant-set-it-up) |
 | Check a release, document or budget without changing it | [`audit` skill](../modules/skills-learning/skills/audit/SKILL.md) |
 | Connect every AI client on my computer in one step | [`wayslate connect`](cli.md#connect-your-ai-clients-wayslate-connect) |
 | Turn several lessons into one proposal | [`wayslate reflect`](cli.md#from-lessons-to-a-proposal-wayslate-reflect) |
@@ -84,7 +86,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 - **[CLI Reference (`docs/cli.md`)](cli.md):** All 41 commands including `wayslate connect`, `wayslate reflect`, `wayslate hooks`, `wayslate mcp`, `wayslate rules`, `wayslate gate`, `wayslate pr-check`, `wayslate journal`, `wayslate doctor --home`, `wayslate selfcheck`, and `wayslate slice`.
 - **[Site Navigation Plan (`docs/site-navigation-plan.md`)](site-navigation-plan.md):** Human accessibility and AI crawlability architecture for `site/`.
-- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, `0.26.0`, `0.27.0`, and `0.28.0` additions and the `0.23.1` fixes to code and tests.
+- **[Feature Coverage Matrix (`docs/features-matrix.md`)](features-matrix.md):** Traceability from `F-001` to `F-038`, program issues `#12` to `#46`, adoption surfaces, and the `0.20.0`, `0.21.0`, `0.22.0`, `0.23.0`, `0.24.0`, `0.25.0`, `0.26.0`, `0.27.0`, `0.28.0`, and `0.29.0` additions and the `0.23.1` fixes to code and tests.
 - **[Releases (`docs/releasing.md`)](releasing.md):** How a version number is chosen, and the checklist to publish one.
 - **[Learnings (`docs/learnings.md`)](learnings.md):** Generic engineering and orchestration lessons, each with its reason.
 - **[History (`docs/history/README.md`)](history/README.md):** Pre-extraction milestones, applied plans, and the [open points after 0.25.0](history/open-points-0.25.0.md).

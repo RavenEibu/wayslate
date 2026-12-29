@@ -255,6 +255,19 @@ The status says what reaches the code today. [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Fail-closed home and TOML hardening | `--shared-only` refuses dangling home/ancestor/config symlinks and explicit missing `WAYSLATE_HOME`; MCP tools return `isError` instead of `-32602`; `read_toml`, `doctor --home`, `check`, and `ask` catch deeply nested TOML cleanly; shared `git_alternate_object_dir` quoting in `pr-check` | `tools/wayslate/mcp_policy.py`, `mcp_tools.py`, `common.py`, `pr_check.py`, `tools/context_doctor.py` | `tests/test_027_mcp_remote.py`, `tests/test_pr_check.py`, `tests/framework/test_context_doctor.py` |
 | English release policy and archive cleanup | `Type: MAJOR/MINOR/PATCH` release policy declarations, removal of archived `clients/genx/` and old generation labels, and `docs/context-slicing.html` | `tools/wayslate/release_policy.py`, `MANIFEST.toml`, `docs/releasing.md`, `site/src/pages/context-slicing.html` | `tests/test_release_policy.py`, `tools/manifest_check.py`, `tools/dev/release_audit.py` |
 
+## Added in `0.29.0`
+
+| Surface | Scope | Concrete surfaces | Verification |
+|---|---|---|---|
+| A setup with four cases | `start` opens with a menu for one project, several projects, one folder or an existing context, suggests one without knowing the language, previews every file and warns about a Git remote. `--case`, `--project-repo` and `--goal` say the same without a menu | `tools/wayslate/setup_cases.py`, `tools/wayslate/start.py`, `tools/wayslate/init_project.py` | `tests/test_start_cases.py`, `tests/test_start.py` |
+| Setup by an assistant | `start --questions`, `--answers`, `--dry-run` and `--json`, with `MISSING_ANSWERS` and exit code 2 when a folder is not named | `tools/wayslate/setup_cases.py`, `tools/wayslate/start.py` | `tests/test_start_cases.py` |
+| Unfinished merges and an empty registry | `check` and `doctor` fail on `MERGE_CONFLICT_MARKER`, and `check` on a `CONTEXT.toml` that lost its content | `tools/context_lint.py`, `tools/context_doctor.py`, `tools/wayslate/check.py` | `tests/test_check_unfinished.py` |
+| File names that are not UTF-8 | Such a file stays out of the index and is named, and the rest is indexed. `unnamed_files` in the result of `index update` | `modules/knowledge/store.py`, `tools/wayslate/index.py` | `tests/test_index_file_names.py` |
+| An answer without a saved pack | `ask` answers on a full disk or in a home that cannot be written, and says that no pack was saved | `tools/wayslate/ask.py` | `tests/test_ask_unsaved_pack.py` |
+| Why a lesson was not committed | `learn` repeats what Git or the hook said, and explains what a slug needs | `tools/wayslate/learn.py`, `tools/wayslate/common.py` | `tests/test_learn_messages.py` |
+| Journal notes from several sessions | One lock for every write, so that notes at the same moment do not replace each other. A write waits two seconds at most | `tools/wayslate/journal.py`, `tools/wayslate/common.py` | `tests/test_journal.py` |
+| Tests in parallel | One process per test module and one shared `wayslate.pyz`, in both workflows. No package carries it | `tools/dev/run_tests.py`, `tests/_env.py` | `tests/test_ci_runner.py` |
+
 ## Commands without a feature ID
 
 | Command | Scope | Concrete surfaces | Verification |

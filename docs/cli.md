@@ -157,7 +157,7 @@ A coding agent with a cloud machine and a copy of your repository can run the co
 
 **Run `start` first on every new machine.** It has no Wayslate home yet, and if you clone only the code, your personal rules and your context do not come with it. In this order:
 
-1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--layout inline`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place, and warns you about it.
+1. **Bring the context, not only the code.** A code project keeps its context in a separate `<project>-context` folder by default. Clone both side by side, or set the project up with `--case single`, which keeps the context inside the code repository. With the code alone, `start` creates a second, empty context in that same place, and warns you about it.
 2. **Bring your personal rules, if you want them there.** They stay on your computer, in `~/.wayslate/rules/user.md`. To use them elsewhere, keep your Wayslate home in a private repository, clone it there and point `WAYSLATE_HOME` to the clone. Whoever can read that machine can read your home.
 3. **Run `start` before any other command.** [Download `wayslate.pyz`](https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz) there and run this in your project:
 
@@ -180,7 +180,7 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` opens with a short menu, suggests the entry that fits the folder, and asks for your name, solo or team, and an optional goal of one line. Then it shows what it will write and waits for a yes. After that it runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` opens with a short menu, suggests the entry that fits the folder, and asks for your name, solo or team, and an optional goal of one line. When the context gets a folder of its own, it also offers a local `AGENTS.md` that points there and that Git ignores. Then it shows what it will write and waits for a yes. After that it runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
 
 ### What you can set up
 
@@ -227,7 +227,7 @@ wayslate start ~/my-project --answers answers.json --json               # the sa
 ```
 
 - `--questions` and `--dry-run` write nothing, not even your Wayslate home.
-- `answers.json` holds one object, for example `{"case": "several", "projects": ["../web"], "mode": "team"}`. Its keys are `case` and the question IDs. An option wins over the file, and `-` reads standard input.
+- `answers.json` holds one object, for example `{"case": "several", "projects": ["../web"], "mode": "team"}`. Its keys are `case` and the question IDs. An option wins over the file, and `-` reads standard input. A relative path starts at the folder where the command runs, not at the file.
 - With `--json`, standard output is one object with a `status`: `PREVIEW`, `READY`, `MISSING_ANSWERS`, `CHECK_FAILED` or `ERROR`. `--questions` answers `NEW` or `CONFIGURED`.
 - When a case needs a folder that nobody named, `start` stops with exit code 2, `MISSING_ANSWERS` and the option for each one. It guesses nothing.
 - `--layout companion` and `--layout inline` still work. They mean `--case project` and `--case single`.
@@ -541,7 +541,7 @@ context_tokens = 8192
 the hook and rule smoke tests, and prints one line you can paste into a review:
 
 ```
-SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.28.0 commit=1a2b3c4
+SELFCHECK PASS platform=Darwin 24.1.0 arm64 python=3.12.8 wayslate=0.29.0 commit=1a2b3c4
 ```
 
 It works the same from `wayslate.pyz` (`python3 wayslate.pyz selfcheck`), needs nothing but the standard library

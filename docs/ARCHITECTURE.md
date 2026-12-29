@@ -1,6 +1,6 @@
 # Wayslate architecture
 
-This page is for people who change Wayslate or build on it. It describes the code as built in `0.28.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
+This page is for people who change Wayslate or build on it. It describes the code as built in `0.29.0`. Rules stay in [`core/`](../core/README.md), commands in [`cli.md`](cli.md) and file formats in [`contracts/`](../contracts/README.md). If this page and the code differ, the code wins.
 
 ## The parts
 

@@ -66,7 +66,16 @@ Point it at your project folder. To try it without touching your AI clients, use
 wayslate start ~/my-project
 ```
 
-The wizard opens with a menu of four: a project that you already have, several projects that share one context, everything in one folder, or a context that already exists. It marks the one that fits the folder. Then it asks for your name, solo or team mode, and a goal. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:
+The wizard opens with a menu of four and marks the entry that fits the folder:
+
+| What you set up | Where the context goes | Same choice as an option |
+| --- | --- | --- |
+| **A project that I already have** | A folder of its own next to the project, `<project>-context`. The project gets no new files. | `--case project` |
+| **Several projects that share one context** | One folder, linked to each project. | `--case several` |
+| **Everything in one folder** | The folder itself. For something personal and private, or to keep the context inside a project on purpose. | `--case single` |
+| **Join a context that already exists** | Where you cloned or copied it, from another computer or from your team. | `--case join` |
+
+Then it asks for your name, solo or team mode, and a goal. When the context gets a folder of its own, it also offers a local `AGENTS.md` that points there and that Git ignores. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:
 
 1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 102-skill optional catalog.
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
@@ -137,9 +146,24 @@ An Obsidian vault gets the same treatment: `wayslate start ~/Notes` knows it by 
 wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo
 ```
 
-An AI assistant can do this for you: it runs `wayslate start DIR --questions`, asks you what comes back, shows the preview of `--dry-run` and then sets it up. [The commands](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up).
-
 `--yes` accepts every default, including the copy of your rules into installed clients. Add `--no-sync-rules` or `--no-sync` if a script should not touch them.
+
+## Let an assistant set it up
+
+An AI assistant that can run commands asks you the same questions, shows you the preview, and sets it up after your yes. The first two commands write nothing.
+
+```text
+# The four cases and their questions for this folder, as JSON
+wayslate start ~/my-project --questions
+
+# What it would write
+wayslate start ~/my-project --case project --mode team --dry-run --json
+
+# Write it
+wayslate start ~/my-project --case project --mode team --yes --json
+```
+
+When an answer is missing, the command changes nothing and names it. [Answers in a file, and every status](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up).
 
 ## Starter commands for day-to-day work
 

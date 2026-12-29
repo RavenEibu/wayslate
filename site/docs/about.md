@@ -64,8 +64,10 @@ For read-only products, use `wayslate gate` through a trusted broker. Confirm br
 
 ## Status and licensing
 
-The current version is **`0.28.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
+The current version is **`0.29.0`**, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:
 
+- **A setup that asks first.** [`wayslate start`](quickstart.md#2-run-the-guided-wizard) opens with a menu for one project, several, one folder or a context that you already have, in any language, and shows what it will write. [An assistant](quickstart.md#let-an-assistant-set-it-up) gets the same questions as data.
+- **A check that sees an unfinished merge.** `wayslate check` fails on notes with [two versions in one file](troubleshooting.md#merge_conflict_marker) and on a `CONTEXT.toml` that lost its content.
 - **Every AI app connected in one step.** [`wayslate connect`](quickstart.md#3-connect-your-ai-clients-in-one-step) shows every file that skills, rules, the MCP server and hooks would change, asks once, and can take it all out again.
 - **Several clients on one server.** The [MCP server](mcp-integration.md#several-clients-at-once) answers them at the same time, each answer has its own `Pack-ID`, and `--profile lite` offers five tools to a small model.
 - **From many lessons to one proposal.** [`wayslate reflect`](learning.md#several-lessons-one-proposal-wayslate-reflect) gathers what a proposal needs and only reads. You still say the last yes.

@@ -93,7 +93,7 @@ A Markdown file of the workspace still has the lines that Git writes when two ve
 
 ## CONTEXT.toml is empty
 
-The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run `wayslate start .` in that folder: it writes a new one and leaves your notes and rules as they are.
+The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run `wayslate start .` in that folder: it writes a new one and leaves your notes and rules as they are. If the folder is a separate `<project>-context`, run `wayslate start` in each of its projects afterwards, so that the new file names them again.
 
 ## I copied Wayslate, but the hooks do nothing
 
