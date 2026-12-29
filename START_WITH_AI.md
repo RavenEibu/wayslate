@@ -81,7 +81,7 @@ Before a long reply, first print one line: `[LOG] IN_PROGRESS: <task>; done: <fa
 
 If the chat stops, open any AI and paste: *"Read AI_BOOTSTRAP. My last chat stopped at: [LOG] ... Check the files, then continue."* A `[LOG]` line is a note. It is not a decision, and it does not prove that anything was saved.
 
-You can continue **with commands** later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
+You can continue **with commands** later. `wayslate start` (Wayslate Full, or `--profile lite` for four small files; an assistant runs `wayslate start DIR --questions` first), `wayslate mcp` or `python3 wayslate.pyz` use the same folder and add offline cited search and checks. `CONTEXT.md` stays the only state file, and your rules are not rewritten. They read Markdown files on disk, so export Google Docs or Notion pages first. Until then these rules are instructions that your assistant follows, not checks that a program enforces.
 
 ---
 
@@ -102,8 +102,8 @@ Load these only when the request needs them. If you cannot open one, give the us
 ### Step 2: Ask only what is missing (at most 2 short questions)
 
 - Never ask for the language: detect it and write the workspace files in it. Ask for the topic or the storage only if the user did not name them. If both are known, create the workspace now with sensible defaults.
-- **Code repository** (`src/`, `package.json`, `pyproject.toml`, CI files): recommend a separate folder or repo named `<project>-context`, so notes never mix with code commits.
-- **Anything else** (personal, creative, study, finance): use one single workspace.
+- **A project that exists already** (code, configuration or designs, in any language): recommend a separate folder or repo named `<project>-context`, so notes never mix with its history. Several related projects can share one.
+- **Something personal or private, or documents only:** use one single workspace.
 
 ### Step 3: Create the workspace
 

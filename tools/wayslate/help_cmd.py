@@ -33,7 +33,7 @@ TOPICS = {
 
   wayslate start ~/my-project
 
-It asks a few short questions, writes the files, builds the search index and checks the result.
+It starts with a menu, shows what it will write, builds the search index and checks the result.
 Existing files are kept, so it is safe to run again.
 
   AI_BOOTSTRAP.md   where any assistant starts reading
@@ -41,7 +41,11 @@ Existing files are kept, so it is safe to run again.
   context.md        where you left off (a CONTEXT.md you already have is used instead)
   CONTEXT.toml      where things are
 
-A code project or an Obsidian vault gets a separate folder named <project>-context, so your own folder stays clean.
+A project in any language or an Obsidian vault gets a separate folder named <project>-context, so your own folder
+stays clean. Choose "Everything in one folder" for something personal.
+
+An assistant that sets this up for somebody else asks the questions of `wayslate start DIR --questions`, shows the
+preview of `--dry-run --json`, and then runs the same command with `--yes --json`.
 
 Useful options
   --profile lite    only the four files above. See: wayslate help lite

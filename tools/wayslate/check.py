@@ -61,7 +61,7 @@ def _next_step(repo):
     if (companion / "CONTEXT.toml").is_file():
         return f"No Wayslate context is connected to this folder yet. {companion.name} is next to it: run `wayslate start .`"
     return (f"Wayslate is not set up in {repo.name}, so only general checks ran. Set it up with `wayslate start .` in that "
-            f"folder. If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
+            f"folder (an assistant runs `wayslate start . --questions` first). If its context is in another repository, clone that one first, next to this folder, as {companion.name}")
 
 
 def run(args, out=None, err=None):

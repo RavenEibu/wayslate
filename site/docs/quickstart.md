@@ -66,7 +66,7 @@ Point it at your project folder. To try it without touching your AI clients, use
 wayslate start ~/my-project
 ```
 
-The wizard asks for your name, your language (`auto` replies in the language you write), the project name and solo or team mode. It adds a question about the goal for a new workspace, and two about layout for a code project. Press Enter to accept each default. Then it does five things:
+The wizard opens with a menu of four: a project that you already have, several projects that share one context, everything in one folder, or a context that already exists. It marks the one that fits the folder. Then it asks for your name, solo or team mode, and a goal. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:
 
 1. Creates your personal home, `~/.wayslate`, with the universal `rules/core.md`, your own `rules/user.md`, 36 active skills, and a 102-skill optional catalog.
 1. Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in [providers.toml](configuration.md).
@@ -125,16 +125,19 @@ Run `wayslate start ~/my-notes --profile full` on the same folder when you need 
 
 ## Code projects keep a clean history
 
-An Obsidian vault gets the same treatment: `wayslate start ~/Notes` knows it by its `.obsidian` folder and [writes nothing into it](storage-local.md#search-an-obsidian-vault). For a code repository, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.
+An Obsidian vault gets the same treatment: `wayslate start ~/Notes` knows it by its `.obsidian` folder and [writes nothing into it](storage-local.md#search-an-obsidian-vault). For a project in any language, the wizard puts context in a sibling folder named `<project>-context`. Your code repository gets no new files. `check`, `doctor`, `route`, `ask`, and `rules` then find that folder on their own from the code repository, its subfolders, and its linked worktrees.
 
 - `--link-code-pointer` adds a local `AGENTS.md` that points to the context folder. Git ignores it.
-- `--layout inline` keeps everything in one folder. `--context-repo PATH` chooses another location.
+- `--case single` keeps everything in one folder. `--context-repo PATH` chooses another location.
+- `--project-repo PATH` links another project to the same context.
 
 ## Non-interactive setup
 
 ```text
 wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo
 ```
+
+An AI assistant can do this for you: it runs `wayslate start DIR --questions`, asks you what comes back, shows the preview of `--dry-run` and then sets it up. [The commands](https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up).
 
 `--yes` accepts every default, including the copy of your rules into installed clients. Add `--no-sync-rules` or `--no-sync` if a script should not touch them.
 

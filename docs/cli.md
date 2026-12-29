@@ -180,7 +180,57 @@ New users only need one command:
 wayslate start ~/my-project
 ```
 
-`wayslate start [REPO]` asks plain-language questions (name, preferred language, project name, solo or team, optional one-line goal, plus companion vs. inline layout and an optional local pointer when a code repository is detected) and runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+`wayslate start [REPO]` opens with a short menu, suggests the entry that fits the folder, and asks for your name, solo or team, and an optional goal of one line. Then it shows what it will write and waits for a yes. After that it runs `init-home`, `sync`, `init`, knowledge-root registration, `index build`, and `check` in one pass. At the end it previews the copy of your rules into each installed client's global file and asks, with yes as the default. The MCP server and the hooks come with [`wayslate connect`](#connect-your-ai-clients-wayslate-connect). `--yes` and runs without a terminal take that default. `--no-sync-rules` skips the copy, and `--no-sync` leaves client folders alone entirely. From a subfolder such as `src/`, it sets up the project that contains it. It refuses your home folder and the Wayslate home itself, because neither is a project. When the folder of another registered root is missing, `start` names it in a warning and goes on. Solo workspaces use a lean default (`AI_BOOTSTRAP.md`, `RULES.md`, `context.md` or adopted `CONTEXT.md`, `CONTEXT.toml`, `README.md`, and thin provider adapters); pass `--full` (or `--mode team`) to also scaffold `deployment.json` and `templates/*.md`, or `--minimal` to keep team mode lean. Team mode is always recorded in `CONTEXT.toml`, so rules go through review. A `--mode` that contradicts the workspace stops the command.
+
+### What you can set up
+
+| Menu | What you set up | In short | Option |
+|---|---|---|---|
+| 1 | A project that I already have | Its context goes into a folder of its own. The project gets no new files. | `--case project` |
+| 2 | Several projects that share one context | One folder for the context, linked to each project. | `--case several` |
+| 3 | Everything in one folder | For something personal and private, or to keep the context inside a project on purpose. | `--case single` |
+| 4 | Join a context that already exists | One from another computer or from your team. Clone or copy it to this computer first. | `--case join` |
+
+`start` looks at the folder to suggest one of them. It does not know languages, because no list of them would be complete: any file that is not a document, a picture, a sheet or a recording makes the folder a project. Hidden files count when Git tracks them and they are the content, as in a repository for dotfiles. Settings such as `.gitignore`, `.obsidian/` or `.vscode/` do not. The name of the project is the name of its folder, unless you pass `--name`.
+
+| Your situation | Take | Why |
+|---|---|---|
+| Any project with code, configuration or designs, open source included | 1 | The history of the project stays clean, and your notes are not published with it. |
+| A product in several repositories | 2 | One place for decisions that concern all of them. Each project finds it. |
+| A team | 1 or 2, with `--mode team` | Everybody shares the context through Git. Your own rules stay in your Wayslate home on each computer, never in the shared context. |
+| Personal notes, or one private project of your own | 3 | There is nothing to keep apart. |
+| The context should live in the project, for contributors or in one commit with the code | 3 | It goes wherever the repository goes. If the repository is public, so are your notes and rules. |
+| A second computer, or a team that has a context already | 4 | Clone the context first, next to the project. |
+
+What happens at the edges:
+
+| Situation | What `start` does |
+|---|---|
+| Wayslate is set up already | It says where the context is and which projects it has, asks nothing, and keeps every file. |
+| An empty folder | Suggests 3. With 1 or 2, the folder becomes the context, and `start` asks where the project is. |
+| A folder named `<project>-context` | It is a context. With `<project>` next to it, suggests 1 and that project. |
+| Documents only | Suggests 3, and `--yes` takes it, because a separate context would leave the documents out of `ask`. |
+| A folder that only collects other projects, without a repository of its own | Counts as documents. Take 2 for one context, or run `start` in each project. |
+| The new context would lie in a repository with a remote | Warns that the notes and rules go there with the next push. Whether that repository is public, only you know. |
+| No terminal | Never waits. It takes the options, or 1 for a project or an Obsidian vault and 3 for anything else. |
+| It is cut off | A new folder appears complete or not at all. The same command finishes the rest. |
+
+### Let an assistant set it up
+
+An assistant asks you the same questions, and the program does the rest. The same answers always give the same files.
+
+```sh
+wayslate start ~/my-project --questions                                 # the cases and their questions, as JSON
+wayslate start ~/my-project --case project --mode team --dry-run --json # what it would write
+wayslate start ~/my-project --case project --mode team --yes --json     # write it
+wayslate start ~/my-project --answers answers.json --json               # the same, with the answers in a file
+```
+
+- `--questions` and `--dry-run` write nothing, not even your Wayslate home.
+- `answers.json` holds one object, for example `{"case": "several", "projects": ["../web"], "mode": "team"}`. Its keys are `case` and the question IDs. An option wins over the file, and `-` reads standard input.
+- With `--json`, standard output is one object with a `status`: `PREVIEW`, `READY`, `MISSING_ANSWERS`, `CHECK_FAILED` or `ERROR`. `--questions` answers `NEW` or `CONFIGURED`.
+- When a case needs a folder that nobody named, `start` stops with exit code 2, `MISSING_ANSWERS` and the option for each one. It guesses nothing.
+- `--layout companion` and `--layout inline` still work. They mean `--case project` and `--case single`.
 
 ### Lite profile
 
@@ -210,7 +260,7 @@ the vault, names it in the companion's `[[sources]]` with `role = "obsidian_vaul
 `start` takes the whole vault, unless the folder is a project or a repository of its own, or you name it together with `--layout`
 or `--context-repo`.
 
-When `REPO` is a code repository (`src/`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `Makefile`, etc.), `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository, or `--layout auto|companion|inline`, `--context-repo PATH`, `--yes` (and optional `--name`, `--owner`, `--language`, `--mode solo|team`, `--full`, `--no-sync`) for non-interactive use.
+When `REPO` holds [a project](#what-you-can-set-up) in any language, `wayslate start` defaults to creating a separate companion `<project>-context` workspace linked via `[[sources]]` in `CONTEXT.toml` and recorded privately in `$WAYSLATE_HOME/.wayslate-state/companions.toml` so `check`, `doctor`, `route`, `ask`, and `rules` resolve it automatically from the code repo (including subdirectories and linked worktrees) while keeping code history clean. Pass `--link-code-pointer` to opt into a Git-excluded local `AGENTS.md` pointer inside the code repository. `--context-repo PATH` puts the context somewhere else, and `--project-repo PATH` links another project to it. For one that exists already, run `wayslate start OTHER --case join --context-repo PATH`. For non-interactive use, see [Let an assistant set it up](#let-an-assistant-set-it-up).
 
 The hooks work there too. In the code repository they hand over the companion's rules and cards and name its `AI_BOOTSTRAP.md`, and the tool guard and the draft review apply the `[controls]` of its `CONTEXT.toml`. `gate message`, `gate branch` and `pr-check` read its `[commit_format]` and `[pr_check]`. Before `0.25.0` all of them looked only at the code folder.
 

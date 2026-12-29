@@ -10,7 +10,7 @@ from tests._env import isolated_env
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-from wayslate import start as start_cmd  # noqa: E402
+from wayslate import setup_cases, start as start_cmd  # noqa: E402
 
 
 class TestCompanionContextLayout(unittest.TestCase):
@@ -20,10 +20,11 @@ class TestCompanionContextLayout(unittest.TestCase):
             code_dir = root / "my-service"
             code_dir.mkdir()
             (code_dir / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+            self.assertEqual(setup_cases.project_files(code_dir), ["pyproject.toml"])
+            (code_dir / "pyproject.toml").rename(code_dir / "README.md")
             (code_dir / "src").mkdir()
-            markers = start_cmd.detect_code_repository(code_dir)
-            self.assertIn("pyproject.toml", markers)
-            self.assertIn("src/", markers)
+            (code_dir / "src/main.py").write_text("print('hi')\n", encoding="utf-8")
+            self.assertEqual(setup_cases.project_files(code_dir), ["src/"])
 
             # Repo with .git + main.py + requirements.txt is detected as code
             py_repo = root / "py-script-repo"
@@ -31,14 +32,14 @@ class TestCompanionContextLayout(unittest.TestCase):
             (py_repo / ".git").mkdir()
             (py_repo / "main.py").write_text("print('hi')\n", encoding="utf-8")
             (py_repo / "requirements.txt").write_text("requests\n", encoding="utf-8")
-            self.assertTrue(start_cmd.detect_code_repository(py_repo))
+            self.assertTrue(setup_cases.project_files(py_repo))
 
             # Notes folder with only an ambiguous lib/ folder (no .git or code markers) stays personal
             notes_with_lib = root / "reading-notes"
             notes_with_lib.mkdir()
             (notes_with_lib / "lib").mkdir()
             (notes_with_lib / "notes.md").write_text("# Notes\n", encoding="utf-8")
-            self.assertEqual(start_cmd.detect_code_repository(notes_with_lib), [])
+            self.assertEqual(setup_cases.project_files(notes_with_lib), [])
 
     def test_companion_context_path_rejects_root_and_avoids_double_suffix(self):
         p1 = Path("/tmp/demo-app")
