@@ -9,7 +9,7 @@ Signal tiers (strictly documented, sanctioned sources; never reads credentials):
   Tier 1a: optional `t3 usage limits --log-level none` when `t3_instance_id` is configured
            (account emails and non-allowlisted fields are discarded immediately on parse)
   Tier 1b: optional `<usage_cmd> usage --json` outside T3 (`T3CODE_THREAD_ID` absent)
-  Tier 2:  local sliding-window ledger, in-flight burst-damping reservations, and cooldowns
+  Tier 2:  local sliding-window ledger (alone, or on top of the last reading), reservations, and cooldowns
   Tier 3:  manual snapshot calibration (`wayslate quota set`)
 """
 from __future__ import annotations
@@ -632,9 +632,12 @@ class _StateStore:
     def append_jsonl(self, filename: str, row: dict[str, Any]) -> None:
         line = json.dumps(row, ensure_ascii=False) + "\n"
         if self._dir_fd is not None:
-            fd = self._open_posix(filename, os.O_CREAT | os.O_APPEND | os.O_WRONLY)
+            fd = self._open_posix(filename, os.O_CREAT | os.O_APPEND | os.O_RDWR)
             with contextlib.suppress(PermissionError):
                 os.fchmod(fd, 0o600)
+            size = os.fstat(fd).st_size
+            if size and os.pread(fd, 1, size - 1) != b"\n":
+                line = "\n" + line  # an interrupted write left half a row, which must not swallow this one
             with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as fh:
                 fh.write(line)
                 fh.flush()
@@ -642,6 +645,11 @@ class _StateStore:
         target = self.state_dir / filename
         if common.is_link(target):
             raise QuotaError(f"ABORT: refusing to access symlinked state file: {filename}")
+        if target.exists() and target.stat().st_size:
+            with target.open("rb") as fh:
+                fh.seek(-1, os.SEEK_END)
+                if fh.read(1) != b"\n":
+                    line = "\n" + line
         with target.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(line)
             fh.flush()
@@ -657,7 +665,7 @@ class _StateStore:
         events: list[dict[str, Any]] = []
         skipped = 0
         max_seq = 0
-        for line_no, line in enumerate(raw.splitlines(), 1):
+        for line_no, line in enumerate(raw.split("\n"), 1):  # splitlines() would also cut at a U+2028 inside a note
             line = line.strip()
             if not line:
                 continue
@@ -670,6 +678,8 @@ class _StateStore:
                 seq = int(seq_raw) if isinstance(seq_raw, int) and not isinstance(seq_raw, bool) else line_no
                 if seq > max_seq:
                     max_seq = seq
+                if row.get("kind") == "dispatch":
+                    row["weight"] = _require_finite_num(row.get("weight"), "weight", strictly_positive=True)
             except (ValueError, TypeError, json.JSONDecodeError):
                 skipped += 1
                 continue
@@ -850,6 +860,12 @@ def probe_usage_cli_uncached(
     return {"checked_at": fmt_iso(now, precise=True), "windows": windows_raw}, None
 
 
+def _table(doc: dict[str, Any], key: str) -> dict[str, Any]:
+    """A table of a state file, or an empty one when a damaged file holds another type there."""
+    value = doc.get(key)
+    return value if isinstance(value, dict) else {}
+
+
 def _hydrate_cached_usage(entry: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(entry, dict) or not isinstance(entry.get("checked_at"), str):
         return None
@@ -858,7 +874,7 @@ def _hydrate_cached_usage(entry: dict[str, Any]) -> dict[str, Any] | None:
     except ValueError:
         return None
     windows: dict[str, dict[str, Any]] = {}
-    for wid, w in (entry.get("windows") or {}).items():
+    for wid, w in _table(entry, "windows").items():
         if not isinstance(wid, str) or not WINDOW_ID_RE.fullmatch(wid) or contains_sensitive(wid) or not isinstance(w, dict):
             continue
         used = _parse_probe_pct(w.get("used_pct"))
@@ -880,51 +896,31 @@ def _hydrate_cached_usage(entry: dict[str, Any]) -> dict[str, Any] | None:
 # --- 3-Tier Signal Fusion (Per-Window, Zero Double-Counting) ---
 
 
-def unsettled_dispatches(
+def dispatched_since(
     events: list[dict[str, Any]],
     inst_name: str,
     after_ts: datetime | None,
     after_seq: int | None,
-    ttl_mins: float,
+    window_mins: int,
     now: datetime,
     bucket: str = "default",
+    *,
+    reset_at: datetime | None = None,
 ) -> float:
-    ttl_cutoff = now - timedelta(minutes=ttl_mins)
-    relevant: list[dict[str, Any]] = []
+    """Work dispatched after a reading and inside its window, finished or not, because that reading cannot include it."""
+    if after_ts is None:
+        return 0.0
+    start = max(after_ts, now - timedelta(minutes=window_mins))
+    if reset_at is not None and reset_at <= now:
+        start = max(start, reset_at)  # what came before the reset was spent in the window that ended
+    total = 0.0
     for ev in events:
-        if ev.get("instance") != inst_name:
+        if ev.get("instance") != inst_name or ev.get("kind") != "dispatch" or ev.get("bucket", "default") != bucket:
             continue
-        ts = ev["_ts"]
-        if ts < ttl_cutoff:
+        if ev["_ts"] < start or (ev["_ts"] == after_ts and after_seq is not None and ev["_seq"] <= after_seq):
             continue
-        if after_ts is not None:
-            if ts < after_ts:
-                continue
-            if ts == after_ts and after_seq is not None and ev["_seq"] <= after_seq:
-                continue
-        relevant.append(ev)
-    relevant.sort(key=lambda ev: (ev["_ts"], ev["_seq"]))
-
-    open_dispatches: list[tuple[str, float]] = []
-    for ev in relevant:
-        kind = ev.get("kind")
-        ev_bucket = ev.get("bucket", "default")
-        if ev_bucket != bucket:
-            continue
-        if kind == "dispatch":
-            w = float(ev.get("weight") or 0.0)
-            if w > 0:
-                open_dispatches.append((str(ev.get("task_id") or ""), w))
-        elif kind == "complete":
-            tid = str(ev.get("task_id") or "")
-            if tid:
-                for idx, (open_tid, _) in enumerate(open_dispatches):
-                    if open_tid == tid:
-                        open_dispatches.pop(idx)
-                        break
-            elif open_dispatches:
-                open_dispatches.pop(0)
-    return sum(w for _, w in open_dispatches)
+        total += ev["weight"]
+    return total
 
 
 def ledger_window_pct(
@@ -943,10 +939,32 @@ def ledger_window_pct(
         if ev.get("bucket", "default") != bucket:
             continue
         if ev["_ts"] >= cutoff:
-            total += float(ev.get("weight") or 0.0)
+            total += ev["weight"]
     if capacity_units <= 0:
         return 0.0
     return max(0.0, min(100.0, (total / capacity_units) * 100.0))
+
+
+def _window_id(windows_map: dict[str, dict[str, Any]], configured: str | None, kind: str) -> tuple[str | None, str | None]:
+    """The provider window to read for a kind (`session` or `weekly`), and a problem when the reading cannot be used."""
+    if configured:
+        if configured in windows_map:
+            return configured, None
+        return None, f"the provider reports no window {configured!r}, configured as {kind}"
+    same = [wid for wid, w in windows_map.items() if w.get("kind") == kind]
+    if len(same) == 1:
+        return same[0], None
+    if same:
+        return None, f"the provider reports {len(same)} {kind} windows ({', '.join(sorted(same))}). Set {kind} in t3_windows"
+    if any(not w.get("kind") for w in windows_map.values()):
+        return None, f"no window of the provider is marked as {kind}. Set {kind} in t3_windows"
+    return None, None  # the provider has no limit of this kind
+
+
+def _window_keys(inst_cfg: dict[str, Any], bucket: str) -> dict[str, Any]:
+    if bucket == "3p" and isinstance(inst_cfg.get("t3_windows_3p"), dict):
+        return inst_cfg["t3_windows_3p"]
+    return inst_cfg.get("t3_windows") or {}
 
 
 def _extract_window(
@@ -980,7 +998,8 @@ def _resolve_single_window(
     now: datetime,
 ) -> dict[str, Any]:
     man_valid = man_ts is not None and man_val is not None and (man_reset is None or man_reset > now)
-    use_manual = man_valid and (not t1_fresh or t1_val is None or (t1_ts is not None and man_ts > t1_ts))
+    # The newest reading wins. A probe that went stale is still newer than a snapshot taken before it.
+    use_manual = man_valid and (t1_val is None or t1_ts is None or man_ts > t1_ts)
 
     if use_manual:
         assert man_ts is not None and man_val is not None
@@ -1061,20 +1080,14 @@ def compute_instance_state(
 ) -> dict[str, Any]:
     eff_defaults = {**BUILTIN_DEFAULTS, **defaults}
     stale_after = float(inst_cfg.get("stale_after_mins", eff_defaults["stale_after_mins"]))
-    ttl_mins = float(inst_cfg.get("reservation_ttl_mins", eff_defaults["reservation_ttl_mins"]))
     cap_5h = float(inst_cfg.get("ledger_5h_capacity_units", eff_defaults["ledger_5h_capacity_units"]))
     cap_7d = float(inst_cfg.get("ledger_7d_capacity_units", eff_defaults["ledger_7d_capacity_units"]))
     win_cfg = inst_cfg.get("windows") or {}
     session_mins = int(win_cfg.get("session_mins", 300))
     weekly_mins = int(win_cfg.get("weekly_mins", 10080))
 
-    win_keys = (
-        inst_cfg.get("t3_windows_3p")
-        if bucket == "3p" and isinstance(inst_cfg.get("t3_windows_3p"), dict)
-        else inst_cfg.get("t3_windows") or {}
-    )
-    sess_key = win_keys.get("session")
-    week_key = win_keys.get("weekly")
+    win_keys = _window_keys(inst_cfg, bucket)
+    window_problems: list[str] = []
 
     t1_source = None
     t1_entry = None
@@ -1096,12 +1109,15 @@ def compute_instance_state(
         t1_ts = t1_entry["checked_at"]
         t1_age_mins = max(0.0, (now - t1_ts).total_seconds() / 60.0)
         t1_fresh = t1_age_mins <= stale_after
+        sess_key, sess_problem = _window_id(t1_entry["windows"], win_keys.get("session"), "session")
+        week_key, week_problem = _window_id(t1_entry["windows"], win_keys.get("weekly"), "weekly")
+        window_problems = [f"{inst_name}: {problem}" for problem in (sess_problem, week_problem) if problem]
         t1_5h, t1_r5h, assumed_reset_5h = _extract_window(t1_entry["windows"], sess_key, now)
         t1_7d, t1_r7d, assumed_reset_7d = _extract_window(t1_entry["windows"], week_key, now)
         reset_credits = t1_entry.get("reset_credits")
 
     manual_key = f"{inst_name}|{bucket}"
-    manual_raw = (snapshots_doc.get("manual") or {}).get(manual_key)
+    manual_raw = _table(snapshots_doc, "manual").get(manual_key)
 
     def _parse_manual_win(
         win_key: str,
@@ -1147,13 +1163,10 @@ def compute_instance_state(
     ratio_7d = (cap_5h / cap_7d) if cap_7d > 0 else (1.0 / 6.0)
     led_5h = ledger_window_pct(events, inst_name, session_mins, cap_5h, now, bucket)
     led_7d = ledger_window_pct(events, inst_name, weekly_mins, cap_7d, now, bucket)
-    pending_t1 = unsettled_dispatches(events, inst_name, t1_ts, None, ttl_mins, now, bucket) if t1_ts is not None else 0.0
-    pending_man5 = (
-        unsettled_dispatches(events, inst_name, man5_ts, man5_seq, ttl_mins, now, bucket) if man5_ts is not None else 0.0
-    )
-    pending_man7 = (
-        unsettled_dispatches(events, inst_name, man7_ts, man7_seq, ttl_mins, now, bucket) if man7_ts is not None else 0.0
-    )
+    pending_t1_5h = dispatched_since(events, inst_name, t1_ts, None, session_mins, now, bucket, reset_at=t1_r5h)
+    pending_t1_7d = dispatched_since(events, inst_name, t1_ts, None, weekly_mins, now, bucket, reset_at=t1_r7d)
+    pending_man5 = dispatched_since(events, inst_name, man5_ts, man5_seq, session_mins, now, bucket)
+    pending_man7 = dispatched_since(events, inst_name, man7_ts, man7_seq, weekly_mins, now, bucket)
 
     w5 = _resolve_single_window(
         t1_source=t1_source,
@@ -1165,7 +1178,7 @@ def compute_instance_state(
         man_val=man_5h,
         man_reset=man_r5h,
         led_val=led_5h,
-        pending_from_t1=pending_t1,
+        pending_from_t1=pending_t1_5h,
         pending_from_man=pending_man5,
         delta_scale=1.0,
         now=now,
@@ -1180,7 +1193,7 @@ def compute_instance_state(
         man_val=man_7d,
         man_reset=man_r7d,
         led_val=led_7d,
-        pending_from_t1=pending_t1,
+        pending_from_t1=pending_t1_7d,
         pending_from_man=pending_man7,
         delta_scale=ratio_7d,
         now=now,
@@ -1269,6 +1282,7 @@ def compute_instance_state(
         "_session_mins": session_mins,
         "_weekly_mins": weekly_mins,
         "_ratio_7d": ratio_7d,
+        "_warnings": window_problems,
         "assumed_reset_5h": assumed_reset_5h,
         "assumed_reset_7d": assumed_reset_7d,
         "reset_credits": reset_credits,
@@ -1318,7 +1332,7 @@ def run_external_probes(
 
     with store.lock():
         snapshots_doc = store.read_json("snapshots.json", {})
-    cache_map = snapshots_doc.get("_usage_cache") if isinstance(snapshots_doc.get("_usage_cache"), dict) else {}
+    cache_map = _table(snapshots_doc, "_usage_cache")
 
     fresh_writes: dict[str, dict[str, Any]] = {}
     for inst_name, inst_cfg in wants_cli:
@@ -1339,10 +1353,16 @@ def run_external_probes(
     if fresh_writes and not store.read_only:
         with store.lock():
             doc = store.read_json("snapshots.json", {})
-            doc.setdefault("_usage_cache", {}).update(fresh_writes)
+            doc["_usage_cache"] = {**_table(doc, "_usage_cache"), **fresh_writes}
             store.atomic_write_json("snapshots.json", doc)
 
     return t3_data, cli_map, warnings
+
+
+def _longest_window(cfg: dict[str, Any] | None) -> timedelta:
+    """The longest window that any instance counts, which is as long as the ledger must reach."""
+    windows = [icfg.get("windows") or {} for icfg in (cfg or {"instances": {}})["instances"].values()]
+    return timedelta(minutes=max([10080, *(int(mins) for win in windows for mins in win.values())]))
 
 
 def load_states_under_lock(
@@ -1359,7 +1379,7 @@ def load_states_under_lock(
     warnings: list[str] = []
     snapshots_doc = store.read_json("snapshots.json", {})
     cooldowns_doc = store.read_json("cooldowns.json", {}, fail_on_corrupt=True)
-    events, skipped, max_seq = store.read_events("events.jsonl", since=now - timedelta(days=8))
+    events, skipped, max_seq = store.read_events("events.jsonl", since=now - _longest_window(cfg))
     if skipped:
         warnings.append(f"skipped {skipped} unreadable row(s) in events.jsonl")
 
@@ -1378,6 +1398,8 @@ def load_states_under_lock(
             bucket,
             is_t3=is_t3,
         )
+        if inst_cfg.get("enabled", True):
+            warnings.extend(states[inst_name]["_warnings"])
     return states, warnings, max_seq
 
 
@@ -1543,7 +1565,10 @@ def score_candidate(
 
     reasons: list[str] = []
     status = "OK"
-    unblock_dts: list[datetime] = []
+    unblock_dts: list[datetime | None] = []  # None: this block has no known end
+
+    def _until(reset: datetime | None) -> datetime | None:
+        return reset if reset is not None and reset > now else None
 
     if not state["enabled"]:
         status = "BLOCKED"
@@ -1556,20 +1581,17 @@ def score_candidate(
             status = "BLOCKED"
             cd = state["cooldown"]
             reasons.append(f"cooldown until {cd['reset_at']} ({cd['reason']})")
-            if state["_cooldown_reset_dt"] is not None:
-                unblock_dts.append(state["_cooldown_reset_dt"])
+            unblock_dts.append(_until(state["_cooldown_reset_dt"]))
         exhausted_5h = cur_5h >= 100.0
         exhausted_7d = cur_7d >= 100.0
         if exhausted_5h or exhausted_7d:
             status = "BLOCKED"
             if exhausted_5h:
                 reasons.append("5h exhausted (100%)")
-                if state["_resets_5h_dt"] is not None and state["_resets_5h_dt"] > now:
-                    unblock_dts.append(state["_resets_5h_dt"])
+                unblock_dts.append(_until(state["_resets_5h_dt"]))
             if exhausted_7d:
                 reasons.append("7d exhausted (100%)")
-                if state["_resets_7d_dt"] is not None and state["_resets_7d_dt"] > now:
-                    unblock_dts.append(state["_resets_7d_dt"])
+                unblock_dts.append(_until(state["_resets_7d_dt"]))
         else:
             over_5h = (cur_5h >= hard_5h) or (proj_5h > hard_5h)
             over_7d = (cur_7d >= hard_7d) or (proj_7d > hard_7d)
@@ -1579,8 +1601,7 @@ def score_candidate(
                     reasons.append(f"7d {cur_7d:.1f}% >= hard {hard_7d:.0f}%")
                 else:
                     reasons.append(f"7d projected {proj_7d:.1f}% > hard {hard_7d:.0f}%")
-                if state["_resets_7d_dt"] is not None and state["_resets_7d_dt"] > now:
-                    unblock_dts.append(state["_resets_7d_dt"])
+                unblock_dts.append(_until(state["_resets_7d_dt"]))
             if over_5h:
                 if status != "BLOCKED":
                     status = "TIGHT" if allow_reserve else "BLOCKED"
@@ -1590,8 +1611,7 @@ def score_candidate(
                     reasons.append(
                         f"5h projected {proj_5h:.1f}% ({cur_5h:.1f}%+{task_weight_5h:.1f}%) > {hard_5h:.0f}% ceiling ({reserve_5h_pct:.0f}% reserve)"
                     )
-                if state["_resets_5h_dt"] is not None and state["_resets_5h_dt"] > now:
-                    unblock_dts.append(state["_resets_5h_dt"])
+                unblock_dts.append(_until(state["_resets_5h_dt"]))
 
     is_measured_5h = bool(state.get("_measured_5h", state["source"] != "ledger-only"))
     is_measured_7d = bool(state.get("_measured_7d", state["source"] != "ledger-only"))
@@ -1677,7 +1697,7 @@ def score_candidate(
     pool_adj = -(state["priority"] - 10) * 0.1
     tight_pen = -40.0 if status == "TIGHT" else 0.0
     final_score = round(opt_score + tier_adj + effort_adj + pool_adj + tight_pen, 2) if status != "BLOCKED" else -999.0
-    unblock_at = max(unblock_dts) if unblock_dts else None
+    unblock_at = max(unblock_dts) if unblock_dts and None not in unblock_dts else None
 
     cand: dict[str, Any] = {
         "instance": state["instance"],
@@ -1918,9 +1938,10 @@ def _cmd_pick(args: argparse.Namespace, *, out, err) -> int:
             warnings.extend(w_def)
             states_3p: dict[str, dict[str, Any]] | None = None
             if needs_3p_any:
-                states_3p, _, _ = load_states_under_lock(
+                states_3p, w_3p, _ = load_states_under_lock(
                     cfg, store, t3_data, cli_map, now, bucket="3p", is_t3=is_t3
                 )
+                warnings.extend(w for w in w_3p if w not in warnings)
 
             sim_delta_5h: dict[tuple[str, str], float] = {}
             sim_delta_7d: dict[tuple[str, str], float] = {}
@@ -1955,7 +1976,7 @@ def _cmd_pick(args: argparse.Namespace, *, out, err) -> int:
                             continue
                         if inst_name in exclude_instances:
                             continue
-                        if args.pool is not None and inst_cfg.get("pool") != args.pool:
+                        if args.pool is not None and inst_cfg.get("pool", "primary") != args.pool:
                             continue
                         models = inst_cfg.get("models") or []
                         if models and model not in models:
@@ -2343,7 +2364,7 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
             now = utc_now()
             _, _, max_seq = store.read_events("events.jsonl")
             doc = store.read_json("snapshots.json", {})
-            manual = doc.setdefault("manual", {})
+            manual = doc["manual"] = _table(doc, "manual")
             prev = manual.get(key) if isinstance(manual.get(key), dict) else {}
 
             win_cfg = cfg["instances"][inst].get("windows") or {}
@@ -2422,9 +2443,12 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
 def _cmd_gc(args: argparse.Namespace, *, out, err) -> int:
     if args.days < 1:
         raise QuotaError("--days must be >= 1")
+    cfg_path = resolve_config_path(getattr(args, "config", None))
+    longest = _longest_window(load_config(cfg_path) if cfg_path.is_file() else None)
+    keep = max(timedelta(days=args.days), longest)
     state_dir = resolve_state_dir()
     now = utc_now()
-    cutoff = now - timedelta(days=args.days)
+    cutoff = now - keep
     pruned_events = 0
     pruned_cooldowns = 0
     with _StateStore(state_dir) as store:
@@ -2456,7 +2480,32 @@ def _cmd_gc(args: argparse.Namespace, *, out, err) -> int:
         f"gc complete: pruned {pruned_events} old events (+{skipped} malformed), {pruned_cooldowns} expired cooldowns",
         file=out,
     )
+    if keep > timedelta(days=args.days):
+        print(f"kept the last {keep / timedelta(days=1):g} days instead of {args.days}, because a usage window still counts them", file=out)
     return 0
+
+
+def _state_problem(store: _StateStore, fname: str) -> str | None:
+    """What stops or weakens the other commands in a state file, and how to get out of it."""
+    if fname == "events.jsonl":
+        skipped = store.read_events(fname)[1]
+        return f"events.jsonl has {skipped} unreadable row(s), which do not count. `wayslate quota gc` drops them" if skipped else None
+    try:
+        doc = store.read_json(fname, {}, fail_on_corrupt=True)
+    except QuotaError:
+        lost = "the active cooldowns" if fname == "cooldowns.json" else "the manual snapshots"
+        stops = ", so `quota pick` stops" if fname == "cooldowns.json" else " and is ignored"
+        return f"{fname} is corrupted{stops}. Repair it, or delete it and lose {lost}"
+    if fname == "snapshots.json":
+        wrong = [key for key in ("manual", "_usage_cache") if key in doc and not isinstance(doc[key], dict)]
+        return f"snapshots.json holds a wrong type in {', '.join(wrong)}, which is ignored" if wrong else None
+    bad = 0
+    for entry in doc.values():
+        try:
+            parse_iso(entry["reset_at"])
+        except (KeyError, TypeError, ValueError):
+            bad += 1
+    return f"cooldowns.json has {bad} corrupted entry(ies), so `quota pick` stops. `wayslate quota gc` drops them" if bad else None
 
 
 def _cmd_doctor(args: argparse.Namespace, *, out, err) -> int:
@@ -2513,6 +2562,8 @@ def _cmd_doctor(args: argparse.Namespace, *, out, err) -> int:
                 issues.append(f"{fname} matched secret screening")
             if EMAIL_RE.search(text):
                 issues.append(f"{fname} contains an email-like string")
+            if problem := _state_problem(store, fname):
+                issues.append(problem)
 
     if args.no_probe:
         t3_data, t3_err = None, "skipped (--no-probe)"
@@ -2528,6 +2579,16 @@ def _cmd_doctor(args: argparse.Namespace, *, out, err) -> int:
             for name, icfg in cfg["instances"].items()
             if icfg.get("t3_instance_id")
         }
+        for name, icfg in cfg["instances"].items():
+            entry = t3_data.get(icfg.get("t3_instance_id"))
+            if entry is None or not icfg.get("enabled", True):
+                continue
+            for bucket in BUCKETS if isinstance(icfg.get("t3_windows_3p"), dict) else ("default",):
+                keys = _window_keys(icfg, bucket)
+                for kind in ("session", "weekly"):
+                    problem = _window_id(entry["windows"], keys.get(kind), kind)[1]
+                    if problem:
+                        issues.append(f"{name}: {problem}")
 
     checks["ok"] = len(issues) == 0
     checks["issues"] = issues
@@ -2612,7 +2673,7 @@ def register(commands) -> None:
     rc.add_argument("--note")
     rc.set_defaults(run=run)
 
-    cp = sp.add_parser("complete", help="settle an in-flight dispatch reservation")
+    cp = sp.add_parser("complete", help="record that a dispatched task ended (its work stays counted)")
     _add_cfg(cp)
     cp.add_argument("--instance", required=True)
     cp.add_argument("--task-id")

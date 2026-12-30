@@ -337,7 +337,6 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "action": {"type": "string", "enum": ["status", "pick", "record", "complete", "cooldown", "set"]},
-                "config": {"type": "string"},
                 "bucket": {"type": "string", "enum": ["default", "3p"]},
                 "no_probe": {"type": "boolean"},
                 "type": {"type": "string", "enum": ["mechanical", "explore", "multimodal-web", "impl-scoped", "debug", "impl-broad", "design-risk", "review"]},
@@ -848,12 +847,9 @@ def _quota(args: dict[str, Any]) -> dict[str, Any]:
     if rejected:
         raise _Refused(rejected)
 
-    cfg_path = None
     if args.get("config"):
-        resolved = resolve_allowed_path(str(args["config"]))
-        if resolved is None:
-            raise _Refused("config outside allowed workspace roots")
-        cfg_path = str(resolved)
+        # A config names programs to run (`usage_cmd`), so a file of an open project must never be one.
+        raise _Refused("config is not accepted here. Whoever starts the server can set WAYSLATE_QUOTA_CONFIG")
 
     bucket = str(args.get("bucket") or "default").strip()
     if bucket not in quota.BUCKETS:
@@ -891,7 +887,7 @@ def _quota(args: dict[str, Any]) -> dict[str, Any]:
             raise _Refused(f"{key} must be a non-empty string")
         return val.strip()
 
-    options: dict[str, Any] = {"quota_cmd": action, "config": cfg_path, "read_only": policy().read_only}
+    options: dict[str, Any] = {"quota_cmd": action, "config": None, "read_only": policy().read_only}
     if action == "status":
         options.update({"json": True, "no_probe": bool(args.get("no_probe")), "bucket": bucket})
     elif action == "pick":

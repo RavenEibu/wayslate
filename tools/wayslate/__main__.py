@@ -267,8 +267,11 @@ def _guard(words):
 def _run(words):
     _utf8_stdio()
     try:
-        # Reject secrets/emails in raw CLI arguments whenever quota or route-log appears anywhere in the invocation.
-        if any(word in ("quota", "route-log") for word in words):
+        # Reject secrets/emails in the raw arguments of quota and route-log, before argparse can echo one.
+        named = [word for word in words if not word.startswith("-")]
+        if named[:1] == ["gov"]:
+            named = named[1:]
+        if named and named[0] in ("quota", "route-log"):
             _ensure_runtime_paths()
             from . import quota as quota_mod
 

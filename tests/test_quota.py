@@ -608,7 +608,7 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertEqual(rl3p.returncode, 0, rl3p.stderr)
         st3p = json.loads(self.run_cli(["quota", "status", "--no-probe", "--bucket", "3p", "--json"]).stdout)
         ap3p = next(x for x in st3p["instances"] if x["instance"] == "agy:primary")
-        self.assertAlmostEqual(ap3p["effective_5h_pct"], 10.0)
+        self.assertAlmostEqual(ap3p["effective_5h_pct"], 25.0)  # finished work was still spent after that snapshot
 
         self.assertEqual(self.run_cli(["quota", "record", "--instance", "codex:primary", "--type", "impl-scoped", "--weight", "5"]).returncode, 0)
         rl = self.run_cli([

@@ -447,7 +447,7 @@ Configure the provider's stop hook to run `wayslate goal stop-hook --format gene
 
 ## Audit model routing
 
-`wayslate route-log log` appends a JSON record to `learning/routing.jsonl`. `--model` uses `provider:model:level`. The choices for `--type` are `mechanical`, `explore`, `multimodal-web`, `impl-scoped`, `debug`, `impl-broad`, `design-risk`, and `review`. Use `low` or `high` for `--risk`, `yes` or `no` for `--first-try`, and `ok`, `oversized`, or `undersized` for `--verdict`. Optional `--instance`, `--quota-5h`, `--quota-7d`, `--rerouted-from`, `--settle-quota`, `--quota-bucket`, `--task-id`, `--escalation` and `--note` record quota context and settle in-flight reservations. Use `wayslate route-log summary --by-instance` to break hit rates down by logical account.
+`wayslate route-log log` appends a JSON record to `learning/routing.jsonl`. `--model` uses `provider:model:level`. The choices for `--type` are `mechanical`, `explore`, `multimodal-web`, `impl-scoped`, `debug`, `impl-broad`, `design-risk`, and `review`. Use `low` or `high` for `--risk`, `yes` or `no` for `--first-try`, and `ok`, `oversized`, or `undersized` for `--verdict`. Optional `--instance`, `--quota-5h`, `--quota-7d`, `--rerouted-from`, `--settle-quota`, `--quota-bucket`, `--task-id`, `--escalation` and `--note` record quota context and the end of a reserved task. Use `wayslate route-log summary --by-instance` to break hit rates down by logical account.
 
 ```sh
 wayslate route-log log --model codex:example:medium --type impl-scoped --risk low --first-try yes --verdict ok --instance codex:primary --quota-5h 42 --quota-7d 15 --settle-quota
@@ -458,9 +458,13 @@ wayslate route-log summary --days 14 --by-instance
 
 `wayslate quota` ranks and allocates logical provider accounts across **5-hour session** and **7-day weekly** rolling quota windows using strictly documented, sanctioned sources (never reading credentials, cookies, or undocumented endpoints). Configuration lives in `$WAYSLATE_HOME/config/quota.toml` (schema: `contracts/quota.schema.json`; separate from `config/providers.toml`), and ephemeral runtime state lives outside Git in `$WAYSLATE_HOME/.wayslate-state/quota/`.
 
-- `wayslate quota status [--json] [--no-probe] [--bucket default|3p]` shows fused 5h and 7d usage, available 5h headroom above the protected 15% reserve, elapsed week %, weekly pace slack, reset times, in-flight virtual burn, active cooldowns, and signal source per configured account.
+Use only accounts that each provider's terms let you use: several providers forbid sharing or pooling accounts between people. The documented sources are about where the numbers come from, not a permission to combine accounts.
+
+- `wayslate quota status [--json] [--no-probe] [--bucket default|3p]` shows fused 5h and 7d usage, available 5h headroom above the protected 15% reserve, elapsed week %, weekly pace slack, reset times, the work recorded since the last reading, active cooldowns, and signal source per configured account.
 - `wayslate quota pick --type TYPE --risk low|high [--size xs|small|medium|large|xl] [--files N] [--effort low|medium|high|xhigh] [--count N] [--exclude-provider P] [--current-instance I] [--instance I] [--model M] [--allow-reserve] [--reserve] [--escalate-ok] [--json]` allocates one task or a load-balanced parallel wave (`--count N`), enforces the protected 15% 5h reserve floor (`hard_5h_pct = 85%` unless `--allow-reserve`), maximizes weekly usage up to elapsed week % (and equalizes evenly when all accounts are over pace), captures unused/expiring 5h windows, defaults to minimum effort with auto-sizing (`--files` + risk + effort + model `cost_multiplier`), and gates model escalations (`escalate_needs_ok`) before reserving.
-- `wayslate quota record`, `complete`, `cooldown`, `set`, `gc`, and `doctor` maintain the local sliding-window ledger, arm rate-limit cooldowns (with shared-checkout `limit-resume` warnings), calibrate manual snapshots per window, prune old events, and check config/state PII and secret hygiene.
+- `wayslate quota record`, `complete`, `cooldown`, `set`, `gc`, and `doctor` maintain the local sliding-window ledger, arm rate-limit cooldowns (with shared-checkout `limit-resume` warnings), calibrate manual snapshots per window, prune old events, and check the config, the state files and their PII and secret hygiene. `gc` never prunes what a configured window still counts, whatever `--days` says.
+
+The newest reading of a window wins, whether a probe or `quota set` took it. Everything dispatched after that reading adds to it until the next reading or the reset. `complete` and `route-log --settle-quota` record that a task ended and do not lower the percentage: the work was spent, and the reading came before it. A reservation that never ran stays counted until the next reading, so run `quota set` with the real percentage to correct it sooner.
 
 ```sh
 wayslate quota doctor
@@ -470,7 +474,7 @@ wayslate quota set claude:primary --used-5h 40 --reset-5h +2h30m --used-7d 55 --
 wayslate quota cooldown --instance claude:primary --reset-at +3h --task-id task-123 --shared-checkout
 ```
 
-An MCP client has the same operations as `wayslate_quota` (withheld under `--shared-only`; limited to `status` and non-reserving `pick` under `--read-only`).
+An MCP client calls `status`, `pick`, `record`, `complete`, `cooldown` and `set` through `wayslate_quota` (withheld under `--shared-only`; limited to `status` and non-reserving `pick` under `--read-only`). `gc` and `doctor` are only commands. The client cannot choose the config, because it names programs to run (`usage_cmd`). Whoever starts the server can set `WAYSLATE_QUOTA_CONFIG`.
 
 ## Retrieve repository evidence
 
