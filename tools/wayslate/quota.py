@@ -745,6 +745,7 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
         except ValueError:
             continue
         windows_map: dict[str, dict[str, Any]] = {}
+        unreadable: list[str] = []
         raw_wins = limits.get("windows")
         if not isinstance(raw_wins, list):
             raw_wins = []
@@ -752,7 +753,9 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
             if not isinstance(w, dict):
                 continue
             wid = w.get("id")
+            kind = w.get("kind") if w.get("kind") in ("session", "weekly") else ""
             if not isinstance(wid, str) or not WINDOW_ID_RE.fullmatch(wid) or contains_sensitive(wid):
+                unreadable.append(kind)
                 continue
             used = _parse_probe_pct(w.get("usedPercent"))
             if used is None:
@@ -760,13 +763,13 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
                 if rem is not None:
                     used = round(100.0 - rem, 4)
             if used is None:
+                unreadable.append(kind)
                 continue
             resets_at = None
             if isinstance(w.get("resetsAt"), str):
                 with contextlib.suppress(ValueError):
                     resets_at = parse_iso(w["resetsAt"])
             win_mins = _parse_probe_nonneg_int(w.get("windowDurationMins")) or 0
-            kind = w.get("kind") if isinstance(w.get("kind"), str) and w.get("kind") in ("session", "weekly") else ""
             windows_map[wid] = {
                 "used_pct": used,
                 "resets_at": resets_at,
@@ -780,6 +783,7 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
         sanitized[t3_instance_id] = {
             "checked_at": checked_at,
             "windows": windows_map,
+            "unreadable": unreadable,
             "reset_credits": reset_credits,
         }
     return sanitized, None
@@ -945,8 +949,14 @@ def ledger_window_pct(
     return max(0.0, min(100.0, (total / capacity_units) * 100.0))
 
 
-def _window_id(windows_map: dict[str, dict[str, Any]], configured: str | None, kind: str) -> tuple[str | None, str | None]:
-    """The provider window to read for a kind (`session` or `weekly`), and a problem when the reading cannot be used."""
+def _window_id(
+    windows_map: dict[str, dict[str, Any]],
+    configured: str | None,
+    kind: str,
+    now: datetime,
+    unreadable: list[str] | None = None,
+) -> tuple[str | None, str | None]:
+    """The provider window to read for a kind (`session` or `weekly`), and a problem when the config must name it."""
     if configured:
         if configured in windows_map:
             return configured, None
@@ -955,9 +965,13 @@ def _window_id(windows_map: dict[str, dict[str, Any]], configured: str | None, k
     if len(same) == 1:
         return same[0], None
     if same:
-        return None, f"the provider reports {len(same)} {kind} windows ({', '.join(sorted(same))}). Set {kind} in t3_windows"
+        highest = max(same, key=lambda wid: (_extract_window(windows_map, wid, now)[0] or 0.0, wid))
+        listed = ", ".join(sorted(same))
+        return highest, f"the provider reports {len(same)} {kind} windows ({listed}) and the highest counts. Set {kind} in t3_windows"
     if any(not w.get("kind") for w in windows_map.values()):
         return None, f"no window of the provider is marked as {kind}. Set {kind} in t3_windows"
+    if unreadable and (kind in unreadable or "" in unreadable):
+        return None, f"the provider reports a {kind} window that cannot be read"
     return None, None  # the provider has no limit of this kind
 
 
@@ -965,6 +979,29 @@ def _window_keys(inst_cfg: dict[str, Any], bucket: str) -> dict[str, Any]:
     if bucket == "3p" and isinstance(inst_cfg.get("t3_windows_3p"), dict):
         return inst_cfg["t3_windows_3p"]
     return inst_cfg.get("t3_windows") or {}
+
+
+def _not_in_t3(t3_id: str) -> str:
+    return f"T3 reports no usage for {t3_id!r}. Check t3_instance_id"
+
+
+def _reading_windows(
+    inst_cfg: dict[str, Any], entry: dict[str, Any] | None, t3_answered: bool, bucket: str, now: datetime
+) -> tuple[dict[str, str | None], dict[str, str]]:
+    """The window to read for each kind, and why the ones that should have a reading have none."""
+    if entry is None:
+        t3_id = inst_cfg.get("t3_instance_id")
+        if not (t3_answered and t3_id):
+            return {}, {}
+        return {}, dict.fromkeys(("session", "weekly"), _not_in_t3(t3_id))
+    keys = _window_keys(inst_cfg, bucket)
+    found: dict[str, str | None] = {}
+    problems: dict[str, str] = {}
+    for kind in ("session", "weekly"):
+        found[kind], problem = _window_id(entry["windows"], keys.get(kind), kind, now, entry.get("unreadable"))
+        if problem:
+            problems[kind] = problem
+    return found, problems
 
 
 def _extract_window(
@@ -1015,36 +1052,15 @@ def _resolve_single_window(
             "age_mins": round(max(0.0, (now - man_ts).total_seconds() / 60.0), 1),
         }
 
-    if t1_ts is not None and t1_val is not None and t1_fresh:
+    if t1_ts is not None and t1_val is not None:
         delta = pending_from_t1 * delta_scale
         eff = min(100.0, max(0.0, t1_val + delta))
-        src = f"{t1_source}+ledger" if delta > 0 else str(t1_source)
+        src = f"{t1_source}-stale+ledger" if not t1_fresh else f"{t1_source}+ledger" if delta > 0 else str(t1_source)
         return {
             "source": src,
             "anchor_pct": round(t1_val, 2),
             "pending_delta": round(delta, 2),
             "effective_pct": round(eff, 2),
-            "resets_at": t1_reset,
-            "age_mins": round(max(0.0, (now - t1_ts).total_seconds() / 60.0), 1),
-        }
-
-    if t1_ts is not None and t1_val is not None:
-        t1_plus = min(100.0, max(0.0, t1_val + pending_from_t1 * delta_scale))
-        if led_val >= t1_plus:
-            return {
-                "source": f"{t1_source}-stale+ledger",
-                "anchor_pct": round(led_val, 2),
-                "pending_delta": 0.0,
-                "effective_pct": round(led_val, 2),
-                "resets_at": t1_reset,
-                "age_mins": round(max(0.0, (now - t1_ts).total_seconds() / 60.0), 1),
-            }
-        delta = pending_from_t1 * delta_scale
-        return {
-            "source": f"{t1_source}-stale+ledger",
-            "anchor_pct": round(t1_val, 2),
-            "pending_delta": round(delta, 2),
-            "effective_pct": round(t1_plus, 2),
             "resets_at": t1_reset,
             "age_mins": round(max(0.0, (now - t1_ts).total_seconds() / 60.0), 1),
         }
@@ -1086,8 +1102,6 @@ def compute_instance_state(
     session_mins = int(win_cfg.get("session_mins", 300))
     weekly_mins = int(win_cfg.get("weekly_mins", 10080))
 
-    win_keys = _window_keys(inst_cfg, bucket)
-    window_problems: list[str] = []
 
     t1_source = None
     t1_entry = None
@@ -1096,8 +1110,13 @@ def compute_instance_state(
         t1_source = "t3-live"
         t1_entry = t3_data[t3_id]
     elif cli_data is not None:
-        t1_source = "usage-cli"
+        t1_source = str(cli_data.get("source") or "usage-cli")
         t1_entry = cli_data
+
+    found, problems = _reading_windows(inst_cfg, t1_entry, t3_data is not None, bucket, now)
+    notes = list(problems.values())
+    if t1_source == "t3-cached" and t3_data is not None:
+        notes.append(_not_in_t3(t3_id))
 
     t1_ts: datetime | None = None
     t1_fresh = False
@@ -1109,11 +1128,8 @@ def compute_instance_state(
         t1_ts = t1_entry["checked_at"]
         t1_age_mins = max(0.0, (now - t1_ts).total_seconds() / 60.0)
         t1_fresh = t1_age_mins <= stale_after
-        sess_key, sess_problem = _window_id(t1_entry["windows"], win_keys.get("session"), "session")
-        week_key, week_problem = _window_id(t1_entry["windows"], win_keys.get("weekly"), "weekly")
-        window_problems = [f"{inst_name}: {problem}" for problem in (sess_problem, week_problem) if problem]
-        t1_5h, t1_r5h, assumed_reset_5h = _extract_window(t1_entry["windows"], sess_key, now)
-        t1_7d, t1_r7d, assumed_reset_7d = _extract_window(t1_entry["windows"], week_key, now)
+        t1_5h, t1_r5h, assumed_reset_5h = _extract_window(t1_entry["windows"], found["session"], now)
+        t1_7d, t1_r7d, assumed_reset_7d = _extract_window(t1_entry["windows"], found["weekly"], now)
         reset_credits = t1_entry.get("reset_credits")
 
     manual_key = f"{inst_name}|{bucket}"
@@ -1124,6 +1140,7 @@ def compute_instance_state(
         legacy_u: str,
         legacy_r: str,
         max_age_mins: int,
+        measured: bool,
     ) -> tuple[datetime | None, int | None, float | None, datetime | None]:
         if not isinstance(manual_raw, dict):
             return None, None, None, None
@@ -1151,14 +1168,16 @@ def compute_instance_state(
         m_val = _parse_probe_pct(u_raw)
         if m_val is not None:
             if m_reset is not None and m_reset <= now:
+                if not measured and (now - m_reset).total_seconds() < max_age_mins * 60:
+                    return m_reset, None, 0.0, None  # the window renewed, so count from there
                 m_val = None
             elif m_reset is None and (now - m_ts).total_seconds() >= max_age_mins * 60:
                 # Without an explicit reset timestamp, expire automatically once a full window elapses.
                 m_val = None
         return m_ts, m_seq, m_val, m_reset
 
-    man5_ts, man5_seq, man_5h, man_r5h = _parse_manual_win("w5", "used_5h", "reset_5h", session_mins)
-    man7_ts, man7_seq, man_7d, man_r7d = _parse_manual_win("w7", "used_7d", "reset_7d", weekly_mins)
+    man5_ts, man5_seq, man_5h, man_r5h = _parse_manual_win("w5", "used_5h", "reset_5h", session_mins, t1_5h is not None)
+    man7_ts, man7_seq, man_7d, man_r7d = _parse_manual_win("w7", "used_7d", "reset_7d", weekly_mins, t1_7d is not None)
 
     ratio_7d = (cap_5h / cap_7d) if cap_7d > 0 else (1.0 / 6.0)
     led_5h = ledger_window_pct(events, inst_name, session_mins, cap_5h, now, bucket)
@@ -1282,7 +1301,8 @@ def compute_instance_state(
         "_session_mins": session_mins,
         "_weekly_mins": weekly_mins,
         "_ratio_7d": ratio_7d,
-        "_warnings": window_problems,
+        "_warnings": [f"{inst_name}: {problem}" for problem in dict.fromkeys(notes)],
+        "_unknown": any(kind in problems and win["source"] == "ledger-only" for kind, win in (("session", w5), ("weekly", w7))),
         "assumed_reset_5h": assumed_reset_5h,
         "assumed_reset_7d": assumed_reset_7d,
         "reset_credits": reset_credits,
@@ -1296,6 +1316,47 @@ def compute_instance_state(
     if not is_t3:
         out["local_cmd"] = local_cmd
     return out
+
+
+def _keep_t3_readings(cfg: dict[str, Any], store: _StateStore, t3_data: dict[str, Any]) -> None:
+    """Save the last T3 reading of each configured account, for the times that T3 does not answer."""
+    mine = {icfg.get("t3_instance_id") for icfg in cfg["instances"].values()}
+    fresh = {
+        t3_id: {
+            "checked_at": fmt_iso(entry["checked_at"], precise=True),
+            "windows": {wid: {**w, "resets_at": fmt_iso(w["resets_at"])} for wid, w in entry["windows"].items()},
+        }
+        for t3_id, entry in t3_data.items()
+        if t3_id in mine and entry["windows"]
+    }
+    # A damaged file stays as it is, for `doctor` to report. A failed write only loses this copy.
+    with contextlib.suppress(QuotaError, OSError), store.lock():
+        doc = store.read_json("snapshots.json", {}, fail_on_corrupt=True)
+        kept = _table(doc, "_t3_cache")
+        if any(kept.get(t3_id) != entry for t3_id, entry in fresh.items()):
+            doc["_t3_cache"] = {**kept, **fresh}
+            store.atomic_write_json("snapshots.json", doc)
+
+
+def _last_readings(
+    cfg: dict[str, Any], snapshots_doc: dict[str, Any], measured: set[str], now: datetime
+) -> dict[str, dict[str, Any]]:
+    """The last saved reading of each account that no probe measured now. Without it, a full account would look empty."""
+    last: dict[str, dict[str, Any]] = {}
+    for name, icfg in cfg["instances"].items():
+        win_cfg = icfg.get("windows") or {}
+        longest = max(int(win_cfg.get("session_mins", 300)), int(win_cfg.get("weekly_mins", 10080)))
+        for table, key, source in (
+            ("_t3_cache", icfg.get("t3_instance_id"), "t3-cached"),
+            ("_usage_cache", name if icfg.get("usage_cmd") else None, "usage-cached"),
+        ):
+            raw = _table(snapshots_doc, table).get(key) if key and name not in measured else None
+            entry = _hydrate_cached_usage(raw) if isinstance(raw, dict) else None
+            if entry is None or not entry["windows"] or (now - entry["checked_at"]).total_seconds() >= longest * 60:
+                continue
+            if name not in last or entry["checked_at"] > last[name]["checked_at"]:
+                last[name] = {**entry, "source": source}
+    return last
 
 
 def run_external_probes(
@@ -1317,19 +1378,17 @@ def run_external_probes(
         t3_data, t3_err = probe_t3_limits()
         if t3_err:
             warnings.append(t3_err)
+        elif t3_data and not store.read_only:
+            _keep_t3_readings(cfg, store, t3_data)
 
-    if is_t3:
-        return t3_data, cli_map, warnings
-
+    in_t3 = {name for name, icfg in cfg["instances"].items() if t3_data and icfg.get("t3_instance_id") in t3_data}
     wants_cli = [
         (name, icfg)
         for name, icfg in cfg["instances"].items()
         if icfg.get("usage_cmd")
-        and not (t3_data and icfg.get("t3_instance_id") and icfg.get("t3_instance_id") in t3_data)
+        and not is_t3
+        and name not in in_t3
     ]
-    if not wants_cli:
-        return t3_data, cli_map, warnings
-
     with store.lock():
         snapshots_doc = store.read_json("snapshots.json", {})
     cache_map = _table(snapshots_doc, "_usage_cache")
@@ -1356,7 +1415,7 @@ def run_external_probes(
             doc["_usage_cache"] = {**_table(doc, "_usage_cache"), **fresh_writes}
             store.atomic_write_json("snapshots.json", doc)
 
-    return t3_data, cli_map, warnings
+    return t3_data, {**_last_readings(cfg, snapshots_doc, {*cli_map, *in_t3}, now), **cli_map}, warnings
 
 
 def _longest_window(cfg: dict[str, Any] | None) -> timedelta:
@@ -1570,6 +1629,8 @@ def score_candidate(
     def _until(reset: datetime | None) -> datetime | None:
         return reset if reset is not None and reset > now else None
 
+    if state["_unknown"]:
+        reasons.append("usage unknown, ranked after measured accounts")
     if not state["enabled"]:
         status = "BLOCKED"
         reasons.append("disabled")
@@ -1611,7 +1672,8 @@ def score_candidate(
                     reasons.append(
                         f"5h projected {proj_5h:.1f}% ({cur_5h:.1f}%+{task_weight_5h:.1f}%) > {hard_5h:.0f}% ceiling ({reserve_5h_pct:.0f}% reserve)"
                     )
-                unblock_dts.append(_until(state["_resets_5h_dt"]))
+                if not allow_reserve:
+                    unblock_dts.append(_until(state["_resets_5h_dt"]))
 
     is_measured_5h = bool(state.get("_measured_5h", state["source"] != "ledger-only"))
     is_measured_7d = bool(state.get("_measured_7d", state["source"] != "ledger-only"))
@@ -1727,6 +1789,7 @@ def score_candidate(
         "cache_age_mins": state["cache_age_mins"],
         "reasons": reasons,
         "_escalate_rank": escalate_rank,
+        "_unknown": state["_unknown"],
         "_unblock_dt": unblock_at,
         "_local_cmd": state.get("_local_cmd"),
     }
@@ -1823,6 +1886,8 @@ def _cmd_status(args: argparse.Namespace, *, out, err) -> int:
         note_parts = []
         if not st["enabled"]:
             note_parts.append("DISABLED")
+        if st["_unknown"]:
+            note_parts.append("USAGE-UNKNOWN")
         if st["cooldown_active"]:
             note_parts.append(f"COOLDOWN({fmt_reset_short(st['cooldown']['reset_at'], now)})")
         if st["cache_age_mins"] is not None:
@@ -2012,6 +2077,7 @@ def _cmd_pick(args: argparse.Namespace, *, out, err) -> int:
                     key=lambda c: (
                         status_rank[c["status"]],
                         c["_escalate_rank"],
+                        c["_unknown"],
                         -c["score"],
                         c["instance"],
                         c["model"],
@@ -2194,7 +2260,9 @@ def _cmd_record(args: argparse.Namespace, *, out, err) -> int:
         raise QuotaError("--weight must be in (0, 100]")
 
     defaults = {**BUILTIN_DEFAULTS, **(cfg.get("defaults") or {})}
-    ttl_mins = float(cfg["instances"][inst].get("reservation_ttl_mins", defaults["reservation_ttl_mins"]))
+    # Look as far back as the 5h window counts, or the same task would count twice in it.
+    session_mins = float((cfg["instances"][inst].get("windows") or {}).get("session_mins", 300))
+    ttl_mins = max(session_mins, float(cfg["instances"][inst].get("reservation_ttl_mins", defaults["reservation_ttl_mins"])))
     state_dir = resolve_state_dir()
     task_id = args.task_id or f"res-{secrets.token_hex(6)}"
 
@@ -2371,12 +2439,19 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
             session_mins = int(win_cfg.get("session_mins", 300))
             weekly_mins = int(win_cfg.get("weekly_mins", 10080))
 
+            def _renewed(raw: Any, window_mins: int) -> dict[str, Any] | None:
+                """The empty window that began at a past reset, while that window lasts."""
+                with contextlib.suppress(ValueError):
+                    if (now - parse_iso(raw)).total_seconds() < window_mins * 60:
+                        return {"ts": raw, "events_seq": None, "used": 0.0, "reset_at": None}
+                return None
+
             def _keep_window(win_key: str, legacy_u: str, legacy_r: str, max_age_mins: int) -> dict[str, Any] | None:
                 sub = prev.get(win_key)
                 if isinstance(sub, dict):
                     r_ok = _future_iso_or_none(sub.get("reset_at"), now)
                     if sub.get("reset_at") is not None and r_ok is None:
-                        return None
+                        return _renewed(sub["reset_at"], max_age_mins)
                     if sub.get("reset_at") is None and isinstance(sub.get("ts"), str):
                         with contextlib.suppress(ValueError):
                             if (now - parse_iso(sub["ts"])).total_seconds() >= max_age_mins * 60:
@@ -2390,7 +2465,7 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
                 if prev.get(legacy_u) is not None and isinstance(prev.get("ts"), str):
                     r_ok = _future_iso_or_none(prev.get(legacy_r), now)
                     if prev.get(legacy_r) is not None and r_ok is None:
-                        return None
+                        return _renewed(prev[legacy_r], max_age_mins)
                     if prev.get(legacy_r) is None:
                         with contextlib.suppress(ValueError):
                             if (now - parse_iso(prev["ts"])).total_seconds() >= max_age_mins * 60:
@@ -2497,7 +2572,7 @@ def _state_problem(store: _StateStore, fname: str) -> str | None:
         stops = ", so `quota pick` stops" if fname == "cooldowns.json" else " and is ignored"
         return f"{fname} is corrupted{stops}. Repair it, or delete it and lose {lost}"
     if fname == "snapshots.json":
-        wrong = [key for key in ("manual", "_usage_cache") if key in doc and not isinstance(doc[key], dict)]
+        wrong = [key for key in ("manual", "_usage_cache", "_t3_cache") if key in doc and not isinstance(doc[key], dict)]
         return f"snapshots.json holds a wrong type in {', '.join(wrong)}, which is ignored" if wrong else None
     bad = 0
     for entry in doc.values():
@@ -2579,16 +2654,18 @@ def _cmd_doctor(args: argparse.Namespace, *, out, err) -> int:
             for name, icfg in cfg["instances"].items()
             if icfg.get("t3_instance_id")
         }
-        for name, icfg in cfg["instances"].items():
-            entry = t3_data.get(icfg.get("t3_instance_id"))
-            if entry is None or not icfg.get("enabled", True):
-                continue
-            for bucket in BUCKETS if isinstance(icfg.get("t3_windows_3p"), dict) else ("default",):
-                keys = _window_keys(icfg, bucket)
-                for kind in ("session", "weekly"):
-                    problem = _window_id(entry["windows"], keys.get(kind), kind)[1]
-                    if problem:
-                        issues.append(f"{name}: {problem}")
+    for name, icfg in (cfg["instances"] if cfg is not None and not args.no_probe else {}).items():
+        if not icfg.get("enabled", True):
+            continue
+        entry = (t3_data or {}).get(icfg.get("t3_instance_id"))
+        if entry is None and icfg.get("usage_cmd") and not in_t3_runtime():
+            entry, cli_err = probe_usage_cli_uncached(icfg, utc_now())
+            if cli_err:
+                issues.append(f"{name}: {cli_err}")
+        problems: list[str] = []
+        for bucket in BUCKETS if isinstance(icfg.get("t3_windows_3p"), dict) else ("default",):
+            problems.extend(_reading_windows(icfg, entry, t3_data is not None, bucket, utc_now())[1].values())
+        issues.extend(f"{name}: {problem}" for problem in dict.fromkeys(problems))
 
     checks["ok"] = len(issues) == 0
     checks["issues"] = issues

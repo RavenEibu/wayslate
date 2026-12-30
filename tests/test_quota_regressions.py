@@ -68,17 +68,24 @@ class Quota(unittest.TestCase):
     def pick(self, *args, now=NOON):
         return json.loads(self.cli("quota", "pick", "--type", "debug", "--risk", "low", "--json", *args, now=now).stdout)
 
-    def probe(self, checked, *windows):
+    def probe(self, checked, *windows, account="alphaOne"):
         """A `t3` that reports these windows, as (id, kind, used, reset)."""
+        self.program("t3", {"accounts": [{"id": f"env:{account}", "limits": {"checkedAt": checked, "windows": [
+            {"id": name, "kind": kind, "usedPercent": used, "resetsAt": reset} for name, kind, used, reset in windows]}}]})
+
+    def program(self, name, reply):
+        """A program in the PATH that prints this reply, or fails without one."""
         folder = self.base / "bin"
         folder.mkdir(exist_ok=True)
-        payload = self.base / "limits.json"
-        payload.write_text(json.dumps({"accounts": [{"id": "env:alphaOne", "limits": {"checkedAt": checked, "windows": [
-            {"id": name, "kind": kind, "usedPercent": used, "resetsAt": reset} for name, kind, used, reset in windows]}}]}), encoding="utf-8")
-        tool = folder / ("t3.cmd" if os.name == "nt" else "t3")
-        tool.write_text(f'@echo off\r\ntype "{payload}"\r\n' if os.name == "nt" else f'#!/bin/sh\ncat "{payload}"\n', encoding="utf-8")
+        payload = self.base / f"{name}.json"
+        payload.write_text(json.dumps(reply), encoding="utf-8")
+        tool = folder / (f"{name}.cmd" if os.name == "nt" else name)
+        end = 1 if reply is None else 0
+        script = f'@echo off\r\ntype "{payload}"\r\nexit /b {end}\r\n' if os.name == "nt" else f'#!/bin/sh\ncat "{payload}"\nexit {end}\n'
+        tool.write_text(script, encoding="utf-8")
         tool.chmod(0o755)
-        self.env["PATH"] = f"{folder}{os.pathsep}{self.env.get('PATH', '')}"
+        if not self.env.get("PATH", "").startswith(str(folder)):
+            self.env["PATH"] = f"{folder}{os.pathsep}{self.env.get('PATH', '')}"
 
 
 class Readings(Quota):
@@ -112,6 +119,75 @@ class Readings(Quota):
         self.cli("quota", "set", "alpha:one", "--used-7d", "30", now="2026-12-30T11:40:00Z")
         self.assertEqual(self.used(probe=True), (20.0, 30.0))  # and a newer snapshot still corrects it
 
+    def test_work_before_the_last_reading_or_reset_does_not_come_back(self):
+        self.record("t0", 90, "2026-12-30T11:00:00Z")
+        self.probe(NOON, ("five_hour", "session", 10, "2026-12-30T12:45:00Z"), ("seven_day", "weekly", 20, "2027-01-03T00:00:00Z"))
+        for now, used in (("2026-12-30T12:29:00Z", 10.0), ("2026-12-30T12:31:00Z", 10.0), ("2026-12-30T12:46:00Z", 0.0)):  # stale after 30 minutes
+            self.assertEqual(self.used(now, probe=True), (used, 20.0))
+
+    def test_a_snapshot_starts_again_at_its_reset(self):
+        self.record("t0", 90, "2026-12-30T10:00:00Z")
+        self.record("t1", 90, "2026-12-30T10:00:00Z")
+        self.cli("quota", "set", "alpha:one", "--used-5h", "50", "--reset-5h", "+25m", "--used-7d", "60", "--reset-7d", "+25m")
+        self.assertEqual(self.used("2026-12-30T12:24:00Z"), (50.0, 60.0))
+        self.assertEqual(self.used("2026-12-30T12:26:00Z"), (0.0, 0.0))
+        self.record("t2", 6, "2026-12-30T12:27:00Z")
+        self.assertEqual(self.used("2026-12-30T12:28:00Z"), (6.0, 1.0))
+        self.cli("quota", "set", "alpha:one", "--used-5h", "7", now="2026-12-30T12:29:00Z")
+        self.assertEqual(self.used("2026-12-30T12:30:00Z"), (7.0, 1.0))  # and calibrating one window keeps the other
+        self.record("t3", 6, "2026-12-30T17:00:00Z")
+        self.assertEqual(self.used("2026-12-30T17:40:00Z"), (6.0, 2.0))
+
+    def test_a_measurement_beats_the_reset_of_an_older_snapshot(self):
+        self.cli("quota", "set", "alpha:one", "--used-5h", "50", "--reset-5h", "+25m", now="2026-12-30T11:50:00Z")
+        self.probe(NOON, ("five_hour", "session", 90, "2026-12-30T14:00:00Z"), ("seven_day", "weekly", 20, None))
+        self.assertEqual(self.used("2026-12-30T12:20:00Z", probe=True), (90.0, 20.0))
+
+    def test_an_account_that_t3_does_not_report_is_not_taken_for_an_empty_one(self):
+        self.cli("quota", "set", "beta:one", "--used-5h", "60", "--used-7d", "60")
+        weekly = ("seven_day", "weekly", 1, None)
+        for name, account, windows, problem in (
+            ("missing", "other", [weekly], "T3 reports no usage for 'alphaOne'"),
+            ("unreadable", "alphaOne", [("five.hour", "session", 100, None), weekly], "a session window that cannot be read"),
+        ):
+            with self.subTest(name):
+                self.configure("")
+                self.probe(NOON, *windows, account=account)
+                one, warnings = self.status(probe=True)
+                self.assertIn(problem, " ".join(warnings))
+                self.assertIn(problem, self.cli("quota", "doctor", code=1).stdout)
+                shown = self.pick()
+                self.assertIn(problem, " ".join(shown["warnings"]))
+                self.assertEqual([one["instance"] for one in shown["candidates"]], ["beta:one", "alpha:one"])
+                self.assertIn("usage unknown", " ".join(shown["candidates"][1]["reasons"]))
+        self.assertNotIn("usage unknown", str(self.pick("--no-probe")))  # without T3 the ledger is all there is, for every account
+        self.cli("quota", "set", "alpha:one", "--used-5h", "5", "--used-7d", "5")
+        self.assertEqual(self.pick()["picks"][0]["instance"], "alpha:one")
+
+    def test_the_last_reading_stays_when_t3_does_not_answer(self):
+        self.probe(NOON, ("five_hour", "session", 99, "2026-12-30T14:00:00Z"), ("seven_day", "weekly", 40, "2027-01-08T00:00:00Z"))
+        self.assertEqual(self.used(probe=True), (99.0, 40.0))
+        self.program("t3", None)
+        one, warnings = self.status("2026-12-30T12:01:00Z", probe=True)
+        self.assertEqual((one["effective_5h_pct"], one["effective_7d_pct"], one["source"]), (99.0, 40.0, "t3-cached"))
+        self.assertIn("t3 usage limits exited 1", " ".join(warnings))
+        self.assertEqual(self.pick("--provider", "alpha", now="2026-12-30T12:40:00Z")["action"], "wait_for_reset")
+        self.record("t0", 6, "2026-12-30T14:01:00Z")
+        self.assertEqual(self.used("2026-12-30T14:02:00Z", probe=True), (6.0, 41.0))
+        self.probe("2026-12-30T14:03:00Z", ("five_hour", "session", 1, None), account="other")
+        one, warnings = self.status("2026-12-30T14:03:00Z", probe=True)
+        self.assertEqual((one["effective_7d_pct"], warnings), (41.0, ["alpha:one: T3 reports no usage for 'alphaOne'. Check t3_instance_id"]))
+        self.program("t3", None)
+        self.assertEqual(self.used("2027-01-07T12:00:00Z", probe=True), (0.0, 0.0))  # older than the longest window, it says nothing
+
+    def test_saving_a_reading_leaves_a_damaged_file_for_doctor(self):
+        self.state.mkdir(parents=True)
+        (self.state / "snapshots.json").write_text("{", encoding="utf-8")
+        (self.state / "snapshots.json").chmod(0o600)
+        self.probe(NOON, ("five_hour", "session", 99, None), ("seven_day", "weekly", 40, None))
+        self.assertEqual(self.used(probe=True), (99.0, 40.0))
+        self.assertIn("is ignored", self.cli("quota", "doctor", code=1).stdout)
+
     def test_windows_are_found_by_kind_when_the_config_names_none(self):
         self.configure("")
         self.probe("2026-12-30T11:59:00Z", ("five_hour", "session", 100, "2026-12-30T14:00:00Z"), ("seven_day", "weekly", 40, "2027-01-02T00:00:00Z"))
@@ -131,15 +207,28 @@ class Readings(Quota):
                 self.assertIn(problem, " ".join(self.status(probe=True)[1]))
                 self.assertIn(problem, " ".join(self.pick()["warnings"]))
                 self.assertIn(problem, self.cli("quota", "doctor", code=1).stdout)
+        self.configure("")
+        self.probe(NOON, ("a", "session", 100, "2026-12-30T11:59:00Z"), ("b", "session", 98, None), ("c", "session", 1, None))
+        self.assertEqual(self.used(probe=True)[0], 98.0)  # of several windows, the highest that has not renewed
+        self.assertEqual(self.pick("--provider", "alpha")["action"], "wait_for_reset")
 
     def test_a_block_without_a_known_end_has_no_reset_to_wait_for(self):
         self.cli("quota", "set", "alpha:one", "--used-5h", "90", "--reset-5h", "+1h", "--used-7d", "99")
         self.assertIsNone(self.pick("--provider", "alpha", "--no-probe")["earliest_reset_at"])
         self.cli("quota", "set", "alpha:one", "--used-7d", "99", "--reset-7d", "+2d")
         self.assertEqual(self.pick("--provider", "alpha", "--no-probe")["earliest_reset_at"], "2027-01-01T12:00:00Z")
+        self.cli("quota", "set", "alpha:one", "--used-5h", "90", "--used-7d", "99", "--reset-7d", "+2d")
+        self.assertEqual(self.pick("--provider", "alpha", "--no-probe", "--allow-reserve")["earliest_reset_at"], "2027-01-01T12:00:00Z")
 
 
 class State(Quota):
+    def test_a_repeated_task_counts_once_in_its_window(self):
+        self.record("t0", 5)
+        self.record("t0", 5, "2026-12-30T12:25:00Z")
+        self.assertEqual(self.used("2026-12-30T12:26:00Z")[0], 5.0)
+        self.record("t0", 5, "2026-12-30T17:01:00Z")
+        self.assertEqual(self.used("2026-12-30T17:02:00Z")[0], 5.0)
+
     def test_a_torn_row_does_not_swallow_the_next_one(self):
         self.record("t0", 10)
         with (self.state / "events.jsonl").open("a", encoding="utf-8") as stream:
@@ -206,6 +295,18 @@ class State(Quota):
 
 
 class Commands(Quota):
+    def test_doctor_reads_the_usage_command_too(self):
+        self.configure('usage_cmd = "fake-usage"\n')
+        reply = {"command": {"data": {"groups": [{"buckets": [
+            {"id": "a", "window": "5h", "remaining_fraction": 0.5}, {"id": "b", "window": "5h", "remaining_fraction": 0.1}]}]}}}
+        self.program("fake-usage", reply)
+        self.assertIn("2 session windows (a, b)", " ".join(self.status(probe=True)[1]))
+        self.assertIn("2 session windows (a, b)", self.cli("quota", "doctor", code=1).stdout)
+        self.program("fake-usage", {})
+        self.assertIn("usage missing groups", self.cli("quota", "doctor", code=1).stdout)
+        one, _ = self.status("2026-12-30T12:05:00Z", probe=True)
+        self.assertEqual((one["effective_5h_pct"], one["source"].split("/")[0]), (90.0, "5h:usage-cached"))
+
     def test_the_default_pool_can_be_asked_for(self):
         self.assertEqual(self.pick("--pool", "primary", "--provider", "alpha", "--no-probe")["picks"][0]["instance"], "alpha:one")
 
