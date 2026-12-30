@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from . import cards, controls, drafts, outputscan, reload
+from . import cards, controls, drafts, outputscan, reload, rule_copies
 from .common import read_toml
 
 # Closed catalog of presentation and workflow methods. Every entry is a display
@@ -121,8 +121,14 @@ def add_rule(args):
     return add(args.rule, workspace=args.workspace, confirmed=args.yes)
 
 
+def remove_rule(args):
+    from .standing_rules import remove
+
+    return remove(args.rule, workspace=args.workspace, confirmed=args.yes)
+
+
 def register(commands):
-    parser = commands.add_parser("rules", help="list or add standing rules, and validate optional private methods")
+    parser = commands.add_parser("rules", help="list, add, remove or export standing rules, and validate optional private methods")
 
     def methods(target):
         # Suppressed defaults let these options appear before or after the action.
@@ -130,7 +136,8 @@ def register(commands):
         target.add_argument("--private", type=Path, default=argparse.SUPPRESS)
 
     methods(parser)
-    actions = parser.add_subparsers(dest="action", required=True, metavar="{add,card,check,controls,explain,list,reload,review-draft,scan-output}")
+    actions = parser.add_subparsers(dest="action", required=True, metavar=(
+        "{add,card,check,controls,copies,explain,export,list,reload,remove,review-draft,scan-output}"))
     for name, text in (("check", "report private methods the project rejects"),
                        ("explain", "show accepted and rejected private methods")):
         action = actions.add_parser(name, help=text)
@@ -161,6 +168,23 @@ def register(commands):
     scanning = actions.add_parser("scan-output", help="scan a diff, file names or a commit message for terms, card numbers and secrets")
     outputscan.add_arguments(scanning)
     scanning.set_defaults(run=outputscan.run)
+
+    exporting = actions.add_parser("export", help="print your rules as one text, for a chat or a model that reads no file of yours")
+    rule_copies.add_export_arguments(exporting)
+    exporting.set_defaults(run=rule_copies.export)
+
+    copying = actions.add_parser("copies", help="say which copies of your rules are current, in files and in chats")
+    rule_copies.add_copies_arguments(copying)
+    copying.set_defaults(run=rule_copies.show)
+
+    removing = actions.add_parser("remove", help="retire one rule, and take it out of the copies in files")
+    removing.add_argument("rule", help="the rule as `rules list` prints it")
+    scope = removing.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--workspace", type=Path, metavar="DIR", help="remove it from this workspace")
+    scope.add_argument("--global", dest="everywhere", action="store_true", help="remove it from your rules for every project")
+    removing.add_argument("--yes", "-y", action="store_true",
+                          help="skip the terminal prompt because the human already confirmed that this exact rule goes")
+    removing.set_defaults(run=remove_rule)
 
     adding = actions.add_parser("add", help="save one rule a human approved")
     adding.add_argument("rule")

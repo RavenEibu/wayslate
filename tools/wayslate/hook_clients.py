@@ -70,6 +70,28 @@ def copilot_folder():
     return _folder("COPILOT_HOME", ".copilot")
 
 
+def _config_folder(name):
+    return _folder("XDG_CONFIG_HOME", ".config") / name
+
+
+def zed_folder():
+    """Where Zed keeps the instructions of the person. Its settings can be elsewhere: see MCP."""
+    return _desktop_folder("Zed") if os.name == "nt" else Path.home() / ".config" / "zed"
+
+
+def devin_cli_folder():
+    return _desktop_folder("devin") if os.name == "nt" else Path.home() / ".config" / "devin"
+
+
+def pi_folder():
+    return _folder("PI_CODING_AGENT_DIR", ".pi/agent")
+
+
+def shared_agents_file():
+    """A rules file that belongs to no single client. Cline and Warp both read it in every project."""
+    return Path.home() / ".agents" / "AGENTS.md"
+
+
 def _desktop_folder(name):
     """Where a desktop program keeps its settings on this system."""
     if sys.platform == "darwin":
@@ -118,9 +140,27 @@ INSTALLED = {
     "claude-desktop": lambda: _desktop_folder("Claude").is_dir(),
     "vscode": lambda: (Path.home() / ".vscode").is_dir() or (_desktop_folder("Code") / "User").is_dir(),
     "zed": lambda: (Path.home() / ".config" / "zed").is_dir() or _desktop_folder("Zed").is_dir(),
+    "amp": lambda: (Path.home() / ".config" / "amp").is_dir(),
+    "cline": lambda: (Path.home() / ".cline").is_dir(),
+    "continue": lambda: (Path.home() / ".continue").is_dir(),
+    "crush": lambda: _config_folder("crush").is_dir(),
+    # The desktop program was called Windsurf before. An older one keeps its own folder and its own row.
+    "devin": lambda: (Path.home() / ".devin").is_dir() or devin_cli_folder().is_dir(),
+    "factory": lambda: (Path.home() / ".factory").is_dir(),
+    "goose": lambda: (Path.home() / ".config" / "goose").is_dir(),
+    "junie": lambda: (Path.home() / ".junie").is_dir(),
+    "kilo": lambda: _config_folder("kilo").is_dir(),
+    "kiro": lambda: (Path.home() / ".kiro").is_dir(),
+    "pi": lambda: pi_folder().is_dir(),
+    "qwen": lambda: (Path.home() / ".qwen").is_dir(),
+    "roo": lambda: (Path.home() / ".roo").is_dir(),
+    "warp": lambda: (Path.home() / ".warp").is_dir() or (Path.home() / ".config" / "warp-terminal").is_dir(),
 }
 
-# ---- Skills, session logs and global rules: client -> (skills folder, log folders, rules file or None) ----
+# ---- Skills, session logs and global rules: client -> (skills folder or None, log folders, rules file or None) ----
+# Without a skills folder, the client gets the rules, and its skills through the MCP server or not at all. The rules files come
+# from the documentation of each client, read in December 2026. docs/every-ai.md says which ones were also checked inside the
+# real program, and tests/test_live_rules.py repeats those checks.
 
 PROFILES = {
     "claude": lambda: (claude_folder() / "skills", (claude_folder() / "projects",), claude_folder() / "CLAUDE.md"),
@@ -133,6 +173,21 @@ PROFILES = {
                          Path.home() / ".codeium" / "windsurf" / "memories" / "global_rules.md"),
     "opencode": lambda: (opencode_folder() / "skills", (), opencode_folder() / "AGENTS.md"),
     "copilot": lambda: (copilot_folder() / "skills", (), copilot_folder() / "copilot-instructions.md"),
+    "zed": lambda: (None, (), zed_folder() / "AGENTS.md"),
+    "amp": lambda: (None, (), Path.home() / ".config" / "amp" / "AGENTS.md"),
+    "cline": lambda: (None, (), shared_agents_file()),
+    "continue": lambda: (None, (), Path.home() / ".continue" / "rules" / "wayslate.md"),
+    "crush": lambda: (None, (), _config_folder("crush") / "CRUSH.md"),
+    "devin": lambda: (None, (), Path.home() / ".devin" / "global_rules.md"),
+    "factory": lambda: (None, (), Path.home() / ".factory" / "AGENTS.md"),
+    "goose": lambda: (None, (), Path.home() / ".config" / "goose" / "AGENTS.md"),
+    "junie": lambda: (None, (), Path.home() / ".junie" / "AGENTS.md"),
+    "kilo": lambda: (None, (), _config_folder("kilo") / "AGENTS.md"),
+    "kiro": lambda: (None, (), Path.home() / ".kiro" / "steering" / "AGENTS.md"),
+    "pi": lambda: (None, (), pi_folder() / "AGENTS.md"),
+    "qwen": lambda: (None, (), Path.home() / ".qwen" / "QWEN.md"),
+    "roo": lambda: (None, (), Path.home() / ".roo" / "rules" / "wayslate.md"),
+    "warp": lambda: (None, (), shared_agents_file()),
 }
 
 # ---- The MCP server entry ----

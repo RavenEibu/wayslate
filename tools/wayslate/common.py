@@ -327,7 +327,7 @@ def read_config(name):
 
 @dataclass(frozen=True)
 class Provider:
-    skills_dir: Path
+    skills_dir: Path | None  # None: this client only gets the rules
     session_log_dirs: tuple[Path, ...] = ()
     rules_file: Path | None = None
 
@@ -384,14 +384,16 @@ def resolve_providers(root, overrides, *, disabled=False):
         directory = own.get("skills_dir", default.skills_dir if default else None)
         logs = own.get("session_log_dirs", default.session_log_dirs if default else ())
         rules = own.get("rules_file", default.rules_file if default else None)
-        if not isinstance(directory, (str, Path)) or not directory:
-            raise ValueError(f"provider {name} requires a skills_dir")
+        if directory is None and name not in profiles and rules is None:
+            raise ValueError(f"provider {name} requires a skills_dir or a rules_file")
+        if directory is not None and (not isinstance(directory, (str, Path)) or not directory):
+            raise ValueError(f"provider {name} requires a path in skills_dir")
         if not isinstance(logs, (list, tuple)):
             raise ValueError(f"provider {name} requires a list of session_log_dirs")
         if rules is not None and (not isinstance(rules, (str, Path)) or not rules):
             raise ValueError(f"provider {name} requires a path in rules_file")
         configured[name] = Provider(
-            expand_path(directory, root), tuple(expand_path(path, root) for path in logs),
+            expand_path(directory, root) if directory is not None else None, tuple(expand_path(path, root) for path in logs),
             expand_path(rules, root) if rules is not None else None)
     return configured
 

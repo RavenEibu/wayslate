@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import rule_blocks
+from . import rule_blocks, rule_copies
 from .common import clean_git_env, commit, git, git_paths, git_root, home, is_link, locked
 from .lessons import lesson_path, parse as parse_lesson
 from .review import history as review_history
@@ -259,6 +259,7 @@ def run(args):
                 print("warning: some provider links were skipped", file=sys.stderr)
             if "rules/user.md" in changed:
                 rule_blocks.refresh_recorded(root)
+                rule_copies.tell_old(root)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"warning: provider links need a sync ({error})", file=sys.stderr)
     return 0

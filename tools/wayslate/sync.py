@@ -25,6 +25,9 @@ def register(commands):
     parser.add_argument("--rules", action="store_true",
                         help="also copy your approved rules/user.md into each client's global rules file "
                              "(opt-in; with --unsync, remove those copies)")
+    parser.add_argument("--to", type=Path, metavar="FILE",
+                        help="with --rules: keep the copy in this file, for a program that Wayslate does not know (with --unsync, "
+                             "remove it from there)")
     parser.add_argument("--follow-links", action="store_true",
                         help="with --rules: when a client's rules file is a symbolic link, write into the real file it names")
     parser.set_defaults(run=run)
@@ -138,7 +141,7 @@ def legacy_directory(configured, selected, only):
     if is_link(legacy) or not legacy.is_dir():
         return None
     # Another client can point at the same directory. Its links are not leftovers.
-    if legacy.resolve() in {provider.skills_dir.resolve() for provider in configured.values()}:
+    if legacy.resolve() in {provider.skills_dir.resolve() for provider in configured.values() if provider.skills_dir}:
         return None
     return legacy
 
@@ -177,7 +180,7 @@ def linked_entries(root: Path, only=None, say=print):
     configured = {**enabled, **disabled_providers()}
     selected = select(configured, only, rule_blocks.recorded_owners(root))
     source = (root / "skills").resolve()
-    directories = {name: provider.skills_dir.resolve() for name, provider in configured.items()}
+    directories = {name: provider.skills_dir.resolve() for name, provider in configured.items() if provider.skills_dir}
     legacy = legacy_directory(configured, selected, only)
     leaving = [(name, directories[name]) for name in directories if name in selected]
     if legacy is not None:
@@ -217,6 +220,8 @@ def refresh(root, only=None, dry_run=False, force_copy=False, say=print):
     """Link the active skills into the clients. ``say`` gets each change, and with ``file`` each name that is taken."""
     configured = providers()
     selected = select(configured, only)
+    if only is not None and all(configured[name].skills_dir is None for name in selected):
+        say(f"{only}: Wayslate links no skills into it. Add --rules to copy your rules")
     if not configured:
         say("No installed AI clients were found. Add [providers.<name>] to config/providers.toml to configure one.")
     source = (root / "skills").resolve()
@@ -225,8 +230,10 @@ def refresh(root, only=None, dry_run=False, force_copy=False, say=print):
     skipped = False
     done = set()
     for name, provider in configured.items():
+        if name not in selected or provider.skills_dir is None:
+            continue
         destination = provider.skills_dir.resolve()
-        if name not in selected or destination in done:
+        if destination in done:
             continue
         done.add(destination)
         if destination == root or destination.is_relative_to(source):
@@ -288,6 +295,19 @@ def refresh(root, only=None, dry_run=False, force_copy=False, say=print):
     return 1 if skipped else 0
 
 
+def _one_file(root, args):
+    """`sync --rules --to FILE`: the same managed copy, in a file that the person chose."""
+    if not args.rules or args.only is not None:
+        raise ValueError("--to goes with --rules, and names the only place, so it does not go with --only")
+    configured = rule_blocks.file_target(args.to)
+    if args.unsync:
+        target = configured[rule_blocks.FILE].rules_file
+        if rule_blocks.FILE not in rule_blocks.load_receipt(root).get(str(target), {}).get("owners", ()):
+            raise ValueError(f"{target} has no copy that `--to` added")
+        return rule_blocks.unsync(root, {rule_blocks.FILE}, dry_run=args.dry_run, only_file=target)
+    return rule_blocks.sync(root, configured, set(configured), dry_run=args.dry_run, follow=args.follow_links)
+
+
 def run(args):
     root = home()
     if args.dry_run:
@@ -298,6 +318,8 @@ def run(args):
 
 def _run(root, args):
     rules = getattr(args, "rules", False)
+    if getattr(args, "to", None) is not None:
+        return _one_file(root, args)
     if getattr(args, "unsync", False):
         owners = rule_blocks.recorded_owners(root)
         code = unsync(root, args.only, dry_run=args.dry_run)

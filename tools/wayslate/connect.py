@@ -42,7 +42,7 @@ class Step:
 def _supports(name, configured):
     """What this client can get, as (skills, rules, MCP, hooks)."""
     provider = configured.get(name)
-    return (provider is not None, provider is not None and provider.rules_file is not None,
+    return (provider is not None and provider.skills_dir is not None, provider is not None and provider.rules_file is not None,
             name in hook_clients.MCP and name not in hook_clients.SHARED_MCP, name in hook_clients.CLIENTS)
 
 
@@ -180,7 +180,7 @@ def _journal():
 def _connecting(args, names, root):
     configured = common.providers()
     if root is not None:
-        yield from (_skills(root, name, configured[name]) for name in names if name in configured)
+        yield from (_skills(root, name, configured[name]) for name in names if _supports(name, configured)[0])
         if not args.no_rules:
             yield from _rules(root, configured, names)
     if not args.no_mcp:

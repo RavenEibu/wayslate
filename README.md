@@ -16,7 +16,7 @@ Wayslate keeps what an AI needs to work with you (context, standing rules, decis
 In technical terms, it is a **local-first, federated context and learning environment**:
 
 - **Local-first:** plain files in your own storage. Search, checks and the command line run on your computer.
-- **Federated:** every AI client and teammate reads the same context, approved rules and skills. Private notes stay in your own space and out of shared exports.
+- **Federated:** every AI client and teammate works from the same context, approved rules and skills. [How a rule reaches each AI](docs/every-ai.md). Private notes stay in your own space and out of shared exports.
 - **Learning:** a correction you approve becomes a rule, and a task you repeat becomes a skill. This is text you can read, edit and delete. **No model is trained and no neural weights change.**
 
 A cloud assistant still sees what you share with it. See [what leaves your device](https://raveneibu.github.io/wayslate/#privacy).
@@ -229,11 +229,14 @@ wayslate learn cite-sources -m "Reports without sources were sent back twice."  
 wayslate reflect                                                       # pending lessons by topic, to draft a proposal from
 wayslate apply reviewed.patch --no-sync                                # apply a reviewed patch, leave client folders alone
 wayslate sync --rules --dry-run                                        # preview copying personal rules into each client
+wayslate rules export                                                  # one text, for a chat that reads no file of yours
+wayslate rules copies                                                  # which copies are current, in files and in chats
 ```
 
 - `rules add` asks in the terminal. An agent without one must show you the exact rule and pass `--yes` only after you agree. In a team workspace, it writes a proposal and leaves `RULES.md` alone.
 - `reflect` only reads. Its packet has the pending lessons, recent work and the rules that exist. You or a model edit copies of the files, `wayslate reflect --make-patch` saves the difference as a proposal, and only your `wayslate apply` changes a rule. [From lessons to a proposal](docs/cli.md#from-lessons-to-a-proposal-wayslate-reflect)
 - `start` previews `sync --rules` and then asks, with **yes** as the default. `--yes` accepts it too. Answer no or pass `--no-sync-rules` to skip it, or `--no-sync` to leave client folders alone entirely.
+- A rule reaches 22 clients through the file that they already read, any other program through `sync --rules --to FILE`, an MCP client through the server, and any chat as a text to paste. `rules remove` retires a rule in every file, and `rules copies` says where you have to paste again. [What was checked in each one](docs/every-ai.md)
 - The copy is one marked block per client file. It keeps your own text, skips symbolic links (unless you add `--follow-links` or confirm in the terminal) and, when your rules are too long for a client, keeps the newest ones. Undo it with `wayslate sync --rules --unsync`.
 - `wayslate review decide ID DECISION --reason "..." --yes` records a decision from a script. Pass `--yes` only after a person agreed to that exact decision.
 
@@ -258,6 +261,7 @@ wayslate sync --rules --dry-run                                        # preview
 | All 41 commands | [`docs/cli.md`](docs/cli.md) |
 | Every AI client connected in one step | [`wayslate connect`](docs/cli.md#connect-your-ai-clients-wayslate-connect) |
 | Hooks for Claude Code, Codex and other clients | [Connect your AI client (site)](https://raveneibu.github.io/wayslate/docs/client-hooks.html) |
+| How a rule reaches each AI, and what was checked | [`docs/every-ai.md`](docs/every-ai.md) |
 | Rules that reach every session without asking | [Reloading rules](docs/cli.md#reloading-rules-after-compaction) |
 | Work that a crash or a quota cut off | [`wayslate journal`](docs/cli.md#work-journal), off until you turn it on |
 | A person's yes before rule changes merge | [`wayslate pr-check`](docs/cli.md#rule-changes-in-a-pull-request) for GitHub and GitLab |
@@ -275,7 +279,7 @@ wayslate sync --rules --dry-run                                        # preview
 
 ## How Wayslate Works
 
-- **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all read the same files. Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
+- **Bring your own AI.** No vendor is preferred. Antigravity, Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode, Windsurf, Zed, local models and web chats all work from the same files. Each one gets your rules [by a file, by MCP or as a text](docs/every-ai.md). Thin adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) only point to `AI_BOOTSTRAP.md`.
 - **Bring your own storage.** Git is the reference backend; pluggable storage connectors ([`core/STORAGE_CONNECTORS.md`](core/STORAGE_CONNECTORS.md)) extend the same core to cloud drives, wikis, and local folders. Your own client or MCP server connects them, `wayslate doctor` checks their manifest, and [an example](examples/storage-connector/README.md) shows drivers for local folders and WebDAV.
 - **Deterministic first.** Routing (`CONTEXT.toml`), privacy projection, slicing and replay are code and schemas, not prompts.
 - **Proactive continuity & human-governed learning.** On every material turn the AI updates `CONTEXT` and proposes lessons or reusable skills ([`core/PROACTIVE_LOOP.md`](core/PROACTIVE_LOOP.md)). In solo mode your plain "yes" saves them. In team mode changes go through review first.

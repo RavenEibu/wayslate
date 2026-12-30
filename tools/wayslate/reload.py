@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import sys
 
-from . import floor, journal, rule_blocks
+from . import floor, journal, rule_blocks, rule_copies
 from .cards import for_model, inject_steps, read_event
 from .common import (atomic_write, event_folder, git_root, home, warn_missing_companion, workspace_entries,
                      workspace_profile)
@@ -124,7 +124,7 @@ def changes(workspace, root):
     return changed, records
 
 
-def build(event, limit, workspace=None, root=None, changed=(), folder=None):
+def build(event, limit, workspace=None, root=None, changed=(), folder=None, behind=0):
     root = root or home()
     profile = (workspace_profile(workspace) or "full") if workspace else "full"
     invariant = floor.render(workspace, root=root, profile=profile)
@@ -141,6 +141,9 @@ def build(event, limit, workspace=None, root=None, changed=(), folder=None):
     used += len((first + cut_off).encode("utf-8")) + bool(first + cut_off)
     notice = (f"Changed since the last session: {', '.join(changed)}. Tell the person which, in one line.\n\n"
               if changed else "")
+    if behind:
+        notice += (f"{behind} {'copy' if behind == 1 else 'copies'} of the person's rules for other AI clients {'is' if behind == 1 else 'are'} "
+                   "behind. Tell them to run `wayslate rules copies`.\n\n")
     if used + len(notice.encode("utf-8")) > limit:
         notice = ""
     out, used = notice + header + invariant, used + len(notice.encode("utf-8"))
@@ -174,7 +177,8 @@ def run(args, payload=None):
     except OSError:  # a file that cannot be read now. The rules matter more than this comparison
         changed, records = (), {}
     try:
-        text = build(args.event, args.limit, workspace, changed=changed, folder=folder)
+        behind = len(rule_copies.behind(home())) if args.event == "start" else 0
+        text = build(args.event, args.limit, workspace, changed=changed, folder=folder, behind=behind)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         if args.format == "inject-steps":

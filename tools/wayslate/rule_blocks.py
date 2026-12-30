@@ -10,17 +10,19 @@ import re
 import sys
 
 from . import floor
-from .common import atomic_write, is_link, provider_disabled, replace_text_file
+from .common import Provider, atomic_write, is_link, provider_disabled, replace_text_file
 
 from modules.knowledge.secrets import has_secret
 
 BEGIN = b"<!-- wayslate:rules:begin -->"
 END = b"<!-- wayslate:rules:end -->"
 BOM = b"\xef\xbb\xbf"
+CRLF, LF = "\r\n", "\n"
 # Codex reads at most 32 KiB of instructions in total. Windsurf reads 6,000 characters per global file.
 # Each cap covers the invariant floor plus the user rules. The few lines around them stay outside it.
 RULES_CAP = 16_000
 CLIENT_CAPS = {"windsurf": 5_000}
+FILE = "file"  # the owner of a copy in a file that the person named, and that belongs to no client in the table
 RULE_START = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 FENCE = re.compile(r"\s*(`{3,}|~{3,})")
 # `init-home` writes these introduction lines. They are not rules.
@@ -127,7 +129,7 @@ def newest_rules(rules, limit):
     return "\n".join(lines).strip("\n"), len(kept)
 
 
-def _always_cards(root):
+def always_cards(root):
     """Cards marked `always` in rules/cards.toml, for clients that cannot run a hook."""
     from . import cards
     try:
@@ -139,6 +141,20 @@ def _always_cards(root):
         warn("rules/cards.toml may contain a secret value, so its always-on cards were not copied")
         return ""
     return f"## Cards (always on)\n{text}\n" if text else ""
+
+
+def short_stamp(kind, text):
+    """A short name for one version of some rules, the same whatever an editor does to line endings and outer space."""
+    return f"{kind}-{hashlib.sha256(text.replace(CRLF, LF).strip().encode('utf-8')).hexdigest()[:8]}"
+
+
+def stamp(root):
+    """The version of everything that a copy can hold. A person or an AI compares it to tell an old copy from a current one."""
+    try:
+        text = (root / "rules" / "user.md").read_bytes().decode("utf-8-sig")
+    except FileNotFoundError:
+        text = ""
+    return short_stamp("rules", "\n".join((floor.render(root=root), always_cards(root), text.replace("\r\n", "\n").strip())))
 
 
 def render(root, cap):
@@ -154,7 +170,7 @@ def render(root, cap):
         raise ValueError("rules/user.md contains a managed block marker")
     text = text.replace("\r\n", "\n").strip()
     invariant = floor.render(root=root)
-    always = _always_cards(root)
+    always = always_cards(root)
     limit = cap - len(invariant.encode("utf-8")) - len(always.encode("utf-8"))
     notice = ""
     if len(text.encode("utf-8")) > limit:
@@ -164,7 +180,7 @@ def render(root, cap):
         notice = f"**Truncated:** {showing}. Read `{source.as_posix()}` for the rest.\n\n"
         warn(f"rules/user.md is too long to copy whole. Copies are capped at {cap} bytes. {showing}")
     return (f"{BEGIN.decode()}\n"
-            f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
+            f"Approved user rules ({stamp(root)}), copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
             "A project's stricter rule wins.\n"
             "In a folder with `AI_BOOTSTRAP.md`, read that file before your first answer and again after compaction, without "
@@ -233,6 +249,23 @@ def install(target, block, record, *, dry_run, restore):
         target.parent.mkdir(parents=True, exist_ok=True)
         replace_text_file(target, updated)
     return {**kept, "sha256": fresh}, "would write" if dry_run else "wrote"
+
+
+def state(root, target, record):
+    """Whether a recorded copy holds the current rules: current, outdated, removed or changed outside Wayslate."""
+    if is_link(target):
+        return "a symbolic link now, so it is left alone"
+    try:
+        data = read_target(target)
+        span = locate(data) if data is not None else None
+        if span is None:
+            return "removed"
+        found = digest(data[span[0]:span[1]])
+        if found == digest(render(root, cap_for(record["owners"]))):
+            return "current"
+    except Refused:
+        return "changed outside Wayslate"
+    return "outdated" if found == record["sha256"] else "changed outside Wayslate"
 
 
 def uninstall(target, record, *, dry_run):
@@ -332,6 +365,8 @@ def sync(root, configured, selected, *, dry_run=False, follow=False):
             warn(f"codex: {target.parent / 'AGENTS.override.md'} overrides AGENTS.md, so Codex may not load these rules")
         if "opencode" in names and not target.exists() and (Path.home() / ".claude" / "CLAUDE.md").exists():
             warn(f"opencode: it stops reading ~/.claude/CLAUDE.md once {target} exists")
+        if "devin" in names and not target.exists() and (Path.home() / ".windsurf" / "global_rules.md").exists():
+            warn(f"devin: it stops reading ~/.windsurf/global_rules.md once {target} exists")
         record = records.get(str(target))
         owners = _owners(record, names)
         try:
@@ -381,12 +416,22 @@ def recorded_owners(root):
     return {owner for record in load_receipt(root).values() for owner in record["owners"]}
 
 
-def unsync(root, selected=None, *, dry_run=False):
+def file_target(path):
+    """A file that the person named with --to, as the only entry of a table of clients."""
+    target = path.expanduser()
+    if not target.parent.is_dir():
+        raise ValueError(f"the folder {target.parent} does not exist")
+    return {FILE: Provider(None, (), target.parent.resolve() / target.name)}
+
+
+def unsync(root, selected=None, *, dry_run=False, only_file=None):
     """Drop the selected clients (default: all) and remove blocks that no client uses any more."""
     records = load_receipt(root)
     failed = False
     for name, record in list(records.items()):
         target = Path(name)
+        if only_file is not None and target != only_file:
+            continue
         leaving = [owner for owner in record["owners"] if selected is None or owner in selected]
         staying = [owner for owner in record["owners"] if owner not in leaving]
         if not leaving:

@@ -671,7 +671,13 @@ def _rules_list(args: dict[str, Any]) -> dict[str, Any]:
     workspace, project = _text(args, "workspace"), _text(args, "project")
     if workspace and project:
         raise _Refused("pass workspace or project, not both")
-    payload = {"rules": list_rules(scope)}
+    payload: dict[str, Any] = {}
+    if not policy().shared_only:
+        from . import rule_blocks
+
+        # A text that somebody pasted names the same stamp, so a chat can tell when it is old.
+        payload["stamp"] = rule_blocks.stamp(common.home())
+    payload["rules"] = list_rules(scope)
     if scope in (None, "project"):
         try:
             entry, reason = _project_rules(workspace, project)

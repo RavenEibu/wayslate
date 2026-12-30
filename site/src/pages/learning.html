@@ -67,6 +67,9 @@ wayslate sync --rules --unsync --only gemini-cli --dry-run</code></pre>
         <li>If a client&rsquo;s rules file is a symbolic link, Wayslate names the real file and skips it. To write into that file, answer <code>yes</code> in the terminal or add <code>--follow-links</code>. The link stays in place.</li>
         <li>The rules are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows.</li>
         <li><code>gemini-cli</code> and <code>antigravity</code> read the same <code>GEMINI.md</code>. Disconnecting one keeps the block while the other still uses it. Disconnecting also removes that client&rsquo;s links to your skills.</li>
+        <li><strong>Another program:</strong> <code>wayslate sync --rules --to FILE</code> keeps the same copy in any file that it reads.</li>
+        <li><strong>A chat that reads no file:</strong> <code>wayslate rules export --for "NAME"</code> prints your rules as one text to paste. <code>wayslate rules copies</code> says when that text is old. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/every-ai.md">Every way to reach an AI</a>.</li>
+        <li><strong>A rule that goes:</strong> <code>wayslate rules remove "RULE" --global</code> takes it out of the copies too.</li>
         <li>Later global rules refresh the copies you already have. See <a href="#configuration">which file each client uses</a>.</li>
       </ul>
 
