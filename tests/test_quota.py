@@ -524,17 +524,18 @@ class QuotaRoutingTests(unittest.TestCase):
 
     def test_security_pre_argparse_escaped_toml_corrupt_cooldown_and_route_log(self) -> None:
         # 1. Pre-argparse secret & email rejection (exit 3, zero echo) including unknown leading flags.
+        fake_gh = "gh" + "p_1234567890abcdef1234"
         for cmd in (
             ["quota", "record", "--instance", "alice@example.invalid", "--type", "explore"],
             ["--unknown-flag", "quota", "status", "alice@example.invalid"],
-            ["quota", "pick", "--type", "ghp_1234567890abcdef1234", "--risk", "low"],
-            ["route-log", "log", "--model", "claude:ghp_1234567890abcdef1234:high", "--type", "explore", "--risk", "low", "--first-try", "yes", "--verdict", "ok"],
+            ["quota", "pick", "--type", fake_gh, "--risk", "low"],
+            ["route-log", "log", "--model", f"claude:{fake_gh}:high", "--type", "explore", "--risk", "low", "--first-try", "yes", "--verdict", "ok"],
             ["route-log", "log", "--model", "codex:scoped:med", "--type", "explore", "--risk", "low", "--first-try", "yes", "--verdict", "ok", "--quota-5h", "alice@example.invalid"],
         ):
             r = self.run_cli(cmd)
             self.assertEqual(r.returncode, 3, f"expected exit 3 for {cmd}, got {r.returncode}: {r.stderr}")
             self.assertNotIn("example.invalid", r.stderr)
-            self.assertNotIn("ghp_1234567890abcdef1234", r.stderr)
+            self.assertNotIn(fake_gh, r.stderr)
 
         # 1b. Huge relative duration returns clean error (no OverflowError traceback).
         r_ovf = self.run_cli(["quota", "cooldown", "--instance", "codex:primary", "--reset-at", "+999999999d"])
