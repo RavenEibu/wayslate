@@ -125,13 +125,13 @@ Use blast-radius. Trace who reads the old room ID before we rename it. Test one 
 
 ### review-change
 
-Reviews a diff, PR, or branch read-only along two separate axes (Specification compliance and Engineering standards), reporting only verified findings. Use it before merging a pull request or accepting work from another agent.
+Reviews a change read-only, whether a person or an agent wrote it, against its intent and the project's standards. Whoever wrote the change does not validate it. It runs when a piece of work is finished and before a commit, and you can ask for a second opinion at any time. Proven bugs, suspicions and suggestions stay apart.
 
 ```text
 Use review-change. Review this change against the double-booking requirement. Leave the branch untouched.
 ```
 
-**Check the result.** Each finding names a location, a reproducible impact and the requirement or standard at stake. [Read the review-change procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md).
+**Check the result.** Each bug comes with its proof, and each suspicion with the one that would prove it. One line on the pull request or the task names the commit, its author and who validated it. A missing validation is a warning and blocks nothing, unless your `RULES` or a team gate requires one. [Read the review-change procedure](https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md).
 
 ### create-verification
 

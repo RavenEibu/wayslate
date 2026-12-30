@@ -35,7 +35,7 @@ Twelve skills start without being asked when their moment comes. They draft and 
 | Five or more lessons are waiting | [improve](skills-active.md#improve) |
 | The same mistake comes back | [agent-retro](skills-active.md#agent-retro) |
 | Before a risky edit | [plan-change](skills-active.md#plan-change) |
-| Before a commit | [review-change](skills-active.md#review-change) |
+| A person or an agent finishes a piece of work, or a commit is next | [review-change](skills-active.md#review-change) |
 | Before sharing | [privacy-gate](skills-active.md#privacy-gate) |
 | Something is broken | [diagnose](skills-active.md#diagnose) |
 | Work is blocked | [unblock-handoff](skills-active.md#unblock-handoff) |

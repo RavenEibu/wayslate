@@ -253,6 +253,13 @@ def upgraded_registry(text):
     return upgraded
 
 
+# Lines of the Lite prompt that a release worded in another way. Chats saved them, so they still count as that text.
+_EARLIER_STARTER_LINES = {
+    "- before commit: `review-change`":  # to 0.29.0
+        "- a person or agent finishes a piece of work, or before commit: `review-change`",
+}
+
+
 def _meaningful_lines(text):
     """Drop what a chat or an editor adds around a saved file, and the release that its links name."""
     text = re.sub(r"(?<=/RavenEibu/wayslate/)v[^/\s]+(?=/)", "RELEASE", text)
@@ -268,7 +275,8 @@ def is_portable_starter(text):
         page = (kit_root() / "START_WITH_AI.md").read_text(encoding="utf-8")
     except OSError:
         return False
-    return any(_meaningful_lines(text) == _meaningful_lines(prompt.split("\nAI_BOOTSTRAP:\n", 1)[1])
+    lines = [_EARLIER_STARTER_LINES.get(line, line) for line in _meaningful_lines(text)]
+    return any(lines == _meaningful_lines(prompt.split("\nAI_BOOTSTRAP:\n", 1)[1])
                for prompt in re.findall(r"^```text\n(.*?)^```", page, re.S | re.M) if "\nAI_BOOTSTRAP:\n" in prompt)
 
 

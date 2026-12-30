@@ -92,7 +92,7 @@ The skill stays available on request. Core rules and your own rules cannot be tu
 | `privacy-gate` | auto / manual | Typed privacy projection, registry union, secret-value scan, path masking, and public-prose check |
 | `promotion-review` | auto / manual | Dual-view candidate triage, novelty and breadth checks, and terminal decision receipts |
 | `providers` | auto / manual | Provider strengths, model triage table, `wayslate route-log` loop, and delegation |
-| `review-change` | auto / manual | Read-only review split into Specification and Standards axes with evidence |
+| `review-change` | auto / manual | Read-only review of a change by a person or an agent, with bugs, suspicions and suggestions apart, and a line that says who validated it |
 | `rollout-upgrade` | auto / manual | Bring registered repositories to a new Wayslate release without touching their memory or decisions |
 | `skill-forge` | auto / manual | Create, activate, improve, and retire skills driven by lessons and usage |
 | `tdd` | auto / manual | Red-green-refactor in vertical slices against public seams |

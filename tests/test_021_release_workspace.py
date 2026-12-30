@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/bin/wayslate"
 BOM = b"\xef\xbb\xbf"
 # The AI_BOOTSTRAP text of the Lite prompt in START_WITH_AI.md, normalized by init_project._meaningful_lines.
-STARTER_SHA256 = "faff6123770f0c930a5ca26954614062c15fed35e89e55b1c9631186c6ebc8ab"
+STARTER_SHA256 = "edcd8436ee9f62f9c41011722ced47255368d2a0a0c782912bc3600ee0da449a"
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "examples/storage-connector")]
 
 import context_doctor
@@ -624,7 +624,9 @@ class PortableToLite(Fixture):
 
     def test_an_untouched_starter_becomes_the_short_bootstrap(self):
         released = re.sub(r"/v[\d.]+/", "/v0.19.3/", self.starter)
-        for number, text in enumerate((self.starter, released, "# AI_BOOTSTRAP\n\n" + self.starter,
+        earlier = self.starter.replace("- a person or agent finishes a piece of work, or before commit: ", "- before commit: ")  # to 0.29.0
+        self.assertNotEqual(earlier, self.starter)
+        for number, text in enumerate((self.starter, released, earlier, "# AI_BOOTSTRAP\n\n" + self.starter,
                                        BOM + self.starter.replace("\n", "\r\n").encode())):
             self.assertGreater(len(self.starter.encode()), floor.LITE_MAX_BYTES)
             result, shown = self.adopt(f"ws{number}", text, "--profile", "lite")
