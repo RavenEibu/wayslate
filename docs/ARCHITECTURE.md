@@ -43,7 +43,7 @@ flowchart TB
 | Rules and learning | `learn.py`, `lessons.py`, `review.py`, `reflect.py` (a packet that only reads, and the patch of a proposal), `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
-| Goals and routing log | `goal.py`, `route_log.py` |
+| Goals, quota & routing log | `goal.py`, `quota.py`, `route_log.py` |
 | MCP | `mcp_server.py` (protocol, stdio and the command), `mcp_policy.py` (limits and paths), `mcp_tools.py` (tools and resources), `mcp_http.py` (HTTP and hosts), `mcp_install.py` and `client_config.py` (client files) |
 | Thin wrappers | One file for each command whose engine is in `tools/*.py` or `modules/` |
 
@@ -55,7 +55,7 @@ flowchart TB
 |---|---|
 | `mcp_server.py` | The protocol, stdio and the `mcp` command |
 | `mcp_policy.py` | What the operator allowed at the start (`--read-only`, `--shared-only`, `--profile`), and which paths a client may name |
-| `mcp_tools.py` | The 18 tools and the resources |
+| `mcp_tools.py` | The 19 tools and the resources |
 | `mcp_http.py` | Which HTTP requests come in: host, origin, token, type and size |
 | `mcp_install.py` | The entry in a client's file, for a local server or for one elsewhere |
 
@@ -162,7 +162,7 @@ A file in `core/` or `contracts/` does not enforce itself. The status of each co
 |---|---|
 | Checked on every use | `adoption-registry` (`rollout`), `deployment-v2` (`init --full`, `onboard`, `preflight`), `task-thread` (`thread`), `ephemeral-workspace` (`clean`), `learning-candidate` and `steward-decision` (`review`), `storage-connector` (`doctor`) |
 | Checked only when written, by `onboard` | `upstream-lock`, `work-profile`, `methodology-profile`, `ai-collaboration-profile`, `expert-profile` |
-| The command has its own check, which can accept more than the schema | `execution-policy` (`plan`), `blocker-packet` and `execution-handoff` (`handoff-check`), `replay-case` (`replay`), `hosts` (`where`), `user-receipt` (`team-status`) |
+| The command has its own check, which can accept more than the schema | `execution-policy` (`plan`), `blocker-packet` and `execution-handoff` (`handoff-check`), `replay-case` (`replay`), `hosts` (`where`), `quota` (`quota`), `user-receipt` (`team-status`) |
 | No command checks it | `environment`, `evolution`, `benchmark-evaluation` |
 | Older layout only | `work-context`, `durable-delta` |
 

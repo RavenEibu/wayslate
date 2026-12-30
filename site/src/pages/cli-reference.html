@@ -135,7 +135,11 @@
             </tr>
             <tr data-entry="route-log">
               <td><code>wayslate route-log</code></td>
-              <td><code>log</code> and <code>summary</code> to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br><code class="cli-example">wayslate route-log summary --days 14</code></td>
+              <td><code>log</code> and <code>summary</code> to audit model routing effectiveness over time, with optional <code>--instance</code>, <code>--quota-5h</code>, <code>--quota-7d</code>, <code>--settle-quota</code>, and <code>--by-instance</code>.<br><code class="cli-example">wayslate route-log summary --days 14 --by-instance</code></td>
+            </tr>
+            <tr data-entry="quota">
+              <td><code>wayslate quota</code></td>
+              <td>Adaptive multi-agent quota-aware routing across 5-hour session and 7-day weekly plan windows from <code>config/quota.toml</code> (separate from <code>config/providers.toml</code>). Protects a 15% 5h reserve floor by default (<code>--allow-reserve</code> overrides), maximizes weekly usage up to elapsed week % (equalizing evenly when all accounts are over pace), captures expiring 5h windows, defaults to minimum effort with calibrated <code>xs</code>&ndash;<code>xl</code> sizing (<code>--files</code>, <code>--effort</code>, model <code>cost_multiplier</code>), and supports <code>status</code>, <code>pick</code>, <code>record</code>, <code>complete</code>, <code>cooldown</code>, <code>set</code>, <code>gc</code>, <code>doctor</code>, and the <code>wayslate_quota</code> MCP tool.<br><code class="cli-example">wayslate quota pick --type impl-scoped --risk low --count 2 --json</code></td>
             </tr>
             <tr data-entry="index">
               <td><code>wayslate index</code></td>

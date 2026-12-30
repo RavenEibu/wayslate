@@ -53,10 +53,28 @@ When closing the task, log the measured outcome (seconds, never blocks). `--mode
 
 ```bash
 wayslate route-log log --model <provider:model:level> --type <type> --risk <low|high> \
-  --first-try <yes|no> --verdict <ok|oversized|undersized> [--escalation "..."] [--note "..."]
+  --first-try <yes|no> --verdict <ok|oversized|undersized> \
+  [--instance <provider:label> --quota-5h <pct> --quota-7d <pct> --settle-quota] \
+  [--escalation "..."] [--note "..."]
 ```
 
-Judge `ok`, `oversized`, or `undersized` on evidence (attempts, rework), not impressions. `wayslate route-log summary` reports hit rates per type and model; `/improve` uses it to propose updates to `$WAYSLATE_HOME/library.md`.
+Judge `ok`, `oversized`, or `undersized` on evidence (attempts, rework), not impressions. `wayslate route-log summary [--by-instance]` reports hit rates per type and model; `/improve` uses it to propose updates to `$WAYSLATE_HOME/library.md`.
+
+## Quota-aware routing (`wayslate quota`)
+
+When coordinating multiple accounts or parallel agent waves under 5-hour session and 7-day weekly plan limits, check live/fused headroom and route by load + minimum effort instead of guessing (configured in `$WAYSLATE_HOME/config/quota.toml`; never touches credentials or undocumented endpoints):
+
+```bash
+wayslate quota status
+wayslate quota pick --type impl-scoped --risk low [--files N] [--count N --reserve] [--exclude-provider <author>] --json
+```
+
+- **Protected 15% 5h reserve:** never touch an account once `effective_5h >= 85%` (or when projected burn crosses `85%`) unless the user explicitly authorizes `--allow-reserve`.
+- **Maximize paid plans across 5h & 7d:** prefer accounts under weekly elapsed pace (`used_7d <= elapsed_week_pct`), capture unused 5h windows resetting soon, and equalize evenly by picking whichever account has the most remaining quota when all accounts are over weekly pace.
+- **Minimum effort & calibrated sizing:** default to the lowest model/effort sufficient for `(type, risk)`, auto-sized across `xs|small|medium|large|xl` by type, `--files`, risk, effort multiplier, and optional model `cost_multiplier`. Pass override flags (`--size`, `--effort`, `--allow-reserve`, `--instance`, `--model`, `--escalate-ok`) only when the human explicitly requests them.
+- Follow the returned `action`: `dispatch`, `reconfigure_thread` (move an active orchestrator thread in place), `throttle`, `escalate_needs_ok` (ask the human before escalating tier), or `wait_for_reset`.
+- On any rate-limit failure, arm a cooldown immediately: `wayslate quota cooldown --instance <provider:label> --reset-at <ISO|+NhMm> [--task-id <id>] [--shared-checkout]`. In a shared checkout, inspect `git status` or cancel the original task before spawning a replacement so automatic limit-resume does not collide.
+- Full schema, 3-tier fusion, pacing math, sizing rubric, MCP tool usage (`wayslate_quota`), and calibration recipes: `quota-routing.md` next to this skill.
 
 ## Launching and delegating agents
 

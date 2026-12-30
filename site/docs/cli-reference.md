@@ -1,6 +1,6 @@
-# CLI command reference (41)
+# CLI command reference (42)
 
-> All 41 top-level CLI commands and the built-in MCP server.
+> All 42 top-level CLI commands and the built-in MCP server.
 
 - **For:** People who know what they want and need the exact command.
 - **You get:** Each command with its purpose and an example that runs.
@@ -78,7 +78,8 @@ The examples below are independent. Substitute your own paths, project IDs and c
 | `wayslate hooks` | [Connect Wayslate's hooks](client-hooks.md) to an AI client without hand-editing its settings. Antigravity, Claude Code, Codex and Gemini CLI are verified. `status` says whether a client is connected, and whether an older install needs a new one. Preview first with `--dry-run`; `remove` takes out only what Wayslate added and keeps other hooks. It wires the tool guard, the rule cards, the rules reload at session start and after compaction, and the draft review. Point `--portable` at `wayslate.pyz` and nothing needs to be installed. `--client all` stands for every client on this computer that runs hooks. When you moved your Wayslate home, the install names it in each hook.<br>`wayslate hooks install --client claude --portable ./wayslate.pyz --root ./product --state ~/gate-state --dry-run` |
 | `wayslate selfcheck` | Start a Lite and a Full workspace in a throwaway home, run `check`, `doctor`, `replay` and smoke tests of the hooks and the rules, and print the platform, Python version and commit on the first and last line so the result can be pasted into a review. Works from `wayslate.pyz` with the standard library only. `--suite`, inside a checkout, also runs the manifest and site gates and the unit tests.<br>`wayslate selfcheck --json` |
 | `wayslate lang` | Show who is working and their language, from `config/humans.toml`. `WAYSLATE_HUMAN` selects the person and accepts names in any script.<br>`wayslate lang --human sam --json` |
-| `wayslate route-log` | `log` and `summary` to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br>`wayslate route-log summary --days 14` |
+| `wayslate route-log` | `log` and `summary` to audit model routing effectiveness over time, with optional `--instance`, `--quota-5h`, `--quota-7d`, `--settle-quota`, and `--by-instance`.<br>`wayslate route-log summary --days 14 --by-instance` |
+| `wayslate quota` | Adaptive multi-agent quota-aware routing across 5-hour session and 7-day weekly plan windows from `config/quota.toml` (separate from `config/providers.toml`). Protects a 15% 5h reserve floor by default (`--allow-reserve` overrides), maximizes weekly usage up to elapsed week % (equalizing evenly when all accounts are over pace), captures expiring 5h windows, defaults to minimum effort with calibrated `xs`–`xl` sizing (`--files`, `--effort`, model `cost_multiplier`), and supports `status`, `pick`, `record`, `complete`, `cooldown`, `set`, `gc`, `doctor`, and the `wayslate_quota` MCP tool.<br>`wayslate quota pick --type impl-scoped --risk low --count 2 --json` |
 | `wayslate index` | Rarely needed, because `ask` updates the index by itself. `build` reads every file again, `rebuild` also replaces an index file that is damaged, `update` accepts changed source roots, `embed` prepares the [optional ranking by meaning](knowledge.md#optional-rank-by-meaning-too) for every passage (`--root`, `--batch`, `--timeout`) and `stats` reports the backend and counts the visible chunks, files and vectors.<br>`wayslate index rebuild` |
 
 ## Diagnostics, routing, onboarding, and lifecycle

@@ -47,12 +47,12 @@ upgrade.
 
 <a id="command-overview-37-commands"></a>
 
-## Command overview (41 commands)
+## Command overview (42 commands)
 
 | Group | Commands |
 |---|---|
 | **Everyday (8)** | `start`, `ask`, `learn`, `apply`, `check`, `skills`, `goal`, `mcp` |
-| **Setup, safeguards & team (22)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `reflect`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `doctor`, `selfcheck` |
+| **Setup, safeguards & team (23)** | `upgrade`, `rollout`, `rules`, `connect`, `sync`, `index`, `init-home`, `init`, `lang`, `review`, `reflect`, `where`, `gate`, `pr-check`, `hooks`, `journal`, `fleet`, `team-status`, `route`, `slice`, `quota`, `doctor`, `selfcheck` |
 | **Governance (`gov` + 10 subcommands)** | `gov` groups `plan`, `thread`, `handoff-check`, `preflight`, `onboard`, `privacy-check`, `discover`, `clean`, `replay`, and `route-log`. Each also runs directly. |
 
 ### Find a command by task
@@ -78,6 +78,7 @@ upgrade.
 | Check a commit for card numbers, keys and terms I must not publish | `wayslate rules scan-output --staged` |
 | See which lines of my rules a change edits, before it merges | `wayslate pr-check --base origin/main`. It can also be [a check on GitHub or GitLab](#rule-changes-in-a-pull-request) |
 | Pick up work that a crash, a restart or a quota cut off | `wayslate journal`, after [`wayslate journal on`](#work-journal) |
+| Balance multi-agent tasks across 5-hour and weekly account quotas | `wayslate quota status` and `wayslate quota pick --type impl-scoped --risk low` |
 | Check that my copy of Wayslate works on this computer | `wayslate selfcheck` |
 
 Use `team-status --include-remote --remote NAME` to compare local and remote-tracking branches, including divergent namesakes. To write a receipt, check out the matching user branch and increase `--epoch` when changing a previous receipt.
@@ -106,7 +107,7 @@ needs `--yes` with `--all` or `--client NAME`, after a person saw the preview.
 
 ## Run Wayslate as an MCP server (`wayslate mcp`)
 
-Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_journal`, `wayslate_reflect`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
+Connect any MCP client (Antigravity, Claude, Codex, Cursor, Gemini CLI, Open WebUI, OpenCode, VS Code with Copilot, Windsurf, Zed) directly to Wayslate's deterministic tools (`wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_route`, `wayslate_check`, `wayslate_doctor`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_learn`, `wayslate_rules_list`, `wayslate_rule_cards`, `wayslate_review_list`, `wayslate_journal`, `wayslate_reflect`, `wayslate_replay`, `wayslate_where`, `wayslate_fleet`, `wayslate_team_status`, `wayslate_quota`) and canonical resources (`wayslate://core/*`, `wayslate://skills/*`, `wayslate://home/rules/user.md`):
 
 ```sh
 # Local stdio transport (default for desktop and IDE MCP clients)
@@ -126,7 +127,7 @@ To use it from your other devices, keep that address and put an encrypted privat
 
 To configure stdio, preview `wayslate mcp --install vscode --dry-run` from the project, review the destination and repeat without `--dry-run` to write the entry. The preview shows only the Wayslate entry. Use `--uninstall vscode` to remove the entry. An install run from `wayslate.pyz` writes an entry that starts that same file. See `wayslate mcp --help` for client names, executable and config path overrides. The entry goes to the folder that the client itself uses, so `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME` and, for OpenCode, `XDG_CONFIG_HOME` count. Before `0.26.0`, the entry for OpenCode always went to `~/.config/opencode`. If one is still there, the install says so and prints the command that removes it.
 
-`--read-only` refuses every write, including lessons, notes in the journal, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it. For a model with a small window, `--profile lite` offers only `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_rules_list` and `wayslate_learn`.
+`--read-only` refuses every write, including lessons, notes in the journal, quota reservations/cooldowns/snapshots, pack receipts and index creation. `--shared-only` serves only the kit and shared roots, without personal rules, private roots, the inbox, home diagnostics or host details. It leaves 7 of the 19 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other twelve read your private home, or report on every file and branch of a repository, including what a shared root excludes. Both flags apply to every tool and resource, and an install accepts them too. The server refreshes the index before each answer. `--no-auto-update` turns that off, and `--read-only` implies it. For a model with a small window, `--profile lite` offers only `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_rules_list` and `wayslate_learn`.
 
 Three more flags go with `--http`:
 
@@ -446,12 +447,30 @@ Configure the provider's stop hook to run `wayslate goal stop-hook --format gene
 
 ## Audit model routing
 
-`wayslate route-log log` appends a JSON record to `learning/routing.jsonl`. `--model` uses `provider:model:level`. The choices for `--type` are `mechanical`, `explore`, `multimodal-web`, `impl-scoped`, `debug`, `impl-broad`, `design-risk`, and `review`. Use `low` or `high` for `--risk`, `yes` or `no` for `--first-try`, and `ok`, `oversized`, or `undersized` for `--verdict`. Optional `--escalation` and `--note` record context.
+`wayslate route-log log` appends a JSON record to `learning/routing.jsonl`. `--model` uses `provider:model:level`. The choices for `--type` are `mechanical`, `explore`, `multimodal-web`, `impl-scoped`, `debug`, `impl-broad`, `design-risk`, and `review`. Use `low` or `high` for `--risk`, `yes` or `no` for `--first-try`, and `ok`, `oversized`, or `undersized` for `--verdict`. Optional `--instance`, `--quota-5h`, `--quota-7d`, `--rerouted-from`, `--settle-quota`, `--quota-bucket`, `--task-id`, `--escalation` and `--note` record quota context and settle in-flight reservations. Use `wayslate route-log summary --by-instance` to break hit rates down by logical account.
 
 ```sh
-wayslate route-log log --model codex:example:medium --type impl-scoped --risk low --first-try yes --verdict ok
-wayslate route-log summary --days 14
+wayslate route-log log --model codex:example:medium --type impl-scoped --risk low --first-try yes --verdict ok --instance codex:primary --quota-5h 42 --quota-7d 15 --settle-quota
+wayslate route-log summary --days 14 --by-instance
 ```
+
+## Adaptive multi-agent quota routing (`wayslate quota`)
+
+`wayslate quota` ranks and allocates logical provider accounts across **5-hour session** and **7-day weekly** rolling quota windows using strictly documented, sanctioned sources (never reading credentials, cookies, or undocumented endpoints). Configuration lives in `$WAYSLATE_HOME/config/quota.toml` (schema: `contracts/quota.schema.json`; separate from `config/providers.toml`), and ephemeral runtime state lives outside Git in `$WAYSLATE_HOME/.wayslate-state/quota/`.
+
+- `wayslate quota status [--json] [--no-probe] [--bucket default|3p]` shows fused 5h and 7d usage, available 5h headroom above the protected 15% reserve, elapsed week %, weekly pace slack, reset times, in-flight virtual burn, active cooldowns, and signal source per configured account.
+- `wayslate quota pick --type TYPE --risk low|high [--size xs|small|medium|large|xl] [--files N] [--effort low|medium|high|xhigh] [--count N] [--exclude-provider P] [--current-instance I] [--instance I] [--model M] [--allow-reserve] [--reserve] [--escalate-ok] [--json]` allocates one task or a load-balanced parallel wave (`--count N`), enforces the protected 15% 5h reserve floor (`hard_5h_pct = 85%` unless `--allow-reserve`), maximizes weekly usage up to elapsed week % (and equalizes evenly when all accounts are over pace), captures unused/expiring 5h windows, defaults to minimum effort with auto-sizing (`--files` + risk + effort + model `cost_multiplier`), and gates model escalations (`escalate_needs_ok`) before reserving.
+- `wayslate quota record`, `complete`, `cooldown`, `set`, `gc`, and `doctor` maintain the local sliding-window ledger, arm rate-limit cooldowns (with shared-checkout `limit-resume` warnings), calibrate manual snapshots per window, prune old events, and check config/state PII and secret hygiene.
+
+```sh
+wayslate quota doctor
+wayslate quota status
+wayslate quota pick --type explore --risk low --count 4 --reserve --json
+wayslate quota set claude:primary --used-5h 40 --reset-5h +2h30m --used-7d 55 --reset-7d +3d
+wayslate quota cooldown --instance claude:primary --reset-at +3h --task-id task-123 --shared-checkout
+```
+
+An MCP client has the same operations as `wayslate_quota` (withheld under `--shared-only`; limited to `status` and non-reserving `pick` under `--read-only`).
 
 ## Retrieve repository evidence
 

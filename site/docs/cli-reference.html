@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CLI command reference (41): Wayslate Docs</title>
-  <meta name="description" content="All 41 top-level CLI commands and the built-in MCP server.">
+  <title>CLI command reference (42): Wayslate Docs</title>
+  <meta name="description" content="All 42 top-level CLI commands and the built-in MCP server.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <link rel="alternate" type="text/markdown" href="cli-reference.md">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Wayslate">
-  <meta property="og:title" content="CLI command reference (41): Wayslate Docs">
-  <meta property="og:description" content="All 41 top-level CLI commands and the built-in MCP server.">
+  <meta property="og:title" content="CLI command reference (42): Wayslate Docs">
+  <meta property="og:description" content="All 42 top-level CLI commands and the built-in MCP server.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/cli-reference.html">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
   <meta property="og:image:width" content="1536">
@@ -142,7 +142,7 @@
       <details class="side-group" open>
         <summary>Reference</summary>
         <ul class="side-list">
-          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (41)</a></li>
+          <li><a href="cli-reference.html" data-doc="cli-reference" aria-current="page">CLI command reference (42)</a></li>
           <li><a href="configuration.html" data-doc="configuration">Configuration files</a></li>
           <li><a href="installation.html" data-doc="installation">Installation and home layout</a></li>
           <li><a href="tools-reference.html" data-doc="tools-reference">Tools and safety guards</a></li>
@@ -158,11 +158,11 @@
         <ol>
           <li><a href="../docs.html">Docs</a></li>
           <li><a href="../docs.html#g-reference">Reference</a></li>
-          <li aria-current="page">CLI command reference (41)</li>
+          <li aria-current="page">CLI command reference (42)</li>
         </ol>
       </nav>
-      <h1>CLI command reference (41)</h1>
-      <p class="doc-lead">All 41 top-level CLI commands and the built-in MCP server.</p>
+      <h1>CLI command reference (42)</h1>
+      <p class="doc-lead">All 42 top-level CLI commands and the built-in MCP server.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People who know what they want and need the exact command.</dd></div><div><dt>You get</dt><dd>Each command with its purpose and an example that runs.</dd></div></dl>
       <p class="page-tools"><a href="cli-reference.md">Read as Markdown (.md)</a><button type="button" data-copy-page="cli-reference.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -292,7 +292,11 @@
             </tr>
             <tr role="row" id="sec-route-log" data-entry="route-log">
               <th scope="row" role="rowheader"><code>wayslate route-log</code></th>
-              <td role="cell"><code>log</code> and <code>summary</code> to audit model routing effectiveness over time. Compare recorded routing outcomes for the last two weeks.<br><code class="cli-example">wayslate route-log summary <span class="nw">--days</span> 14</code></td>
+              <td role="cell"><code>log</code> and <code>summary</code> to audit model routing effectiveness over time, with optional <code><span class="nw">--instance</span></code>, <code><span class="nw">--quota-</span>5h</code>, <code><span class="nw">--quota-</span>7d</code>, <code><span class="nw">--settle-quota</span></code>, and <code><span class="nw">--by-instance</span></code>.<br><code class="cli-example">wayslate route-log summary <span class="nw">--days</span> 14 <span class="nw">--by-instance</span></code></td>
+            </tr>
+            <tr role="row" id="sec-quota" data-entry="quota">
+              <th scope="row" role="rowheader"><code>wayslate quota</code></th>
+              <td role="cell">Adaptive multi-agent quota-aware routing across 5-hour session and 7-day weekly plan windows from <code>config/quota.toml</code> (separate from <code>config/providers.toml</code>). Protects a 15% 5h reserve floor by default (<code><span class="nw">--allow-reserve</span></code> overrides), maximizes weekly usage up to elapsed week % (equalizing evenly when all accounts are over pace), captures expiring 5h windows, defaults to minimum effort with calibrated <code>xs</code>&ndash;<code>xl</code> sizing (<code><span class="nw">--files</span></code>, <code><span class="nw">--effort</span></code>, model <code>cost_multiplier</code>), and supports <code>status</code>, <code>pick</code>, <code>record</code>, <code>complete</code>, <code>cooldown</code>, <code>set</code>, <code>gc</code>, <code>doctor</code>, and the <code>wayslate_quota</code> MCP tool.<br><code class="cli-example">wayslate quota pick <span class="nw">--type</span> impl-scoped <span class="nw">--risk</span> low <span class="nw">--count</span> 2 <span class="nw">--json</span></code></td>
             </tr>
             <tr role="row" id="sec-index" data-entry="index">
               <th scope="row" role="rowheader"><code>wayslate index</code></th>

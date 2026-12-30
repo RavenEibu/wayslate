@@ -213,12 +213,12 @@ class ExecutionPlanTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validator.validate([{"backend": "bad", "layer": "UNKNOWN_LAYER", "cost_class": "LOW", "capabilities": [], "available": True}])
 
-    def test_all_23_contract_schemas_have_metadata_and_readme_entries(self):
+    def test_all_24_contract_schemas_have_metadata_and_readme_entries(self):
         from jsonschema import Draft202012Validator
 
         contracts_dir = ROOT / "contracts"
         schemas = sorted(contracts_dir.glob("*.schema.json"))
-        self.assertEqual(len(schemas), 23)
+        self.assertEqual(len(schemas), 24)
         readme = (contracts_dir / "README.md").read_text(encoding="utf-8")
         for path in schemas:
             data = json.loads(path.read_text(encoding="utf-8"))

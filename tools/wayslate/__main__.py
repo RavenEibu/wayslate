@@ -18,7 +18,7 @@ core everyday commands ({len(EVERYDAY_COMMANDS)}):
   {", ".join(EVERYDAY_COMMANDS)}
 
 setup, sync & team:
-  upgrade, rollout, rules, connect, sync, index, init-home, init, lang, review, reflect, journal, where, gate, pr-check, hooks, fleet, team-status, route, slice, doctor, selfcheck
+  upgrade, rollout, rules, connect, sync, index, init-home, init, lang, review, reflect, journal, where, gate, pr-check, hooks, fleet, team-status, route, slice, quota, doctor, selfcheck
 
 governance & advanced (also grouped under `wayslate gov <cmd>`):
   gov plan | thread | handoff-check | preflight | onboard | privacy-check | discover | clean | replay | route-log
@@ -76,6 +76,7 @@ def build_parser(*, version_only=False, command=None):
         pr_check,
         preflight,
         privacy,
+        quota,
         reflect,
         replay,
         selfcheck,
@@ -125,6 +126,7 @@ def build_parser(*, version_only=False, command=None):
         team_status,
         route,
         slice_cmd,
+        quota,
         doctor,
         selfcheck,
         onboard,
@@ -265,6 +267,15 @@ def _guard(words):
 def _run(words):
     _utf8_stdio()
     try:
+        # Reject secrets/emails in raw CLI arguments whenever quota or route-log appears anywhere in the invocation.
+        if any(word in ("quota", "route-log") for word in words):
+            _ensure_runtime_paths()
+            from . import quota as quota_mod
+
+            rejected = quota_mod.check_sensitive_words(words)
+            if rejected:
+                print(rejected, file=sys.stderr)
+                return 3
         parser = build_parser(version_only=words == ["--version"], command=words[0] if words else None)
         args = parser.parse_args(words or ["help"])
         code = args.run(args)
