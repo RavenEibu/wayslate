@@ -56,6 +56,8 @@
     {"text": "Ask my files a question and see the source", "link": "knowledge/2-build-query-and-check-answers"},
     {"text": "Turn off something the assistant does by itself", "link": "proactive-loop/choose-what-runs-on-its-own"},
     {"text": "Keep AI notes out of my code repository", "link": "storage-git/companion-vs-inline-layout"},
+    {"text": "Share one context between several projects", "link": "quickstart/2-run-the-guided-wizard"},
+    {"text": "Let my assistant set up a project", "link": "quickstart/let-an-assistant-set-it-up"},
     {"text": "Stop an AI from changing a repository", "link": "gates/protected-repositories"},
     {"text": "Check a commit or a letter before it leaves", "link": "gates/before-something-leaves-your-computer"},
     {"text": "Know whether my model is large enough", "link": "local-models"},

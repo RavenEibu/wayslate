@@ -5,6 +5,7 @@ import json
 import os
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import closing, redirect_stdout
@@ -12,8 +13,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests._env import isolated_env
-from tools.wayslate import doctor
-from tools.context_doctor import diagnose, diagnose_home
+
+# context_doctor takes its helpers from `wayslate`. Without this folder it would load reduced ones, and keep them for
+# every test that runs later in the same process.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+
+from tools.wayslate import doctor  # noqa: E402
+from tools.context_doctor import diagnose, diagnose_home  # noqa: E402
 
 
 class DoctorTests(unittest.TestCase):

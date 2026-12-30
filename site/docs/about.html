@@ -78,7 +78,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.28.0</p>
+      <p class="side-version">Wayslate 0.29.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -216,8 +216,10 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       <p>For read-only products, use <code>wayslate gate</code> through a trusted broker. Confirm branch and operation separately. Each approval expires in five minutes and covers one scoped action. Keep direct write access away from the agent. <code>wayslate gate guard</code> is an optional pre-tool hook that denies agent edits to approval state, Git hooks and workspace settings, and <code>gate approve</code> refuses to run inside an agent session. Commit footers such as "Generated with" are blocked even after an emoji or link. <a href="https://github.com/RavenEibu/wayslate/tree/main/modules/product-guard">Hook setup</a></p>
 
       <h2 id="sec-status-and-licensing">Status and licensing <a class="anchor" href="#sec-status-and-licensing" aria-hidden="true" tabindex="-1">#</a></h2>
-      <p>The current version is <strong><code>0.28.0</code></strong>, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:</p>
+      <p>The current version is <strong><code>0.29.0</code></strong>, with 41 CLI commands, 36 active skills and 102 optional ones. What it brings:</p>
       <ul>
+        <li><strong>A setup that asks first.</strong> <a href="quickstart.html#sec-2-run-the-guided-wizard"><code>wayslate start</code></a> opens with a menu for one project, several, one folder or a context that you already have, in any language, and shows what it will write. <a href="quickstart.html#sec-let-an-assistant-set-it-up">An assistant</a> gets the same questions as data.</li>
+        <li><strong>A check that sees an unfinished merge.</strong> <code>wayslate check</code> fails on notes with <a href="troubleshooting.html#sec-merge-conflict-marker">two versions in one file</a> and on a <code>CONTEXT.toml</code> that lost its content.</li>
         <li><strong>Every AI app connected in one step.</strong> <a href="quickstart.html#sec-connect-your-ai-clients"><code>wayslate connect</code></a> shows every file that skills, rules, the MCP server and hooks would change, asks once, and can take it all out again.</li>
         <li><strong>Several clients on one server.</strong> The <a href="mcp-integration.html#sec-several-clients-at-once">MCP server</a> answers them at the same time, each answer has its own <code>Pack-ID</code>, and <code><span class="nw">--profile</span> lite</code> offers five tools to a small model.</li>
         <li><strong>From many lessons to one proposal.</strong> <a href="learning.html#sec-several-lessons-one-proposal"><code>wayslate reflect</code></a> gathers what a proposal needs and only reads. You still say the last yes.</li>

@@ -1,4 +1,4 @@
-# Wayslate 0.28.0 Manual Overview
+# Wayslate 0.29.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
 Inventory: 41 CLI commands, 36 active skills, 102 inactive catalog skills.
@@ -25,7 +25,7 @@ Sections: 1. Paste the setup prompt; 2. Choose where to save your work; 3. Check
 ### CLI quickstart (`docs/quickstart.md`)
 Choose a size (Lite or Full) and a way to run it (without commands, or with them: portable or installed). One command sets up a project or adopts a chat folder.
 For: People comfortable with a terminal, and anyone adding tools to a chat folder. You get: A checked workspace that your AI client can open.
-Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; 3. Connect your AI clients in one step; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Starter commands for day-to-day work
+Sections: Choose a size and a way to run it; Prerequisites; 1. Install the CLI; 2. Run the guided wizard; 3. Connect your AI clients in one step; Already have a chat workspace?; Lite: the smallest workspace; Code projects keep a clean history; Non-interactive setup; Let an assistant set it up
 
 ### Verify your first answer (`docs/first-answer.md`)
 Save a decision, cite it in an answer, then change the source and watch the old citation fail. You can run this exercise without an AI account.

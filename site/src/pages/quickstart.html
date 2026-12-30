@@ -51,13 +51,26 @@
 ./tools/bin/wayslate --help</code></pre>
       </div>
 
-      <h2>2. Run the guided wizard</h2>
+      <h2 data-slug="2-run-the-guided-wizard">2. Run the guided wizard</h2>
       <p>Point it at your project folder. To try it without touching your AI clients, use the <a href="#first-answer">isolated exercise</a> or add <code>--no-sync</code>.</p>
       <div class="code-block">
         <div class="code-head"><span>Set up a project</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate start ~/my-project</code></pre>
       </div>
-      <p>The wizard opens with a menu of four: a project that you already have, several projects that share one context, everything in one folder, or a context that already exists. It marks the one that fits the folder. Then it asks for your name, solo or team mode, and a goal. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:</p>
+      <p>The wizard opens with a menu of four and marks the entry that fits the folder:</p>
+      <div class="doc-table-wrap">
+        <table>
+          <caption>The four ways to set up a workspace</caption>
+          <thead><tr><th>What you set up</th><th>Where the context goes</th><th>Same choice as an option</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A project that I already have</strong></td><td>A folder of its own next to the project, <code>&lt;project&gt;-context</code>. The project gets no new files.</td><td><code>--case project</code></td></tr>
+            <tr><td><strong>Several projects that share one context</strong></td><td>One folder, linked to each project.</td><td><code>--case several</code></td></tr>
+            <tr><td><strong>Everything in one folder</strong></td><td>The folder itself. For something personal and private, or to keep the context inside a project on purpose.</td><td><code>--case single</code></td></tr>
+            <tr><td><strong>Join a context that already exists</strong></td><td>Where you cloned or copied it, from another computer or from your team.</td><td><code>--case join</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Then it asks for your name, solo or team mode, and a goal. When the context gets a folder of its own, it also offers a local <code>AGENTS.md</code> that points there and that Git ignores. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:</p>
       <ol>
         <li>Creates your personal home, <code>~/.wayslate</code>, with the universal <code>rules/core.md</code>, your own <code>rules/user.md</code>, {{ACTIVE_SKILLS_COUNT}} active skills, and a {{CATALOG_SKILLS_COUNT}}-skill optional catalog.</li>
         <li>Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in <a href="#configuration">providers.toml</a>.</li>
@@ -121,8 +134,22 @@ wayslate connect --status</code></pre>
         <div class="code-head"><span>Set up without questions</span><button class="copy-mini" data-copy>Copy</button></div>
         <pre><code>wayslate start ~/my-project --yes --owner "Sam" --name "My Project" --language auto --mode solo</code></pre>
       </div>
-      <p>An AI assistant can do this for you: it runs <code>wayslate start DIR --questions</code>, asks you what comes back, shows the preview of <code>--dry-run</code> and then sets it up. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up">The commands</a>.</p>
       <p><code>--yes</code> accepts every default, including the copy of your rules into installed clients. Add <code>--no-sync-rules</code> or <code>--no-sync</code> if a script should not touch them.</p>
+
+      <h2 data-slug="let-an-assistant-set-it-up">Let an assistant set it up</h2>
+      <p>An AI assistant that can run commands asks you the same questions, shows you the preview, and sets it up after your yes. The first two commands write nothing.</p>
+      <div class="code-block" data-shell>
+        <div class="code-head"><span>Questions, preview, setup</span><button class="copy-mini" data-copy>Copy</button></div>
+        <pre><code># The four cases and their questions for this folder, as JSON
+wayslate start ~/my-project --questions
+
+# What it would write
+wayslate start ~/my-project --case project --mode team --dry-run --json
+
+# Write it
+wayslate start ~/my-project --case project --mode team --yes --json</code></pre>
+      </div>
+      <p>When an answer is missing, the command changes nothing and names it. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up">Answers in a file, and every status</a>.</p>
 
       <h2 data-slug="the-four-daily-commands">Starter commands for day-to-day work</h2>
       <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="#cli-reference">{{CLI_COUNT}} CLI commands</a>):</p>

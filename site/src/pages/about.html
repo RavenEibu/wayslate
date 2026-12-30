@@ -49,6 +49,8 @@ AUTOLEARNING != ACCUMULATE_DATA</code></pre>
       <h2>Status and licensing</h2>
       <p>The current version is <strong><code>{{VERSION}}</code></strong>, with {{CLI_COUNT}} CLI commands, {{ACTIVE_SKILLS_COUNT}} active skills and {{CATALOG_SKILLS_COUNT}} optional ones. What it brings:</p>
       <ul>
+        <li><strong>A setup that asks first.</strong> <a href="#quickstart/2-run-the-guided-wizard"><code>wayslate start</code></a> opens with a menu for one project, several, one folder or a context that you already have, in any language, and shows what it will write. <a href="#quickstart/let-an-assistant-set-it-up">An assistant</a> gets the same questions as data.</li>
+        <li><strong>A check that sees an unfinished merge.</strong> <code>wayslate check</code> fails on notes with <a href="#troubleshooting/merge-conflict-marker">two versions in one file</a> and on a <code>CONTEXT.toml</code> that lost its content.</li>
         <li><strong>Every AI app connected in one step.</strong> <a href="#quickstart/connect-your-ai-clients"><code>wayslate connect</code></a> shows every file that skills, rules, the MCP server and hooks would change, asks once, and can take it all out again.</li>
         <li><strong>Several clients on one server.</strong> The <a href="#mcp-integration/several-clients-at-once">MCP server</a> answers them at the same time, each answer has its own <code>Pack-ID</code>, and <code>--profile lite</code> offers five tools to a small model.</li>
         <li><strong>From many lessons to one proposal.</strong> <a href="#learning/several-lessons-one-proposal"><code>wayslate reflect</code></a> gathers what a proposal needs and only reads. You still say the last yes.</li>

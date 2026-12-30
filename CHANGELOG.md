@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.29.0
+
+Type: MINOR
+
+`wayslate start` asks what you want to set up, for a project in any language, and an assistant can do it for you with the same questions. `check` finds an unfinished merge, and a full disk or an odd file name no longer keeps you from an answer. Read the upgrade notes if a script runs `start --yes` or `check`.
+
+- **`wayslate start` opens with a menu:** a project that you already have, several projects that share one context, everything in one folder, or a context that already exists. It marks the entry that fits the folder, and `--case project`, `several`, `single` or `join` says the same without a menu.
+  - **Any language:** a list of languages no longer decides what a project is. Every file that is no document, picture, sheet or recording counts, and so do the hidden files of a repository for dotfiles.
+  - **You see it first:** `start` lists the files that it will write, and waits for your yes. `--dry-run` shows the same and writes nothing.
+  - **Several projects:** `--project-repo PATH`, once for each, links more projects to one context. `wayslate start OTHER --case join --context-repo PATH` adds one later.
+  - **Public or private:** `start` warns when the notes and rules would lie in a Git repository with a remote. It cannot know whether that repository is public.
+  - **Nothing half made:** a new context folder appears complete or not at all. After a power cut, the same command finishes the rest.
+  - **Fewer questions:** it no longer asks for the language (`--language` stays, `auto` is the default) or for the name of the project, which is the name of its folder unless you pass `--name`. In a folder that is set up already, it says where the context is and which projects it has, and asks nothing about them.
+- **An assistant can set it up:** `start --questions` gives the cases and their questions as JSON, `--dry-run --json` the preview, and `--answers FILE` takes the answers. When a folder is missing, the command changes nothing, names it and ends with exit code 2 and `MISSING_ANSWERS`. [How it works](docs/cli.md#let-an-assistant-set-it-up)
+- **`check` and `doctor` find an unfinished merge:** the conflict markers of Git in a Markdown file are an error now (`MERGE_CONFLICT_MARKER`), with the file and the line. Before, both versions passed as current. Markers in fenced code or an HTML comment are examples and pass.
+- **`check` fails on an empty `CONTEXT.toml`** next to `AI_BOOTSTRAP.md`, and says how to get it back. Before, it passed with fewer checks.
+- **`ask` answers even when it cannot save the evidence pack,** for instance on a full disk or in a home that nobody may write. It warns, and says how to check that answer anyway.
+- **A file name that is not UTF-8 no longer stops the index:** that file stays out and is named, and everything else is indexed. A `--shared` answer never names it. `index update` lists such files under `unnamed_files`.
+- **`learn` says why a lesson was not committed:** what Git or a hook printed, a missing signing key or a left-over `index.lock`. A slug without a Latin letter or a digit gets a message about the slug, and no longer one about an empty lesson.
+- **Work journal:** several sessions can write notes at the same moment. On Windows, that could lose a line. A write waits two seconds at most for another one.
+- **For contributors:** `tools/dev/run_tests.py` runs the test modules in parallel, here and in both workflows, and builds `wayslate.pyz` once for all of them.
+- **Guides:** [what you can set up, and what happens at the edges](docs/cli.md#what-you-can-set-up), the [quickstart](site/docs/quickstart.md#2-run-the-guided-wizard), and [an unfinished merge](site/docs/troubleshooting.md#merge_conflict_marker).
+- **Upgrade notes:**
+  - Run `wayslate upgrade` to refresh your Wayslate home, and restart your AI apps and MCP servers. No format changed, and the index does not rebuild.
+  - Folders that are set up already go on as they are, also a context that lives inside its project.
+  - **A script that runs `start --yes` without a terminal:** a folder with files that the old list of languages did not know now gets a separate `<project>-context`. Pass `--case single` to keep everything in the folder.
+  - **A script that runs `check`:** it can fail now where it passed, on an unfinished merge or an empty `CONTEXT.toml`.
+  - `--layout companion` and `--layout inline` still work. They mean `--case project` and `--case single`.
+
 ## 0.28.0
 
 Type: MINOR

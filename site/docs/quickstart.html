@@ -73,6 +73,7 @@
           <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
           <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
           <li><a href="#sec-non-interactive-setup" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
+          <li><a href="#sec-let-an-assistant-set-it-up" data-toc="sec-let-an-assistant-set-it-up">Let an assistant set it up</a></li>
           <li><a href="#sec-the-four-daily-commands" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>
         </ul>
       </nav>
@@ -80,7 +81,7 @@
   </div>
   <div class="docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
-      <p class="side-version">Wayslate 0.28.0</p>
+      <p class="side-version">Wayslate 0.29.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
       <details class="side-group" open>
         <summary>Start here</summary>
@@ -215,11 +216,21 @@
 ./tools/bin/wayslate <span class="nw">--help</span></code></pre>
       </div>
 
-      <h2 id="sec-2-run-the-guided-wizard">2. Run the guided wizard <a class="anchor" href="#sec-2-run-the-guided-wizard" aria-hidden="true" tabindex="-1">#</a></h2>
+      <h2 id="sec-2-run-the-guided-wizard" data-slug="2-run-the-guided-wizard">2. Run the guided wizard <a class="anchor" href="#sec-2-run-the-guided-wizard" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Point it at your project folder. To try it without touching your AI clients, use the <a href="first-answer.html">isolated exercise</a> or add <code><span class="nw">--no-sync</span></code>.</p>
       <div class="code-block"><div class="code-head"><span>Set up a project</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Set up a project">Copy</button></div><pre tabindex="0" role="group" aria-label="Set up a project" data-scroller><code>wayslate start ~/my-project</code></pre>
       </div>
-      <p>The wizard opens with a menu of four: a project that you already have, several projects that share one context, everything in one folder, or a context that already exists. It marks the one that fits the folder. Then it asks for your name, solo or team mode, and a goal. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:</p>
+      <p>The wizard opens with a menu of four and marks the entry that fits the folder:</p>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">The four ways to set up a workspace</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">What you set up</th><th scope="col" role="columnheader">Where the context goes</th><th scope="col" role="columnheader">Same choice as an option</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>A project that I already have</strong></th><td role="cell" data-label="Where the context goes">A folder of its own next to the project, <code>&lt;project&gt;-context</code>. The project gets no new files.</td><td role="cell" data-label="Same choice as an option"><code><span class="nw">--case</span> project</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Several projects that share one context</strong></th><td role="cell" data-label="Where the context goes">One folder, linked to each project.</td><td role="cell" data-label="Same choice as an option"><code><span class="nw">--case</span> several</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Everything in one folder</strong></th><td role="cell" data-label="Where the context goes">The folder itself. For something personal and private, or to keep the context inside a project on purpose.</td><td role="cell" data-label="Same choice as an option"><code><span class="nw">--case</span> single</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Join a context that already exists</strong></th><td role="cell" data-label="Where the context goes">Where you cloned or copied it, from another computer or from your team.</td><td role="cell" data-label="Same choice as an option"><code><span class="nw">--case</span> join</code></td></tr>
+          </tbody>
+        </table></div>
+      <p>Then it asks for your name, solo or team mode, and a goal. When the context gets a folder of its own, it also offers a local <code>AGENTS.md</code> that points there and that Git ignores. Press Enter to accept each default. It shows what it will write, and after your yes it does five things:</p>
       <ol>
         <li>Creates your personal home, <code>~/.wayslate</code>, with the universal <code>rules/core.md</code>, your own <code>rules/user.md</code>, 36 active skills, and a 102-skill optional catalog.</li>
         <li>Links the active skills into the AI clients it finds on your computer. It never creates folders for a client you do not have. Change this in <a href="configuration.html">providers.toml</a>.</li>
@@ -279,12 +290,24 @@ wayslate connect <span class="nw">--status</span></code></pre>
       <h2 id="sec-non-interactive-setup">Non-interactive setup <a class="anchor" href="#sec-non-interactive-setup" aria-hidden="true" tabindex="-1">#</a></h2>
       <div class="code-block"><div class="code-head"><span>Set up without questions</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Set up without questions">Copy</button></div><pre tabindex="0" role="group" aria-label="Set up without questions" data-scroller><code>wayslate start ~/my-project <span class="nw">--yes</span> <span class="nw">--owner</span> "Sam" <span class="nw">--name</span> "My Project" <span class="nw">--language</span> auto <span class="nw">--mode</span> solo</code></pre>
       </div>
-      <p>An AI assistant can do this for you: it runs <code>wayslate start DIR <span class="nw">--questions</span></code>, asks you what comes back, shows the preview of <code><span class="nw">--dry-run</span></code> and then sets it up. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up">The commands</a>.</p>
       <p><code><span class="nw">--yes</span></code> accepts every default, including the copy of your rules into installed clients. Add <code><span class="nw">--no-sync-rules</span></code> or <code><span class="nw">--no-sync</span></code> if a script should not touch them.</p>
+
+      <h2 id="sec-let-an-assistant-set-it-up" data-slug="let-an-assistant-set-it-up">Let an assistant set it up <a class="anchor" href="#sec-let-an-assistant-set-it-up" aria-hidden="true" tabindex="-1">#</a></h2>
+      <p>An AI assistant that can run commands asks you the same questions, shows you the preview, and sets it up after your yes. The first two commands write nothing.</p>
+      <div class="code-block" data-shell><div class="code-head"><span>Questions, preview, setup</span><button type="button" class="copy-mini" data-copy aria-label="Copy: Questions, preview, setup">Copy</button></div><pre tabindex="0" role="group" aria-label="Questions, preview, setup" data-scroller><code><span class="note"># The four cases and their questions for this folder, as JSON</span>
+wayslate start ~/my-project <span class="nw">--questions</span>
+
+<span class="note"># What it would write</span>
+wayslate start ~/my-project <span class="nw">--case</span> project <span class="nw">--mode</span> team <span class="nw">--dry-run</span> <span class="nw">--json</span>
+
+<span class="note"># Write it</span>
+wayslate start ~/my-project <span class="nw">--case</span> project <span class="nw">--mode</span> team <span class="nw">--yes</span> <span class="nw">--json</span></code></pre>
+      </div>
+      <p>When an answer is missing, the command changes nothing and names it. <a href="https://github.com/RavenEibu/wayslate/blob/main/docs/cli.md#let-an-assistant-set-it-up">Answers in a file, and every status</a>.</p>
 
       <h2 id="sec-the-four-daily-commands" data-slug="the-four-daily-commands">Starter commands for day-to-day work <a class="anchor" href="#sec-the-four-daily-commands" aria-hidden="true" tabindex="-1">#</a></h2>
       <p>Most days you only talk to your assistant. These commands cover the rest (see all <a href="cli-reference.html">41 CLI commands</a>):</p>
-      <div class="doc-table-wrap" role="region" aria-labelledby="table-2" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-2">Commands for everyday work</caption>
+      <div class="doc-table-wrap" role="region" aria-labelledby="table-3" tabindex="0" data-scroller><table role="table"><caption class="sr-only" id="table-3">Commands for everyday work</caption>
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it does</th></tr></thead>
           <tbody role="rowgroup">
             <tr role="row"><th scope="row" role="rowheader"><code>wayslate help</code></th><td role="cell">Explain common tasks in plain words. Add a topic, such as <code>wayslate help rag</code>, or a command.</td></tr>
@@ -317,6 +340,7 @@ wayslate connect <span class="nw">--status</span></code></pre>
           <li><a href="#sec-lite-the-smallest-workspace" data-toc="sec-lite-the-smallest-workspace">Lite: the smallest workspace</a></li>
           <li><a href="#sec-code-projects-keep-a-clean-history" data-toc="sec-code-projects-keep-a-clean-history">Code projects keep a clean history</a></li>
           <li><a href="#sec-non-interactive-setup" data-toc="sec-non-interactive-setup">Non-interactive setup</a></li>
+          <li><a href="#sec-let-an-assistant-set-it-up" data-toc="sec-let-an-assistant-set-it-up">Let an assistant set it up</a></li>
           <li><a href="#sec-the-four-daily-commands" data-toc="sec-the-four-daily-commands">Starter commands for day-to-day work</a></li>
         </ul>
       </nav>

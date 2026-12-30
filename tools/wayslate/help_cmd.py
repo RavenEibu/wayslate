@@ -48,6 +48,7 @@ An assistant that sets this up for somebody else asks the questions of `wayslate
 preview of `--dry-run --json`, and then runs the same command with `--yes --json`.
 
 Useful options
+  --case several    one context for several projects. Also: project, single and join, as in the menu
   --profile lite    only the four files above. See: wayslate help lite
   --mode team       shared rules go through review
   --no-sync         leave the folders of your AI clients alone

@@ -59,10 +59,10 @@ wayslate route --root . --check</code></pre>
       <h2>CONTEXT_FRONTMATTER_DUPLICATE or CONTEXT_HEADING_DUPLICATE</h2>
       <p><code>CONTEXT.md</code> has two blocks between <code>---</code> lines, or the same <code>##</code> heading twice. This happens when a model adds a new copy instead of updating the old one, and the next assistant cannot tell which one is current. The warning gives both line numbers. Merge the two parts, keep the current values and run <code>wayslate check</code> again. These are warnings, so <code>check</code> can still pass.</p>
       <p>If it keeps happening, the <a href="#client-hooks">starter rule cards</a> include one that tells the model to edit <code>CONTEXT.md</code> in place.</p>
-      <h2>MERGE_CONFLICT_MARKER</h2>
+      <h2 data-slug="merge-conflict-marker">MERGE_CONFLICT_MARKER</h2>
       <p>A Markdown file of the workspace still has the lines that Git writes when two versions do not merge: <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Both versions are in the file, and an assistant could follow either one, so <code>check</code> fails. Open the file at the line that the message gives, keep the current text, delete the marker lines and run <code>wayslate check</code> again. To show markers as an example, put them in a fenced code block.</p>
       <h2>CONTEXT.toml is empty</h2>
-      <p>The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run <code>wayslate start .</code> in that folder: it writes a new one and leaves your notes and rules as they are.</p>
+      <p>The file that lists your projects lost its content, for example in a merge or in an editor that was closed halfway. If the folder is in Git, restore the last good version from there. Without a copy, run <code>wayslate start .</code> in that folder: it writes a new one and leaves your notes and rules as they are. If the folder is a separate <code>&lt;project&gt;-context</code>, run <code>wayslate start</code> in each of its projects afterwards, so that the new file names them again.</p>
       <h2>I copied Wayslate, but the hooks do nothing</h2>
       <p>A copy of <code>wayslate.pyz</code> in a folder does not connect your AI client. Check with <code>wayslate hooks status</code>:</p>
       <ul>

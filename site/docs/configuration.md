@@ -59,7 +59,7 @@ Use this as a complete example in a folder with both named files. In an existing
 
 ### Code repository and its companion folder
 
-For a code project, `wayslate start` creates a sibling `atlas-context` folder and adds this link to its `CONTEXT.toml`:
+For a project that you already have, `wayslate start` creates a sibling `atlas-context` folder and adds this link to its `CONTEXT.toml`:
 
 ```text
 [[sources]]
