@@ -38,6 +38,7 @@ class Quota(unittest.TestCase):
         self.base = Path(self.enterContext(TemporaryWorkspace())).resolve()
         self.env = isolated_env(self.base)
         self.env.pop("T3CODE_THREAD_ID", None)
+        self.cwd = self.base
         self.home = Path(self.env["WAYSLATE_HOME"])
         self.state = self.home / ".wayslate-state" / "quota"
         self.configure()
@@ -47,7 +48,7 @@ class Quota(unittest.TestCase):
         (self.home / "config/quota.toml").write_text(CONFIG % windows, encoding="utf-8")
 
     def cli(self, *args, now=NOON, code=0):
-        result = subprocess.run([sys.executable, str(BIN), *args], cwd=self.base, env={**self.env, "WAYSLATE_QUOTA_NOW": now},
+        result = subprocess.run([sys.executable, str(BIN), *args], cwd=self.cwd, env={**self.env, "WAYSLATE_QUOTA_NOW": now},
                                 text=True, encoding="utf-8", capture_output=True, stdin=subprocess.DEVNULL)
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         self.assertNotIn("Traceback", result.stderr)
@@ -180,6 +181,51 @@ class Readings(Quota):
         self.program("t3", None)
         self.assertEqual(self.used("2027-01-07T12:00:00Z", probe=True), (0.0, 0.0))  # older than the longest window, it says nothing
 
+    def test_calibrating_one_window_keeps_the_measurement_of_the_other(self):
+        self.cli("quota", "set", "alpha:one", "--used-5h", "50", "--reset-5h", "+25m")
+        self.probe("2026-12-30T12:20:00Z", ("five_hour", "session", 95, "2026-12-30T14:00:00Z"), ("seven_day", "weekly", 20, None))
+        for more in ([], ["--reset-5h", "+4h"]):  # a reset alone says nothing about what was used
+            self.cli("quota", "set", "alpha:one", "--used-7d", "22", *more, now="2026-12-30T12:31:00Z")
+            self.assertEqual(self.used("2026-12-30T12:32:00Z", probe=True), (95.0, 22.0))
+        self.cli("quota", "set", "alpha:one", "--used-5h", "30", now="2026-12-30T12:33:00Z")
+        one, _ = self.status("2026-12-30T12:34:00Z", probe=True)
+        self.assertEqual((one["effective_5h_pct"], one["resets_5h_at"]), (30.0, "2026-12-30T14:00:00Z"))  # not the reset that passed
+
+    def test_no_probe_uses_the_last_reading_and_runs_nothing(self):
+        self.probe(NOON, ("five_hour", "session", 99, "2026-12-30T14:00:00Z"), ("seven_day", "weekly", 40, "2027-01-03T00:00:00Z"))
+        self.assertEqual(self.used(), (0.0, 0.0))  # nothing saved yet
+        self.used(probe=True)
+        self.probe("2026-12-30T12:01:00Z", ("five_hour", "session", 1, None), ("seven_day", "weekly", 1, None))
+        one, warnings = self.status("2026-12-30T12:02:00Z")
+        self.assertEqual((one["effective_5h_pct"], one["source"], warnings), (99.0, "t3-cached", []))
+        self.assertEqual(self.pick("--provider", "alpha", "--no-probe", now="2026-12-30T12:02:00Z")["action"], "wait_for_reset")
+
+    def test_a_saved_reading_without_a_reset_lasts_as_long_as_its_window(self):
+        self.probe(NOON, ("five_hour", "session", 99, None), ("seven_day", "weekly", 40, None))
+        self.used(probe=True)
+        self.program("t3", None)
+        self.record("t0", 6, "2026-12-30T16:00:00Z")
+        self.assertEqual(self.used("2026-12-30T16:59:00Z", probe=True), (100.0, 41.0))
+        one, warnings = self.status("2026-12-30T17:00:00Z", probe=True)
+        self.assertEqual((one["effective_5h_pct"], one["effective_7d_pct"], len(warnings)), (6.0, 41.0, 1))
+
+    def test_an_answer_without_windows_measures_nothing(self):
+        self.configure("")
+        self.probe(NOON)
+        self.assertIn("T3 reports no usage for 'alphaOne'", " ".join(self.status(probe=True)[1]))
+        self.probe(NOON, ("five_hour", "session", 99, None), ("seven_day", "weekly", 40, None))
+        self.assertEqual(self.used(probe=True), (99.0, 40.0))
+        self.probe("2026-12-30T12:01:00Z")
+        self.assertEqual(self.used("2026-12-30T12:01:00Z", probe=True), (99.0, 40.0))
+
+    def test_a_time_needs_its_zone(self):
+        for command in (["cooldown", "--instance", "alpha:one", "--reset-at"], ["set", "alpha:one", "--used-5h", "99", "--reset-5h"],
+                        ["set", "alpha:one", "--used-7d", "99", "--reset-7d"]):
+            for time in ("2026-12-30 14:00", "2026-12-30T14:00:00", "2026-12-31"):
+                self.assertIn("a time needs its zone", self.cli("quota", *command, time, code=1).stderr)
+            self.assertIn("with its zone", " ".join(self.cli("quota", command[0], "--help").stdout.split()))
+        self.assertIn("until 2026-12-30T17:00:00Z", self.cli("quota", "cooldown", "--instance", "alpha:one", "--reset-at", "2026-12-30 14:00-03:00").stdout)
+
     def test_saving_a_reading_leaves_a_damaged_file_for_doctor(self):
         self.state.mkdir(parents=True)
         (self.state / "snapshots.json").write_text("{", encoding="utf-8")
@@ -226,8 +272,12 @@ class State(Quota):
         self.record("t0", 5)
         self.record("t0", 5, "2026-12-30T12:25:00Z")
         self.assertEqual(self.used("2026-12-30T12:26:00Z")[0], 5.0)
-        self.record("t0", 5, "2026-12-30T17:01:00Z")
-        self.assertEqual(self.used("2026-12-30T17:02:00Z")[0], 5.0)
+        self.cli("quota", "complete", "--instance", "alpha:one", "--task-id", "t0", now="2026-12-30T12:30:00Z")
+        self.record("t0", 5, "2026-12-30T12:31:00Z")  # another attempt
+        self.record("t0", 5, "2026-12-30T12:32:00Z")
+        self.assertEqual(self.used("2026-12-30T12:33:00Z")[0], 10.0)
+        self.record("t0", 5, "2026-12-30T17:32:00Z")
+        self.assertEqual(self.used("2026-12-30T17:33:00Z")[0], 5.0)
 
     def test_a_torn_row_does_not_swallow_the_next_one(self):
         self.record("t0", 10)
@@ -316,6 +366,29 @@ class Commands(Quota):
         for command in (("quota", "status"), ("route-log", "summary"), ("gov", "route-log", "summary")):
             with self.subTest(command):
                 self.assertNotIn("example.invalid", self.cli(*command, "someone@example.invalid", code=3).stderr)
+
+    def test_a_project_cannot_plant_a_program(self):
+        self.probe(NOON, ("five_hour", "session", 40, None), ("seven_day", "weekly", 20, None))
+        self.cwd = self.base / "project"
+        self.cwd.mkdir()
+        windows = os.name == "nt"  # it looks in the current folder first, and elsewhere a relative entry of the PATH does that
+        ran = self.base / "ran"
+        for name in ("t3", "helper"):
+            planted = self.cwd / (f"{name}.cmd" if windows else name)
+            planted.write_text(f'@echo off\r\necho ran> "{ran}"\r\n' if windows else f'#!/bin/sh\ntouch "{ran}"\n', encoding="utf-8")
+            planted.chmod(0o755)
+        self.env["PATH"] = f".{os.pathsep}{self.env['PATH']}"
+        self.assertEqual(self.used(probe=True), (40.0, 20.0))
+        self.assertFalse(ran.exists())
+        real = self.base / "bin" / ("t3.cmd" if windows else "t3")
+        if windows:  # a program that starts another one by its name, as the ones that npm installs do
+            real.replace(real.with_name("helper.cmd"))
+            real.write_text("@echo off\r\nhelper\r\n", encoding="utf-8")
+            self.assertEqual(self.used("2026-12-30T12:01:00Z", probe=True), (40.0, 20.0))
+            self.assertFalse(ran.exists())
+        real.unlink()
+        self.assertIn("t3 CLI not in PATH", " ".join(self.status(probe=True)[1]))
+        self.assertFalse(ran.exists())
 
     def test_an_mcp_client_cannot_choose_the_config(self):
         project = self.base / "project"

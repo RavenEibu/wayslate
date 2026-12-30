@@ -347,7 +347,7 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertAlmostEqual(cx["effective_7d_pct"], 25.0)
 
         # Atomic concurrent --reserve on 75% against 85% ceiling (15% reserve floor): at most ONE 10% task succeeds.
-        self.assertEqual(self.run_cli(["quota", "set", "claude:primary", "--used-5h", "75", "--reset-5h", "+2h"], now="2026-12-30T16:04:00Z").returncode, 0)
+        self.assertEqual(self.run_cli(["quota", "set", "claude:primary", "--used-5h", "75", "--reset-5h", "+2h"], now="2026-12-30T16:04:30Z").returncode, 0)
 
         def reserve_one(_: int) -> dict:
             r = self.run_cli(

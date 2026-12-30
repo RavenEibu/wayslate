@@ -22,7 +22,6 @@ import math
 import os
 import re
 import secrets
-import shutil
 import stat
 import subprocess
 import sys
@@ -164,7 +163,7 @@ def fmt_iso(dt: datetime | None, *, precise: bool = False) -> str | None:
     return dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_iso(raw: str) -> datetime:
+def parse_iso(raw: str, *, zone_required: bool = False) -> datetime:
     if not isinstance(raw, str):
         raise ValueError("timestamp must be a string")
     s = raw.strip()
@@ -172,11 +171,13 @@ def parse_iso(raw: str) -> datetime:
         s = s[:-1] + "+00:00"
     try:
         dt = datetime.fromisoformat(s)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
+        if dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc)
     except (ValueError, OverflowError, TypeError) as exc:
         raise ValueError("invalid ISO timestamp") from exc
+    if zone_required:
+        raise ValueError("a time needs its zone, like 2026-01-31T14:00-03:00 or 2026-01-31T17:00Z. Or say how long from now, like +2h30m")
+    return dt.replace(tzinfo=timezone.utc)
 
 
 def parse_timestamp_or_rel(raw: str, now: datetime) -> datetime:
@@ -190,7 +191,7 @@ def parse_timestamp_or_rel(raw: str, now: datetime) -> datetime:
             return now + delta
         except OverflowError as exc:
             raise ValueError("relative duration out of range") from exc
-    return parse_iso(raw)
+    return parse_iso(raw, zone_required=True)
 
 
 def in_t3_runtime() -> bool:
@@ -694,12 +695,38 @@ class _StateStore:
 # --- Tier 1 Probes (Strictly Documented, Sanctioned CLIs Only) ---
 
 
+def _find_program(name: str) -> str | None:
+    """A program from an absolute folder of the PATH.
+
+    `shutil.which` also looks in the current folder: first on Windows, and elsewhere when the PATH has a relative
+    entry. There, a project could plant a program that runs with the rights of the user.
+    """
+    endings = [""]
+    if os.name == "nt":
+        known = [ext for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";") if ext]
+        endings = [""] if name.lower().endswith(tuple(ext.lower() for ext in known)) else known
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        folder = folder.strip('"') if os.name == "nt" else folder
+        if not os.path.isabs(folder):
+            continue
+        for ending in endings:
+            path = os.path.join(folder, name + ending)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
+def _program_folder(path: str) -> str | None:
+    """Where to run it. A `.cmd` looks for its own programs in the current folder first, which a project controls."""
+    return os.path.dirname(path) if os.name == "nt" else None
+
+
 def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | None]:
     """Read cached limits via official `t3 usage limits --log-level none`.
 
     Strictly validates types and discards `email` and all non-allowlisted fields immediately.
     """
-    t3_bin = shutil.which("t3")
+    t3_bin = _find_program("t3")
     if not t3_bin:
         return None, "t3 CLI not in PATH"
     try:
@@ -712,6 +739,7 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
             timeout=timeout,
             stdin=subprocess.DEVNULL,
             check=False,
+            cwd=_program_folder(t3_bin),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"t3 usage limits failed: {exc.__class__.__name__}"
@@ -776,6 +804,8 @@ def probe_t3_limits(timeout: float = 8.0) -> tuple[dict[str, Any] | None, str | 
                 "window_mins": win_mins,
                 "kind": kind,
             }
+        if not windows_map:
+            continue  # nothing was measured, so the account counts as not reported
         reset_credits = None
         rc_obj = limits.get("resetCredits")
         if isinstance(rc_obj, dict):
@@ -798,7 +828,7 @@ def probe_usage_cli_uncached(
     cmd_name = inst_cfg.get("usage_cmd")
     if not cmd_name:
         return None, "no usage_cmd configured"
-    cmd_path = shutil.which(str(cmd_name))
+    cmd_path = _find_program(str(cmd_name))
     if not cmd_path:
         return None, f"{cmd_name} not in PATH"
     try:
@@ -811,6 +841,7 @@ def probe_usage_cli_uncached(
             timeout=timeout,
             stdin=subprocess.DEVNULL,
             check=False,
+            cwd=_program_folder(cmd_path),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"{cmd_name} usage failed: {exc.__class__.__name__}"
@@ -1012,6 +1043,8 @@ def _extract_window(
     if not win_id or win_id not in windows_map:
         return None, None, False
     w = windows_map[win_id]
+    if w.get("expired"):  # saved without a reset, and longer ago than its window lasts
+        return None, None, False
     resets_at = w.get("resets_at")
     if resets_at is not None and resets_at <= now:
         return 0.0, resets_at, True
@@ -1114,9 +1147,8 @@ def compute_instance_state(
         t1_entry = cli_data
 
     found, problems = _reading_windows(inst_cfg, t1_entry, t3_data is not None, bucket, now)
-    notes = list(problems.values())
     if t1_source == "t3-cached" and t3_data is not None:
-        notes.append(_not_in_t3(t3_id))
+        problems = dict.fromkeys(("session", "weekly"), _not_in_t3(t3_id))
 
     t1_ts: datetime | None = None
     t1_fresh = False
@@ -1301,7 +1333,7 @@ def compute_instance_state(
         "_session_mins": session_mins,
         "_weekly_mins": weekly_mins,
         "_ratio_7d": ratio_7d,
-        "_warnings": [f"{inst_name}: {problem}" for problem in dict.fromkeys(notes)],
+        "_warnings": [f"{inst_name}: {problem}" for problem in dict.fromkeys(problems.values())],
         "_unknown": any(kind in problems and win["source"] == "ledger-only" for kind, win in (("session", w5), ("weekly", w7))),
         "assumed_reset_5h": assumed_reset_5h,
         "assumed_reset_7d": assumed_reset_7d,
@@ -1327,7 +1359,7 @@ def _keep_t3_readings(cfg: dict[str, Any], store: _StateStore, t3_data: dict[str
             "windows": {wid: {**w, "resets_at": fmt_iso(w["resets_at"])} for wid, w in entry["windows"].items()},
         }
         for t3_id, entry in t3_data.items()
-        if t3_id in mine and entry["windows"]
+        if t3_id in mine
     }
     # A damaged file stays as it is, for `doctor` to report. A failed write only loses this copy.
     with contextlib.suppress(QuotaError, OSError), store.lock():
@@ -1345,7 +1377,8 @@ def _last_readings(
     last: dict[str, dict[str, Any]] = {}
     for name, icfg in cfg["instances"].items():
         win_cfg = icfg.get("windows") or {}
-        longest = max(int(win_cfg.get("session_mins", 300)), int(win_cfg.get("weekly_mins", 10080)))
+        session_mins, weekly_mins = int(win_cfg.get("session_mins", 300)), int(win_cfg.get("weekly_mins", 10080))
+        longest = max(session_mins, weekly_mins)
         for table, key, source in (
             ("_t3_cache", icfg.get("t3_instance_id"), "t3-cached"),
             ("_usage_cache", name if icfg.get("usage_cmd") else None, "usage-cached"),
@@ -1354,6 +1387,9 @@ def _last_readings(
             entry = _hydrate_cached_usage(raw) if isinstance(raw, dict) else None
             if entry is None or not entry["windows"] or (now - entry["checked_at"]).total_seconds() >= longest * 60:
                 continue
+            for w in entry["windows"].values():
+                mins = {"session": session_mins, "weekly": weekly_mins}.get(w["kind"]) or w["window_mins"] or longest
+                w["expired"] = w["resets_at"] is None and (now - entry["checked_at"]).total_seconds() >= mins * 60
             if name not in last or entry["checked_at"] > last[name]["checked_at"]:
                 last[name] = {**entry, "source": source}
     return last
@@ -1370,8 +1406,9 @@ def run_external_probes(
     warnings: list[str] = []
     t3_data: dict[str, Any] | None = None
     cli_map: dict[str, dict[str, Any]] = {}
-    if no_probe:
-        return None, {}, warnings
+    if no_probe:  # run nothing, but use what an earlier probe saved
+        with store.lock():
+            return None, _last_readings(cfg, store.read_json("snapshots.json", {}), set(), now), warnings
 
     wants_t3 = any(bool(icfg.get("t3_instance_id")) for icfg in cfg["instances"].values())
     if wants_t3:
@@ -2270,16 +2307,18 @@ def _cmd_record(args: argparse.Namespace, *, out, err) -> int:
         with store.lock():
             now = utc_now()
             events, _, max_seq = store.read_events("events.jsonl", since=now - timedelta(minutes=ttl_mins))
-            if args.task_id:
+            if args.task_id:  # a no-op while the task runs. After its `complete`, it is another attempt that spends again
+                running = False
                 for ev in events:
                     if (
                         ev.get("instance") == inst
-                        and ev.get("kind") == "dispatch"
                         and ev.get("bucket", "default") == args.bucket
                         and str(ev.get("task_id") or "") == args.task_id
                     ):
-                        print(f"already recorded dispatch: {inst} · task={args.task_id} (idempotent no-op)", file=out)
-                        return 0
+                        running = ev.get("kind") == "dispatch" or (running and ev.get("kind") != "complete")
+                if running:
+                    print(f"already recorded dispatch: {inst} · task={args.task_id} (idempotent no-op)", file=out)
+                    return 0
             row = {
                 "seq": max_seq + 1,
                 "ts": fmt_iso(now, precise=True),
@@ -2440,10 +2479,10 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
             weekly_mins = int(win_cfg.get("weekly_mins", 10080))
 
             def _renewed(raw: Any, window_mins: int) -> dict[str, Any] | None:
-                """The empty window that began at a past reset, while that window lasts."""
+                """The empty window that began at a past reset, while that window lasts. It keeps the reset, so a measurement still beats it."""
                 with contextlib.suppress(ValueError):
                     if (now - parse_iso(raw)).total_seconds() < window_mins * 60:
-                        return {"ts": raw, "events_seq": None, "used": 0.0, "reset_at": None}
+                        return {"ts": raw, "events_seq": None, "used": 0.0, "reset_at": raw}
                 return None
 
             def _keep_window(win_key: str, legacy_u: str, legacy_r: str, max_age_mins: int) -> dict[str, Any] | None:
@@ -2486,9 +2525,9 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
                     "ts": now_iso,
                     "events_seq": max_seq,
                     "used": args.used_5h,
-                    "reset_at": fmt_iso(r5h) if r5h is not None else (w5["reset_at"] if w5 else None),
+                    "reset_at": fmt_iso(r5h) if r5h is not None else (_future_iso_or_none(w5["reset_at"], now) if w5 else None),
                 }
-            elif r5h is not None and w5 is not None:
+            elif r5h is not None and w5 is not None and w5["ts"] != w5["reset_at"]:  # an empty window has no reading to date
                 w5["reset_at"] = fmt_iso(r5h)
 
             if args.used_7d is not None:
@@ -2496,9 +2535,9 @@ def _cmd_set(args: argparse.Namespace, *, out, err) -> int:
                     "ts": now_iso,
                     "events_seq": max_seq,
                     "used": args.used_7d,
-                    "reset_at": fmt_iso(r7d) if r7d is not None else (w7["reset_at"] if w7 else None),
+                    "reset_at": fmt_iso(r7d) if r7d is not None else (_future_iso_or_none(w7["reset_at"], now) if w7 else None),
                 }
-            elif r7d is not None and w7 is not None:
+            elif r7d is not None and w7 is not None and w7["ts"] != w7["reset_at"]:  # an empty window has no reading to date
                 w7["reset_at"] = fmt_iso(r7d)
 
             entry: dict[str, Any] = {"note": (args.note or prev.get("note") or "")[:160]}
@@ -2711,7 +2750,7 @@ def register(commands) -> None:
     st = sp.add_parser("status", help="show effective 5h and 7d quota pressure per instance")
     _add_cfg(st)
     st.add_argument("--json", action="store_true")
-    st.add_argument("--no-probe", action="store_true")
+    st.add_argument("--no-probe", action="store_true", help="run no probe and use the last saved readings")
     st.add_argument("--bucket", choices=BUCKETS, default="default")
     st.set_defaults(run=run)
 
@@ -2733,7 +2772,7 @@ def register(commands) -> None:
     pk.add_argument("--allow-reserve", "--allow-tight", dest="allow_reserve", action="store_true")
     pk.add_argument("--escalate-ok", action="store_true")
     pk.add_argument("--reserve", action="store_true")
-    pk.add_argument("--no-probe", action="store_true")
+    pk.add_argument("--no-probe", action="store_true", help="run no probe and use the last saved readings")
     pk.add_argument("--json", action="store_true")
     pk.set_defaults(run=run)
 
@@ -2761,7 +2800,7 @@ def register(commands) -> None:
     cd = sp.add_parser("cooldown", help="block an instance until rate-limit reset_at")
     _add_cfg(cd)
     cd.add_argument("--instance", required=True)
-    cd.add_argument("--reset-at", required=True, help="ISO-8601 timestamp or relative duration like +2h30m")
+    cd.add_argument("--reset-at", required=True, help="time with its zone (2026-01-31T14:00-03:00, or Z for UTC), or how long from now (+2h30m)")
     cd.add_argument("--reason")
     cd.add_argument("--task-id")
     cd.add_argument("--shared-checkout", action="store_true")
@@ -2771,9 +2810,9 @@ def register(commands) -> None:
     _add_cfg(sv)
     sv.add_argument("instance")
     sv.add_argument("--used-5h", type=float)
-    sv.add_argument("--reset-5h", help="ISO-8601 or +NhMm")
+    sv.add_argument("--reset-5h", help="time with its zone, or how long from now (+2h30m)")
     sv.add_argument("--used-7d", type=float)
-    sv.add_argument("--reset-7d", help="ISO-8601 or +NdNh")
+    sv.add_argument("--reset-7d", help="time with its zone, or how long from now (+3d4h)")
     sv.add_argument("--bucket", choices=BUCKETS, default="default")
     sv.add_argument("--note")
     sv.set_defaults(run=run)
