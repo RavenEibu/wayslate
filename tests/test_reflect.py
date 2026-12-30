@@ -116,7 +116,8 @@ class Packet(Fixture):
                                            {"file": "rules/user.md", "rule": "Units: - Use metric units."}])
         self.assertEqual((set(packet["omitted"].values()), packet["withheld"]), ({0}, 0))
         self.assertNotIn("CANARY", reflect.encoded(packet) + reflect.render(packet))
-        self.assertEqual(self.packet(), {**packet, "since": self.packet()["since"]})  # the same every time
+        again = self.packet()
+        self.assertEqual(again, {**packet, "since": again["since"]})  # the same every time
 
     def test_the_command_prints_the_same_packet(self):
         self.fill()
