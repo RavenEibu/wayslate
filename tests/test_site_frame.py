@@ -58,6 +58,16 @@ class Frame(unittest.TestCase):
         leads = [selector.strip() for selector, body in rules if "lead" in selector and re.search(r"font(-size)?:", body)]
         self.assertEqual(leads, [".lead, .doc-lead", ".band p.lead.wide"])
 
+    def test_menus_that_open_on_a_phone_keep_the_edge_of_the_page(self):
+        small = [block for width, block in re.findall(r"@media \(max-width: ([\d.]+)em\) \{\n(.*?)\n\}", self.screen, re.S)
+                 if float(width) * 16 >= 390]
+        panels = {selector.strip(): body for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", "\n".join(small))
+                  if re.search(r"position: (fixed|absolute)", body) and "background: var(--bg)" in body}
+        self.assertEqual(set(panels), {".js #siteNav", "#tocSmall nav", ".js .sidebar"})
+        for selector, body in panels.items():
+            with self.subTest(panel=selector):
+                self.assertRegex(body, r"padding: [^;]*var\(--edge\)")
+
     def test_every_title_is_followed_by_the_same_lead(self):
         for name, page in self.pages.items():
             with self.subTest(page=name):
