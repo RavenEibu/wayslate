@@ -52,6 +52,7 @@
         <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>
   <main id="main" tabindex="-1">
     <section class="intro wrap" aria-labelledby="introTitle">
@@ -68,10 +69,10 @@
         <figure class="scene"><img src="assets/trail.webp" width="1536" height="1024" alt="Ink drawing of a mountain valley. An orange trail runs from the sun down to the foreground." fetchpriority="high"></figure>
       </div>
       <div class="book">
-        <div class="book-tab"><span>RULES.md</span><span>sample</span></div>
+        <div class="book-tab"><span>rules/user.md, your personal rules</span><span>sample</span></div>
         <div class="book-lines">
         <ol>
-          <li># Project rules</li>
+          <li># User rules</li>
           <li></li>
           <li>- Use metric units.</li>
           <li class="state" data-state="ok"><span>- Cite the source of every figure.</span><span>✓ approved</span></li>
@@ -144,7 +145,7 @@
           <p class="lead">The rules live in one place. How they get to an AI depends on what that app lets a program do.</p>
         </div>
         <dl class="reach">
-          <div><dt>Copied for you</dt><dd><strong>Claude Code, Codex, Copilot, Gemini CLI, OpenCode, Windsurf</strong>Wayslate writes your approved rules into the rules file of each one you connect. You see every file first, and one command takes it all out.</dd></div>
+          <div><dt>Copied for you</dt><dd><strong>Claude Code, Codex, Copilot, Gemini CLI, OpenCode, Windsurf</strong>Wayslate writes your approved personal rules into the rules file of each one you connect. The rules of a project stay in its folder, for every AI that opens it. You see every file first, and one command takes it all out.</dd></div>
           <div><dt>You set it up once</dt><dd><strong>Cursor, Zed and other apps that open a folder or use MCP</strong>Point the app at the folder, or add the Wayslate MCP server. Cursor keeps its own user rules in its settings, so you add those by hand.</dd></div>
           <div><dt>You paste it</dt><dd><strong>Any web chat</strong>One prompt starts it. There, asking for your yes is an instruction that the AI follows. With the commands, the program enforces it.</dd></div>
         </dl>
@@ -166,8 +167,7 @@
         <div aria-live="polite">
           <div class="code-block"><div class="code-head"><span>CONTEXT.md</span></div><pre tabindex="0" role="group" aria-label="CONTEXT.md" data-scroller><code>## CURRENT
 <span id="proofLine">The lanternfish rehearsal is on Friday.</span></code></pre></div>
-          <div class="code-block"><div class="code-head"><span>answer.md, from another assistant</span></div><pre tabindex="0" role="group" aria-label="answer.md, from another assistant" data-scroller><code>It is on Friday
-<span class="note">[rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24]</span></code></pre></div>
+          <div class="code-block"><div class="code-head"><span>answer.md, from another assistant</span></div><pre tabindex="0" role="group" aria-label="answer.md, from another assistant" data-scroller><code>It is on Friday <span class="note">[rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24]</span>.</code></pre></div>
           <p class="verdict state" id="proofState" data-state="ok"><b>✓ Still valid</b>"citations_valid": <span>true</span></p>
           <p class="small">Output of <code>wayslate ask --check answer.md</code>, shortened. It checks the source, not whether the sentence is right.</p>
         </div>
@@ -183,7 +183,7 @@
         <div class="split">
           <div class="stack">
             <h3>On your own</h3>
-            <p>You say yes in the chat, and the line goes into <code>RULES.md</code>. One command, <code>wayslate connect --all --dry-run</code>, finds the AI apps on your computer and lists each file that would change before anything is written.</p>
+            <p>You say yes in the chat, and the line goes into <code>RULES.md</code>, the rules of that project. A rule that you want everywhere goes into your personal rules, and those are copied to your AI apps. One command, <code>wayslate connect --all --dry-run</code>, finds the apps on your computer and lists each file that would change before anything is written.</p>
             <h3>With other people</h3>
             <p>A rule changes in a pull request. The check finds the lines that instruct an AI among all the others, so a person reads exactly those. The package has a template for GitHub and one for GitLab.</p>
             <p>Whether a failed check can stop the merge depends on the plan and settings of your GitHub or GitLab.</p>

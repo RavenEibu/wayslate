@@ -76,7 +76,11 @@ class Wordmark(unittest.TestCase):
         css = (ROOT / "site/css/style.css").read_text(encoding="utf-8")
         fonts = set(re.findall(r'url\("\.\./assets/fonts/([^"]+)"\)', css))
         self.assertEqual(css.count("url("), css.count('url("../assets/fonts/'))  # a visit contacts no font service
-        self.assertEqual(fonts, {path.name for path in (ROOT / "site/assets/fonts").iterdir()})
+        folder = ROOT / "site/assets/fonts"
+        self.assertEqual(fonts | {"OFL.txt"}, {path.name for path in folder.iterdir()})
+        license_text = (folder / "OFL.txt").read_text(encoding="utf-8")  # each copy of the fonts has to carry it
+        for part in ("Archivo Project Authors", 'Reserved Font Name "Plex"', "SIL OPEN FONT LICENSE Version 1.1", *sorted(fonts)):
+            self.assertIn(part, license_text)
         for page in (ROOT / "site").rglob("*.html"):
             self.assertNotIn("wayslate-emblem", page.read_text(encoding="utf-8"), page.name)
 

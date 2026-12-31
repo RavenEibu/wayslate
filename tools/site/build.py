@@ -572,6 +572,7 @@ def render_masthead(prefix: str, current: str = "") -> str:
         <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>"""
 
 
@@ -714,7 +715,6 @@ def render_guide_shell(head: str, body_attrs: str, sidebar: str, toc: str, main:
 <body {body_attrs}>
   <a class="skip" href="#docContent">Skip to content</a>
 {render_masthead(prefix, "docs.html")}
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
@@ -727,7 +727,7 @@ def render_guide_shell(head: str, body_attrs: str, sidebar: str, toc: str, main:
       </nav>
     </details>
   </div>
-  <div class="docs-shell">
+  <div class="wrap docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
 {sidebar}
     </nav>
@@ -787,7 +787,7 @@ def render_doc_page(
         </ol>
       </nav>
       <h1>{title_esc}</h1>
-      <p class="doc-lead">{inline_html(page["lead"])}</p>
+      <p class="lead">{inline_html(page["lead"])}</p>
       {render_page_facts(page)}
       <p class="page-tools"><a href="{pid}.md">Read as Markdown (.md)</a><button type="button" data-copy-page="{pid}.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -845,7 +845,7 @@ def render_docs_index_html(nav: dict, groups: list[dict], tocs: dict[str, list[d
         <p id="notFoundMessage">The requested documentation section does not exist. Choose a guide from the index below or press Ctrl+K to search.</p>
       </div>
       <h1>Wayslate documentation</h1>
-      <p class="doc-lead">Start from how you use AI, or from what you want to do. New to all of this? Read <a href="docs/new-to-wayslate.html">New to AI? Start here</a> first.</p>
+      <p class="lead">Start from how you use AI, or from what you want to do. New to all of this? Read <a href="docs/new-to-wayslate.html">New to AI? Start here</a> first.</p>
       <h2 id="g-setups">How do you use AI?</h2>
       <p>Pick the line that sounds like you. If two fit, use both: every setup shares the same files. <a href="docs/choose-your-setup.html">Compare the setups side by side</a>.</p>
 {render_setups(nav, tocs, "      ")}
@@ -896,7 +896,7 @@ def render_not_found_html() -> str:
 {render_masthead(root)}
   <main id="main" tabindex="-1" class="wrap company">
     <h1>This page is not here</h1>
-    <p>The address may be old or misspelled. The guides are still where they were, so one of these should help. You can also search the docs with Ctrl+K.</p>
+    <p class="lead">The address may be old or misspelled. The guides are still where they were, so one of these should help. You can also search the docs with Ctrl+K.</p>
     <nav aria-label="Where to go next">
       <a class="more" href="{root}docs/new-to-wayslate.html">New to AI? Start here</a>
       <a class="more" href="{root}docs/choose-your-setup.html">Choose your setup</a>

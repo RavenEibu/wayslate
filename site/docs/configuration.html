@@ -53,8 +53,8 @@
         <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
@@ -78,7 +78,7 @@
       </nav>
     </details>
   </div>
-  <div class="docs-shell">
+  <div class="wrap docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
       <p class="side-version">Wayslate 0.29.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
@@ -167,7 +167,7 @@
         </ol>
       </nav>
       <h1>Configuration files</h1>
-      <p class="doc-lead">Find the settings that control your workspace, search roots, provider connections and team checkout.</p>
+      <p class="lead">Find the settings that control your workspace, search roots, provider connections and team checkout.</p>
       <dl class="page-facts"><div><dt>For</dt><dd>People who want to change a default.</dd></div><div><dt>You get</dt><dd>Which file to edit, where it lives and what to write in it.</dd></div></dl>
       <p class="page-tools"><a href="configuration.md">Read as Markdown (.md)</a><button type="button" data-copy-page="configuration.md" hidden>Copy page for an AI</button></p>
       <div class="prose">

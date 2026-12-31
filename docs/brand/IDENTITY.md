@@ -38,7 +38,7 @@ Three colors carry a state. They always come with their sign and their word, so 
 - **Archivo** for titles and text: narrow (75%) and heavy (800) for titles, regular width for reading.
 - **Wayslate Mono**, a subset of IBM Plex Mono, for files and commands.
 
-Both have the SIL Open Font License and come from [`site/assets/fonts/`](../../site/assets/fonts/), so a visit contacts no font service. See the [third-party notices](../../THIRD_PARTY_NOTICES.md).
+Both have the SIL Open Font License and come from [`site/assets/fonts/`](../../site/assets/fonts/), so a visit contacts no font service. Their license is [next to them](../../site/assets/fonts/OFL.txt) and in the [third-party notices](../../THIRD_PARTY_NOTICES.md).
 
 ## Drawing
 
