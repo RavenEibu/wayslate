@@ -128,13 +128,16 @@ class RulesInRealPrograms(unittest.TestCase):
         return done.stdout
 
     def requests(self, program, words, extra):
-        """Start the program, wait for its request and the ones right after it, and stop it. Return what the model read."""
+        """Start the program, wait for the rules and what comes right after them, and stop it. Return what the model read.
+
+        Some programs ask for a title first, in a request without rules, and on a busy computer the real one comes much later.
+        """
         self.model.heard.clear()
         with (self.base / "out.txt").open("w+", encoding="utf-8") as out:
             process = subprocess.Popen([*program, *map(self.fill, words)], cwd=self.work, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
                                        env=self.env | {key: self.fill(value) for key, value in extra.items()}, start_new_session=True)
             deadline = time.monotonic() + 60
-            while time.monotonic() < deadline and process.poll() is None and not any("say hi" in text for text in list(self.model.heard)):
+            while time.monotonic() < deadline and process.poll() is None and not any(STAYS in text for text in list(self.model.heard)):
                 time.sleep(0.1)
             time.sleep(1)
             try:
