@@ -787,7 +787,7 @@ def render_doc_page(
         </ol>
       </nav>
       <h1>{title_esc}</h1>
-      <p class="lead">{inline_html(page["lead"])}</p>
+      <p class="doc-lead">{inline_html(page["lead"])}</p>
       {render_page_facts(page)}
       <p class="page-tools"><a href="{pid}.md">Read as Markdown (.md)</a><button type="button" data-copy-page="{pid}.md" hidden>Copy page for an AI</button></p>
       <div class="prose">
@@ -845,7 +845,7 @@ def render_docs_index_html(nav: dict, groups: list[dict], tocs: dict[str, list[d
         <p id="notFoundMessage">The requested documentation section does not exist. Choose a guide from the index below or press Ctrl+K to search.</p>
       </div>
       <h1>Wayslate documentation</h1>
-      <p class="lead">Start from how you use AI, or from what you want to do. New to all of this? Read <a href="docs/new-to-wayslate.html">New to AI? Start here</a> first.</p>
+      <p class="doc-lead">Start from how you use AI, or from what you want to do. New to all of this? Read <a href="docs/new-to-wayslate.html">New to AI? Start here</a> first.</p>
       <h2 id="g-setups">How do you use AI?</h2>
       <p>Pick the line that sounds like you. If two fit, use both: every setup shares the same files. <a href="docs/choose-your-setup.html">Compare the setups side by side</a>.</p>
 {render_setups(nav, tocs, "      ")}

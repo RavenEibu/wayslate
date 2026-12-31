@@ -55,13 +55,13 @@ class Frame(unittest.TestCase):
             expected = [tag] if tag == "h1" else [tag, ".closing h2"]  # the closing line of the start page is a poster
             self.assertEqual([selector for selector, _ in sizes], expected)
             self.assertIn(f"var(--text-{tag})", sizes[0][1])
-        leads = [selector.strip() for selector, body in rules if ".lead" in selector and re.search(r"font(-size)?:", body)]
-        self.assertEqual(leads, [".lead", ".band p.lead.wide"])
+        leads = [selector.strip() for selector, body in rules if "lead" in selector and re.search(r"font(-size)?:", body)]
+        self.assertEqual(leads, [".lead, .doc-lead", ".band p.lead.wide"])
 
     def test_every_title_is_followed_by_the_same_lead(self):
         for name, page in self.pages.items():
             with self.subTest(page=name):
-                self.assertRegex(page, r'</h1>\s*<p class="lead">')
+                self.assertRegex(page, r'</h1>\s*<p class="(?:doc-)?lead">')
 
 
 if __name__ == "__main__":
