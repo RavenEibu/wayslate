@@ -305,7 +305,23 @@ def _one_file(root, args):
         if rule_blocks.FILE not in rule_blocks.load_receipt(root).get(str(target), {}).get("owners", ()):
             raise ValueError(f"{target} has no copy that `--to` added")
         return rule_blocks.unsync(root, {rule_blocks.FILE}, dry_run=args.dry_run, only_file=target)
+    rule_blocks.check_file_target(root, configured[rule_blocks.FILE].rules_file)
     return rule_blocks.sync(root, configured, set(configured), dry_run=args.dry_run, follow=args.follow_links)
+
+
+def _named_files(root, configured, dry_run):
+    """The files that `--to` added get the same update as the clients."""
+    code = 0
+    for target in rule_blocks.named_files(root):
+        if target in {provider.rules_file for provider in configured.values()}:
+            continue  # a client reads it too, and has just had its turn
+        if not target.parent.is_dir():
+            rule_blocks.warn(f"the folder of {target} is gone. To stop following that copy, run "
+                             f"`wayslate sync --rules --unsync --to {target}`")
+            code = 1
+            continue
+        code = max(code, rule_blocks.sync(root, rule_blocks.file_target(target), {rule_blocks.FILE}, dry_run=dry_run))
+    return code
 
 
 def run(args):
@@ -334,4 +350,6 @@ def _run(root, args):
         configured = providers()
         code = max(code, rule_blocks.sync(root, configured, select(configured, args.only), dry_run=args.dry_run,
                                                  follow=getattr(args, "follow_links", False)))
+        if args.only is None:
+            code = max(code, _named_files(root, configured, args.dry_run))
     return code

@@ -9,7 +9,7 @@ from unittest import mock
 from tests.test_closed_loop_rules import BEGIN, Base
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[1] / "tools")]
-from wayslate import mcp_policy, mcp_tools, rule_blocks  # noqa: E402
+from wayslate import hook_clients, mcp_policy, mcp_tools, rule_blocks, standing_rules  # noqa: E402
 
 # client -> (a folder that shows it is installed, its rules file), both below the account
 FILES = {
@@ -58,6 +58,11 @@ class ClientsThatOnlyGetRules(Copies):
         (self.account / ".config/zed").mkdir(parents=True)
         self.cli("sync", "--rules")
         self.assertIn(BEGIN, self.text("AppData/Roaming/Zed/AGENTS.md" if os.name == "nt" else ".config/zed/AGENTS.md"))
+
+    def test_goose_has_a_folder_of_its_own_on_windows(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(hook_clients, "os", mock.Mock(wraps=os, name="nt")) as system:
+            system.name, system.environ = "nt", os.environ
+            self.assertEqual(hook_clients.goose_folder().parts[-3:], ("Block", "goose", "config"))
 
     def test_without_rules_the_command_says_what_is_missing(self):
         (self.account / ".qwen").mkdir()
@@ -109,6 +114,42 @@ class AnyOtherFile(Copies):
                                (("--rules", "--unsync", "--to", target), "has no copy")):
             self.assertIn(problem, self.cli("sync", *words, code=1).stderr)
         self.assertFalse(target.exists())
+
+    def test_the_source_of_the_rules_and_settings_are_no_place_for_a_copy(self):
+        settings = self.put(self.account / "app/settings.JSON", "{}\n")
+        self.user_rule("Use metric units")
+        source = self.user_file().read_bytes()
+        for target, problem in ((self.user_file(), "inside your Wayslate home"), (self.home / "notes.md", "inside your Wayslate home"),
+                                (self.home / "config/providers.toml", "inside your Wayslate home"), (settings, "holds settings"),
+                                (self.account / ".aider.conf.yml", "holds settings")):
+            self.assertIn(problem, self.cli("sync", "--rules", "--to", target, code=1).stderr)
+        self.assertEqual((self.user_file().read_bytes(), settings.read_bytes()), (source, b"{}\n"))
+        self.assertFalse((self.home / "notes.md").exists())
+        link = self.account / "link.md"
+        try:
+            link.symlink_to(self.user_file())
+        except OSError:
+            self.skipTest("this account cannot make symbolic links")
+        self.assertIn("inside your Wayslate home", self.cli("sync", "--rules", "--to", link, "--follow-links", code=1).stderr)
+        self.assertEqual(self.user_file().read_bytes(), source)
+
+    def test_a_plain_sync_brings_it_up_to_date_too(self):
+        target = self.put(self.account / "notes/agent.md", "Mine\n")
+        self.cli("sync", "--rules", "--to", target)
+        self.put(self.user_file(), "- Edited by hand\n")
+        self.assertIn("outdated", self.cli("rules", "copies", code=1).stdout)
+        self.cli("sync", "--rules")
+        self.assertIn("- Edited by hand", target.read_text(encoding="utf-8"))
+        self.cli("rules", "copies")
+        target.write_text("Mine\n", encoding="utf-8")
+        self.cli("sync", "--rules")
+        self.assertIn("- Edited by hand", target.read_text(encoding="utf-8"))
+        target.unlink()
+        target.parent.rmdir()
+        self.assertIn(f"--unsync --to {target}", self.cli("sync", "--rules", code=1).stderr)
+        self.assertFalse(target.parent.exists())
+        self.cli("sync", "--rules", "--unsync", "--to", target)
+        self.assertEqual(self.receipt(), {})
 
 
 class OneText(Copies):
@@ -240,11 +281,54 @@ class RetiredRules(Copies):
             self.assertIn("goes on", self.cli("rules", "remove", asked, "--global", "--yes").stdout)  # the person sees all of it
             self.assertEqual(self.user_file().read_bytes(), before + after)
 
+    def test_a_line_below_without_an_indent_goes_with_its_rule(self):
+        (self.account / ".qwen").mkdir()
+        self.put(self.user_file(), "- Always answer in\nmetric units\n- Second\n")
+        self.cli("sync", "--rules")
+        self.assertIn("metric units", self.text(".qwen/QWEN.md"))
+        self.assertIn("metric units", self.cli("rules", "remove", "Always answer in", "--global", "--yes").stdout)
+        self.assertEqual(self.user_file().read_text(encoding="utf-8"), "- Second\n")
+        self.assertNotIn("metric units", self.text(".qwen/QWEN.md"))
+
+    def test_a_paragraph_is_a_rule_too(self):
+        self.put(self.user_file(), "# Mine\n\nCite the source\nof every figure.\n\n- Second\n")
+        self.cli("rules", "remove", "Cite the source of every figure", "--global", "--yes")
+        self.assertEqual(self.user_file().read_text(encoding="utf-8"), "# Mine\n\n\n- Second\n")
+
+    def test_what_goes_is_one_rule_of_the_copies_and_nothing_else(self):
+        text = ("# Mine\n\n- One\ngoes on\n\n  and on\n- Two\n\nA paragraph\n- Three\n\n```\n- An example\n```\nafter it\n\n## More\n1. Four\n"
+                "   - with a part\n\nLast words\n")
+        rules = rule_blocks.split_rules(text)
+        self.assertEqual(len(rules), 7)
+        for ending in ("\n", "\r\n"):
+            path = self.put(self.base / "rules.md", text.replace("\n", ending).encode())
+            for position, (_, rule) in enumerate(rules):
+                left = standing_rules._without(path, " ".join(rule.split()))[1].decode()
+                self.assertEqual(rule_blocks.split_rules(left), rules[:position] + rules[position + 1:], rule)
+
+    def test_a_copy_that_somebody_edited_says_how_to_get_out(self):
+        (self.account / ".qwen").mkdir()
+        self.user_rule("Use metric units")
+        self.cli("sync", "--rules")
+        path = self.account / ".qwen/QWEN.md"
+        path.write_text("Mine\n\n" + self.text(".qwen/QWEN.md").replace("metric units", "metric units, always"), encoding="utf-8")
+        edited = path.read_bytes()
+        self.assertIn("still hold a rule that you retired", self.cli("rules", "remove", "Use metric units", "--global", "--yes").stderr)
+        for words in (("sync", "--rules"), ("sync", "--rules", "--unsync")):
+            message = self.cli(*words, code=1).stderr
+            self.assertIn(f"delete everything from `{BEGIN}`", message)
+            self.assertEqual(path.read_bytes(), edited)
+        path.write_text(edited.decode().split(BEGIN)[0], encoding="utf-8")  # what the message says
+        self.cli("sync", "--rules")
+        self.assertIn("Mine\n", self.text(".qwen/QWEN.md"))
+        self.assertNotIn("metric", self.text(".qwen/QWEN.md"))
+        self.cli("rules", "copies")
+
     def test_what_it_refuses(self):
-        text = "- Twice\n- Twice\n\nA paragraph\n\n```\n- An example\n```\n- One\n"
+        text = "- Twice\n- Twice\n\nA paragraph\n\n```\n- An example\n```\n- One\n  - inside\n"
         self.put(self.user_file(), text)
-        for asked, problem in (("Twice", "2 times"), ("A paragraph", "not a list item"), ("An example", "not a list item"),
-                               ("Unknown", "not a list item"), ("- ", "name the rule")):
+        for asked, problem in (("Twice", "2 times"), ("inside", "not a rule of its own"), ("An example", "not a rule of its own"),
+                               ("Unknown", "not a rule of its own"), ("- ", "name the rule")):
             self.assertIn(problem, self.cli("rules", "remove", asked, "--global", "--yes", code=1).stderr)
         self.assertIn("pass --yes once they agree", self.cli("rules", "remove", "One", "--global", code=1).stderr)
         self.assertEqual(self.user_file().read_text(encoding="utf-8"), text)

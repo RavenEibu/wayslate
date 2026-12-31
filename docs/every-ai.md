@@ -34,7 +34,7 @@ Wayslate writes one marked block and keeps the rest of the file as it was. It ne
 | Devin (Desktop and CLI) | `~/.devin/global_rules.md` | Documentation |
 | Windsurf, before it became Devin Desktop | `~/.codeium/windsurf/memories/global_rules.md` | Documentation of that time |
 | Factory Droid | `~/.factory/AGENTS.md` | Documentation |
-| goose | `~/.config/goose/AGENTS.md` | Documentation |
+| goose | `~/.config/goose/AGENTS.md`, or `%APPDATA%\Block\goose\config\AGENTS.md` on Windows | Documentation of the folder and of the file name |
 | Junie | `~/.junie/AGENTS.md` | Documentation |
 | Kiro | `~/.kiro/steering/AGENTS.md` | Documentation |
 | Roo Code | `~/.roo/rules/wayslate.md` | Documentation |
@@ -53,6 +53,8 @@ Wayslate writes one marked block and keeps the rest of the file as it was. It ne
 wayslate sync --rules --to ~/my-agent/instructions.md            # and it stays up to date from now on
 wayslate sync --rules --unsync --to ~/my-agent/instructions.md   # take it out again
 ```
+
+It has to be a text file. Wayslate refuses a file inside its own home and a settings file such as `.json`, `.toml` or `.yml`.
 
 Aider needs one line of yours, because its configuration says what it reads:
 
@@ -85,6 +87,7 @@ Each copy has a stamp, such as `rules-1a2b3c4d`, which changes when a rule does.
 
 - **`wayslate rules copies`** lists the copies in files and in chats, and says which are old. `--json` is for scripts, and the exit code is 1 when one is old.
 - **`wayslate doctor --home`** says it too, and the session-start hook does for the files, for instance after you edited `rules/user.md` by hand.
+- **A copy that somebody edited** inside the marked block is never replaced, so it can keep a retired rule. The message says what to do: delete the block, with its first and last line, and run `wayslate sync --rules`.
 - **Ask any AI:** "Which Wayslate rules stamp do you have?" Compare it with `wayslate rules copies`.
 - **A chat with a pasted text and the MCP server** compares the two stamps, follows the server and is told to say that its text is old.
 

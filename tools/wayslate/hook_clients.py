@@ -83,6 +83,10 @@ def devin_cli_folder():
     return _desktop_folder("devin") if os.name == "nt" else Path.home() / ".config" / "devin"
 
 
+def goose_folder():
+    return _desktop_folder("Block") / "goose" / "config" if os.name == "nt" else Path.home() / ".config" / "goose"
+
+
 def pi_folder():
     return _folder("PI_CODING_AGENT_DIR", ".pi/agent")
 
@@ -147,7 +151,7 @@ INSTALLED = {
     # The desktop program was called Windsurf before. An older one keeps its own folder and its own row.
     "devin": lambda: (Path.home() / ".devin").is_dir() or devin_cli_folder().is_dir(),
     "factory": lambda: (Path.home() / ".factory").is_dir(),
-    "goose": lambda: (Path.home() / ".config" / "goose").is_dir(),
+    "goose": lambda: goose_folder().is_dir(),
     "junie": lambda: (Path.home() / ".junie").is_dir(),
     "kilo": lambda: _config_folder("kilo").is_dir(),
     "kiro": lambda: (Path.home() / ".kiro").is_dir(),
@@ -180,7 +184,7 @@ PROFILES = {
     "crush": lambda: (None, (), _config_folder("crush") / "CRUSH.md"),
     "devin": lambda: (None, (), Path.home() / ".devin" / "global_rules.md"),
     "factory": lambda: (None, (), Path.home() / ".factory" / "AGENTS.md"),
-    "goose": lambda: (None, (), Path.home() / ".config" / "goose" / "AGENTS.md"),
+    "goose": lambda: (None, (), goose_folder() / "AGENTS.md"),
     "junie": lambda: (None, (), Path.home() / ".junie" / "AGENTS.md"),
     "kilo": lambda: (None, (), _config_folder("kilo") / "AGENTS.md"),
     "kiro": lambda: (None, (), Path.home() / ".kiro" / "steering" / "AGENTS.md"),

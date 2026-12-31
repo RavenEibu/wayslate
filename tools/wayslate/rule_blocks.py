@@ -29,6 +29,13 @@ FENCE = re.compile(r"\s*(`{3,}|~{3,})")
 INTRODUCTION = ("Personal standing rules approved by you", "Add only short, durable preferences")
 
 
+# A client's settings are data. The block is text, and would break them.
+SETTINGS = frozenset({".json", ".jsonc", ".json5", ".toml", ".yaml", ".yml", ".ini"})
+EDITED = (f"its managed block was changed outside Wayslate, so it may still hold a rule that you retired. Save what you need from it, "
+          f"and delete everything from `{BEGIN.decode()}` to `{END.decode()}`, with both lines. Then `wayslate sync --rules` adds the "
+          "current rules, or `wayslate sync --rules --unsync` forgets the copy")
+
+
 class Refused(ValueError):
     """The file is not in a state Wayslate may edit."""
 
@@ -64,26 +71,29 @@ def warn(message):
     print(f"warning: {message}", file=sys.stderr)
 
 
-def split_rules(text):
-    """Split rules/user.md into (heading, rule) pairs in file order.
+def rule_spans(lines):
+    """Return (heading, first line, line after the last, text) for each rule of rules/user.md, in file order.
 
-    A rule is a top-level list item with its continuation lines, or a paragraph. Code fences stay whole.
+    A rule is a top-level list item with its continuation lines, or a paragraph. Code fences stay whole. Copying, showing and
+    removing a rule all start here, so a rule that goes takes every line that arrived with it.
     """
-    rules, heading, current, fence, blank = [], "", [], None, True
+    spans, heading, current, start, fence, blank = [], "", [], 0, None, True
 
     def close():
-        rule = "\n".join(current).strip("\n")
-        if rule.strip():
-            rules.append((heading, rule))
+        while current and not current[-1]:
+            current.pop()
+        if current:
+            spans.append((heading, start, start + len(current), "\n".join(current)))
         current.clear()
 
-    for line in text.splitlines():
+    for number, line in enumerate(lines):
+        line = line.rstrip("\r\n")
         marker = FENCE.match(line)
         if fence:
             current.append(line)
+            blank = False
             if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not line.strip().strip(fence[0]):
                 fence = None
-            blank = False
             continue
         if line.startswith(INTRODUCTION):
             close()
@@ -92,18 +102,24 @@ def split_rules(text):
         if re.match(r"#{1,6}\s", line):
             close()
             heading = line.rstrip()
-        elif not line.strip():
-            current.append("")
-        else:
+        elif line.strip():
             # After a blank line, unindented text starts a new rule. Indented text continues the item.
             if RULE_START.match(line) or (blank and not line[0].isspace()):
                 close()
+            start = start if current else number
             current.append(line.rstrip())
             if marker:
                 fence = marker[1]
+        elif current:
+            current.append("")
         blank = not line.strip()
     close()
-    return rules
+    return spans
+
+
+def split_rules(text):
+    """Split rules/user.md into (heading, rule) pairs in file order."""
+    return [(heading, rule) for heading, _, _, rule in rule_spans(text.splitlines())]
 
 
 def newest_rules(rules, limit):
@@ -233,7 +249,7 @@ def install(target, block, record, *, dry_run, restore):
         if current == fresh:
             return {**(record or {"before": 0, "created": False}), "sha256": fresh}, "current"
         if not record or current != record["sha256"]:
-            raise Refused("its managed block was changed outside Wayslate")
+            raise Refused(EDITED)
         updated = data[:start] + block.replace(b"\n", newline_of(data)) + data[end:]
         kept = {"before": record.get("before", 0), "created": bool(record.get("created"))}
     else:
@@ -275,7 +291,7 @@ def uninstall(target, record, *, dry_run):
         return "already gone"
     start, end = span
     if digest(data[start:end]) != record["sha256"]:
-        raise Refused("its managed block was changed outside Wayslate")
+        raise Refused(EDITED)
     newline = newline_of(data)
     prefix, suffix = data[:start], data[end:].removeprefix(newline)
     if not suffix:
@@ -416,12 +432,28 @@ def recorded_owners(root):
     return {owner for record in load_receipt(root).values() for owner in record["owners"]}
 
 
+def named_files(root):
+    """The files that the person named with --to, in the receipt."""
+    return [Path(name) for name, record in load_receipt(root).items() if FILE in record["owners"]]
+
+
 def file_target(path):
     """A file that the person named with --to, as the only entry of a table of clients."""
     target = path.expanduser()
+    return {FILE: Provider(None, (), target.parent.resolve() / target.name)}
+
+
+def check_file_target(root, target):
+    """Refuse a file that a copy would break: the source of the rules and its neighbours, and settings of any program."""
     if not target.parent.is_dir():
         raise ValueError(f"the folder {target.parent} does not exist")
-    return {FILE: Provider(None, (), target.parent.resolve() / target.name)}
+    for place in (target, target.resolve()):  # also behind a symbolic link
+        if place.is_relative_to(root.resolve()):
+            raise ValueError(f"{target} is inside your Wayslate home, where the rules come from. Name a file that the other program "
+                             "reads")
+        if place.suffix.casefold() in SETTINGS:
+            raise ValueError(f"{target} holds settings, and the rules are text. Name a text file such as rules.md, and point to it "
+                             "from the settings")
 
 
 def unsync(root, selected=None, *, dry_run=False, only_file=None):

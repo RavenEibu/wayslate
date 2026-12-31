@@ -359,35 +359,19 @@ def _user_rules_changed(root, message):
 def _without(path, rule):
     """Return (the rule as the file has it, the file's bytes without it). Everything else keeps its bytes.
 
-    A rule goes with its continuation lines. A rule that stands there twice, or only as part of another one, is refused.
+    A rule goes with every line that the copies show as part of it. A rule that stands there twice, or only inside another one, is
+    refused.
     """
     try:
         data = path.read_bytes()
         lines = data.decode("utf-8-sig").splitlines(keepends=True)
     except FileNotFoundError:
         lines = []
-    marker, wanted, spans, fence, position = rule_blocks.FENCE, normalized(rule), [], None, 0
-    while position < len(lines):
-        line, end = lines[position], position + 1
-        found = marker.match(line)
-        if fence or found:  # a code block is an example, and never a rule
-            if fence and found and found[1][0] == fence and not line.strip().strip(fence):
-                fence = None
-            elif not fence:
-                fence = found[1][0]
-            position = end
-            continue
-        if rule_blocks.RULE_START.match(line):
-            ahead = end
-            while ahead < len(lines) and (not lines[ahead].strip() or lines[ahead][0].isspace()):
-                ahead += 1  # indented lines continue the rule, also after an empty one
-                end = ahead if lines[ahead - 1].strip() else end
-            whole = " ".join(part.strip() for part in lines[position:end])
-            if wanted in (normalized(line), normalized(whole)):
-                spans.append((position, end))
-        position = end
+    wanted = normalized(rule)
+    spans = [(start, end) for _, start, end, _ in rule_blocks.rule_spans(lines)
+             if wanted in (normalized(lines[start]), normalized(" ".join(lines[start:end])))]
     if not spans:
-        raise ValueError(f"this rule is not a list item in {path}. `wayslate rules list` prints the rules as they are written")
+        raise ValueError(f"this is not a rule of its own in {path}. `wayslate rules list` prints the rules as they are written")
     if len(spans) > 1:
         raise ValueError(f"{path} has this rule {len(spans)} times. Remove the extra ones by hand")
     (start, end), = spans
