@@ -11,12 +11,13 @@ from tests.test_closed_loop_rules import BEGIN, Base
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[1] / "tools")]
 from wayslate import hook_clients, mcp_policy, mcp_tools, rule_blocks, standing_rules  # noqa: E402
 
+GOOSE = "AppData/Roaming/Block/goose/config" if os.name == "nt" else ".config/goose"
 # client -> (a folder that shows it is installed, its rules file), both below the account
 FILES = {
     "amp": (".config/amp", ".config/amp/AGENTS.md"), "cline": (".cline", ".agents/AGENTS.md"),
     "continue": (".continue", ".continue/rules/wayslate.md"), "crush": (".config/crush", ".config/crush/CRUSH.md"),
     "devin": (".devin", ".devin/global_rules.md"), "factory": (".factory", ".factory/AGENTS.md"),
-    "goose": (".config/goose", ".config/goose/AGENTS.md"), "junie": (".junie", ".junie/AGENTS.md"),
+    "goose": (GOOSE, f"{GOOSE}/AGENTS.md"), "junie": (".junie", ".junie/AGENTS.md"),
     "kilo": (".config/kilo", ".config/kilo/AGENTS.md"), "kiro": (".kiro", ".kiro/steering/AGENTS.md"),
     "pi": (".pi/agent", ".pi/agent/AGENTS.md"), "qwen": (".qwen", ".qwen/QWEN.md"), "roo": (".roo", ".roo/rules/wayslate.md"),
     "warp": (".warp", ".agents/AGENTS.md"),

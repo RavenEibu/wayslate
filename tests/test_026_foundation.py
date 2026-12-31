@@ -427,8 +427,8 @@ class OneTableOfClients(Base):
                            ".copilot", ".config/Claude", ".config/Code/User", ".config/zed"):
                 (self.base / folder).mkdir(parents=True)
             self.assertEqual(common.installed_clients(), self.ALL)
-            for folder in (".config/amp", ".cline", ".continue", ".config/crush", ".devin", ".factory", ".config/goose", ".junie",
-                           ".config/kilo", ".kiro", ".pi/agent", ".qwen", ".roo", ".warp"):
+            for folder in (".config/amp", ".cline", ".continue", ".config/crush", ".devin", ".factory", ".junie",
+                           ".config/Block/goose/config" if os.name == "nt" else ".config/goose", ".config/kilo", ".kiro", ".pi/agent", ".qwen", ".roo", ".warp"):
                 (self.base / folder).mkdir(parents=True)
             self.assertEqual(common.installed_clients(), self.ALL | self.ONLY_RULES)
             self.assertEqual(set(common.resolve_providers(self.base / "home", {})), set(hook_clients.PROFILES))
