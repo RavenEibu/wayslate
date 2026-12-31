@@ -53,7 +53,7 @@ VERSION_STAMPS = {
 # Hand-written pages that repeat the generated frame around their own content, and the header link each one marks.
 # The logo is drawn inside the page, so that it takes the color of the theme. The file is the one everybody can download.
 WORDMARK_FILE = SITE / "assets/brand/wayslate-wordmark-black-transparent.svg"
-SOCIAL_ALT = "The Wayslate logo and the line One rulebook for every AI you work with, next to an ink valley with an orange trail."
+SOCIAL_ALT = "The Wayslate logo and the line Borrow every mind, belong to none, next to an ink valley with an orange trail."
 AUTHORED_PAGES = {"index.html": "", "enterprise.html": "enterprise.html"}
 # What every guide says about itself before its first section, from nav.json. Only "need" may be missing.
 PAGE_FACTS = (("For", "for"), ("You get", "get"), ("You need", "need"))

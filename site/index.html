@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wayslate | Your knowledge, with any AI</title>
-  <meta name="description" content="Keep one set of rules, notes and decisions for all your AI tools, in files you own. An AI proposes, a person approves. Open source, Apache 2.0.">
+  <meta name="description" content="Borrow every mind. Belong to none. Your context, skills and rules live in files you own, ready for any AI you choose. Open source, Apache 2.0.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Wayslate">
-  <meta property="og:title" content="Wayslate: your knowledge, with any AI">
-  <meta property="og:description" content="One rulebook for every AI you work with. Nothing becomes a rule until a person says yes.">
+  <meta property="og:title" content="Wayslate: borrow every mind, belong to none">
+  <meta property="og:description" content="Your context, skills and rules live in files you own, ready for any AI you choose.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/">
   <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Wayslate logo and the line One rulebook for every AI you work with, next to an ink valley with an orange trail.">
+  <meta property="og:image:alt" content="The Wayslate logo and the line Borrow every mind, belong to none, next to an ink valley with an orange trail.">
   <meta name="twitter:card" content="summary_large_image">
   <script id="themeSetup">
     (() => {
@@ -58,8 +58,10 @@
     <section class="intro wrap" aria-labelledby="introTitle">
       <div class="intro-top">
         <div>
-          <h1 id="introTitle">One rulebook for every AI you work with</h1>
-          <p class="lead">Nothing becomes a rule until a person says yes. Your rules, notes and decisions stay in plain files that you own.</p>
+          <h1 id="introTitle"><span id="sealTopArc">Borrow every mind.</span><br><span id="sealBottomArc">Belong to none.</span></h1>
+          <p class="lead">Your knowledge. Your laws. With any mind.</p>
+          <p class="motto" lang="la">Tua scientia · Tuae leges · Quavis mente</p>
+          <p class="promise">Your context, skills and rules live in files you own, ready for any AI you choose.</p>
           <div class="actions">
             <a class="primary" href="#quickstart">Start in a chat</a>
             <a class="secondary" href="#local-setup">Install the command</a>
@@ -69,17 +71,17 @@
         <figure class="scene"><img src="assets/trail.webp" width="1536" height="1024" alt="Ink drawing of a mountain valley. An orange trail runs from the sun down to the foreground." fetchpriority="high"></figure>
       </div>
       <div class="book">
-        <div class="book-tab"><span>rules/user.md, your personal rules</span><span>sample</span></div>
+        <div class="book-tab"><span>spring-fair, a folder that you own</span><span>sample</span></div>
         <div class="book-lines">
-        <ol>
-          <li># User rules</li>
-          <li></li>
-          <li>- Use metric units.</li>
-          <li class="state" data-state="ok"><span>- Cite the source of every figure.</span><span>✓ approved</span></li>
-        </ol>
+        <ul>
+          <li><b>CONTEXT</b><span>The hall is booked. Next: find an interpreter.</span></li>
+          <li><b>SKILLS</b><span>How we announce an event, step by step.</span></li>
+          <li><b>RULES</b><span>Write every notice in plain words.</span></li>
+          <li class="state" data-state="ok"><b>RULES</b><span>Confirm each date with two people.</span><span>✓ approved</span></li>
+        </ul>
         <div class="book-side">
-          <p class="state">● Waiting for your yes<br>- Give one hint before the full answer.</p>
-          <p><b>Copied for you</b> to Claude Code, Codex, Copilot, Gemini CLI, OpenCode and Windsurf. <a href="#clients">How it reaches the others</a></p>
+          <p class="state">● Waiting for your yes<br>New skill: check the hall before an event.</p>
+          <p><b>Next stop, any AI.</b> Open the same folder in Claude Code, Codex, Cursor or a web chat, and carry on. <a href="#clients">How it reaches each one</a></p>
         </div>
         </div>
       </div>
@@ -88,12 +90,12 @@
     <section class="band jobs" aria-labelledby="jobs">
       <div class="wrap">
         <h2 class="sr-only" id="jobs">In short</h2>
-        <p class="lead wide">Correct one AI and the others never hear about it. Wayslate keeps your rules, context and decisions in one folder that any AI can read.</p>
+        <p class="lead wide">Every new AI starts knowing nothing about you. Hand it your folder, and it starts from where you left off.</p>
         <ul class="columns">
-          <li><h3><a href="#how">Approval first</a></h3><p>An AI can propose a rule. A person decides whether it becomes one.</p></li>
-          <li><h3><a href="#clients">One rule, several clients</a></h3><p>An approved personal rule is copied to the clients you connected, and your own text there stays as it was.</p></li>
+          <li><h3><a href="#quickstart">Change AI, keep your place</a></h3><p>The folder holds what was decided, what is open and the next step. Another AI reads it and continues.</p></li>
+          <li><h3><a href="#how">Teach it once</a></h3><p>A task that you repeat becomes a skill. A correction becomes a rule. Neither is saved until you say yes.</p></li>
           <li><h3><a href="#proof">Answers you can check</a></h3><p>An answer can name its file and lines. The check fails when they change.</p></li>
-          <li><h3><a href="#quickstart">Pick up in another AI</a></h3><p>Open the same folder in a different AI and continue. In a chat, there is nothing to install.</p></li>
+          <li><h3><a href="#clients">No provider to depend on</a></h3><p>It is plain text in a place that you choose. Drop one AI, try another, and your files stay as they are.</p></li>
         </ul>
       </div>
     </section>
@@ -101,8 +103,18 @@
     <section class="band" id="how">
       <div class="wrap">
         <div class="band-head">
-          <h2>Correct it once</h2>
-          <p class="lead">A correction in an ordinary chat ends with the chat. Here it becomes a draft, and you decide what happens to it.</p>
+          <h2>All it needs to know, in one folder</h2>
+          <p class="lead">Three kinds of text that any AI can read, and that you can read too.</p>
+        </div>
+        <ul class="columns three">
+          <li><h3>Context</h3><p>Where you left off: the goal, the decisions and the next step. During your chats, the assistant keeps it up to date.</p></li>
+          <li><h3><a href="docs/skills-overview.html">Skills</a></h3><p>How to do a task, step by step. When you repeat one, the assistant offers to write it down.</p></li>
+          <li><h3>Rules</h3><p>How you like things done, in every chat. They grow from the corrections that you approve.</p></li>
+        </ul>
+        <p class="say"><strong>Just talk to it:</strong> “Check where we left off.” “Turn this into a skill.” “Save this as a rule.” “Audit this before we ship.” Nothing runs in the background. <a href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide</a></p>
+        <div class="stack decide">
+          <h3>You decide what it keeps</h3>
+          <p>A correction in an ordinary chat ends with the chat. Here it becomes a draft that waits for you. A new skill works the same way.</p>
         </div>
         <div class="split">
           <div class="talk">
@@ -126,28 +138,19 @@
           </div>
         </div>
         <p class="small">An example, not a recording. The rule is text: you can read it, edit it or delete it, and no model is trained.</p>
-        <div class="folder">
-          <h3>What is in the folder</h3>
-          <ul class="columns three">
-            <li><h4>Context</h4><p>Where you left off. During your chats, the assistant keeps it up to date.</p></li>
-            <li><h4>Rules</h4><p>How you always want it to work. A correction that you approve becomes a rule.</p></li>
-            <li><h4><a href="docs/skills-overview.html">Skills</a></h4><p>How to repeat a task, step by step. A task that you repeat becomes a skill.</p></li>
-          </ul>
-          <p><strong>Just talk to it:</strong> “Check where we left off.” “Save this as a rule.” “Turn this into a skill.” “Audit this before we ship.” Nothing runs in the background. <a href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide</a></p>
-        </div>
       </div>
     </section>
 
     <section class="band tint" id="clients">
       <div class="wrap">
         <div class="band-head">
-          <h2>How a rule reaches each AI</h2>
-          <p class="lead">The rules live in one place. How they get to an AI depends on what that app lets a program do.</p>
+          <h2>How it reaches each AI</h2>
+          <p class="lead">Your folder stays where it is. How an AI gets to it depends on what that app lets a program do.</p>
         </div>
         <dl class="reach">
-          <div><dt>Copied for you</dt><dd><strong>Claude Code, Codex, Copilot, Gemini CLI, OpenCode, Windsurf</strong>Wayslate writes your approved personal rules into the rules file of each one you connect. The rules of a project stay in its folder, for every AI that opens it. You see every file first, and one command takes it all out.</dd></div>
-          <div><dt>You set it up once</dt><dd><strong>Cursor, Zed and other apps that open a folder or use MCP</strong>Point the app at the folder, or add the Wayslate MCP server. Cursor keeps its own user rules in its settings, so you add those by hand.</dd></div>
-          <div><dt>You paste it</dt><dd><strong>Any web chat</strong>One prompt starts it. There, asking for your yes is an instruction that the AI follows. With the commands, the program enforces it.</dd></div>
+          <div><dt>Connected for you</dt><dd><strong>Claude Code, Codex, Copilot, Gemini CLI, OpenCode, Windsurf</strong>One command links your skills and copies your approved personal rules into each one. The context and the rules of a project stay in its folder, for every AI that opens it. You see every file first, and one command takes it all out.</dd></div>
+          <div><dt>You set it up once</dt><dd><strong>Cursor, Zed and other apps that open a folder or use MCP</strong>Point the app at the folder, or add the Wayslate MCP server. Cursor gets your skills too, but it keeps user rules in its settings, so you add those by hand.</dd></div>
+          <div><dt>You paste it</dt><dd><strong>Any web chat</strong>One prompt starts it, and the same folder carries on in the next chat. There, asking for your yes is an instruction that the AI follows. With the commands, the program enforces it.</dd></div>
         </dl>
         <p class="small">If you delete a rule later, look at the copies too: one can still hold the old line. <a href="docs/learning.html">How rules are saved and copied</a></p>
       </div>
@@ -178,14 +181,14 @@
       <div class="wrap">
         <div class="band-head">
           <h2>Yours first, then your team’s</h2>
-          <p class="lead">The question stays the same when more people join: who decided this rule? Everyone keeps the AI they like.</p>
+          <p class="lead">More people, one shared folder. Everyone keeps the AI they like, and a person approves what changes for all.</p>
         </div>
         <div class="split">
           <div class="stack">
             <h3>On your own</h3>
-            <p>You say yes in the chat, and the line goes into <code>RULES.md</code>, the rules of that project. A rule that you want everywhere goes into your personal rules, and those are copied to your AI apps. One command, <code>wayslate connect --all --dry-run</code>, finds the apps on your computer and lists each file that would change before anything is written.</p>
+            <p>Leave off in one AI and carry on in another. What belongs to one project stays in its folder. Your personal skills and rules go with you, to the AI apps that you connect. One command, <code>wayslate connect --all --dry-run</code>, finds the apps on your computer and lists each file that would change before anything is written.</p>
             <h3>With other people</h3>
-            <p>A rule changes in a pull request. The check finds the lines that instruct an AI among all the others, so a person reads exactly those. The package has a template for GitHub and one for GitLab.</p>
+            <p>Everyone works from the same context and skills, and a rule changes in a pull request. The check finds the lines that instruct an AI among all the others, so a person reads exactly those. The package has a template for GitHub and one for GitLab.</p>
             <p>Whether a failed check can stop the merge depends on the plan and settings of your GitHub or GitLab.</p>
             <a class="more" href="docs/team-mode.html">Working with a team</a>
           </div>
@@ -385,9 +388,8 @@ wayslate start ~/my-project</code></pre>
 
     <section class="closing" aria-label="Independence">
       <div class="wrap">
-        <h2><span id="sealTopArc">Borrow every mind.</span><br><span id="sealBottomArc">Belong to none.</span></h2>
-        <p>Models rise, change hands, and fade. Your knowledge stays yours.</p>
-        <p lang="la">Tua scientia · Tuae leges · Quavis mente</p>
+        <h2>Models fade.<br>Your work stays.</h2>
+        <p>They rise, change hands and go. Your folder is still yours, ready for the next one.</p>
       </div>
     </section>
   </main>

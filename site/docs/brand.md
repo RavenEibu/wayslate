@@ -10,6 +10,7 @@ HTML page: `brand.html`
 ## Name and motto
 
 - **Name:** **WAYSLATE**, a durable slate for your knowledge, rules, and workflows across every AI session.
+- **Headline:** Borrow every mind. Belong to none.
 - **Motto:** `TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE` (*Your knowledge · Your laws · With any mind*).
 - **Color rule:** Core marks stay pure monochrome (`#FFFFFF` on `#000000`, or `#000000` on `#FFFFFF`) with no gradients, drop shadows, or accent fills inside the artwork.
 

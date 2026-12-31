@@ -27,6 +27,7 @@ class Frame(unittest.TestCase):
             "footer": r"<footer.*?</footer>",
             "search box": r"<dialog.*?</dialog>",
             "theme script": r'<script id="themeSetup">.*?</script>',
+            "card for shared links": r'<meta property="og:image[^>]*>',
             "styles": r"<link rel=\"(?:stylesheet|preload)\"[^>]*>",
         }
         for label, pattern in parts.items():

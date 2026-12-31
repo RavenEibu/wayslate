@@ -3,6 +3,7 @@
 ## Meaning and Symbolism
 
 - **Name:** **WAYSLATE**, a durable slate for your knowledge, rules and workflows across every AI session.
+- **Headline:** *Borrow every mind. Belong to none.*
 - **Motto:** **`TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE`** (*Your knowledge · Your laws · With any mind*).
 - **Design lineage:** condensed capitals and an old map drawn in ink. One orange trail runs through everything: it cuts the letters, it crosses the valley, and it marks what still waits for a person.
 - **Two marks:**

@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-dark.webp">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-light.webp">
-    <img alt="Wayslate. One rulebook for every AI you work with. Nothing becomes a rule until a person says yes." src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-light.webp" width="840">
+    <img alt="Wayslate. Borrow every mind. Belong to none. Your knowledge, your laws, with any mind." src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-light.webp" width="840">
   </picture>
 </p>
 
