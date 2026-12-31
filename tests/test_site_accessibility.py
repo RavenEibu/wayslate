@@ -202,6 +202,7 @@ class Styles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.css = (SITE / "css/style.css").read_text(encoding="utf-8")
+        cls.shared = tokens(re.search(r"^html \{(.*?)^\}", cls.css, re.S | re.M)[1])
         cls.light = tokens(re.search(r"^:root \{(.*?)^\}", cls.css, re.S | re.M)[1])
         cls.dark = tokens(re.search(r'^:root\[data-theme="dark"\] \{(.*?)^\}', cls.css, re.S | re.M)[1])
         cls.system = tokens(re.search(r"^  :root:not\(\[data-theme\]\) \{(.*?)^  \}", cls.css, re.S | re.M)[1])
@@ -215,8 +216,11 @@ class Styles(unittest.TestCase):
         for theme, colors in (("light", self.light), ("dark", self.dark)):
             pairs = [(text, ground, 4.5) for text in ("ink", "ink-strong", "ink-muted", "ink-dim", "accent") for ground in grounds[:3]]
             pairs += [("ink", "mark", 4.5), ("ink-strong", "mark", 4.5), ("ink-muted", "mark", 4.5), ("bg", "ink-strong", 4.5), ("bg", "accent", 4.5)]
-            pairs += [("code-ink", "code-bg", 4.5), ("code-dim", "code-bg", 4.5)]
-            pairs += [(line, ground, 3) for line in ("control", "trail", "accent") for ground in (*grounds[:3], "code-bg")]
+            pairs += [(text, ground, 4.5) for text in ("slab-ink", "slab-strong", "slab-dim", "wait") for ground in ("slab", "slab-raised")]
+            pairs += [("on-trail", ground, 4.5) for ground in ("trail", "ok", "wait", "no")]
+            pairs += [(line, ground, 3) for line in ("control", "trail", "accent") for ground in grounds[:3]]
+            pairs += [("slab-control", ground, 3) for ground in ("slab", "slab-raised")]
+            colors = {**self.shared, **colors}
             for text, ground, least in pairs:
                 with self.subTest(theme=theme, text=text, ground=ground):
                     self.assertGreaterEqual(contrast(colors[text], colors[ground]), least)

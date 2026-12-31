@@ -1,4 +1,4 @@
-"""One square mark in every file, pure black and white, and brand docs that match the program."""
+"""One square mark and one wordmark in every file, pure black and white, and brand docs that match the program."""
 from pathlib import Path
 import re
 import struct
@@ -25,7 +25,9 @@ class SquareMark(unittest.TestCase):
                 self.assertLessEqual(set(re.findall(r"#[0-9A-Fa-f]{3,8}", source)), {"#000000", "#FFFFFF"})
                 self.assertNotRegex(source, r"<(linear|radial)Gradient|<filter|<text|<image|<style|opacity")
         self.assertEqual(len(drawings), 1)
-        self.assertEqual((ROOT / "site/assets/favicon.svg").read_bytes(), (MARKS / "wayslate-mark-dark.svg").read_bytes())
+        favicon = (ROOT / "site/assets/favicon.svg").read_text(encoding="utf-8")  # the same mark, larger: nothing crops it to a circle
+        larger = ' transform="translate(512 512) scale(1.24) translate(-512 -512)"'
+        self.assertEqual(favicon.replace(larger, ""), (MARKS / "wayslate-mark-dark.svg").read_text(encoding="utf-8"))
 
     def test_every_png_is_square_and_gray(self):
         files = {MARKS / f"wayslate-mark-{variant}-{size}.png": (size, 4 if "transparent" in variant else 0)
@@ -44,6 +46,39 @@ class SquareMark(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertTrue(f'href="assets/brand/{path.name}"' in page, "brand page")
                 self.assertTrue(f"(../../site/assets/brand/{path.name})" in guide, "identity guide")
+
+
+class Wordmark(unittest.TestCase):
+    def test_every_file_and_the_site_header_have_the_same_drawing(self):
+        files = [*sorted((ROOT / "docs/brand").glob("wayslate-wordmark-*.svg")), *sorted(MARKS.glob("wayslate-wordmark-*.svg"))]
+        self.assertEqual(len(files), 6)
+        drawings = set()
+        for path in files:
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
+                drawings.update(re.findall(r'<path fill="#(?:000000|FFFFFF)" d="([^"]+)"/>', source))
+                self.assertTrue(path.with_suffix(".png").is_file())
+        header = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        drawings.update(re.findall(r'<path id="wordmark" d="([^"]+)"/>', header))
+        self.assertEqual(len(drawings), 1)
+
+    def test_the_brand_page_and_the_identity_guide_offer_every_file(self):
+        page = (ROOT / "site/src/pages/brand.html").read_text(encoding="utf-8")
+        guide = (ROOT / "docs/brand/IDENTITY.md").read_text(encoding="utf-8")
+        for path in sorted(MARKS.glob("wayslate-wordmark-*")):
+            with self.subTest(path.name):
+                self.assertTrue(f'href="assets/brand/{path.name}"' in page, "brand page")
+        for path in sorted((ROOT / "docs/brand").glob("wayslate-wordmark-*")):
+            with self.subTest(path.name):
+                self.assertTrue(f"({path.name})" in guide, "identity guide")
+
+    def test_the_site_brings_its_own_fonts_and_no_retired_emblem(self):
+        css = (ROOT / "site/css/style.css").read_text(encoding="utf-8")
+        fonts = set(re.findall(r'url\("\.\./assets/fonts/([^"]+)"\)', css))
+        self.assertEqual(css.count("url("), css.count('url("../assets/fonts/'))  # a visit contacts no font service
+        self.assertEqual(fonts, {path.name for path in (ROOT / "site/assets/fonts").iterdir()})
+        for page in (ROOT / "site").rglob("*.html"):
+            self.assertNotIn("wayslate-emblem", page.read_text(encoding="utf-8"), page.name)
 
 
 class Banner(unittest.TestCase):

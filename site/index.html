@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wayslate | Your knowledge, with any AI</title>
-  <meta name="description" content="Wayslate keeps your notes, rules and skills in files you control, so any AI can pick up where the last one left off. An open-source, local-first, federated context and learning environment.">
+  <meta name="description" content="Keep one set of rules, notes and decisions for all your AI tools, in files you own. An AI proposes, a person approves. Open source, Apache 2.0.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="canonical" href="https://raveneibu.github.io/wayslate/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Wayslate">
   <meta property="og:title" content="Wayslate: your knowledge, with any AI">
-  <meta property="og:description" content="Your notes, rules and skills stay in files you control, so any AI can pick up where the last one left off.">
+  <meta property="og:description" content="One rulebook for every AI you work with. Nothing becomes a rule until a person says yes.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/">
-  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
-  <meta property="og:image:width" content="1536">
-  <meta property="og:image:height" content="1024">
-  <meta property="og:image:alt" content="An ink drawing of a mountain valley with an orange trail that leads to an orange sun.">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Wayslate logo and the line One rulebook for every AI you work with, next to an ink valley with an orange trail.">
   <meta name="twitter:card" content="summary_large_image">
   <script id="themeSetup">
     (() => {
@@ -30,17 +30,14 @@
       page.dataset.theme = theme;
     })();
   </script>
+  <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="home">
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap">
-      <a class="brand-link" aria-label="Wayslate home" href="index.html">
-        <img class="logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
-        <img class="logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
-        <span>WAYSLATE</span>
-      </a>
+      <a class="brand-link" aria-label="Wayslate home" href="index.html"><svg class="wordmark" viewBox="0 0 446 100" width="446" height="100" aria-hidden="true"><path id="wordmark" d="M42.8 87.2 39.2 51.8 35.5 88.8 10.1 94.5 0 0.9H19.2L24.6 62.9L30.1 0.9H48.4L53.7 62.9L58.9 0.9H78.3L69.6 81.2L42.8 87.2ZM132.8 67 85.8 77.5 93.2 0.9H126.6L132.8 67ZM405.1 99.1V12.3L444.4 3.5V19.9H425.1V39H443.6V57.5H425.1V80H445.7V99.1ZM297.3 99.1 303.5 35.1 321.8 31 319 67.6H328L324.8 30.3L342.5 26.3L349.4 99.1H330.9L329.5 83.3H317.6L316.4 99.1ZM176.8 57.1 154.9 62 140.3 0.9H159.8L165.3 34.2L170.8 0.9H190.2L176.8 57.1ZM220.7 100Q207.3 100 201.3 93.3Q195.4 86.6 195.4 72V62.4H214.8V74.7Q214.8 78.1 215.8 80Q216.9 81.9 219.4 81.9Q222.1 81.9 223.1 80.4Q224.2 78.8 224.2 75.2Q224.2 70.7 223.3 67.7Q222.4 64.6 220.2 61.9Q218 59.1 214.1 55.4L213.9 55.2L236.9 50Q237.1 50.3 237.3 50.5Q240.1 54.1 241.9 58.8Q243.6 63.6 243.6 70.5Q243.6 84.3 238.5 92.2Q233.4 100 220.7 100ZM366.1 99.1V21.1L397.4 14V19.8H385.8V99.1ZM232.1 44.7 208.4 50 205.2 47Q195.4 37.7 195.4 25.7Q195.4 13.2 201.2 6.6Q207 0 218.1 0Q231.6 0 237.2 7.2Q242.9 14.4 242.9 29.1H222.9V22.3Q222.9 20.3 221.8 19.2Q220.6 18.1 218.7 18.1Q216.4 18.1 215.3 19.4Q214.2 20.7 214.2 22.8Q214.2 24.8 215.3 27.2Q216.4 29.6 219.7 32.8L231 43.6Q231.6 44.2 232.1 44.7ZM252.3 99.1V46.6L272 42.2V82.4H292.2V99.1ZM322.3 24.5 304.1 28.6 306.8 0.9H340.1L341.9 20.1L324.2 24.1L323.7 17.6H322.8L322.3 24.5ZM83.8 99.1 85.2 84.1 133.4 73.3 135.9 99.1H117.3L115.9 83.3H104.1L102.8 99.1ZM272 35.8 252.3 40.2V0.9H272V35.8ZM156 99.1V68.2L175.2 63.9L174.6 66.8V99.1ZM397.4 7.6 354.5 17.3V0.9H397.4V7.6ZM105.5 67.6H114.4L110.1 17.6H109.2ZM43.5 93.4 68.9 87.8 67.6 99.1H44.1L43.5 93.4ZM427.4 0.9 405.1 5.9V0.9H427.4ZM18.3 99.1 34.9 95.4 34.5 99.1H18.3Z"/></svg></a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
       <nav id="siteNav" aria-label="Primary">
         <a href="index.html#how">How it works</a>
@@ -58,64 +55,226 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="intro wrap" aria-labelledby="introTitle">
-      <div>
-        <h1 id="introTitle">Borrow every mind.<br>Belong to none.</h1>
-        <p>Wayslate is an open-source way to take your work from one AI to another. Your notes, decisions and rules stay in files you control.</p>
-        <p>In technical terms: a local-first, federated context and learning environment. <a href="docs/about.html#sec-what-local-first-federated-and-learning-mean">What that means</a></p>
-        <div class="actions">
-          <a class="primary" href="#quickstart">Get started <span aria-hidden="true">→</span></a>
-          <a href="#demos">See examples <span aria-hidden="true">↓</span></a>
-        </div>
-        <p class="byline"><a href="docs/cli-reference.html">0.29.0 · Apache 2.0 open source</a><br>No account. No usage reports. <a href="#privacy">Site privacy</a></p>
-      </div>
-      <img src="assets/trail.webp" width="1536" height="1024" alt="" fetchpriority="high">
-    </section>
-
-    <section id="how" class="example">
-      <div class="wrap">
+      <div class="intro-top">
         <div>
-          <h2>How it works</h2>
-          <p>Your folder holds three pieces that any AI can read. <strong>Context</strong> is where we left off. <strong>Rules</strong> are how you always want it to work. <strong>Skills</strong> are how to repeat a task step by step.</p>
-          <p><strong>Day 1 is the foundation.</strong> Your AI does not know your habits yet, and you still correct it like in any chat. The difference: a correction you approve becomes a rule, and a task you repeat becomes a skill. Each week you explain less.</p>
-          <p><strong>You stay in charge.</strong> During your chats, the assistant keeps Context up to date and drafts proposals. Rules, skills and your real files change only when you say yes. Nothing runs in the background.</p>
-          <p><strong>It learns in plain text.</strong> What it learns is a line you can read, edit or delete. No AI model is trained.</p>
-          <p><strong>Just talk to it:</strong> “Check where we left off.” “Save this as a rule.” “Turn this into a skill.” “Audit this before we ship.”</p>
-          <p><a class="more" href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide</a></p>
+          <h1 id="introTitle">One rulebook for every AI you work with</h1>
+          <p class="lead">Nothing becomes a rule until a person says yes. Your rules, notes and decisions stay in plain files that you own.</p>
+          <div class="actions">
+            <a class="primary" href="#quickstart">Start in a chat</a>
+            <a class="secondary" href="#local-setup">Install the command</a>
+          </div>
+          <p class="byline"><a href="docs/cli-reference.html">0.29.0 · Apache 2.0 open source</a><br>No account. No usage reports. <a href="#privacy">Site privacy</a></p>
         </div>
-        <div id="demos">
-          <h2>What carries over?</h2>
-          <details open>
-            <summary>Language learning</summary>
-            <blockquote>“Give me one hint before you show me the answer.”</blockquote>
-            <p>The assistant asks, “Save this as a rule?” You say yes. Tomorrow’s tutor starts with a hint, in a new chat or a different AI.</p>
-          </details>
-          <details>
-            <summary>Fiction writing</summary>
-            <blockquote>“The lighthouse keeper can hear the sea but has never seen it.”</blockquote>
-            <p>A new writing assistant reads the character notes and catches a scene where the keeper describes the color of a wave.</p>
-          </details>
-          <details>
-            <summary>Recipe testing</summary>
-            <blockquote>“Every time we resize a recipe, we check the pan size and baking time.”</blockquote>
-            <p>The assistant proposes a reusable checklist. If you approve it, the next assistant can use it when you scale a cake from six servings to twelve.</p>
-          </details>
-          <details>
-            <summary>Community events</summary>
-            <blockquote>“The hall is booked. We still need a sign language interpreter.”</blockquote>
-            <p>The next volunteer can start with the open task. A proposed change to the public program stays in review until the team approves it.</p>
-          </details>
-          <details>
-            <summary>Game development</summary>
-            <blockquote>“Every puzzle must be solvable without relying on color.”</blockquote>
-            <p>A developer can use local search to find the original design note and cite it in a review. The team still needs to test each puzzle.</p>
-          </details>
+        <figure class="scene"><img src="assets/trail.webp" width="1536" height="1024" alt="Ink drawing of a mountain valley. An orange trail runs from the sun down to the foreground." fetchpriority="high"></figure>
+      </div>
+      <div class="book">
+        <div class="book-tab"><span>RULES.md</span><span>sample</span></div>
+        <div class="book-lines">
+        <ol>
+          <li># Project rules</li>
+          <li></li>
+          <li>- Use metric units.</li>
+          <li class="state" data-state="ok"><span>- Cite the source of every figure.</span><span>✓ approved</span></li>
+        </ol>
+        <div class="book-side">
+          <p class="state">● Waiting for your yes<br>- Give one hint before the full answer.</p>
+          <p><b>Copied for you</b> to Claude Code, Codex, Copilot, Gemini CLI, OpenCode and Windsurf. <a href="#clients">How it reaches the others</a></p>
+        </div>
         </div>
       </div>
     </section>
 
-    <section class="wrap chapter" id="setups">
-      <h2>How do you use AI?</h2>
-      <p>Pick the line that sounds like you. If two fit, use both: every setup shares the same files.</p>
+    <section class="band jobs" aria-labelledby="jobs">
+      <div class="wrap">
+        <h2 class="sr-only" id="jobs">In short</h2>
+        <p class="lead wide">Correct one AI and the others never hear about it. Wayslate keeps your rules, context and decisions in one folder that any AI can read.</p>
+        <ul class="columns">
+          <li><h3><a href="#how">Approval first</a></h3><p>An AI can propose a rule. A person decides whether it becomes one.</p></li>
+          <li><h3><a href="#clients">One rule, several clients</a></h3><p>An approved personal rule is copied to the clients you connected, and your own text there stays as it was.</p></li>
+          <li><h3><a href="#proof">Answers you can check</a></h3><p>An answer can name its file and lines. The check fails when they change.</p></li>
+          <li><h3><a href="#quickstart">Pick up in another AI</a></h3><p>Open the same folder in a different AI and continue. In a chat, there is nothing to install.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="how">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Correct it once</h2>
+          <p class="lead">A correction in an ordinary chat ends with the chat. Here it becomes a draft, and you decide what happens to it.</p>
+        </div>
+        <div class="split">
+          <div class="talk">
+            <p class="who you">You, on Monday</p>
+            <p class="you">Give me a hint before the answer.</p>
+            <p class="who">The assistant</p>
+            <p class="ai">Save as a rule: always give one hint before the full answer?</p>
+            <div class="pick" id="ruleDemo" role="group" aria-label="Your decision">
+              <button type="button" data-state="ok" aria-pressed="false" data-answer="save">Save</button>
+              <button type="button" data-state="ok" aria-pressed="false" data-answer="tweak">Tweak</button>
+              <button type="button" data-state="no" aria-pressed="false" data-answer="skip">Skip</button>
+            </div>
+          </div>
+          <div aria-live="polite">
+            <div class="code-block"><div class="code-head"><span>RULES.md</span></div><pre tabindex="0" role="group" aria-label="RULES.md" data-scroller><code id="ruleFile"># Project rules
+
+- Use metric units.
+</code></pre></div>
+            <p class="verdict state" id="ruleState"><b>● Waiting for your yes</b><span>The file has not changed.</span></p>
+            <p class="later"><b>Next week, in a different AI</b><span id="ruleLater">That depends on your answer.</span></p>
+          </div>
+        </div>
+        <p class="small">An example, not a recording. The rule is text: you can read it, edit it or delete it, and no model is trained.</p>
+        <div class="folder">
+          <h3>What is in the folder</h3>
+          <ul class="columns three">
+            <li><h4>Context</h4><p>Where you left off. During your chats, the assistant keeps it up to date.</p></li>
+            <li><h4>Rules</h4><p>How you always want it to work. A correction that you approve becomes a rule.</p></li>
+            <li><h4><a href="docs/skills-overview.html">Skills</a></h4><p>How to repeat a task, step by step. A task that you repeat becomes a skill.</p></li>
+          </ul>
+          <p><strong>Just talk to it:</strong> “Check where we left off.” “Save this as a rule.” “Turn this into a skill.” “Audit this before we ship.” Nothing runs in the background. <a href="docs/new-to-wayslate.html">New to AI? Read the plain-language guide</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band tint" id="clients">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>How a rule reaches each AI</h2>
+          <p class="lead">The rules live in one place. How they get to an AI depends on what that app lets a program do.</p>
+        </div>
+        <dl class="reach">
+          <div><dt>Copied for you</dt><dd><strong>Claude Code, Codex, Copilot, Gemini CLI, OpenCode, Windsurf</strong>Wayslate writes your approved rules into the rules file of each one you connect. You see every file first, and one command takes it all out.</dd></div>
+          <div><dt>You set it up once</dt><dd><strong>Cursor, Zed and other apps that open a folder or use MCP</strong>Point the app at the folder, or add the Wayslate MCP server. Cursor keeps its own user rules in its settings, so you add those by hand.</dd></div>
+          <div><dt>You paste it</dt><dd><strong>Any web chat</strong>One prompt starts it. There, asking for your yes is an instruction that the AI follows. With the commands, the program enforces it.</dd></div>
+        </dl>
+        <p class="small">If you delete a rule later, look at the copies too: one can still hold the old line. <a href="docs/learning.html">How rules are saved and copied</a></p>
+      </div>
+    </section>
+
+    <section class="band slab" id="proof">
+      <div class="wrap split">
+        <div class="stack">
+          <h2>An old answer stops passing</h2>
+          <p class="lead">Each answer can name the file, the lines and the revision it came from. When somebody changes the file, the check fails, and you know which answer to ask again.</p>
+          <div class="pick" id="proofDemo" role="group" aria-label="State of the file">
+            <button type="button" aria-pressed="true" data-answer="same">File as it was cited</button>
+            <button type="button" aria-pressed="false" data-answer="edited">After an edit</button>
+          </div>
+          <a class="more" href="docs/knowledge.html">How cited search works</a>
+        </div>
+        <div aria-live="polite">
+          <div class="code-block"><div class="code-head"><span>CONTEXT.md</span></div><pre tabindex="0" role="group" aria-label="CONTEXT.md" data-scroller><code>## CURRENT
+<span id="proofLine">The lanternfish rehearsal is on Friday.</span></code></pre></div>
+          <div class="code-block"><div class="code-head"><span>answer.md, from another assistant</span></div><pre tabindex="0" role="group" aria-label="answer.md, from another assistant" data-scroller><code>It is on Friday
+<span class="note">[rehearsal:CONTEXT.md:L1-L2@wt-d1aeeb24]</span></code></pre></div>
+          <p class="verdict state" id="proofState" data-state="ok"><b>✓ Still valid</b>"citations_valid": <span>true</span></p>
+          <p class="small">Output of <code>wayslate ask --check answer.md</code>, shortened. It checks the source, not whether the sentence is right.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="team">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Yours first, then your team’s</h2>
+          <p class="lead">The question stays the same when more people join: who decided this rule? Everyone keeps the AI they like.</p>
+        </div>
+        <div class="split">
+          <div class="stack">
+            <h3>On your own</h3>
+            <p>You say yes in the chat, and the line goes into <code>RULES.md</code>. One command, <code>wayslate connect --all --dry-run</code>, finds the AI apps on your computer and lists each file that would change before anything is written.</p>
+            <h3>With other people</h3>
+            <p>A rule changes in a pull request. The check finds the lines that instruct an AI among all the others, so a person reads exactly those. The package has a template for GitHub and one for GitLab.</p>
+            <p>Whether a failed check can stop the merge depends on the plan and settings of your GitHub or GitLab.</p>
+            <a class="more" href="docs/team-mode.html">Working with a team</a>
+          </div>
+          <div class="code-block"><div class="code-head"><span>wayslate pr-check --base main --head HEAD</span></div><pre tabindex="0" role="group" aria-label="wayslate pr-check --base main --head HEAD" data-scroller><code>1 of 2 changed files are rule files.
+A person approves these lines
+
+- RULES.md
+
+<span class="note">--- a/RULES.md
++++ b/RULES.md
+@@ -4,0 +5 @@</span>
+<mark>+- Cite the source of every figure.</mark></code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="facts" aria-label="At a glance">
+      <dl class="wrap">
+        <div><dt>Files you own</dt><dd>Plain Markdown, in Git or any folder on your computer</dd></div>
+        <div><dt>Nothing to host</dt><dd>Python 3.11 or newer, no other dependency, no daemon</dd></div>
+        <div><dt>Or no install at all</dt><dd>One prompt in a chat, or a single file of about 1.2 MB</dd></div>
+        <div><dt>Tested on three systems</dt><dd>Linux, macOS and Windows, in the public checks</dd></div>
+      </dl>
+    </section>
+
+    <section class="band tint" id="quickstart">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Start in a chat or a terminal</h2>
+          <p class="lead">Both write the same files. Begin with either, and move to the other in the same folder.</p>
+        </div>
+        <div class="cards">
+          <article>
+            <h3>Without commands, in a chat</h3>
+            <p>Nothing to install. Paste this into a chat that can open links, and choose a folder. If it cannot write there, it gives you the text to save.</p>
+            <div class="setup-prompt">
+<!-- build:setup-prompt -->
+            <div class="code-block prompt-block"><div class="code-head"><span>Full Web prompt</span></div><pre tabindex="0" role="group" aria-label="Full Web prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/START_WITH_AI.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/core/CORE_RULES.md
+https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/SKILLS_INDEX.md</code></pre>
+        </div>
+<!-- /build:setup-prompt -->
+            </div>
+            <a class="more" href="docs/start-with-ai.html">Get started in a chat</a>
+            <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub</a>
+          </article>
+          <article id="local-setup">
+            <h3>With commands, in a terminal</h3>
+            <p><code>wayslate start</code> asks what you want to set up, lists the files that it will write, and waits for your yes. It also works on a cloud machine where <a href="docs/choose-your-setup.html#sec-a-cloud-agent-with-your-repository">a coding agent has your repository</a>.</p>
+            <div class="code-block">
+            <div class="code-head">
+              <div class="installers" role="group" aria-label="How to install Wayslate">
+                <button type="button" aria-pressed="true" data-install="pipx install wayslate&#10;wayslate start ~/my-project">pipx</button>
+                <button type="button" aria-pressed="false" data-install="uv tool install wayslate&#10;wayslate start ~/my-project">uv</button>
+                <button type="button" aria-pressed="false" data-install="python3 wayslate.pyz start ~/my-project">pyz</button>
+              </div>
+              <button type="button" class="copy-mini" data-copy aria-label="Copy: install and start Wayslate">Copy</button>
+            </div>
+            <pre tabindex="0" role="group" aria-label="Install and start Wayslate" data-scroller><code id="installCommand">pipx install wayslate
+wayslate start ~/my-project</code></pre>
+          </div>
+            <noscript><p>With uv, the first line is <code>uv tool install wayslate</code>. With the single file, one line is enough: <code>python3 wayslate.pyz start ~/my-project</code>.</p></noscript>
+            <a class="more" href="docs/quickstart.html">CLI quickstart</a>
+            <p>Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. The single file, <code>wayslate.pyz</code>, is in the <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">latest release</a>.</p>
+          </article>
+        </div>
+        <div class="sizes">
+          <h3>Two sizes: Lite and Full</h3>
+          <div class="doc-table-wrap" role="region" aria-labelledby="sizesCaption" tabindex="0" data-scroller>
+        <table role="table">
+          <caption class="sr-only" id="sizesCaption">How to start each size, by way to run it</caption>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Without commands (in a chat)</th><th scope="col" role="columnheader">With commands: portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">With commands: installed (<code>wayslate</code>)</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="Without commands (in a chat)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">one-text Lite Web prompt</a> into any chat</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-notes <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code></td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams and connected AI apps</th><td role="cell" data-label="Without commands (in a chat)">Paste the Full Web prompt above into a chat that can open links</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-project</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-project</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="setups">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>How do you use AI?</h2>
+          <p class="lead">Pick the line that sounds like you. If two fit, use both: every setup shares the same files.</p>
+        </div>
 <!-- build:setups -->
       <ul class="setups">
         <li><a href="docs/start-with-ai.html">One AI in a web chat</a> <span>Nothing to install. Paste one prompt, choose a folder, and any other chat can continue from there.</span> <small>The setup prompt and a folder</small></li>
@@ -128,152 +287,116 @@
         <li><a href="docs/team-mode.html">A team or a company</a> <span>Shared rules, one branch per person, and a person who approves every change that affects everybody.</span> <small>Team workspace and review</small></li>
       </ul>
 <!-- /build:setups -->
-      <a class="more" href="docs/choose-your-setup.html">Compare the setups side by side</a>
+        <p><a class="more" href="docs/choose-your-setup.html">Compare the setups side by side</a></p>
+      </div>
     </section>
 
-    <section class="wrap chapter" id="quickstart">
-      <h2>Get started</h2>
-      <p>Make two choices: the size, and how you run it. Every combination uses the same files, so you can start small and grow in the same folder.</p>
-      <div class="doc-table-wrap" role="region" aria-labelledby="sizesCaption" tabindex="0" data-scroller>
-        <table role="table">
-          <caption class="sr-only" id="sizesCaption">How to start each size, by way to run it</caption>
-          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Without commands (in a chat)</th><th scope="col" role="columnheader">With commands: portable (<code>wayslate.pyz</code>)</th><th scope="col" role="columnheader">With commands: installed (<code>wayslate</code>)</th></tr></thead>
-          <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><strong>Lite</strong><br>Small personal projects and small local models</th><td role="cell" data-label="Without commands (in a chat)">Paste the <a href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md#lite-web-prompt">one-text Lite Web prompt</a> into any chat</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-notes <span class="nw">--profile</span> lite</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-notes <span class="nw">--profile</span> lite</code></td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><strong>Full</strong><br>Several projects, teams and connected AI apps</th><td role="cell" data-label="Without commands (in a chat)">Paste the Full Web prompt below into a chat that can open links</td><td role="cell" data-label="With commands: portable (wayslate.pyz)"><code>python3 wayslate.pyz start ~/my-project</code></td><td role="cell" data-label="With commands: installed (wayslate)"><code>wayslate start ~/my-project</code></td></tr>
-          </tbody>
-        </table>
+    <section class="band follows" id="more">
+      <div class="wrap">
+        <div class="band-head"><h2>Also in the package</h2></div>
+        <ul class="columns three">
+          <li><h3>Checks before something leaves</h3><p>Scan a commit, draft or reply for card numbers, common tokens and words you list.</p></li>
+          <li><h3>Rule changes in pull requests</h3><p>See which rules a pull request changes, before it merges.</p></li>
+          <li><h3>Connect and undo</h3><p>Preview every file before Wayslate connects a client. One command takes it all out.</p></li>
+          <li><h3>Work journal</h3><p>Keep short local notes so a new session can resume work that was cut off. Off until you turn it on.</p></li>
+          <li><h3>Obsidian search</h3><p>Search a vault and cite its notes without changing them.</p></li>
+          <li><h3><a href="#small-models">Small local models</a></h3><p>A Lite workspace starts from a file of about 1,000 bytes.</p></li>
+        </ul>
       </div>
-      <div class="setup">
-        <article>
-          <h3>Without commands, in a chat</h3>
-          <p>The easiest way to begin, with nothing to install. Paste the prompt into a chat that can open links and choose a folder for your project. If your assistant can’t write there, it gives you changes to save yourself.</p>
-          <div class="setup-prompt">
-<!-- build:setup-prompt -->
-            <div class="code-block prompt-block"><div class="code-head"><span>Full Web prompt</span></div><pre tabindex="0" role="group" aria-label="Full Web prompt" data-scroller><code>Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/START_WITH_AI.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/core/CORE_RULES.md
-https://raw.githubusercontent.com/RavenEibu/wayslate/v0.29.0/SKILLS_INDEX.md</code></pre>
+    </section>
+
+    <section class="band tint" id="demos">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Not only for code</h2>
+          <p class="lead">Six invented examples of what carries over from one assistant to the next.</p>
         </div>
-<!-- /build:setup-prompt -->
-          </div>
-          <a class="more" href="docs/start-with-ai.html">Get started in a chat</a>
-          <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/START_WITH_AI.md">Read the setup prompt on GitHub</a>
-        </article>
-        <article id="local-setup">
-          <h3>With commands, in a terminal</h3>
-          <p>For your computer, or a cloud machine where <a href="docs/choose-your-setup.html#sec-a-cloud-agent-with-your-repository">a coding agent has your repository</a>. Search your files offline, see where an answer came from and catch outdated sources. New edits are found without any extra step. <code>wayslate start</code> asks what you want to set up, for a project in any programming language, and shows what it will write first. Run <code>wayslate help</code> for a short guide in plain words. Already started in a chat? Run <code>wayslate start</code> on the same folder and it adopts your files. You can also <a href="docs/mcp-integration.html">connect an assistant through MCP</a>, or download <a href="https://github.com/RavenEibu/wayslate/releases/latest/download/wayslate.pyz">wayslate.pyz from the latest release</a>.</p>
-          <div class="code-block">
-            <div class="code-head">
-              <div class="installers" role="group" aria-label="How to install Wayslate">
-                <button type="button" aria-pressed="true" data-install="pipx install wayslate&#10;wayslate start ~/my-project">pipx</button>
-                <button type="button" aria-pressed="false" data-install="uv tool install wayslate&#10;wayslate start ~/my-project">uv</button>
-                <button type="button" aria-pressed="false" data-install="python3 wayslate.pyz start ~/my-project">pyz</button>
-              </div>
-              <button type="button" class="copy-mini" data-copy aria-label="Copy: install and start Wayslate">Copy</button>
-            </div>
-            <pre tabindex="0" role="group" aria-label="Install and start Wayslate" data-scroller><code id="installCommand">pipx install wayslate
-wayslate start ~/my-project</code></pre>
-          </div>
-          <noscript><p>With uv, the first line is <code>uv tool install wayslate</code>. With the single file, one line is enough: <code>python3 wayslate.pyz start ~/my-project</code>.</p></noscript>
-          <a class="more" href="docs/quickstart.html">CLI quickstart</a>
-        </article>
+        <div class="quotes">
+          <figure><blockquote>“Give me one hint before you show me the answer.”</blockquote><figcaption>Language learning. Tomorrow’s tutor starts with a hint, in a new chat or a different AI.</figcaption></figure>
+          <figure><blockquote>“The lighthouse keeper can hear the sea but has never seen it.”</blockquote><figcaption>Fiction. A new writing assistant reads the character notes and catches a scene where the keeper describes the color of a wave.</figcaption></figure>
+          <figure><blockquote>“Every time we resize a recipe, we check the pan size and baking time.”</blockquote><figcaption>Recipes. The assistant proposes a checklist. If you approve it, the next assistant uses it too.</figcaption></figure>
+          <figure><blockquote>“The hall is booked. We still need a sign language interpreter.”</blockquote><figcaption>Community events. The next volunteer starts with the open task.</figcaption></figure>
+          <figure><blockquote>“Every puzzle must be solvable without relying on color.”</blockquote><figcaption>Game development. A developer finds the original design note and cites it in a review.</figcaption></figure>
+          <figure><blockquote>“Cite the source of every figure.”</blockquote><figcaption>Reports. The rule is one line, and each assistant that reads the file gets it.</figcaption></figure>
+        </div>
       </div>
     </section>
 
-    <section class="wrap chapter reference" id="small-models">
-      <div>
-        <h2>Help for small models</h2>
-        <p>Small models skip instructions and fill gaps with guesses. Long chats lose your rules. The Lite size starts with one file of at most 1,000 bytes that says what to read first and never to invent a missing value.</p>
-        <p>The smallest size we recommend is about 4B, with checks that run outside the model. We do not recommend 1B.</p>
-        <a class="more" href="docs/local-models.html">See what we tested</a>
-        <a class="more" href="docs/client-hooks.html">Connect your AI client</a>
-      </div>
-      <div>
-        <p><strong>Optional reminders.</strong> Your AI client can bring your rules back when a chat starts and after it is compacted, and show a short rule when a request needs it.</p>
-        <p><strong>Optional guards.</strong> They can refuse an edit to a protected folder, or hold a reply with a word you never want to share. They catch common mistakes and do not replace your system’s permissions.</p>
-        <p>Verified with Antigravity, Claude Code, Codex and Gemini CLI, and with an extension for pi. Other clients can use the same rules through a rules file or MCP.</p>
-      </div>
-    </section>
-
-    <section class="wrap chapter reference" id="privacy">
-      <div>
-        <h2>Privacy and open source</h2>
-        <p>Wayslate doesn’t send usage reports to its developers. You can inspect the code and run it on your own machine, with a local model and local files.</p>
-        <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache License 2.0</a>
-      </div>
-      <div class="privacy-notes">
-        <details>
-          <summary>What does Wayslate save?</summary>
-          <p>Your workspace holds project notes, rules and skills. Local tools can also keep a search index, preferences and activity records. For example, the optional routing log includes a user name and model.</p>
-        </details>
-        <details>
-          <summary>What leaves my device?</summary>
-          <p>The setup prompt asks your assistant to read public files from GitHub. An online update check contacts GitHub too. Cloud assistants, remote search models and storage services receive the data you use with them. Their own privacy policies apply. For a private document, <a href="docs/private-documents.html">remove the names on your device first</a>.</p>
-        </details>
-        <details>
-          <summary>Does this website track me?</summary>
-          <p>This site uses no analytics or tracking scripts. Search and language detection run in your browser. It can remember your theme and the prompt language you choose. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages</a> logs IP addresses for security.</p>
-        </details>
+    <section class="band" id="small-models">
+      <div class="wrap split">
+        <div class="stack">
+          <h2>Help for small models</h2>
+          <p>Small models skip instructions and fill gaps with guesses. Long chats lose your rules. The Lite size starts with one file of at most 1,000 bytes that says what to read first and never to invent a missing value.</p>
+          <p>The smallest size we recommend is about 4B, with checks that run outside the model. We do not recommend 1B.</p>
+          <a class="more" href="docs/local-models.html">See what we tested</a>
+          <a class="more" href="docs/client-hooks.html">Connect your AI client</a>
+        </div>
+        <div class="stack">
+          <h3>Optional reminders</h3>
+          <p>Your AI client can bring your rules back when a chat starts and after it is compacted, and show a short rule when a request needs it.</p>
+          <h3>Optional guards</h3>
+          <p>They can refuse an edit to a protected folder, or hold a reply with a word you never want to share. They catch common mistakes and do not replace your system’s permissions.</p>
+          <p>Verified with Antigravity, Claude Code, Codex and Gemini CLI, and with an extension for pi. Other clients can use the same rules through a rules file or MCP.</p>
+        </div>
       </div>
     </section>
 
-    <section class="wrap chapter reference">
-      <div>
-        <h2>Documentation</h2>
-        <p>Start with the plain-language beginner guide, or jump straight to what you need.</p>
-        <a class="more" href="docs.html">Open the manual</a>
+    <section class="band tint" id="privacy">
+      <div class="wrap split">
+        <div class="stack">
+          <h2>Privacy and open source</h2>
+          <p class="lead">Wayslate doesn’t send usage reports to its developers. You can inspect the code and run it on your own machine, with a local model and local files.</p>
+          <a class="more" href="https://github.com/RavenEibu/wayslate/blob/main/LICENSE">Apache License 2.0</a>
+          <h3>When something else fits better</h3>
+          <p>Do you want an assistant that remembers a lot from many conversations, without deciding what to keep? Then a memory server fits better. Wayslate asks for your yes, and that takes some attention.</p>
+          <a class="more" href="https://github.com/RavenEibu/wayslate#how-wayslate-compares-to-agent-memory-servers-and-obsidian-mcp">Compare them side by side</a>
+        </div>
+        <div class="questions">
+          <details open><summary>What leaves my device?</summary><p>The setup prompt asks your assistant to read public files from GitHub. An online update check contacts GitHub too. Cloud assistants, remote search models and storage services receive the data you use with them. Their own privacy policies apply. For a private document, <a href="docs/private-documents.html">remove the names on your device first</a>.</p></details>
+          <details><summary>What does Wayslate save?</summary><p>Your workspace holds project notes, rules and skills. Local tools can also keep a search index, preferences and activity records. For example, the optional routing log includes a user name and model.</p></details>
+          <details><summary>Does this website track me?</summary><p>This site uses no analytics or tracking scripts. Search and language detection run in your browser. It can remember your theme and the prompt language you choose. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages</a> logs IP addresses for security.</p></details>
+        </div>
       </div>
-      <nav aria-label="Guides">
-        <a href="docs/new-to-wayslate.html">New to AI? Start here</a>
-        <a href="docs/choose-your-setup.html">Choose your setup</a>
-        <a href="docs/learning.html">How a correction becomes a rule</a>
-        <a href="docs/skills-overview.html">How skills work</a>
-        <a href="docs/storage-overview.html">Storage overview</a>
-        <a href="docs/execution-modes.html">Execution modes and privacy</a>
-        <a href="docs/client-hooks.html">Connect your AI client</a>
-        <a href="docs/mcp-integration.html">MCP server and AI clients</a>
-        <a href="enterprise.html">For companies and organizations</a>
-        <a href="docs/cli-reference.html">CLI command reference</a>
-        <a href="docs/troubleshooting.html">Troubleshooting</a>
-      </nav>
     </section>
 
-    <section class="manifesto wrap" aria-label="Independence">
-      <div class="sovereignty-seal" role="img" aria-label="Wayslate seal: Borrow every mind, belong to none">
-        <svg class="seal-ring" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <path id="sealTopArc" d="M 27,160 A 133,133 0 1,1 293,160"/>
-            <path id="sealBottomArc" d="M 18,160 A 142,142 0 1,0 302,160"/>
-          </defs>
-          <circle cx="160" cy="160" r="156" stroke="var(--accent)" stroke-width="0.8" stroke-opacity="0.45"/>
-          <circle cx="160" cy="160" r="152" stroke="var(--ink-strong)" stroke-width="1.5" stroke-opacity="0.88"/>
-          <circle cx="160" cy="160" r="122" stroke="var(--ink-strong)" stroke-width="1" stroke-opacity="0.42"/>
-          <polygon points="23,155.5 27.5,160 23,164.5 18.5,160" fill="var(--accent)"/>
-          <polygon points="297,155.5 301.5,160 297,164.5 292.5,160" fill="var(--accent)"/>
-          <text fill="var(--ink-strong)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="4.2">
-            <textPath href="#sealTopArc" startOffset="50%" text-anchor="middle">BORROW EVERY MIND</textPath>
-          </text>
-          <text fill="var(--ink-strong)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="4.6">
-            <textPath href="#sealBottomArc" startOffset="50%" text-anchor="middle">BELONG TO NONE</textPath>
-          </text>
-        </svg>
-        <img class="seal-emblem logo-dark" src="assets/brand/wayslate-emblem-white-transparent.png" alt="">
-        <img class="seal-emblem logo-light" src="assets/brand/wayslate-emblem-black-transparent.png" alt="">
+    <section class="band" id="guides">
+      <div class="wrap split">
+        <div class="stack">
+          <h2>Documentation</h2>
+          <p class="lead">Start with the plain-language beginner guide, or jump straight to what you need.</p>
+          <p>In technical terms, Wayslate is a local-first, federated context and learning environment. <a href="docs/about.html#sec-what-local-first-federated-and-learning-mean">What that means</a></p>
+          <a class="more" href="docs.html">Open the manual</a>
+        </div>
+        <nav class="guide-links" aria-label="Guides">
+          <a href="docs/new-to-wayslate.html">New to AI? Start here</a>
+          <a href="docs/choose-your-setup.html">Choose your setup</a>
+          <a href="docs/learning.html">How a correction becomes a rule</a>
+          <a href="docs/skills-overview.html">How skills work</a>
+          <a href="docs/storage-overview.html">Storage overview</a>
+          <a href="docs/execution-modes.html">Execution modes and privacy</a>
+          <a href="docs/client-hooks.html">Connect your AI client</a>
+          <a href="docs/mcp-integration.html">MCP server and AI clients</a>
+          <a href="enterprise.html">For companies and organizations</a>
+          <a href="docs/cli-reference.html">CLI command reference</a>
+          <a href="docs/troubleshooting.html">Troubleshooting</a>
+        </nav>
       </div>
+    </section>
 
-      <p class="manifesto-quote">
-        Models rise, change hands, and fade.<br>
-        Your knowledge stays yours.
-      </p>
+    <section class="closing" aria-label="Independence">
+      <div class="wrap">
+        <h2><span id="sealTopArc">Borrow every mind.</span><br><span id="sealBottomArc">Belong to none.</span></h2>
+        <p>Models rise, change hands, and fade. Your knowledge stays yours.</p>
+        <p lang="la">Tua scientia · Tuae leges · Quavis mente</p>
+      </div>
     </section>
   </main>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a class="footer-brand" href="index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
-        <img class="logo-dark" src="assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
+      <a class="footer-brand" href="index.html" aria-label="Wayslate home: your knowledge, your laws, with any mind">
+        <svg class="wordmark" viewBox="0 0 446 100" width="446" height="100" aria-hidden="true"><use href="#wordmark"/></svg>
+        <small>Your knowledge, your laws, with any mind.</small>
       </a>
       <nav aria-labelledby="footLearn">
         <p id="footLearn">Learn</p>

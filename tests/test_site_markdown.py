@@ -126,7 +126,7 @@ class TestSingleSource(unittest.TestCase):
         version = site_build.read_version()
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            skip = shutil.ignore_patterns("__pycache__", "assets", "*.egg-info")
+            skip = shutil.ignore_patterns("__pycache__", "*.egg-info")
             for name in ("tools", "modules", "core", "contracts", "templates", "site"):
                 shutil.copytree(ROOT / name, root / name, ignore=skip)
             for name in ("pyproject.toml", "START_WITH_AI.md"):

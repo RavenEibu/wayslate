@@ -1,6 +1,6 @@
 /* ============================================================================
    WAYSLATE SITE. No dependencies.
-   1 Announcements and theme  2 Copying  3 Setup prompt and install command
+   1 Announcements and theme  2 Copying  3 Setup prompt, install command and examples
    4 Menus  5 Contents list and reading position  6 Old links  7 Search
 
    Every page can be read without this file. It adds search, menus, themes and copying.
@@ -139,7 +139,7 @@
     });
   });
 
-  /* 3. SETUP PROMPT AND INSTALL COMMAND ======================================= */
+  /* 3. SETUP PROMPT, INSTALL COMMAND AND EXAMPLES ============================= */
   // Only the opening instruction changes. Every language uses the same files.
   const setupLanguages = [
     ["en", "English", "Read these Wayslate files and set up my workspace (ask me for the topic and where I want to store it if I did not specify them):"],
@@ -239,6 +239,48 @@
       byId("installCommand").textContent = button.dataset.install;
       resetCopyLabel(button.closest(".code-block").querySelector("[data-copy]"));
     });
+  });
+
+  // The two examples on the start page. Each button shows what its answer would leave in the file.
+  function example(id, show) {
+    const buttons = all("button", byId(id) || document.createElement("div"));
+    buttons.forEach(button => button.addEventListener("click", () => {
+      buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      show(button.dataset.answer);
+    }));
+  }
+
+  function showState(id, state, title, detail) {
+    const box = byId(id);
+    box.dataset.state = state;
+    box.querySelector("b").textContent = title;
+    box.querySelector("span").textContent = detail;
+  }
+
+  function stateLine(text, state) {
+    const line = document.createElement("mark");
+    line.dataset.state = state;
+    line.textContent = text;
+    return line;
+  }
+
+  const ruleAnswers = {
+    save: ["- Always give one hint before the full answer.", "It reads your rule and starts with a hint.", "ok", "✓ Approved", "Saved with your yes."],
+    tweak: ["- For homework, give one hint before the full answer.", "It gives the hint for homework, and a direct answer for the rest.", "ok", "✓ Approved", "Saved with your change."],
+    skip: ["", "It never heard of the hint. You explain it again.", "no", "× Skipped", "Nothing was saved."],
+  };
+  const ruleFile = byId("ruleFile");
+  const rulesBefore = ruleFile ? ruleFile.textContent : "";
+  example("ruleDemo", answer => {
+    const [line, later, ...state] = ruleAnswers[answer];
+    ruleFile.replaceChildren(rulesBefore, ...(line ? [stateLine(line, "ok")] : []));
+    byId("ruleLater").textContent = later;
+    showState("ruleState", ...state);
+  });
+  example("proofDemo", answer => {
+    const edited = answer === "edited";
+    byId("proofLine").replaceChildren(edited ? stateLine("The lanternfish rehearsal is on Monday.", "no") : "The lanternfish rehearsal is on Friday.");
+    showState("proofState", edited ? "no" : "ok", edited ? "× No longer valid" : "✓ Still valid", String(!edited));
   });
 
   // A box that scrolls must be reachable with the keyboard. One that fits should not cost a Tab press.

@@ -4,20 +4,45 @@
 
 - **Name:** **WAYSLATE**, a durable slate for your knowledge, rules and workflows across every AI session.
 - **Motto:** **`TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE`** (*Your knowledge · Your laws · With any mind*).
-- **Design lineage:** Stark 1-bit monochrome identity combining the institutional authority, botanical symbolism, and motto framing of NERV (*Neon Genesis Evangelion*) with the clean, developer-first presence of modern CLI agents.
-- **Three marks:**
-  1. **Square Mark (`wayslate-mark-*`):** A geometric W split by the rising diagonal of the wordmark, drawn with straight lines only. Used for profile pictures, app and browser icons, and any small space. It stays readable at 16 pixels and inside a circle.
-  2. **Primary Wordmark (`wayslate-wordmark-*`):** Heavy condensed uppercase `WAYSLATE` sliced diagonally by a geometric nerve/branching sprout motif in negative space, underscored by a hairline rule and `TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE`. Used for repository headers, documentation, landing pages, and horizontal banners.
-  3. **Institutional Emblem (`wayslate-emblem-*`):** Bold authoritative serif `WAYSLATE` cutting across an asymmetric half-laurel silhouette (growth), framed by a crosshair-tipped arc and the Latin motto `TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE`. Used for badges, covers, and institutional seals. Below about 250 pixels its motto is too small to read, so use the Square Mark there.
+- **Design lineage:** condensed capitals and an old map drawn in ink. One orange trail runs through everything: it cuts the letters, it crosses the valley, and it marks what still waits for a person.
+- **Two marks:**
+  1. **Wordmark (`wayslate-wordmark-*`):** `WAYSLATE` in condensed capitals, cut by one rising line. Used for headers, banners, slides and covers. It stays readable at 20 pixels of height. Leave at least half the height of the letters free on every side.
+  2. **Square Mark (`wayslate-mark-*`):** a geometric W split by the same rising line, drawn with straight lines only. Used for profile pictures, app and browser icons, and any small space. It stays readable at 16 pixels and inside a circle. The browser and phone icons of the site show it 1.24 times larger, because nothing crops them to a circle.
+- **Retired:** the wordmark with branches and a motto, and the laurel emblem (`wayslate-emblem-*`). Their details were lost at the size of a page header. The emblem files stay in this folder for the places that already link to them, and the older wordmark is in the Git history.
 
-## Monochrome Palette
+## Colors
 
-Strict monochrome. Never add gradients, drop shadows, or decorative accent colors to the core marks.
+The two marks are pure black or pure white. Never add gradients, drop shadows or an accent color to them.
 
-| Token | Dark mode (primary) | Light mode | Role |
+Everything around them uses the tokens at the top of [`site/css/style.css`](../../site/css/style.css), the only place that holds a color. `tests/test_site_accessibility.py` checks their contrast in both themes.
+
+| Token | Dark theme | Light theme | Role |
 |---|---|---|---|
-| Ink | `#FFFFFF` | `#000000` | Square mark, wordmark, emblem, rules, borders |
-| Ground | `#000000` | `#FFFFFF` | Background, surgical negative-space cuts |
+| `--bg` | `#0A0604` | `#FAF9F4` | Page |
+| `--ink` | `#F0E0CB` | `#1C1C18` | Text |
+| `--ink-strong` | `#FFFFFF` | `#0A0604` | Titles and buttons |
+| `--accent` | `#FF8126` | `#A83508` | Links |
+| `--trail` | `#FF6A00` | `#E3511A` | The trail: the current place, and the closing band |
+| `--slab`, `--slab-ink` | `#000000`, `#FFC27A` | `#0A0604`, `#FFC27A` | Files and terminals, amber on black in both themes |
+
+Three colors carry a state. They always come with their sign and their word, so nobody has to tell colors apart:
+
+| Token | Color | Sign | Meaning |
+|---|---|---|---|
+| `--wait` | `#FF6A00` | ● | Waiting for a person |
+| `--ok` | `#3DFFA8` | ✓ | Approved, or still valid |
+| `--no` | `#FF2A2A` | × | Skipped, or no longer valid |
+
+## Letters
+
+- **Archivo** for titles and text: narrow (75%) and heavy (800) for titles, regular width for reading.
+- **Wayslate Mono**, a subset of IBM Plex Mono, for files and commands.
+
+Both have the SIL Open Font License and come from [`site/assets/fonts/`](../../site/assets/fonts/), so a visit contacts no font service. See the [third-party notices](../../THIRD_PARTY_NOTICES.md).
+
+## Drawing
+
+[`trail.webp`](../../site/assets/trail.webp) is one drawing for both themes: the dark theme turns its ink light in the browser and keeps the trail and the sun orange. Show it whole, in its own proportions (3:2), with nothing on top. The [README banners](banner-dark.webp) and the [card for shared links](../../site/assets/social.png) follow the same rule.
 
 ## Official Assets
 
@@ -31,22 +56,20 @@ The square mark is in [`site/assets/brand/`](../../site/assets/brand/), so that 
 | [`wayslate-mark-black-transparent-1024.png`](../../site/assets/brand/wayslate-mark-black-transparent-1024.png), [`-512`](../../site/assets/brand/wayslate-mark-black-transparent-512.png), [`.svg`](../../site/assets/brand/wayslate-mark-black-transparent.svg) | Black on transparent | On your own light background |
 | [`favicon.svg`](../../site/assets/favicon.svg), [`apple-touch-icon.png`](../../site/assets/apple-touch-icon.png) | White on black | Browser tab and phone home screen of the site |
 
-The wordmark and the emblem are in this folder:
+The wordmark is in this folder. The two transparent variants are also in [`site/assets/brand/`](../../site/assets/brand/), for the brand page:
 
 | File | Variant | Use |
 |---|---|---|
-| [`wayslate-wordmark-dark.png`](wayslate-wordmark-dark.png) | White on black | Dark banners, social cards, presentations |
-| [`wayslate-wordmark-light.png`](wayslate-wordmark-light.png) | Black on white | Light headers, print |
-| [`wayslate-wordmark-white-transparent.png`](wayslate-wordmark-white-transparent.png) | White on transparent | Dark-mode README / UI overlays |
-| [`wayslate-wordmark-black-transparent.png`](wayslate-wordmark-black-transparent.png) | Black on transparent | Light-mode README / UI overlays |
-| [`wayslate-emblem-dark.png`](wayslate-emblem-dark.png) | White on black | Dark covers, institutional seal |
-| [`wayslate-emblem-light.png`](wayslate-emblem-light.png) | Black on white | Documentation covers |
-| [`wayslate-emblem-white-transparent.png`](wayslate-emblem-white-transparent.png) | White on transparent | Dark stickers, dark UI badges |
-| [`wayslate-emblem-black-transparent.png`](wayslate-emblem-black-transparent.png) | Black on transparent | Light badges, print |
+| [`wayslate-wordmark-dark.png`](wayslate-wordmark-dark.png), [`.svg`](wayslate-wordmark-dark.svg) | White on black | Dark covers, presentations |
+| [`wayslate-wordmark-light.png`](wayslate-wordmark-light.png), [`.svg`](wayslate-wordmark-light.svg) | Black on white | Light covers, print |
+| [`wayslate-wordmark-white-transparent.png`](wayslate-wordmark-white-transparent.png), [`.svg`](wayslate-wordmark-white-transparent.svg) | White on transparent | On your own dark background |
+| [`wayslate-wordmark-black-transparent.png`](wayslate-wordmark-black-transparent.png), [`.svg`](wayslate-wordmark-black-transparent.svg) | Black on transparent | On your own light background |
+| [`banner-dark.webp`](banner-dark.webp), [`banner-light.webp`](banner-light.webp) | Logo, line and drawing | Top of the README |
+| [`social.png`](../../site/assets/social.png) | 1200 by 630 pixels | The card that apps show for a shared link |
 
 ## Terminal Banner
 
-Used by `wayslate start` for a crisp monochrome CLI presence:
+Printed by `wayslate start`:
 
 ```text
   ┌────────────────────────────────────────────────────────────────────────┐
