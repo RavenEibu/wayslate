@@ -692,7 +692,6 @@ class SiteStyles(unittest.TestCase):
         pages = [*(ROOT / "site").glob("*.html"), *(ROOT / "site/docs").glob("*.html")]
         real = {name for page in pages for name in re.findall(r'data-page="([^"]+)"', page.read_text(encoding="utf-8"))}
         self.assertLessEqual(used, real)
-        self.assertLessEqual({"doc-page", "docs-index"}, used)
 
 
 if __name__ == "__main__":

@@ -1,28 +1,55 @@
 # Brand and visual identity
 
-> The name, the motto and the three marks, with a square one ready to download: pure monochrome, with classical serif type and sharp editorial geometry.
+> The name, the motto and the two marks, ready to download in pure black or white, with the colors, the letters and the drawing that go with them.
 
 - **For:** People who write about Wayslate or show its logo.
-- **You get:** Which mark to use and where, and files for a profile picture or an icon.
+- **You get:** Which mark to use and where, and files for a header, a profile picture or an icon.
 
 HTML page: `brand.html`
 
 ## Name and motto
 
 - **Name:** **WAYSLATE**, a durable slate for your knowledge, rules, and workflows across every AI session.
+- **Headline:** Borrow every mind. Belong to none.
 - **Motto:** `TUA SCIENTIA · TUAE LEGES · QUAVIS MENTE` (*Your knowledge · Your laws · With any mind*).
 - **Color rule:** Core marks stay pure monochrome (`#FFFFFF` on `#000000`, or `#000000` on `#FFFFFF`) with no gradients, drop shadows, or accent fills inside the artwork.
 
 <a id="two-mark-system"></a>
 
-## Three marks
-    SQUARE MARK // DARK    SQUARE MARK // LIGHT    PRIMARY WORDMARK // DARK    PRIMARY WORDMARK // LIGHT    INSTITUTIONAL EMBLEM // DARK    INSTITUTIONAL EMBLEM // LIGHT
+## Two marks
+    Wordmark on black    Wordmark on white    Square mark on black    Square mark on white
 
 ## Usage
 
-- Use the **Square Mark** (a W split by the diagonal of the wordmark) for profile pictures, app and browser icons, and any small space. It stays readable at 16 pixels.
-- Use the **Primary Wordmark** (condensed uppercase with diagonal branching cut) for repository headers, documentation banners, and landing hero sections.
-- Use the **Institutional Emblem** (bold serif with asymmetric half-laurel and crosshair arc) for covers, badges, and seals. Below about 250 pixels its motto is too small to read, so use the Square Mark there.
+- Use the **wordmark** (condensed capitals cut by one rising line) for headers, banners, slides and covers. It stays readable at 20 pixels of height.
+- Use the **square mark** (a W split by the same line) for profile pictures, app and browser icons, and any small space. It stays readable at 16 pixels.
+- The older wordmark with branches and the laurel emblem are retired. Please do not use them for new work.
+
+## Colors
+
+The site is ink on paper in the light theme and amber on black in the dark one. Files and terminals are amber on black in both. Three colors carry a state, and each always comes with its sign and its word, so nobody has to tell colors apart.
+
+- ● Waiting for a person
+`#FF6A00`
+- ✓ Approved or valid
+`#3DFFA8`
+- × Skipped or expired
+`#FF2A2A`
+
+## Letters and drawing
+
+Archivo, narrow and heavy
+
+Titles and text use one family, **Archivo**: narrow and heavy for titles, regular for reading. Files and commands use a subset of IBM Plex Mono. Both have the SIL Open Font License and come from this site, not from a font service.
+
+The ink valley is one drawing for both themes: the dark theme turns its ink light and keeps the trail and the sun orange. Show it whole, in its own proportions, with nothing on top.
+
+## Wordmark files
+
+Transparent, the letters only. Leave at least half the height of the letters free on every side.
+
+- **For a dark background:** [white, SVG](../assets/brand/wayslate-wordmark-white-transparent.svg) or [PNG](../assets/brand/wayslate-wordmark-white-transparent.png)
+- **For a light background:** [black, SVG](../assets/brand/wayslate-wordmark-black-transparent.svg) or [PNG](../assets/brand/wayslate-wordmark-black-transparent.png)
 
 ## Square mark files
 

@@ -14,10 +14,11 @@
   <meta property="og:title" content="Working with a team: Wayslate Docs">
   <meta property="og:description" content="Work with other people and their AIs without a central server: one branch per person, one folder per task, and a person who approves every merge.">
   <meta property="og:url" content="https://raveneibu.github.io/wayslate/docs/team-mode.html">
-  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/trail.webp">
-  <meta property="og:image:width" content="1536">
-  <meta property="og:image:height" content="1024">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://raveneibu.github.io/wayslate/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Wayslate logo and the line Borrow every mind, belong to none, next to an ink valley with an orange trail.">
+  <meta name="twitter:card" content="summary_large_image">
   <script id="themeSetup">
     (() => {
       const page = document.documentElement;
@@ -30,17 +31,14 @@
       page.dataset.theme = theme;
     })();
   </script>
+  <link rel="preload" href="../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body data-page="doc-page" data-doc-id="team-mode" data-site-root="..">
   <a class="skip" href="#docContent">Skip to content</a>
   <header class="masthead">
     <div class="wrap">
-      <a class="brand-link" aria-label="Wayslate home" href="../index.html">
-        <img class="logo-dark" src="../assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
-        <img class="logo-light" src="../assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
-        <span>WAYSLATE</span>
-      </a>
+      <a class="brand-link" aria-label="Wayslate home" href="../index.html"><svg class="wordmark" viewBox="0 0 446 100" width="446" height="100" aria-hidden="true"><path id="wordmark" d="M42.8 87.2 39.2 51.8 35.5 88.8 10.1 94.5 0 0.9H19.2L24.6 62.9L30.1 0.9H48.4L53.7 62.9L58.9 0.9H78.3L69.6 81.2L42.8 87.2ZM132.8 67 85.8 77.5 93.2 0.9H126.6L132.8 67ZM405.1 99.1V12.3L444.4 3.5V19.9H425.1V39H443.6V57.5H425.1V80H445.7V99.1ZM297.3 99.1 303.5 35.1 321.8 31 319 67.6H328L324.8 30.3L342.5 26.3L349.4 99.1H330.9L329.5 83.3H317.6L316.4 99.1ZM176.8 57.1 154.9 62 140.3 0.9H159.8L165.3 34.2L170.8 0.9H190.2L176.8 57.1ZM220.7 100Q207.3 100 201.3 93.3Q195.4 86.6 195.4 72V62.4H214.8V74.7Q214.8 78.1 215.8 80Q216.9 81.9 219.4 81.9Q222.1 81.9 223.1 80.4Q224.2 78.8 224.2 75.2Q224.2 70.7 223.3 67.7Q222.4 64.6 220.2 61.9Q218 59.1 214.1 55.4L213.9 55.2L236.9 50Q237.1 50.3 237.3 50.5Q240.1 54.1 241.9 58.8Q243.6 63.6 243.6 70.5Q243.6 84.3 238.5 92.2Q233.4 100 220.7 100ZM366.1 99.1V21.1L397.4 14V19.8H385.8V99.1ZM232.1 44.7 208.4 50 205.2 47Q195.4 37.7 195.4 25.7Q195.4 13.2 201.2 6.6Q207 0 218.1 0Q231.6 0 237.2 7.2Q242.9 14.4 242.9 29.1H222.9V22.3Q222.9 20.3 221.8 19.2Q220.6 18.1 218.7 18.1Q216.4 18.1 215.3 19.4Q214.2 20.7 214.2 22.8Q214.2 24.8 215.3 27.2Q216.4 29.6 219.7 32.8L231 43.6Q231.6 44.2 232.1 44.7ZM252.3 99.1V46.6L272 42.2V82.4H292.2V99.1ZM322.3 24.5 304.1 28.6 306.8 0.9H340.1L341.9 20.1L324.2 24.1L323.7 17.6H322.8L322.3 24.5ZM83.8 99.1 85.2 84.1 133.4 73.3 135.9 99.1H117.3L115.9 83.3H104.1L102.8 99.1ZM272 35.8 252.3 40.2V0.9H272V35.8ZM156 99.1V68.2L175.2 63.9L174.6 66.8V99.1ZM397.4 7.6 354.5 17.3V0.9H397.4V7.6ZM105.5 67.6H114.4L110.1 17.6H109.2ZM43.5 93.4 68.9 87.8 67.6 99.1H44.1L43.5 93.4ZM427.4 0.9 405.1 5.9V0.9H427.4ZM18.3 99.1 34.9 95.4 34.5 99.1H18.3Z"/></svg></a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
       <nav id="siteNav" aria-label="Primary">
         <a href="../index.html#how">How it works</a>
@@ -55,8 +53,8 @@
         <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
@@ -75,7 +73,7 @@
       </nav>
     </details>
   </div>
-  <div class="docs-shell">
+  <div class="wrap docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
       <p class="side-version">Wayslate 0.29.0</p>
       <ul class="side-list"><li><a href="../docs.html">Overview</a></li></ul>
@@ -268,9 +266,9 @@ wayslate doctor examples/team</code></pre>
 
   <footer id="support-enterprise">
     <div class="wrap">
-      <a class="footer-brand" href="../index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="../assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
-        <img class="logo-dark" src="../assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
+      <a class="footer-brand" href="../index.html" aria-label="Wayslate home: your knowledge, your laws, with any mind">
+        <svg class="wordmark" viewBox="0 0 446 100" width="446" height="100" aria-hidden="true"><use href="#wordmark"/></svg>
+        <small>Your knowledge, your laws, with any mind.</small>
       </a>
       <nav aria-labelledby="footLearn">
         <p id="footLearn">Learn</p>

@@ -51,6 +51,9 @@ VERSION_STAMPS = {
     "js/app.js": r'(const setupRef = [^\n]*: "v)[^"\n]+(";)',
 }
 # Hand-written pages that repeat the generated frame around their own content, and the header link each one marks.
+# The logo is drawn inside the page, so that it takes the color of the theme. The file is the one everybody can download.
+WORDMARK_FILE = SITE / "assets/brand/wayslate-wordmark-black-transparent.svg"
+SOCIAL_ALT = "The Wayslate logo and the line Borrow every mind, belong to none, next to an ink valley with an orange trail."
 AUTHORED_PAGES = {"index.html": "", "enterprise.html": "enterprise.html"}
 # What every guide says about itself before its first section, from nav.json. Only "need" may be missing.
 PAGE_FACTS = (("For", "for"), ("You get", "get"), ("You need", "need"))
@@ -530,6 +533,18 @@ def html_fragment_to_markdown(
     return header + body
 
 
+def render_wordmark(first: bool) -> str:
+    """The logo. The header holds the drawing and the footer points to it, so a page carries it once."""
+    if first:
+        drawing = re.search(r' d="([^"]+)"', WORDMARK_FILE.read_text(encoding="utf-8"))
+        if not drawing:
+            raise ValueError(f"{WORDMARK_FILE.name} has no drawing")
+        inner = f'<path id="wordmark" d="{drawing[1]}"/>'
+    else:
+        inner = '<use href="#wordmark"/>'
+    return f'<svg class="wordmark" viewBox="0 0 446 100" width="446" height="100" aria-hidden="true">{inner}</svg>'
+
+
 def render_masthead(prefix: str, current: str = "") -> str:
     """The site header. `current` is the header link of this page, as it is written below."""
     links = []
@@ -547,11 +562,7 @@ def render_masthead(prefix: str, current: str = "") -> str:
     nav = "\n".join(links)
     return f"""  <header class="masthead">
     <div class="wrap">
-      <a class="brand-link" aria-label="Wayslate home" href="{prefix}index.html">
-        <img class="logo-dark" src="{prefix}assets/brand/wayslate-emblem-white-transparent.png" alt="" width="28" height="28">
-        <img class="logo-light" src="{prefix}assets/brand/wayslate-emblem-black-transparent.png" alt="" width="28" height="28">
-        <span>WAYSLATE</span>
-      </a>
+      <a class="brand-link" aria-label="Wayslate home" href="{prefix}index.html">{render_wordmark(first=True)}</a>
       <button type="button" id="siteMenu" aria-expanded="false" aria-controls="siteNav">Menu</button>
       <nav id="siteNav" aria-label="Primary">
 {nav}
@@ -561,15 +572,16 @@ def render_masthead(prefix: str, current: str = "") -> str:
         <button type="button" id="themeToggle" aria-label="Switch between light and dark theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>"""
 
 
 def render_footer(prefix: str) -> str:
     return f"""  <footer id="support-enterprise">
     <div class="wrap">
-      <a class="footer-brand" href="{prefix}index.html" aria-label="Wayslate home">
-        <img class="logo-light" src="{prefix}assets/brand/wayslate-wordmark-black-transparent.png" alt="Wayslate" loading="lazy">
-        <img class="logo-dark" src="{prefix}assets/brand/wayslate-wordmark-white-transparent.png" alt="Wayslate" loading="lazy">
+      <a class="footer-brand" href="{prefix}index.html" aria-label="Wayslate home: your knowledge, your laws, with any mind">
+        {render_wordmark(first=False)}
+        <small>Your knowledge, your laws, with any mind.</small>
       </a>
       <nav aria-labelledby="footLearn">
         <p id="footLearn">Learn</p>
@@ -653,11 +665,13 @@ def render_head(title: str, description: str, path: str, prefix: str, markdown: 
   <meta property="og:title" content="{title_esc}">
   <meta property="og:description" content="{description_esc}">
   <meta property="og:url" content="{SITE_BASE_URL}/{path}">
-  <meta property="og:image" content="{SITE_BASE_URL}/assets/trail.webp">
-  <meta property="og:image:width" content="1536">
-  <meta property="og:image:height" content="1024">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{SITE_BASE_URL}/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{SOCIAL_ALT}">
+  <meta name="twitter:card" content="summary_large_image">
 {render_theme_script()}
+  <link rel="preload" href="{prefix}assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{prefix}css/style.css">
 </head>"""
 
@@ -701,7 +715,6 @@ def render_guide_shell(head: str, body_attrs: str, sidebar: str, toc: str, main:
 <body {body_attrs}>
   <a class="skip" href="#docContent">Skip to content</a>
 {render_masthead(prefix, "docs.html")}
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <div class="guide-bar">
     <button type="button" id="menuToggle" aria-controls="docsSidebar" aria-expanded="false">All guides</button>
@@ -714,7 +727,7 @@ def render_guide_shell(head: str, body_attrs: str, sidebar: str, toc: str, main:
       </nav>
     </details>
   </div>
-  <div class="docs-shell">
+  <div class="wrap docs-shell">
     <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
 {sidebar}
     </nav>
@@ -883,7 +896,7 @@ def render_not_found_html() -> str:
 {render_masthead(root)}
   <main id="main" tabindex="-1" class="wrap company">
     <h1>This page is not here</h1>
-    <p>The address may be old or misspelled. The guides are still where they were, so one of these should help. You can also search the docs with Ctrl+K.</p>
+    <p class="lead">The address may be old or misspelled. The guides are still where they were, so one of these should help. You can also search the docs with Ctrl+K.</p>
     <nav aria-label="Where to go next">
       <a class="more" href="{root}docs/new-to-wayslate.html">New to AI? Start here</a>
       <a class="more" href="{root}docs/choose-your-setup.html">Choose your setup</a>

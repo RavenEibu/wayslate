@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/wayslate-wordmark-white-transparent.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/wayslate-wordmark-black-transparent.png">
-    <img alt="WAYSLATE: Tua scientia · Tuae leges · Quavis mente" src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/wayslate-wordmark-light.png" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-light.webp">
+    <img alt="Wayslate. Borrow every mind. Belong to none. Your knowledge, your laws, with any mind." src="https://raw.githubusercontent.com/RavenEibu/wayslate/main/docs/brand/banner-light.webp" width="840">
   </picture>
 </p>
 
