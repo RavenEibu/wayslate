@@ -40,7 +40,7 @@ flowchart TB
 | Entry and dispatch | `__main__.py`, `help_cmd.py`, `command_index.py` |
 | Shared base | `common.py`, `hook_clients.py` (the one table of AI clients: names, folders, hooks, MCP entries), `floor.py`, `contracts.py`, `lang.py` |
 | Workspace | `start.py`, `setup_cases.py` (the cases of `start` in one table: menu, options, questions for an assistant), `connect.py` (every client in one step, over the functions of `sync`, `mcp`, `hooks` and `journal`), `init_home.py`, `init_project.py`, `sync.py`, `upgrade.py`, `rollout.py`, `release_policy.py`, `check.py`, `selfcheck.py` |
-| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `reflect.py` (a packet that only reads, and the patch of a proposal), `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py`, `cards.py`, `reload.py`, `skills.py` |
+| Rules and learning | `learn.py`, `lessons.py`, `review.py`, `reflect.py` (a packet that only reads, and the patch of a proposal), `apply.py`, `rules.py`, `standing_rules.py`, `rule_blocks.py` (the copies in files), `rule_copies.py` (the text to paste, and which copies are old), `cards.py`, `reload.py`, `skills.py` |
 | Search | `index.py`, `ask.py` |
 | Guard and hooks | `agent_guard.py`, `shell_reader.py`, `write_gate.py`, `receipts.py`, `controls.py`, `commit_format.py`, `hooks.py`, `drafts.py`, `outputscan.py`, `pr_check.py`, `forge_settings.py`, `journal.py` |
 | Goals, quota & routing log | `goal.py`, `quota.py`, `route_log.py` |

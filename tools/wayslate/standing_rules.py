@@ -190,20 +190,20 @@ def is_team(directory):
     return declared_mode(directory) == "team"
 
 
-def confirm(rule, destination, confirmed):
+def confirm(rule, destination, confirmed, *, removing=False):
     """Ask in the terminal, or trust --yes. The same check applies whoever runs the command."""
-    print(f"Rule: {rule}\nTo: {destination}")
+    print(f"Rule: {rule}\n{'From' if removing else 'To'}: {destination}")
     if confirmed:
         return True
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise ValueError("no terminal to confirm in. Show the human this exact rule, and pass --yes once they agree")
     try:
-        answer = input("Save this rule? [y/N]: ").strip().lower()
+        answer = input(f"{'Remove' if removing else 'Save'} this rule? [y/N]: ").strip().lower()
     except EOFError:
         answer = ""
     if answer in ("y", "yes"):
         return True
-    print("aborted: the rule was not saved", file=sys.stderr)
+    print(f"aborted: the rule was not {'removed' if removing else 'saved'}", file=sys.stderr)
     return False
 
 
@@ -335,20 +335,83 @@ def add_global(rule, confirmed):
 
         append_rule(path, rule, CONFIG["rules/user.md"])
         print(f"saved: {path}")
-        commit_user_rules(root)
-        try:
-            if rule_blocks.refresh_recorded(root):
-                print("warning: some copied rules were not refreshed", file=sys.stderr)
-        except (OSError, ValueError) as error:
-            print(f"warning: copied rules need `wayslate sync --rules` ({error})", file=sys.stderr)
+        _user_rules_changed(root, "rules: add a user rule")
+    return 0
+
+
+def _user_rules_changed(root, message):
+    """Commit rules/user.md, bring every copy in a file up to date, and name the pasted ones that a person has to replace."""
+    from . import rule_copies
+
+    commit_user_rules(root, message)
+    try:
+        if rule_blocks.refresh_recorded(root):
+            print("warning: some copied rules were not refreshed", file=sys.stderr)
+    except (OSError, ValueError) as error:
+        print(f"warning: copied rules need `wayslate sync --rules` ({error})", file=sys.stderr)
+    rule_copies.tell_old(root)
     if (root / ".wayslate-state" / "index.sqlite").is_file():
         from .index import after_change
 
         after_change(["rules/user.md"])
+
+
+def _without(path, rule):
+    """Return (the rule as the file has it, the file's bytes without it). Everything else keeps its bytes.
+
+    A rule goes with every line that the copies show as part of it. A rule that stands there twice, or only inside another one, is
+    refused.
+    """
+    try:
+        data = path.read_bytes()
+        lines = data.decode("utf-8-sig").splitlines(keepends=True)
+    except FileNotFoundError:
+        lines = []
+    wanted = normalized(rule)
+    spans = [(start, end) for _, start, end, _ in rule_blocks.rule_spans(lines)
+             if wanted in (normalized(lines[start]), normalized(" ".join(lines[start:end])))]
+    if not spans:
+        raise ValueError(f"this is not a rule of its own in {path}. `wayslate rules list` prints the rules as they are written")
+    if len(spans) > 1:
+        raise ValueError(f"{path} has this rule {len(spans)} times. Remove the extra ones by hand")
+    (start, end), = spans
+    kept = "".join(lines[:start] + lines[end:]).encode("utf-8")
+    return "".join(lines[start:end]).strip(), (rule_blocks.BOM if data.startswith(rule_blocks.BOM) else b"") + kept
+
+
+def remove(text, *, workspace, confirmed):
+    """Retire one rule after a person agreed, and take it out of every copy that Wayslate can reach."""
+    rule = " ".join(_MARKER.sub("", text).split())
+    if not rule:
+        raise ValueError("name the rule to remove")
+    root = home()
+    directory = None if workspace is None else project_directory(workspace, writing=True)
+    path = root / "rules" / "user.md" if directory is None else rules_path(directory, writing=True)
+    if is_link(path) or directory is None and path.parent.resolve() != path.parent:
+        raise ValueError(f"{path} crosses a symbolic link. Remove the rule from its source")
+    found, _ = _without(path, rule)
+    if directory is not None and is_team(directory):
+        raise ValueError(f"this is a team workspace, so {path.name} changes only after a review. Take the line out on a branch and "
+                         "open a pull request")
+    if not confirm(found, path, confirmed, removing=True):
+        return 2
+    with home_lock(root):
+        again, data = _without(path, rule)  # another session may have changed the file while the question was open
+        if again != found:
+            raise ValueError("the rule changed while the question was open. Nothing was removed. Run the command again")
+        replace_text_file(path, data)
+        print(f"removed: {path}{'' if directory is None else ' (not committed)'}")
+        if directory is None:
+            _user_rules_changed(root, "rules: remove a user rule")
+            return 0
+    if (root / ".wayslate-state" / "index.sqlite").is_file():
+        from .index import after_change
+
+        after_change()
     return 0
 
 
-def commit_user_rules(root):
+def commit_user_rules(root, message):
     """Commit rules/user.md alone. Anything else staged or edited in the home stays as it was."""
     relative = "rules/user.md"
     if git_root(root) != root:
@@ -358,7 +421,7 @@ def commit_user_rules(root):
         if not git(root, "ls-files", "--", relative).stdout:
             git(root, "add", "-f", "--", relative)
             added = True
-        commit(root, "rules: add a user rule", relative)
+        commit(root, message, relative)
     except (OSError, subprocess.CalledProcessError) as error:
         if added:
             git(root, "rm", "-q", "--cached", "--", relative, check=False)

@@ -33,7 +33,7 @@ Two choices on one file format: a size, and a way to run it, without commands or
 
 | I want to... | Go to |
 |---|---|
-| Save a rule and have every client follow it | [Capture and apply changes](cli.md#capture-and-apply-changes) |
+| Save a rule and have it reach every client | [Capture and apply changes](cli.md#capture-and-apply-changes) and [How your rules reach every AI](every-ai.md) |
 | Use Wayslate with a coding agent in the cloud | [On a cloud machine or a fresh clone](cli.md#on-a-cloud-machine-or-a-fresh-clone) |
 | Keep AI notes out of my code repository | [Companion workspaces](cli.md#companion-workspaces-for-code-repositories) |
 | Share one context between several projects | [What you can set up](cli.md#what-you-can-set-up) |

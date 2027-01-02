@@ -402,6 +402,29 @@ def check_team_state(root, report):
                        f"{wt_name}{suffix}", "WARN")
 
 
+def check_rule_copies(home_dir, report):
+    """Find copies of the person's rules that no longer say what the rules say."""
+    try:
+        if __package__:
+            from .wayslate import rule_copies
+        else:
+            from wayslate import rule_copies
+    except ImportError:
+        return  # check_providers says that the package is unavailable
+    try:
+        late = [(name, state) for name, _, state in rule_copies.files(home_dir) if state in rule_copies.BEHIND]
+        old = [name for name, _, is_old in rule_copies.pasted(home_dir) if is_old]
+    except (OSError, ValueError) as exc:
+        report("RULE_COPIES_UNVERIFIED", "home", "home/.wayslate-state", "Cannot check the copies of your rules", str(exc), "WARN")
+        return
+    for name, state in late:
+        report("RULE_COPY_BEHIND", "home", f"copy/{Path(name).name}",
+               "An AI client reads an older copy of your rules. Run `wayslate sync --rules`", f"{state}: {name}", "WARN")
+    for name in old:
+        report("RULE_COPY_PASTED_OLD", "home", f"pasted/{name}",
+               "You pasted an older version of your rules there. See `wayslate rules copies`", name, "WARN")
+
+
 def check_providers(home_dir, report):
     """Find dangling skill links in the clients that `wayslate sync` manages."""
     try:
@@ -428,7 +451,8 @@ def check_providers(home_dir, report):
         return
     directories = {}
     for name, provider in configured.items():
-        directories.setdefault(provider.skills_dir, name)
+        if provider.skills_dir is not None:
+            directories.setdefault(provider.skills_dir, name)
     if "antigravity" in configured:
         directories.setdefault(common.antigravity_legacy_skills(), "antigravity")
     skills_source = (home_dir / "skills").resolve()
@@ -599,6 +623,7 @@ def diagnose_home(home_path=None, *, workspace=None):
     check_index(home_dir, report_path)
 
     check_providers(home_dir, report_rel)
+    check_rule_copies(home_dir, report_rel)
     check_hooks(home_dir, report_rel, workspace)
     check_home_learning(home_dir, report_rel)
 

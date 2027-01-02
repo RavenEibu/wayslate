@@ -350,16 +350,17 @@ class CleanGit(Base):
 class OneTableOfClients(Base):
     ALL = {"claude", "codex", "gemini-cli", "antigravity", "cursor", "windsurf", "opencode", "copilot", "claude-desktop",
            "vscode", "zed"}
+    ONLY_RULES = {"amp", "cline", "continue", "crush", "devin", "factory", "goose", "junie", "kilo", "kiro", "pi", "qwen", "roo", "warp"}
 
     def install(self, client, *extra):
         return self.cli("mcp", "--install", client, *extra)
 
     def test_every_table_uses_the_same_names(self):
-        self.assertEqual(set(hook_clients.INSTALLED), self.ALL)
+        self.assertEqual(set(hook_clients.INSTALLED), self.ALL | self.ONLY_RULES)
         self.assertEqual(set(hook_clients.MCP), self.ALL)
         for table in (hook_clients.PROFILES, hook_clients.CLIENTS, hook_clients.EXTRA_ADAPTER_FILES, hook_clients.CORE_ADAPTER_CLIENTS,
                       hook_clients.ALIASES.values(), {hook_clients.canonical(name) for name in goal.DECISIONS}):
-            self.assertLessEqual(set(table), self.ALL)
+            self.assertLessEqual(set(table), self.ALL | self.ONLY_RULES)
         self.assertFalse(set(hook_clients.ALIASES) & self.ALL)
         self.assertEqual(mcp_server.MCP_CLIENTS, ("claude-desktop", "claude-code", "codex", "gemini-cli", "antigravity", "cursor",
                                                   "windsurf", "vscode", "copilot", "opencode", "zed"))
@@ -419,13 +420,17 @@ class OneTableOfClients(Base):
             self.assertEqual(self.cli("mcp", "--uninstall", "opencode", "--config-path", str(former))[0], 0)
             self.assertEqual(self.install("opencode")[2], "")
 
-    def test_all_eleven_clients_are_found(self):
+    def test_every_client_is_found(self):
         self.assertEqual(common.installed_clients(), set())
         with mock.patch.object(sys, "platform", "linux"), mock.patch.dict(os.environ, APPDATA=str(self.base / ".config")):
             for folder in (".claude", ".codex", ".gemini/tmp", ".gemini/config", ".cursor", ".codeium/windsurf", ".config/opencode",
                            ".copilot", ".config/Claude", ".config/Code/User", ".config/zed"):
                 (self.base / folder).mkdir(parents=True)
             self.assertEqual(common.installed_clients(), self.ALL)
+            for folder in (".config/amp", ".cline", ".continue", ".config/crush", ".devin", ".factory", ".junie",
+                           ".config/Block/goose/config" if os.name == "nt" else ".config/goose", ".config/kilo", ".kiro", ".pi/agent", ".qwen", ".roo", ".warp"):
+                (self.base / folder).mkdir(parents=True)
+            self.assertEqual(common.installed_clients(), self.ALL | self.ONLY_RULES)
             self.assertEqual(set(common.resolve_providers(self.base / "home", {})), set(hook_clients.PROFILES))
 
     def test_a_misspelled_adapter_is_an_error_and_writes_nothing(self):

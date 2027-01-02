@@ -64,6 +64,9 @@ upgrade.
 | Get help by task | `wayslate help` |
 | See the rules in force | `wayslate rules list` |
 | Save a rule I approved | `wayslate rules add "RULE" --workspace DIR` or `--global` |
+| Retire a rule, also in the copies | `wayslate rules remove "RULE" --workspace DIR` or `--global` |
+| Give my rules to a chat that reads no file | `wayslate rules export --for "NAME OF THE CHAT"` |
+| See which copies of my rules are old | `wayslate rules copies` |
 | Keep a lesson for later review | `wayslate learn SLUG -m "TEXT"` |
 | Apply a reviewed patch without touching client folders | `wayslate apply PATCH --no-sync` |
 | Connect my AI clients: skills, rules, MCP server and hooks | `wayslate connect --all --dry-run`, then without `--dry-run`. [What it does](#connect-your-ai-clients-wayslate-connect) |
@@ -310,7 +313,7 @@ language = "es-AR"
 
 `wayslate lang [--human LOGIN] [--json]` resolves the explicit login, then `WAYSLATE_HUMAN`, then legacy `AGENT_HUMAN`, then the OS login. It uses the user's language, the configured default, or `auto`, in that order. A value of the wrong type in `humans.toml` is an error that names the table. JSON includes the login, display name, and language. Names can use any script. See [Who is working](i18n.md#who-is-working-wayslate_human).
 
-Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`.
+Wayslate detects installed clients by their configuration directory and never creates one for a client you do not have. A `[providers.<name>]` table in `config/providers.toml` configures a client explicitly, including one that was not detected. Set `skills_dir`, `rules_file` or `session_log_dirs` to override a default, or `enabled = false` to opt out. Paths support `~` and environment variables. Relative paths are based on the Wayslate home. Custom providers need a `skills_dir`, a `rules_file` or both.
 
 | Provider | Default skill directory | Global rules file (`sync --rules`) | Default session logs |
 |---|---|---|---|
@@ -322,6 +325,7 @@ Wayslate detects installed clients by their configuration directory and never cr
 | `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` | None |
 | `opencode` | `${XDG_CONFIG_HOME}/opencode/skills` or `~/.config/opencode/skills` | `AGENTS.md` in the same `opencode` folder | None |
 | `copilot` | `${COPILOT_HOME}/skills` or `~/.copilot/skills` | `copilot-instructions.md` in the same folder | None |
+| `amp`, `cline`, `continue`, `crush`, `devin`, `factory`, `goose`, `junie`, `kilo`, `kiro`, `pi`, `qwen`, `roo`, `warp`, `zed` | None | [One file for each](every-ai.md#1-and-2-in-a-file) | None |
 
 `hooks`, `mcp` and `sync` read these names and folders from one table, so they agree on where a client is. `claude` and `claude-code` name the same client in all of them, also as `[providers.claude-code]`.
 
@@ -375,11 +379,15 @@ A correction becomes a standing rule in one of two ways. Both need a human yes.
 - `wayslate sync --rules [--only PROVIDER] [--dry-run]` also copies the core rules, the automatic triggers and your approved `rules/user.md` into each client's global rules file. Clients load that file in any folder and after they compact a long chat. Without `--rules`, sync never adds a block to those files.
   - The copy sits between `<!-- wayslate:rules:begin -->` and `<!-- wayslate:rules:end -->`. Your own text, BOM, line endings and file mode are kept. The rules inside are capped at 16,000 bytes, or 5,000 for Windsurf, which reads less. The core rules and triggers always fit. When your own rules do not, the newest ones are kept whole and the copy says how many it shows, such as `Showing 12 of 30 user rules (newest kept)`.
   - A symbolic link is skipped with a warning that names the real file, unless you confirm in the terminal or add `--follow-links`. A block edited by hand or with duplicate markers is left unchanged, and the command exits 1. If `rules/user.md` holds a suspected secret, nothing is copied.
+  - `--to FILE` keeps the same block in a file that you name, for a program that Wayslate does not know. Its folder has to exist, and it cannot be a settings file or lie inside the Wayslate home. A later `sync --rules` updates it like the others. `wayslate sync --rules --unsync --to FILE` takes it out again. [Every way to reach an AI](every-ai.md)
   - `.wayslate-state/sync-receipt.json` records which clients share each file. `wayslate sync --rules --unsync --only gemini-cli` keeps the block in `GEMINI.md` while `antigravity` still uses it. Without `--rules`, `--unsync` removes only skills.
 - `wayslate rules list [--workspace DIR] [--global]` prints the project's `RULES.md`, your `rules/user.md` and `rules/core.md`, labeled by scope, then the automatic triggers that are on and off. `--global` omits the project.
 - `wayslate rules add "RULE" (--workspace DIR | --global) [--yes]` saves one approved rule. It asks in the terminal. Without a terminal it needs `--yes`, which means the human already confirmed this exact rule. The check is the same for every client. A suspected secret exits 3, and a rule that is already there is a no-op.
   - `--workspace` resolves a registered companion `<project>-context` folder automatically, appends to `RULES.md`, refreshes an existing search index, and leaves the commit to you. In a team workspace (`GIT_REVIEWED_TEAM` in `deployment.json`, team metadata in `CONTEXT.toml`, or `.git/wayslate-team.toml`) it writes a proposal under `learning/proposals/` instead.
   - `--global` appends to `rules/user.md`, commits only that file, and refreshes the copies you opted into with `sync --rules`.
+- `wayslate rules remove "RULE" (--workspace DIR | --global) [--yes]` retires one rule, a list item or a paragraph as `rules list` prints it, with every line that belongs to it. It shows the whole rule and asks, like `rules add`. `--global` commits `rules/user.md` and takes the rule out of the copies in files. It refuses a rule that stands there twice, and a team workspace, where the change goes through a review.
+- `wayslate rules export [--for NAME] [--workspace DIR] [--limit CHARS] [--output FILE]` prints the core rules and yours as one text for a chat, a system prompt or an attachment. Only the text goes to standard output. `--for` notes which version you paste there, in `.wayslate-state/pasted-rules.json`, and remembers the limit and the project for the next time. The file holds names, dates and stamps, and no rules.
+- `wayslate rules copies [--json] [--forget NAME]` says which copies hold your rules as they are now, in files and in chats. It exits 1 when one is old. [What the stamps mean](every-ai.md#is-a-copy-old)
 
 ```sh
 wayslate learn document-checks --provider codex --task impl-scoped < lesson.md
@@ -387,6 +395,7 @@ wayslate apply review-notes.patch
 wayslate sync --only codex --dry-run
 wayslate rules add "Cite the source of every figure" --global
 wayslate sync --rules --dry-run
+wayslate rules remove "Cite the source of every figure" --global
 ```
 
 ### From lessons to a proposal (`wayslate reflect`)

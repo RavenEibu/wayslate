@@ -84,10 +84,12 @@ Most people never edit this file. Wayslate finds installed clients and links you
 | `claude` or `claude-code` | `~/.claude/skills`, or below `CLAUDE_CONFIG_DIR` | `~/.claude/CLAUDE.md` |
 | `codex` | `~/.codex/skills`, or below `CODEX_HOME` | `~/.codex/AGENTS.md` |
 | `copilot` | `~/.copilot/skills`, or below `COPILOT_HOME` | `~/.copilot/copilot-instructions.md` |
-| `cursor` | `~/.cursor/skills` | None. Set user rules inside Cursor. |
+| `cursor` | `~/.cursor/skills` | None. `wayslate rules export` prints the text to paste in its settings. |
 | `gemini-cli` | `~/.gemini/skills`, with `.gemini` below `GEMINI_CLI_HOME` if you set it | `~/.gemini/GEMINI.md` (shared with `antigravity`) |
 | `opencode` | `~/.config/opencode/skills`, with `opencode` below `XDG_CONFIG_HOME` if you set it | `~/.config/opencode/AGENTS.md` |
 | `windsurf` | `~/.codeium/windsurf/skills` | `~/.codeium/windsurf/memories/global_rules.md` |
+
+Fifteen more clients get your rules and no skills folder: Amp, Cline, Continue, Crush, Devin, Factory Droid, goose, Junie, Kilo Code, Kiro, pi, Qwen Code, Roo Code, Warp and Zed. [The file of each one, and what was checked](https://github.com/RavenEibu/wayslate/blob/main/docs/every-ai.md).
 
 When you set one of these variables, the rules file moves with it. `hooks` follows those of Claude Code, Codex and Gemini CLI, and `mcp --install` also the one of OpenCode. Zed and other MCP clients connect through [the MCP server](mcp-integration.md). Web chats and local models without file access work from the files you paste or attach.
 

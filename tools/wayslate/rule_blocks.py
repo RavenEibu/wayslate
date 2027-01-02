@@ -10,21 +10,30 @@ import re
 import sys
 
 from . import floor
-from .common import atomic_write, is_link, provider_disabled, replace_text_file
+from .common import Provider, atomic_write, is_link, provider_disabled, replace_text_file
 
 from modules.knowledge.secrets import has_secret
 
 BEGIN = b"<!-- wayslate:rules:begin -->"
 END = b"<!-- wayslate:rules:end -->"
 BOM = b"\xef\xbb\xbf"
+CRLF, LF = "\r\n", "\n"
 # Codex reads at most 32 KiB of instructions in total. Windsurf reads 6,000 characters per global file.
 # Each cap covers the invariant floor plus the user rules. The few lines around them stay outside it.
 RULES_CAP = 16_000
 CLIENT_CAPS = {"windsurf": 5_000}
+FILE = "file"  # the owner of a copy in a file that the person named, and that belongs to no client in the table
 RULE_START = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 FENCE = re.compile(r"\s*(`{3,}|~{3,})")
 # `init-home` writes these introduction lines. They are not rules.
 INTRODUCTION = ("Personal standing rules approved by you", "Add only short, durable preferences")
+
+
+# A client's settings are data. The block is text, and would break them.
+SETTINGS = frozenset({".json", ".jsonc", ".json5", ".toml", ".yaml", ".yml", ".ini"})
+EDITED = (f"its managed block was changed outside Wayslate, so it may still hold a rule that you retired. Save what you need from it, "
+          f"and delete everything from `{BEGIN.decode()}` to `{END.decode()}`, with both lines. Then `wayslate sync --rules` adds the "
+          "current rules, or `wayslate sync --rules --unsync` forgets the copy")
 
 
 class Refused(ValueError):
@@ -62,26 +71,29 @@ def warn(message):
     print(f"warning: {message}", file=sys.stderr)
 
 
-def split_rules(text):
-    """Split rules/user.md into (heading, rule) pairs in file order.
+def rule_spans(lines):
+    """Return (heading, first line, line after the last, text) for each rule of rules/user.md, in file order.
 
-    A rule is a top-level list item with its continuation lines, or a paragraph. Code fences stay whole.
+    A rule is a top-level list item with its continuation lines, or a paragraph. Code fences stay whole. Copying, showing and
+    removing a rule all start here, so a rule that goes takes every line that arrived with it.
     """
-    rules, heading, current, fence, blank = [], "", [], None, True
+    spans, heading, current, start, fence, blank = [], "", [], 0, None, True
 
     def close():
-        rule = "\n".join(current).strip("\n")
-        if rule.strip():
-            rules.append((heading, rule))
+        while current and not current[-1]:
+            current.pop()
+        if current:
+            spans.append((heading, start, start + len(current), "\n".join(current)))
         current.clear()
 
-    for line in text.splitlines():
+    for number, line in enumerate(lines):
+        line = line.rstrip("\r\n")
         marker = FENCE.match(line)
         if fence:
             current.append(line)
+            blank = False
             if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not line.strip().strip(fence[0]):
                 fence = None
-            blank = False
             continue
         if line.startswith(INTRODUCTION):
             close()
@@ -90,18 +102,24 @@ def split_rules(text):
         if re.match(r"#{1,6}\s", line):
             close()
             heading = line.rstrip()
-        elif not line.strip():
-            current.append("")
-        else:
+        elif line.strip():
             # After a blank line, unindented text starts a new rule. Indented text continues the item.
             if RULE_START.match(line) or (blank and not line[0].isspace()):
                 close()
+            start = start if current else number
             current.append(line.rstrip())
             if marker:
                 fence = marker[1]
+        elif current:
+            current.append("")
         blank = not line.strip()
     close()
-    return rules
+    return spans
+
+
+def split_rules(text):
+    """Split rules/user.md into (heading, rule) pairs in file order."""
+    return [(heading, rule) for heading, _, _, rule in rule_spans(text.splitlines())]
 
 
 def newest_rules(rules, limit):
@@ -127,7 +145,7 @@ def newest_rules(rules, limit):
     return "\n".join(lines).strip("\n"), len(kept)
 
 
-def _always_cards(root):
+def always_cards(root):
     """Cards marked `always` in rules/cards.toml, for clients that cannot run a hook."""
     from . import cards
     try:
@@ -139,6 +157,20 @@ def _always_cards(root):
         warn("rules/cards.toml may contain a secret value, so its always-on cards were not copied")
         return ""
     return f"## Cards (always on)\n{text}\n" if text else ""
+
+
+def short_stamp(kind, text):
+    """A short name for one version of some rules, the same whatever an editor does to line endings and outer space."""
+    return f"{kind}-{hashlib.sha256(text.replace(CRLF, LF).strip().encode('utf-8')).hexdigest()[:8]}"
+
+
+def stamp(root):
+    """The version of everything that a copy can hold. A person or an AI compares it to tell an old copy from a current one."""
+    try:
+        text = (root / "rules" / "user.md").read_bytes().decode("utf-8-sig")
+    except FileNotFoundError:
+        text = ""
+    return short_stamp("rules", "\n".join((floor.render(root=root), always_cards(root), text.replace("\r\n", "\n").strip())))
 
 
 def render(root, cap):
@@ -154,7 +186,7 @@ def render(root, cap):
         raise ValueError("rules/user.md contains a managed block marker")
     text = text.replace("\r\n", "\n").strip()
     invariant = floor.render(root=root)
-    always = _always_cards(root)
+    always = always_cards(root)
     limit = cap - len(invariant.encode("utf-8")) - len(always.encode("utf-8"))
     notice = ""
     if len(text.encode("utf-8")) > limit:
@@ -164,7 +196,7 @@ def render(root, cap):
         notice = f"**Truncated:** {showing}. Read `{source.as_posix()}` for the rest.\n\n"
         warn(f"rules/user.md is too long to copy whole. Copies are capped at {cap} bytes. {showing}")
     return (f"{BEGIN.decode()}\n"
-            f"Approved user rules, copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
+            f"Approved user rules ({stamp(root)}), copied by `wayslate sync --rules`. Edit `{source.as_posix()}`, not this block.\n"
             f"Also read the baseline in `{(root / 'rules' / 'core.md').as_posix()}` when you can access it. "
             "A project's stricter rule wins.\n"
             "In a folder with `AI_BOOTSTRAP.md`, read that file before your first answer and again after compaction, without "
@@ -217,7 +249,7 @@ def install(target, block, record, *, dry_run, restore):
         if current == fresh:
             return {**(record or {"before": 0, "created": False}), "sha256": fresh}, "current"
         if not record or current != record["sha256"]:
-            raise Refused("its managed block was changed outside Wayslate")
+            raise Refused(EDITED)
         updated = data[:start] + block.replace(b"\n", newline_of(data)) + data[end:]
         kept = {"before": record.get("before", 0), "created": bool(record.get("created"))}
     else:
@@ -235,6 +267,23 @@ def install(target, block, record, *, dry_run, restore):
     return {**kept, "sha256": fresh}, "would write" if dry_run else "wrote"
 
 
+def state(root, target, record):
+    """Whether a recorded copy holds the current rules: current, outdated, removed or changed outside Wayslate."""
+    if is_link(target):
+        return "a symbolic link now, so it is left alone"
+    try:
+        data = read_target(target)
+        span = locate(data) if data is not None else None
+        if span is None:
+            return "removed"
+        found = digest(data[span[0]:span[1]])
+        if found == digest(render(root, cap_for(record["owners"]))):
+            return "current"
+    except Refused:
+        return "changed outside Wayslate"
+    return "outdated" if found == record["sha256"] else "changed outside Wayslate"
+
+
 def uninstall(target, record, *, dry_run):
     data = read_target(target)
     span = locate(data) if data is not None else None
@@ -242,7 +291,7 @@ def uninstall(target, record, *, dry_run):
         return "already gone"
     start, end = span
     if digest(data[start:end]) != record["sha256"]:
-        raise Refused("its managed block was changed outside Wayslate")
+        raise Refused(EDITED)
     newline = newline_of(data)
     prefix, suffix = data[:start], data[end:].removeprefix(newline)
     if not suffix:
@@ -332,6 +381,8 @@ def sync(root, configured, selected, *, dry_run=False, follow=False):
             warn(f"codex: {target.parent / 'AGENTS.override.md'} overrides AGENTS.md, so Codex may not load these rules")
         if "opencode" in names and not target.exists() and (Path.home() / ".claude" / "CLAUDE.md").exists():
             warn(f"opencode: it stops reading ~/.claude/CLAUDE.md once {target} exists")
+        if "devin" in names and not target.exists() and (Path.home() / ".windsurf" / "global_rules.md").exists():
+            warn(f"devin: it stops reading ~/.windsurf/global_rules.md once {target} exists")
         record = records.get(str(target))
         owners = _owners(record, names)
         try:
@@ -381,12 +432,38 @@ def recorded_owners(root):
     return {owner for record in load_receipt(root).values() for owner in record["owners"]}
 
 
-def unsync(root, selected=None, *, dry_run=False):
+def named_files(root):
+    """The files that the person named with --to, in the receipt."""
+    return [Path(name) for name, record in load_receipt(root).items() if FILE in record["owners"]]
+
+
+def file_target(path):
+    """A file that the person named with --to, as the only entry of a table of clients."""
+    target = path.expanduser()
+    return {FILE: Provider(None, (), target.parent.resolve() / target.name)}
+
+
+def check_file_target(root, target):
+    """Refuse a file that a copy would break: the source of the rules and its neighbours, and settings of any program."""
+    if not target.parent.is_dir():
+        raise ValueError(f"the folder {target.parent} does not exist")
+    for place in (target, target.resolve()):  # also behind a symbolic link
+        if place.is_relative_to(root.resolve()):
+            raise ValueError(f"{target} is inside your Wayslate home, where the rules come from. Name a file that the other program "
+                             "reads")
+        if place.suffix.casefold() in SETTINGS:
+            raise ValueError(f"{target} holds settings, and the rules are text. Name a text file such as rules.md, and point to it "
+                             "from the settings")
+
+
+def unsync(root, selected=None, *, dry_run=False, only_file=None):
     """Drop the selected clients (default: all) and remove blocks that no client uses any more."""
     records = load_receipt(root)
     failed = False
     for name, record in list(records.items()):
         target = Path(name)
+        if only_file is not None and target != only_file:
+            continue
         leaving = [owner for owner in record["owners"] if selected is None or owner in selected]
         staying = [owner for owner in record["owners"] if owner not in leaving]
         if not leaving:

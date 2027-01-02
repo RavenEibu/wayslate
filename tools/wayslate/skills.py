@@ -149,6 +149,8 @@ def usage(since, max_bytes=None):
     result, read = Usage(), 0
     counts, mentions, scanned = result.counts, result.mentions, result.logs
     for provider_name, provider in providers().items():
+        if provider.skills_dir is None:
+            continue
         if not provider.session_log_dirs:
             result.gaps.append(f"not instrumented for {provider_name}")
         elif not any(root.is_dir() for root in provider.session_log_dirs):
