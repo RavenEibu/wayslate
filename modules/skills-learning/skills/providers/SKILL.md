@@ -14,7 +14,7 @@ Read your personal provider/model mapping and capabilities from `$WAYSLATE_HOME/
 1. A 1-2 file change or a local design decision: do it in the current session.
 2. Large reading, indexing, or file/log sweeps where only the conclusion matters: delegate to a fast, low-cost tier (or read-only subagent).
 3. Scoped implementation with clear acceptance criteria, scripts, or structured data: delegate to a sandboxed implementation tier.
-4. Independent read-only tasks: launch in parallel and synthesize the verified results.
+4. Independent read-only tasks: launch in parallel and synthesize the verified results, within the burst limits under *Quota-aware routing*.
 5. Final review of another agent's output: run read-only (`review-change` or `audit`) in a different provider or an independent fresh session than the author.
 6. Always request a bounded report (conclusion, exact files touched or read, and what was verified).
 7. Verify every reviewer finding before fixing: independent read-only reviews catch real bugs and also produce occasional false positives.
@@ -53,10 +53,31 @@ When closing the task, log the measured outcome (seconds, never blocks). `--mode
 
 ```bash
 wayslate route-log log --model <provider:model:level> --type <type> --risk <low|high> \
-  --first-try <yes|no> --verdict <ok|oversized|undersized> [--escalation "..."] [--note "..."]
+  --first-try <yes|no> --verdict <ok|oversized|undersized> \
+  [--instance <provider:label> --quota-5h <pct> --quota-7d <pct> --settle-quota] \
+  [--escalation "..."] [--note "..."]
 ```
 
-Judge `ok`, `oversized`, or `undersized` on evidence (attempts, rework), not impressions. `wayslate route-log summary` reports hit rates per type and model; `/improve` uses it to propose updates to `$WAYSLATE_HOME/library.md`.
+Judge `ok`, `oversized`, or `undersized` on evidence (attempts, rework), not impressions. `wayslate route-log summary [--by-instance]` reports hit rates per type and model; `/improve` uses it to propose updates to `$WAYSLATE_HOME/library.md`.
+
+## Quota-aware routing (`wayslate quota`)
+
+When coordinating multiple accounts or parallel agent waves under 5-hour session and 7-day weekly plan limits, check live/fused headroom and route by load + minimum effort instead of guessing (configured in `$WAYSLATE_HOME/config/quota.toml`; never touches credentials or undocumented endpoints):
+
+```bash
+wayslate quota status
+wayslate quota pick --type impl-scoped --risk low [--files N] [--count N --reserve] [--exclude-provider <author>] --json
+```
+
+- **Protected 15% 5h reserve:** never touch an account once `effective_5h >= 85%` (or when projected burn crosses `85%`) unless the user explicitly authorizes `--allow-reserve`.
+- **Maximize paid plans across 5h & 7d:** prefer accounts under weekly elapsed pace (`used_7d <= elapsed_week_pct`), capture unused 5h windows resetting soon, and equalize evenly by picking whichever account has the most remaining quota when all accounts are over weekly pace.
+- **Minimum effort & calibrated sizing:** default to the lowest model/effort sufficient for `(type, risk)`, auto-sized across `xs|small|medium|large|xl` by type, `--files`, risk, effort multiplier, and optional model `cost_multiplier`. Pass override flags (`--size`, `--effort`, `--allow-reserve`, `--instance`, `--model`, `--escalate-ok`) only when the human explicitly requests them. To guarantee a human-approved escalated model over a higher-scoring `default` candidate, pass `--model <id>` alongside `--escalate-ok`.
+- **Burst limits (`pick` weights are floors, not forecasts for multi-turn coding):** keep at most **one heavy coding delegate in flight per instance** (`large`/`xl` or multi-turn implementation); spread the rest across instances or queue them. Run `wayslate quota status` before **every** dispatch and require a fresh measured reading (`t3-live`, `usage-cli`, or a recent `wayslate quota set`): never dispatch on `ledger-only` or `-stale`, and if no measured reading returns, lower concurrency or ask the user. Start a `large` task only at `effective_5h <= 65%` and a `medium` one at `<= 75%`.
+- **Source of truth:** if the capability table above differs from `$WAYSLATE_HOME/config/quota.toml`, `quota.toml` wins.
+- **To pick a reviewer:** use `--type review` and exclude the author's provider, not only the account (`--exclude-instance`), because two accounts of one provider give the same look. For a second opinion, also exclude the first reviewer's. When a person wrote the change, exclude nobody. If `pick` finds no candidate, or nobody free now (`wait_for_reset`), do not wait: use a fresh session of the same provider or ask a person, and record which (`review-change`).
+- Follow the returned `action`: `dispatch`, `reconfigure_thread` (move an active orchestrator thread in place), `throttle`, `escalate_needs_ok` (ask the human before escalating tier), or `wait_for_reset`.
+- On any rate-limit failure, arm a cooldown immediately: `wayslate quota cooldown --instance <provider:label> --reset-at <ISO|+NhMm> [--task-id <id>] [--shared-checkout]`. In a shared checkout, inspect `git status` or cancel the original task before spawning a replacement so automatic limit-resume does not collide.
+- Full schema, 3-tier fusion, pacing math, sizing rubric, MCP tool usage (`wayslate_quota`), and calibration recipes: `quota-routing.md` next to this skill.
 
 ## Launching and delegating agents
 

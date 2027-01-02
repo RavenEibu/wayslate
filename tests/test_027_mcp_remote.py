@@ -242,7 +242,7 @@ class ManyClientsAtOnce(Fixture):
                  "learn": {"slug": "one", "note": "Water the roses."}, "rules_list": {"workspace": garden},
                  "rule_cards": {"query": "commit"}, "review_list": {"inbox": True}, "replay": {}, "where": {}, "fleet": {},
                  "team_status": {"repo": garden}, "journal": {"workspace": garden, "action": "add", "text": "[LOG] DONE"},
-                 "reflect": {"workspace": garden}}
+                 "reflect": {"workspace": garden}, "quota": {"action": "status", "no_probe": True}}
         self.assertEqual(set(calls), self.names())
         # Whatever these two could warn about: a journal that is on, and a context folder that is gone.
         (self.state / "journal").mkdir(parents=True)
@@ -463,8 +463,8 @@ class Profiles(Fixture):
 
     def test_lite_offers_five_tools_and_refuses_the_others(self):
         full = self.size()
-        self.assertEqual(len(self.names()), 18)
-        self.assertLess(full, 9000)
+        self.assertEqual(len(self.names()), 19)
+        self.assertLess(full, 9500)
         mcp_server.set_policy(profile="lite")
         self.assertEqual(self.names(), LITE)
         self.assertLess(self.size(), 2400)

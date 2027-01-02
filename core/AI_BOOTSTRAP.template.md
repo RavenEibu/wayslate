@@ -31,7 +31,7 @@ Run these skills without being asked, except the ones switched off in `CONTEXT.t
 - 5+ inbox lessons: `improve`
 - mistake repeats: `agent-retro`
 - risky edit: `plan-change`
-- before commit: `review-change`
+- a person or agent finishes a piece of work, or before commit: `review-change`
 - before sharing: `privacy-gate`
 - bug: `diagnose`
 - blocked: `unblock-handoff`

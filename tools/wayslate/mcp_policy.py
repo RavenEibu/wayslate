@@ -23,7 +23,7 @@ LITE_TOOLS = frozenset({
 WITHHELD_FROM_SHARED = frozenset({
     "wayslate_learn", "wayslate_review_list", "wayslate_where", "wayslate_fleet",
     "wayslate_doctor", "wayslate_check", "wayslate_team_status", "wayslate_route", "wayslate_rule_cards",
-    "wayslate_journal", "wayslate_reflect",
+    "wayslate_journal", "wayslate_reflect", "wayslate_quota",
 })
 
 
@@ -42,6 +42,10 @@ class ServerPolicy:
         # Only what is known to read may pass, so that a misspelled or new action never writes.
         if self.read_only and tool == "wayslate_journal" and (arguments or {}).get("action", "show") != "show":
             return "disabled by --read-only, except for the action show"
+        if self.read_only and tool == "wayslate_quota":
+            action = (arguments or {}).get("action", "status")
+            if action not in ("status", "pick") or (action == "pick" and bool((arguments or {}).get("reserve"))):
+                return "disabled by --read-only, except for status and non-reserving pick"
         if self.shared_only and tool in WITHHELD_FROM_SHARED:
             return "disabled by --shared-only"
         if self.profile == "lite" and tool not in LITE_TOOLS:

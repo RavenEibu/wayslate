@@ -155,8 +155,8 @@ With `all`, a client that cannot take the entry is skipped and named, and the ot
 
 Two flags restrict every tool and resource, and `--profile lite` offers only the five everyday tools. Clients cannot change any of them. Combine them, or add them to an install so the client always starts the server that way.
 
-- `--read-only` refuses every write. It removes `wayslate_learn`, lets `wayslate_journal` only show, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
-- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, the work journal, host details and the repository inventory. It leaves 7 of the 18 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other eleven read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
+- `--read-only` refuses every write. It removes `wayslate_learn`, lets `wayslate_journal` only show, limits `wayslate_quota` to `status` and non-reserving `pick`, saves no search receipt and never creates, refreshes or rebuilds the index, so nothing is written to disk. Run `wayslate index update` yourself first, and again after an upgrade such as the one to `0.26.0`, which needs a new index. Answers say `STALE` when files changed since then. Answers from the same session can still be checked.
+- `--shared-only` serves the kit and the roots you marked `shared`. It hides your personal rules and skills, private roots, the learning inbox, the work journal, quota configuration, host details and the repository inventory. It leaves 7 of the 19 tools: `wayslate_ask`, `wayslate_ask_check`, `wayslate_slice`, `wayslate_skills_list`, `wayslate_skill_read`, `wayslate_rules_list` and `wayslate_replay`. The other twelve read your private home, or report on every file and branch of a repository, including what a shared root excludes. The working directory is readable only when it belongs to a shared root.
 
 ```text
 wayslate mcp --install gemini-cli --read-only --shared-only --dry-run
@@ -170,7 +170,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 
 <a id="all-16-mcp-tools-exposed"></a>
 
-## All 18 MCP tools exposed
+## All 19 MCP tools exposed
 
 | MCP tool | Usage and example arguments |
 | --- | --- |
@@ -192,6 +192,7 @@ Below, pass the JSON object as the tool’s arguments. Relative paths assume the
 | `wayslate_where` | Report current host probes, OS identity, and configured peer reachability. Review host observations before sharing this output.<br>`{}` |
 | `wayslate_fleet` | Return read-only Git inventory across registered repositories. Reads the default projects.toml. For a custom registry use the CLI with --registry.<br>`{}` |
 | `wayslate_team_status` | Compare local and remote-tracking user branches and team continuity receipts. Inspect the report for conflicts even if the tool succeeds. Remote-tracking refs reflect the last fetch.<br>`{"repo": ".", "include_remote": true}` |
+| `wayslate_quota` | Inspect 5-hour and 7-day quota pressure across configured accounts (`status`), rank or balance parallel waves (`pick`), or update local ledger reservations, cooldowns and manual snapshots (`record`, `complete`, `cooldown`, `set`). Withheld under `--shared-only`; read-only allows `status` and non-reserving `pick`.<br>`{"action": "pick", "type": "explore", "risk": "low", "count": 2, "no_probe": true}` |
 
 Try the read-only resources `wayslate://START_WITH_AI.md`, `wayslate://core/CORE_RULES.md` and `wayslate://skills/diagnose`. Your personal rules are at `wayslate://home/rules/user.md` unless the server runs with `--shared-only`. Use the client’s resource list to see the available names.
 

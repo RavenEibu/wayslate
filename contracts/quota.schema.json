@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wayslate.invalid/contracts/quota.schema.json",
+  "title": "QuotaRoutingConfig",
+  "description": "Optional, non-secret user configuration for adaptive multi-agent quota-aware routing (config/quota.toml). Maps logical provider instances, 5-hour session and 7-day weekly window thresholds, pool priorities, and task-type candidate models. Never store emails, tokens, cookies, or API keys in this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "instances"],
+  "properties": {
+    "schema": {
+      "const": "wayslate-quota/v1",
+      "description": "Contract identifier."
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stale_after_mins": { "type": "number", "exclusiveMinimum": 0 },
+        "reservation_ttl_mins": { "type": "number", "exclusiveMinimum": 0 },
+        "soft_5h_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "hard_5h_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "soft_7d_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "hard_7d_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "expiring_soon_hours": { "type": "number", "exclusiveMinimum": 0 },
+        "pacing_guard": { "type": "boolean" },
+        "ledger_5h_capacity_units": { "type": "number", "exclusiveMinimum": 0 },
+        "ledger_7d_capacity_units": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "xs": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "small": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "medium": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "large": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "xl": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+      }
+    },
+    "effort_multipliers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "low": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "medium": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "high": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "xhigh": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 }
+      }
+    },
+    "instances": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9._-]{0,30}:[a-z0-9][a-z0-9._-]{0,30}$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider"],
+          "properties": {
+            "provider": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,30}$" },
+            "t3_instance_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "local_cmd": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$" },
+            "usage_cmd": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$" },
+            "owner": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "pool": { "type": "string", "enum": ["primary", "shared", "overflow", "dedicated"] },
+            "priority": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+            "enabled": { "type": "boolean" },
+            "stale_after_mins": { "type": "number", "exclusiveMinimum": 0 },
+            "reservation_ttl_mins": { "type": "number", "exclusiveMinimum": 0 },
+            "soft_5h_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "hard_5h_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "soft_7d_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "hard_7d_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "ledger_5h_capacity_units": { "type": "number", "exclusiveMinimum": 0 },
+            "ledger_7d_capacity_units": { "type": "number", "exclusiveMinimum": 0 },
+            "windows": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "session_mins": { "type": "integer", "minimum": 1 },
+                "weekly_mins": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "t3_windows": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "session": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" },
+                "weekly": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" }
+              }
+            },
+            "t3_windows_3p": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "session": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" },
+                "weekly": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" }
+              }
+            },
+            "models": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+            }
+          }
+        }
+      }
+    },
+    "task_routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(mechanical|explore|multimodal-web|impl-scoped|debug|impl-broad|design-risk|review)$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["candidates"],
+          "properties": {
+            "default_size": { "type": "string", "enum": ["xs", "small", "medium", "large", "xl"] },
+            "candidates": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["provider", "model"],
+                "properties": {
+                  "provider": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,30}$" },
+                  "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "options": {
+                    "type": "object",
+                    "additionalProperties": { "type": ["string", "boolean", "number"] }
+                  },
+                  "high_risk_options": {
+                    "type": "object",
+                    "additionalProperties": { "type": ["string", "boolean", "number"] }
+                  },
+                  "effort_key": { "type": "string", "minLength": 1, "maxLength": 32 },
+                  "effort_map": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "low": { "type": "string", "minLength": 1, "maxLength": 32 },
+                      "medium": { "type": "string", "minLength": 1, "maxLength": 32 },
+                      "high": { "type": "string", "minLength": 1, "maxLength": 32 },
+                      "xhigh": { "type": "string", "minLength": 1, "maxLength": 32 }
+                    }
+                  },
+                  "cost_multiplier": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+                  "tier": { "type": "string", "enum": ["default", "fallback", "escalate"] },
+                  "bucket": { "type": "string", "enum": ["default", "3p"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -167,7 +167,7 @@ When an answer is missing, the command changes nothing and names it. [Answers in
 
 ## Starter commands for day-to-day work
 
-Most days you only talk to your assistant. These commands cover the rest (see all [41 CLI commands](cli-reference.md)):
+Most days you only talk to your assistant. These commands cover the rest (see all [42 CLI commands](cli-reference.md)):
 
 | Command | What it does |
 | --- | --- |

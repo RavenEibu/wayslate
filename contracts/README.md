@@ -21,6 +21,7 @@ JSON Schema (Draft 2020-12) contracts that describe the files and records of Way
 | `hosts.schema.json` | Optional user-defined host/environment awareness (`hosts.toml` or JSON): local probes and peers |
 | `learning-candidate.schema.json` | Candidate lessons nominated for human steward review with origin, ownership scope, severity, and content SHA-256 |
 | `methodology-profile.schema.json` | Project delivery methodology and verification strategy profile generated during onboarding |
+| `quota.schema.json` | Optional non-secret adaptive multi-agent quota-routing configuration (`config/quota.toml`: logical instances, 5h/7d thresholds, pool priorities, and task-type model candidates) |
 | `replay-case.schema.json` | Deterministic replay regression cases for verifying core Wayslate safety invariants |
 | `steward-decision.schema.json` | Recorded human steward dispositions for learning candidates with sequence numbers, rationale, and optional patch SHA-256 |
 | `storage-connector.schema.json` | Storage backend mounts, approval and write policy, capabilities, auth references, and the optional `storage_boundary` policy |
@@ -38,7 +39,7 @@ The optional per-user private state contract (`seat-context.schema.json`) lives 
 |---|---|
 | Checked on every use | `adoption-registry` (`rollout`), `deployment-v2` (`init --full`, `onboard`, `preflight`), `task-thread` (`thread`), `ephemeral-workspace` (`clean`), `learning-candidate` and `steward-decision` (`review`), `storage-connector` (`doctor`) |
 | Checked only when written, by `onboard` | `upstream-lock`, `work-profile`, `methodology-profile`, `ai-collaboration-profile`, `expert-profile` |
-| The command has its own check, which can accept more than the schema | `execution-policy` (`plan`), `blocker-packet` and `execution-handoff` (`handoff-check`), `replay-case` (`replay`), `hosts` (`where`), `user-receipt` (`team-status`) |
+| The command has its own check, which can accept more than the schema | `execution-policy` (`plan`), `blocker-packet` and `execution-handoff` (`handoff-check`), `replay-case` (`replay`), `hosts` (`where`), `quota` (`quota`), `user-receipt` (`team-status`) |
 | No command checks it | `environment`, `evolution`, `benchmark-evaluation` |
 | Older layout only | `work-context`, `durable-delta` |
 

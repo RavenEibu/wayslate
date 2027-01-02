@@ -193,7 +193,7 @@ class McpCase(Fixture):
 
 class SharedBoundaryTests(McpCase):
     WITHHELD = {"learn", "review_list", "where", "fleet", "doctor", "check", "team_status", "route", "rule_cards",
-                "journal", "reflect"}
+                "journal", "reflect", "quota"}
 
     def test_no_tool_reveals_what_a_shared_root_excludes(self):
         """The canary sits in names, broken links, routes and branches that the repository tools report, and in the notes, the
@@ -225,6 +225,7 @@ class SharedBoundaryTests(McpCase):
             "rule_cards": [{"query": "commit"}],
             "journal": [{"workspace": str(repo)}, {"action": "add", "text": "b", "workspace": str(repo)}],
             "reflect": [{"workspace": str(repo)}, {}],
+            "quota": [{"action": "status"}],
         }
         self.assertEqual({"wayslate_" + name for name in requests}, {tool["name"] for tool in mcp_server.TOOLS})
         # Without the restriction these tools do show it, so the canary is a real one.

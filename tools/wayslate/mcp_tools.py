@@ -330,6 +330,45 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "wayslate_quota",
+        "description": "Check 5h/7d account quotas, pick or balance instances, or update local reservations, cooldowns and snapshots.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["status", "pick", "record", "complete", "cooldown", "set"]},
+                "bucket": {"type": "string", "enum": ["default", "3p"]},
+                "no_probe": {"type": "boolean", "description": "Run no probe and use the last saved readings."},
+                "type": {"type": "string", "enum": ["mechanical", "explore", "multimodal-web", "impl-scoped", "debug", "impl-broad", "design-risk", "review"]},
+                "risk": {"type": "string", "enum": ["low", "high"]},
+                "size": {"type": "string", "enum": ["xs", "small", "medium", "large", "xl"]},
+                "files": {"type": "integer"},
+                "effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh"]},
+                "count": {"type": "integer"},
+                "provider": {"type": "string"},
+                "pool": {"type": "string"},
+                "exclude_provider": {"type": "array", "items": {"type": "string"}},
+                "exclude_instance": {"type": "array", "items": {"type": "string"}},
+                "current_instance": {"type": "string"},
+                "allow_reserve": {"type": "boolean"},
+                "escalate_ok": {"type": "boolean"},
+                "reserve": {"type": "boolean"},
+                "instance": {"type": "string"},
+                "weight": {"type": "number"},
+                "model": {"type": "string"},
+                "task_id": {"type": "string"},
+                "tokens": {"type": "integer"},
+                "reset_at": {"type": "string", "description": "Time with its zone (2026-01-31T14:00-03:00), or how long from now (+2h30m)."},
+                "reason": {"type": "string"},
+                "shared_checkout": {"type": "boolean"},
+                "used_5h": {"type": "number"},
+                "reset_5h": {"type": "string", "description": "Time with its zone (2026-01-31T14:00-03:00), or how long from now (+2h30m)."},
+                "used_7d": {"type": "number"},
+                "reset_7d": {"type": "string", "description": "Time with its zone (2026-01-31T14:00-03:00), or how long from now (+2h30m)."},
+                "note": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -790,6 +829,139 @@ def _team_status(args: dict[str, Any]) -> dict[str, Any]:
                     write_receipt=None, json=True)
 
 
+def _quota(args: dict[str, Any]) -> dict[str, Any]:
+    from . import quota
+
+    action = str(args.get("action") or "status").strip()
+    if action not in ("status", "pick", "record", "complete", "cooldown", "set"):
+        raise _Refused("action must be status, pick, record, complete, cooldown or set")
+
+    # Screen all string/list arguments for secrets/emails before dispatching.
+    to_screen: list[str] = []
+    for key, val in args.items():
+        if isinstance(val, str):
+            to_screen.append(val)
+        elif isinstance(val, list):
+            to_screen.extend(str(item) for item in val if isinstance(item, str))
+    rejected = quota.check_sensitive_words(to_screen)
+    if rejected:
+        raise _Refused(rejected)
+
+    if args.get("config"):
+        # A config names programs to run (`usage_cmd`), so a file of an open project must never be one.
+        raise _Refused("config is not accepted here. Whoever starts the server can set WAYSLATE_QUOTA_CONFIG")
+
+    bucket = str(args.get("bucket") or "default").strip()
+    if bucket not in quota.BUCKETS:
+        raise _Refused("bucket must be default or 3p")
+
+    def _opt_str_list(key: str) -> list[str] | None:
+        raw = args.get(key)
+        if raw is None:
+            return None
+        if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+            raise _Refused(f"{key} must be a list of strings")
+        return list(raw)
+
+    def _opt_float(key: str) -> float | None:
+        val = args.get(key)
+        if val is None:
+            return None
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise _Refused(f"{key} must be a number")
+        return float(val)
+
+    def _opt_nonneg_int(key: str) -> int | None:
+        val = args.get(key)
+        if val is None:
+            return None
+        if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+            raise _Refused(f"{key} must be a non-negative integer")
+        return val
+
+    def _opt_nonempty(key: str) -> str | None:
+        if key not in args or args[key] is None:
+            return None
+        val = args[key]
+        if not isinstance(val, str) or not val.strip():
+            raise _Refused(f"{key} must be a non-empty string")
+        return val.strip()
+
+    options: dict[str, Any] = {"quota_cmd": action, "config": None, "read_only": policy().read_only}
+    if action == "status":
+        options.update({"json": True, "no_probe": bool(args.get("no_probe")), "bucket": bucket})
+    elif action == "pick":
+        task_type = _text(args, "type")
+        risk = _text(args, "risk")
+        if task_type not in quota.TYPES:
+            raise _Refused(f"type is required and must be one of: {', '.join(quota.TYPES)}")
+        if risk not in ("low", "high"):
+            raise _Refused("risk is required and must be low or high")
+        size = _text(args, "size")
+        if size is not None and size not in quota.SIZES:
+            raise _Refused(f"size must be one of: {', '.join(quota.SIZES)}")
+        effort = _text(args, "effort")
+        if effort is not None and effort not in quota.EFFORTS:
+            raise _Refused(f"effort must be one of: {', '.join(quota.EFFORTS)}")
+        files_val = _count(args, "files") if args.get("files") is not None else None
+        count = _count(args, "count") if args.get("count") is not None else 1
+        options.update({
+            "type": task_type, "risk": risk, "size": size, "files": files_val, "effort": effort, "count": count,
+            "exclude_provider": _opt_str_list("exclude_provider"),
+            "exclude_instance": _opt_str_list("exclude_instance"),
+            "current_instance": _opt_nonempty("current_instance"),
+            "pool": _opt_nonempty("pool"), "provider": _opt_nonempty("provider"),
+            "instance": _opt_nonempty("instance"), "model": _opt_nonempty("model"),
+            "allow_reserve": bool(args.get("allow_reserve") or args.get("allow_tight")),
+            "escalate_ok": bool(args.get("escalate_ok")),
+            "reserve": bool(args.get("reserve")),
+            "no_probe": bool(args.get("no_probe")),
+            "json": True,
+        })
+    elif action == "record":
+        inst = _text(args, "instance")
+        task_type = _text(args, "type")
+        if not inst or task_type not in quota.TYPES:
+            raise _Refused("instance and valid type are required for record")
+        size = _text(args, "size") or "medium"
+        if size not in quota.SIZES:
+            raise _Refused(f"size must be one of: {', '.join(quota.SIZES)}")
+        effort = _text(args, "effort")
+        if effort is not None and effort not in quota.EFFORTS:
+            raise _Refused(f"effort must be one of: {', '.join(quota.EFFORTS)}")
+        options.update({
+            "instance": inst, "type": task_type, "size": size, "effort": effort,
+            "weight": _opt_float("weight"), "model": _opt_nonempty("model"),
+            "task_id": _text(args, "task_id"), "bucket": bucket, "note": _text(args, "note"),
+        })
+    elif action == "complete":
+        inst = _text(args, "instance")
+        if not inst:
+            raise _Refused("instance is required for complete")
+        options.update({
+            "instance": inst, "task_id": _text(args, "task_id"),
+            "bucket": bucket, "tokens": _opt_nonneg_int("tokens"),
+        })
+    elif action == "cooldown":
+        inst, reset_at = _text(args, "instance"), _text(args, "reset_at")
+        if not inst or not reset_at:
+            raise _Refused("instance and reset_at are required for cooldown")
+        options.update({
+            "instance": inst, "reset_at": reset_at, "reason": _text(args, "reason"),
+            "task_id": _text(args, "task_id"), "shared_checkout": bool(args.get("shared_checkout")),
+        })
+    elif action == "set":
+        inst = _text(args, "instance")
+        if not inst:
+            raise _Refused("instance is required for set")
+        options.update({
+            "instance": inst, "used_5h": _opt_float("used_5h"), "reset_5h": _text(args, "reset_5h"),
+            "used_7d": _opt_float("used_7d"), "reset_7d": _text(args, "reset_7d"),
+            "bucket": bucket, "note": _text(args, "note"),
+        })
+    return _command(quota.run, **options)
+
+
 _HANDLERS = {
     "wayslate_ask": _ask, "wayslate_ask_check": _ask_check, "wayslate_slice": _slice, "wayslate_route": _route,
     "wayslate_check": _check, "wayslate_doctor": _doctor, "wayslate_skills_list": _skills_list,
@@ -797,6 +969,7 @@ _HANDLERS = {
     "wayslate_rule_cards": _rule_cards, "wayslate_review_list": _review_list, "wayslate_replay": _replay,
     "wayslate_journal": _journal, "wayslate_reflect": _reflect,
     "wayslate_where": _where, "wayslate_fleet": _fleet, "wayslate_team_status": _team_status,
+    "wayslate_quota": _quota,
 }
 
 

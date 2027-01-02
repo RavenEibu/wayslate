@@ -106,12 +106,12 @@
       </section>
       <section data-entry="review-change">
         <h3 data-slug="review-change">review-change</h3>
-        <p>Reviews a diff, PR, or branch read-only along two separate axes (Specification compliance and Engineering standards), reporting only verified findings. Use it before merging a pull request or accepting work from another agent.</p>
+        <p>Reviews a change read-only, whether a person or an agent wrote it, against its intent and the project's standards. Whoever wrote the change does not validate it. It runs when a piece of work is finished and before a commit, and you can ask for a second opinion at any time. Proven bugs, suspicions and suggestions stay apart.</p>
         <div class="code-block prompt-block">
           <div class="code-head"><span>Example prompt</span><button class="copy-mini" data-copy>Copy</button></div>
           <pre><code>Use review-change. Review this change against the double-booking requirement. Leave the branch untouched.</code></pre>
         </div>
-        <p><strong>Check the result.</strong> Each finding names a location, a reproducible impact and the requirement or standard at stake. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md">Read the review-change procedure</a>.</p>
+        <p><strong>Check the result.</strong> Each bug comes with its proof, and each suspicion with the one that would prove it. One line on the pull request or the task names the commit, its author and who validated it. A missing validation is a warning and blocks nothing, unless your <code>RULES</code> or a team gate requires one. <a href="https://github.com/RavenEibu/wayslate/blob/main/modules/skills-learning/skills/review-change/SKILL.md">Read the review-change procedure</a>.</p>
       </section>
       <section data-entry="create-verification">
         <h3 data-slug="create-verification">create-verification</h3>

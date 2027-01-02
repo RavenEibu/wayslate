@@ -1,7 +1,7 @@
 # Wayslate 0.29.0 Manual Overview
 
 License: Apache-2.0. Repository: https://github.com/RavenEibu/wayslate
-Inventory: 41 CLI commands, 36 active skills, 102 inactive catalog skills.
+Inventory: 42 CLI commands, 36 active skills, 102 inactive catalog skills.
 Local-first, federated context and learning environment: files the user owns, shared by any AI client. Learning means approved text, not model training.
 This file is a bounded overview sized for local 27B models. Follow each docs/<slug>.md link for complete examples and tables.
 
@@ -57,7 +57,7 @@ Sections: What works with your client; The five hooks; Install; Codex: approve t
 ### MCP server and AI clients (`docs/mcp-integration.md`)
 Let your AI app search files, read skills and check a workspace through 18 MCP tools. Works with any MCP client.
 For: People whose AI app supports MCP, such as an editor or a desktop assistant. You get: Your app connected to Wayslate, with the limits you choose.
-Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 18 MCP tools exposed; Client configuration example (JSON)
+Sections: Connect a desktop client; Search stays current, upgrades need a restart; Starting the MCP server; Reach your files from other devices; Limit what the server can do; All 19 MCP tools exposed; Client configuration example (JSON)
 
 ### Private documents and a cloud AI (`docs/private-documents.md`)
 Get a cloud AI's help with a private document without giving it the names. Five phases, three checks and a person who says yes.
@@ -179,8 +179,8 @@ Sections: 1. Host & environment awareness (wayslate where); 2. Full-environment 
 
 ## Reference
 
-### CLI command reference (41) (`docs/cli-reference.md`)
-All 41 top-level CLI commands and the built-in MCP server.
+### CLI command reference (42) (`docs/cli-reference.md`)
+All 42 top-level CLI commands and the built-in MCP server.
 For: People who know what they want and need the exact command. You get: Each command with its purpose and an example that runs.
 Sections: Find a command by task; Daily & MCP commands; Actions of wayslate rules; Home, skills, and rule governance; Diagnostics, routing, onboarding, and lifecycle
 
@@ -242,7 +242,7 @@ Sections: Name and motto; Three marks; Usage; Square mark files
 - `privacy-gate`: Check for secrets and private data before anything leaves this machine. Scan diffs, commit messages and drafts, and project str...
 - `promotion-review`: Review lessons nominated for shared rules, skills or the upstream framework, as proposer or as steward, and record each human d...
 - `providers`: Provider-neutral delegation and model-tier triage using your own measured setup in $WAYSLATE_HOME/library.md and wayslate route...
-- `review-change`: Review a diff, PR or branch read-only along two separate axes (Specification and Standards), reporting only verified findings w...
+- `review-change`: Review a change by a person or an agent, read-only, against its intent and the project's standards, with proven bugs apart from...
 - `rollout-upgrade`: Roll out a new Wayslate release to the repositories listed in an adoption registry, changing only framework-owned files and res...
 - `skill-forge`: Create, improve, activate and retire reusable skills in any domain, from finance to software. Fire automatically when a multi-s...
 - `tdd`: Test-driven development (red-green-refactor) in vertical slices against public interfaces. Use when implementing features, fixi...

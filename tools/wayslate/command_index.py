@@ -71,6 +71,8 @@ NEEDS = (
      "wayslate where", "report the configured host and peers"),
     (("language", "what language", "answer in"),
      "wayslate lang", "print a person's language preference"),
+    (("quota", "rate limit", "5h window", "weekly limit", "which account", "balance agents"),
+     "wayslate quota status", "inspect 5-hour and weekly quota pressure across configured provider accounts"),
 )
 
 
